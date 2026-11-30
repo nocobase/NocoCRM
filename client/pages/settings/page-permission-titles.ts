@@ -1,4 +1,4 @@
-import type { PagePermissionTitles } from './page-permissions.js';
+import type { PagePermissionTitles } from '@nocobase/app-plugin-authorization/client/settings';
 import { RECORD_ENTITIES } from '../../components/crm/record-route.js';
 
 /** Permission labels for application pages without navigation/breadcrumb titles (including overlays).
@@ -16,11 +16,6 @@ export const pagePermissionTitles: PagePermissionTitles = {
   ),
   // The inbox's AI suggestions, at their old address.
   'crm-decisions': 'crm.authz.pages.decisions',
-  'settings-scheduled-tasks': 'crm.navigation.scheduledTasks',
-  'settings-scheduled-task': 'crm.navigation.scheduledTasks',
-  // The Agents plugin's page of the agents discovered from runners, which
-  // the CRM routes itself (client/routes.ts) without a menu entry.
-  agents: 'crm.authz.pages.runnerAgents',
   // Pages under another page, sharing its grant.
   'crm-mail-accounts': 'crm.navigation.mailbox',
   'crm-whatsapp-conversation': 'crm.authz.pages.whatsapp',
@@ -28,8 +23,4 @@ export const pagePermissionTitles: PagePermissionTitles = {
   'crm-whatsapp-new-lead': 'crm.authz.pages.whatsapp',
   'crm-agent-chat-conversation': 'crm.authz.pages.agentChat',
   'crm-agents-tab': 'crm.authz.pages.agents',
-  'skills-new': 'crm.navigation.skills',
-  'skills-detail': 'crm.navigation.skills',
-  // A notification template's drawer, under the templates page's grant.
-  notificationTemplate: 'settings.notificationTemplates',
 };

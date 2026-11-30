@@ -542,6 +542,7 @@ export function VerdictPanel({
   // what they changed, over what the verdict proposes.
   const [plan, setPlan] = useState<Partial<Plan>>({});
   // When the card was drawn, to tell a task overdue.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   // The deal itself, for the currency its amounts are in.
   const { data: followedRecord } = useRecord(

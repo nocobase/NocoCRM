@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/vi-VN.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/vi-VN.js';
 import type { AppResource } from './en-US.js';
 import { crmViVN } from './crm/vi-VN.js';
 import settingsViVN from './settings/vi-VN.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/vi-VN.js';
 // fails the type check until they are translated.
 const viVN: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess':
     'Mật khẩu của bạn đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.',
   'auth.requestNewResetLink': 'Yêu cầu liên kết đặt lại mới',
@@ -84,65 +82,6 @@ const viVN: AppResource = {
   'deviceApproval.error': 'Đã xảy ra lỗi. Hãy thử lại.',
   'deviceApproval.retry': 'Thử lại',
   'deviceApproval.otherCode': 'Nhập mã khác',
-  'inbox.title': 'Hộp thư đến',
-  'inbox.description': 'Thông báo và yêu cầu gửi đến bạn.',
-  'inbox.views.all': 'Thông báo',
-  'inbox.views.todo': 'Đề xuất AI',
-  'inbox.kinds.label': 'Loại',
-  'inbox.kinds.all': 'Tất cả các loại',
-  'inbox.kinds.decision': 'Quyết định',
-  'inbox.kinds.info': 'Thông báo',
-  'inbox.tabs.decision': 'Cần tôi quyết định',
-  'inbox.tabs.info': 'Thông báo',
-  'inbox.clearFilter': 'Xóa bộ lọc',
-  'inbox.noMatchDescription': 'Xóa bộ lọc để xem mọi loại.',
-  'inbox.readAll': 'Đánh dấu tất cả là đã đọc',
-  'inbox.allRead': 'Đã đánh dấu tất cả là đã đọc.',
-  'inbox.loading': 'Đang tải',
-  'inbox.loadFailed': 'Không thể tải hộp thư đến',
-  'inbox.loadFailedDescription': 'Kiểm tra kết nối và thử lại.',
-  'inbox.retry': 'Thử lại',
-  'inbox.loadMore': 'Tải thêm',
-  'inbox.emptyAll': 'Không có gì ở đây',
-  'inbox.empty.todo': 'Không có gì đang chờ bạn',
-  'inbox.empty.decision': 'Không có quyết định nào đang chờ bạn',
-  'inbox.empty.info': 'Không có thông báo',
-  'inbox.emptyDescription':
-    'Thông báo và yêu cầu gửi đến bạn sẽ hiển thị ở đây.',
-  'inbox.unread': 'Chưa đọc',
-  'inbox.unreadCount': '{{count}} chưa đọc',
-  'inbox.pendingDecisions': '{{count}} đang chờ',
-  'inbox.resolved': 'Đã xử lý',
-  'inbox.outcomes.approved': 'Đã phê duyệt',
-  'inbox.outcomes.rejected': 'Đã từ chối',
-  'inbox.outcomes.withdrawn': 'Đã rút lại',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': 'Thao tác cho {{title}}',
-  'inbox.actions.read': 'Đánh dấu là đã đọc',
-  'inbox.actions.unread': 'Đánh dấu là chưa đọc',
-  'inbox.actions.delete': 'Xóa',
-  'inbox.deleted': 'Đã xóa.',
-  'inbox.requestFailed': 'Yêu cầu không thành công. Hãy thử lại.',
-  'inbox.forbidden': 'Bạn không có quyền thực hiện thao tác này.',
-  'inbox.nothingSelected': 'Chọn một mục để xem',
-  'inbox.back': 'Quay lại danh sách',
-  'inbox.open': 'Mở',
-  'inbox.keyMove': 'Di chuyển',
-  'inbox.keyOpen': 'Mở',
-  'inbox.cancel': 'Hủy',
-  'inbox.request.approve': 'Phê duyệt',
-  'inbox.request.reject': 'Từ chối',
-  'inbox.request.commentPlaceholder': 'Viết gì đó…',
-  'inbox.request.commentFor': '{{action}}: {{title}}',
-  'inbox.request.quickSend': 'để gửi',
-  'inbox.request.newLine': 'để xuống dòng',
-  'inboxButton.title': 'Hộp thư đến',
-  'inboxButton.pending': 'Hộp thư đến, {{count}} đang chờ',
-  'inboxButton.unread': 'Hộp thư đến, {{count}} chưa đọc',
-  'inboxButton.pendingHint':
-    '{{count}} mục đang chờ bạn; số này giảm khi chúng được xử lý.',
-  'inboxButton.unreadHint':
-    '{{count}} mục chưa đọc; số này giảm khi bạn đọc chúng.',
   'auth.welcome': 'Chào mừng trở lại',
   'auth.loginDescription':
     'Đăng nhập bằng tên người dùng hoặc email và mật khẩu.',
@@ -228,6 +167,7 @@ const viVN: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: 'Dựa trên mẫu {{name}} v{{version}}',
   },
   home: {
     platform: 'NocoBase · Nền tảng ứng dụng AI-native',
@@ -496,6 +436,7 @@ const viVN: AppResource = {
     breadcrumbMore: 'Hiện các cấp ở giữa',
     back: 'Quay lại',
     backTo: 'Quay lại {{label}}',
+    moreActions: 'Thao tác khác',
   },
   dataTable: {
     noResults: 'Không có kết quả.',
@@ -646,10 +587,41 @@ const viVN: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsViVN,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: 'Nhật ký thông báo',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: 'Cấu hình nghiệp vụ' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: 'Vai trò đã gán',
+    backToSource: 'Quay lại trang trước',
+    disableTitle: 'Tắt người dùng "{{name}}"?',
+    disableHint:
+      'Người dùng này sẽ không thể đăng nhập và các phiên hiện có sẽ kết thúc.',
+    enableTitle: 'Bật người dùng "{{name}}"?',
+    enableHint: 'Người dùng này sẽ có thể đăng nhập lại.',
+    revokeTitle: 'Thu hồi các phiên của "{{name}}"?',
+    revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
+    noAssignedRoles: 'Chưa được gán vai trò',
+    roleFilterIncomplete:
+      'Hãy chọn cả phạm vi vai trò và vai trò, hoặc xóa bộ lọc.',
+    userSearch: 'Tìm tên, tên người dùng hoặc email',
+    usersDescription:
+      'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
+    userActionSaved: {
+      disable: 'Đã tắt người dùng "{{name}}"',
+      enable: 'Đã bật người dùng "{{name}}"',
+      revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: 'Thông báo', todo: 'Đề xuất AI' } },
+    },
   },
   crm: crmViVN,
 };

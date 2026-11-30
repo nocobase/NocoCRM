@@ -37,6 +37,7 @@ const users = enUS.crm.admin.users;
 function setup(
   permissions: AuthorizationSnapshot,
   remove: () => Response | object = () => new Response(null, { status: 204 }),
+  route = '/settings/users',
 ) {
   const api = vi.fn(({ method, path }: ApiCall) => {
     if (path === 'authorization/permissions') return { data: permissions };
@@ -73,7 +74,7 @@ function setup(
       </Routes>
     </AuthenticationProvider>,
     {
-      route: '/settings/users',
+      route,
       namespace: packageMetadata.name,
       namespaces: { [packageMetadata.name]: enUS },
       fetch: answerApi(api),
@@ -110,7 +111,7 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
     (await screen.findByRole('button', { name: users.invite })).getAttribute(
       'href',
     ),
-  ).toContain('/settings/users/invite');
+  ).toContain('/settings/users?invite=1');
   // In the row's menu after the page's own Disable and Revoke sessions,
   // Delete last.
   await user.click(screen.getByRole('button', { name: ACTIONS }));
@@ -125,7 +126,31 @@ it('offers inviting, a password reset and deletion to whoever may', async () => 
     screen
       .getByRole('menuitem', { name: users.actions.password })
       .getAttribute('href'),
-  ).toContain('/settings/users/alice/password');
+  ).toContain('/settings/users?password=alice');
+});
+
+// Invite and Reset password open over the list from its address (the
+// list's own parameters, since User management became the Users plugin's in
+// template 2.0.0-beta.7), and close back to the list.
+it('opens Invite and Reset password from the list address', async () => {
+  const user = userEvent.setup();
+  setup(everything, undefined, '/settings/users?invite=1');
+  const invite = await screen.findByRole('dialog', {
+    name: users.dialogs.inviteTitle,
+  });
+  await user.click(within(invite).getByRole('button', { name: /Cancel/u }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: users.dialogs.inviteTitle }),
+    ).toBeNull(),
+  );
+});
+
+it('opens Reset password for the user the address names', async () => {
+  setup(everything, undefined, '/settings/users?password=alice');
+  expect(
+    await screen.findByRole('dialog', { name: users.dialogs.passwordTitle }),
+  ).toBeVisible();
 });
 
 it('deletes a user once confirmed, and says why when the CRM refuses', async () => {

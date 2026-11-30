@@ -1,12 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { HeaderActions } from '../../client/layouts/components/header-actions.js';
+import { headerActions } from '../../client/header-actions.js';
 import { AssistantHeaderButton } from '../../client/components/crm/assistant-header-button.js';
-
-vi.mock('../../client/layouts/components/user-menu.js', () => ({
-  UserMenu: () => null,
-}));
 vi.mock('@nocobase/app-plugin-demo-mode/client/menu', () => ({
   DemoModeMenu: () => null,
 }));
@@ -61,18 +56,21 @@ beforeEach(() => {
   state.openChat.mockReset();
 });
 
-// The header carries no Settings or Inbox entry: the settings pages are a
-// section of the menu and the inbox is the menu's, right under the overview
-// (client/routes.ts). It leads with the assistant, from every page.
-it('has the assistant, and neither a settings nor an inbox entry', () => {
-  render(
-    <MemoryRouter initialEntries={['/settings/crm']}>
-      <HeaderActions />
-    </MemoryRouter>,
+// The header carries no Settings or Inbox entry: the settings pages open
+// from the menu's last entry and the inbox is the menu's, right under the
+// overview (client/routes.ts). The application registers the demo entry and
+// the assistant, reachable from every page (client/header-actions.ts), both
+// beside the account menu on a phone too.
+it('has the demo entry and the assistant, and neither a settings nor an inbox entry', () => {
+  expect(headerActions.map(({ name, placement }) => [name, placement])).toEqual(
+    [
+      ['crm-demo-mode', 'beforeAccount'],
+      ['crm-assistant', 'beforeAccount'],
+    ],
   );
-  expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
-  expect(screen.queryByRole('link', { name: /Inbox/u })).toBeNull();
-  expect(screen.getByRole('button', { name: 'dock.open' })).toBeTruthy();
+  expect(
+    headerActions.find(({ name }) => name === 'crm-assistant')?.component,
+  ).toBe(AssistantHeaderButton);
 });
 
 it('opens the panel where it was left, as ⌘J does, and closes it again', () => {

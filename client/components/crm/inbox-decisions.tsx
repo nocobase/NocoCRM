@@ -3,13 +3,11 @@ import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   infoCategory,
+  type InboxCollectionCategory,
+  type InboxCollectionInput,
+  type InboxCollectionState,
   type InboxRegistry,
-} from '../../extensions/nocobase-inbox/registry.js';
-import type {
-  InboxCollectionCategory,
-  InboxCollectionInput,
-  InboxCollectionState,
-} from '../../extensions/nocobase-inbox/model.js';
+} from '@nocobase/app-plugin-notification-in-app/client';
 import { useCrmText } from './api.js';
 import {
   DECISIONS_CATEGORY,
@@ -114,7 +112,9 @@ function useDecisionsCollection({
     // handled ones stays in reach when nothing waits.
     count: items.length,
     loaded: !query.isLoading,
-    waiting: query.data?.meta.pending ?? 0,
+    // The plugin's page counts beside To do only the in-app items that wait;
+    // the menu's count beside the inbox adds what waits here
+    // (waiting-count.ts).
     group: list,
     list,
   };

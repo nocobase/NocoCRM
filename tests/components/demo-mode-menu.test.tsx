@@ -9,18 +9,21 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
-import { HeaderActions } from '../../client/layouts/components/header-actions.js';
+import { headerActions } from '../../client/header-actions.js';
 
 vi.mock('../../client/components/crm/assistant-header-button.js', () => ({
   AssistantHeaderButton: () => null,
 }));
-vi.mock('../../client/layouts/components/user-menu.js', () => ({
-  UserMenu: () => null,
-}));
+
+// The header's demo entry, as the application registers it (client/header-actions.ts, since template 2.0.0-beta.7):
+// the Demo Mode plugin's menu.
+const DemoEntry = headerActions.find(
+  ({ name }) => name === 'crm-demo-mode',
+)!.component;
 
 it('mounts the plugin menu and allows retry after a failed switch', async () => {
   const requests: ApiCall[] = [];
-  const view = await renderWithApp(<HeaderActions />, {
+  const view = await renderWithApp(<DemoEntry />, {
     route: '/leads?view=board#selected',
     plugins: [demoMode()],
     services: enableDemoMode,
@@ -90,7 +93,7 @@ it('mounts the plugin menu and allows retry after a failed switch', async () => 
 
 it('keeps ordinary application headers free of demo controls', async () => {
   const api = vi.fn(() => new Response(null, { status: 404 }));
-  await renderWithApp(<HeaderActions />, {
+  await renderWithApp(<DemoEntry />, {
     route: '/leads',
     plugins: [demoMode()],
     fetch: answerApi(api),

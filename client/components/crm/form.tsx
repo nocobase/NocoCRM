@@ -601,6 +601,7 @@ export function RecordForm({
     })();
   };
 
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [filledAtOpen] = useState(
     () =>
       new Set(

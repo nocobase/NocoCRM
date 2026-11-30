@@ -69,7 +69,7 @@ export async function provisionModelServices(
       // (OpenAI rather than openai); the name never changes with the title.
       const created = await agents.models.services.create({
         title: name,
-        provider: provider as never,
+        provider,
         baseUrl,
         apiKey,
         models: models.map((model) => ({

@@ -22,6 +22,7 @@ export default function CrmMailPage(): ReactElement {
   const rootRef = useRef<HTMLDivElement>(null);
   // The node the button renders into, made once; attached to the plugin's
   // header once that has rendered, and taken out again when the page goes.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [slot] = useState(() => {
     const node = document.createElement('span');
     node.className = 'contents';

@@ -4,10 +4,6 @@ import type settingsEnUS from '../system/settings-en-US.js';
 // The template's Settings copy (client/locales/system/settings-en-US.ts): the
 // prepared Users and Roles pages and the permission editor, in id-ID.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    'Lacak pengiriman notifikasi dan lihat templat yang terdaftar beserta pratinjau konten sintetis.',
-  notificationTemplates: 'Templat notifikasi',
-  notificationManagement: 'Manajemen notifikasi',
   listChanged: 'Daftar telah berubah. Coba lagi.',
   setup: {
     title: 'Prasyarat fitur',
@@ -73,6 +69,9 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       'Ini menghapus akses dasar yang diberikan aturan ini. Pemberian dari peran dan aturan lain tetap ada. Tindakan ini tidak dapat dibatalkan.',
     back: 'Kembali ke cakupan default',
     open: 'Lihat / edit',
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
   },
   scopeHintFor: 'Tentang rentang data untuk {{name}}',
   scopeExplanation:
@@ -100,37 +99,24 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   resetUserPassword: 'Atur ulang kata sandi',
   assignRole: 'Tetapkan peran',
 
-  assignedRoles: 'Peran yang ditetapkan',
   actionSaved: 'Akses untuk "{{name}}" diperbarui',
 
   identityConflict: 'Email atau nama pengguna ini sudah digunakan.',
   signInAgain: 'Masuk lagi',
-  passwordPolicy: 'Kata sandi tidak memenuhi kebijakan kata sandi saat ini.',
 
   reload: 'Muat ulang peran',
   title: 'Pengaturan sistem',
   home: {
-    description:
-      'Akun, izin, konfigurasi bisnis, dan kemampuan sistem semuanya ada di sini.',
     empty: 'Belum ada pengaturan yang tersedia untuk Anda.',
-  },
-  categories: {
-    account: 'Akun dan izin',
-    business: 'Konfigurasi bisnis',
-    ai: 'AI',
-    system: 'Sistem',
   },
   permissionManagementDescription:
     'Atur apa yang dapat dibuka dan dilakukan setiap peran, serta data yang dapat dilihatnya.',
   users: 'Pengguna',
   roles: 'Peran dan izin',
-  usersDescription: 'Kelola akun, akses, dan sesi aktif.',
   rolesDescription:
     'Tentukan apa yang dapat diakses dan dilakukan setiap peran.',
-  userSearch: 'Cari nama, nama pengguna, atau email',
   roleSearch: 'Cari nama peran',
   newUser: 'Pengguna baru',
-  editUser: 'Edit pengguna',
   newRole: 'Peran baru',
   editRole: 'Edit peran',
   name: 'Nama',
@@ -150,9 +136,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: 'Tidak ada hasil yang cocok',
   clearHint: 'Coba pencarian lain atau hapus filter.',
   noUsers: 'Belum ada pengguna',
-  noRoleAccess:
-    'Pengguna ini tetap dapat masuk dan menggunakan fitur dasar akun. Peran tidak memberikan akses bisnis.',
-  noAssignedRoles: 'Tidak ada peran yang ditetapkan',
   noRoles: 'Belum ada peran',
   create: 'Buat',
   edit: 'Edit',
@@ -163,21 +146,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: 'Aktifkan',
   disable: 'Nonaktifkan',
   revokeSessions: 'Cabut sesi',
-  disableTitle: 'Nonaktifkan pengguna "{{name}}"?',
-  disableHint:
-    'Pengguna ini tidak akan dapat masuk dan sesi yang ada akan berakhir.',
-  enableTitle: 'Aktifkan pengguna "{{name}}"?',
-  enableHint: 'Pengguna ini akan dapat masuk lagi.',
-  revokeTitle: 'Cabut sesi "{{name}}"?',
-  revokeHint: 'Pengguna ini harus masuk lagi.',
-  revokeRoleTitle: 'Cabut peran dari "{{name}}"?',
-  revokeRoleHint:
-    'Akses yang diberikan oleh peran yang tercantum akan dihapus.',
   created: 'Pengguna "{{name}}" dibuat',
   saved: '"{{name}}" disimpan',
   rolesSaved: 'Peran "{{name}}" diperbarui',
   required: 'Masukkan nilai untuk kolom ini',
-  invalidEmail: 'Masukkan alamat email yang valid',
   protected: 'Dilindungi',
   custom: 'Kustom',
   protectedHint:
@@ -255,20 +227,7 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   recordScope: 'Cakupan data',
   levelFor: 'Cakupan "{{name}}"',
-  userActionSaved: {
-    disable: 'Pengguna "{{name}}" dinonaktifkan',
-    enable: 'Pengguna "{{name}}" diaktifkan',
-    revokeSessions: 'Sesi aktif "{{name}}" dicabut',
-  },
-  roleFilterIncomplete:
-    'Pilih cakupan peran dan peran sekaligus, atau hapus filter.',
-  backToSource: 'Kembali ke halaman sebelumnya',
-  roleFilter: 'Filter menurut peran',
-  allRoles: 'Semua peran',
   editUserFor: 'Edit {{name}}',
-  selectRoles: 'Pilih peran',
-  searchRoles: 'Cari peran',
-  noRolesFound: 'Peran tidak ditemukan.',
   invalidRequest:
     'Beberapa nilai tidak valid. Periksa masukan atau filter Anda, lalu coba lagi.',
   expandPermissionGroup: 'Bentangkan {{name}}',
@@ -282,5 +241,98 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   permissionReadOnlyHint: 'Izin ini hanya baca.',
   permissionManagedHint: 'Izin ini dikelola oleh aplikasi.',
   permissionSaveHint: 'Perubahan izin berlaku setelah disimpan.',
+  // Template 2.0.0-beta.7: System and personal settings, Workflow
+  // management and the permission editor.
+  workflows: {
+    title: 'Manajemen alur kerja',
+    description: 'Lihat definisi alur kerja dan riwayat eksekusi.',
+    definitions: 'Definisi',
+    executions: 'Eksekusi',
+    managementHint:
+      'Di repositori proyek Anda, beri tahu Agen alur kerja yang ingin Anda buat, ubah, atau hapus.',
+    documentation: 'Lihat dokumentasi',
+    emptyExecutions: 'Belum ada eksekusi alur kerja yang tercatat.',
+  },
+  back: 'Kembali',
+  navigation: 'Navigasi pengaturan',
+  personal: {
+    title: 'Pengaturan pribadi',
+    navigation: 'Navigasi pengaturan pribadi',
+    empty: 'Belum ada pengaturan pribadi.',
+    appearance: {
+      title: 'Preferensi',
+      description:
+        'Pilihan yang sama dengan Bahasa dan Tema di menu akun; berlaku untuk Anda di browser ini.',
+    },
+  },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: 'Aktifkan semua',
+    viewOnly: 'Hanya lihat',
+    disableAll: 'Nonaktifkan semua',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
 };
 export default settings;

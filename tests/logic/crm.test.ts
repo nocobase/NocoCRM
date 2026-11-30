@@ -9337,7 +9337,7 @@ describe('record notifications', () => {
     const entry = timeline.find((row) => row.id === comment.id);
     expect(timeline.filter((row) => row.action === 'comment')).toHaveLength(1);
     expect(
-      (entry?.replies as { id: string }[]).map((reply) => reply.id),
+      ((entry?.replies ?? []) as { id: string }[]).map((reply) => reply.id),
     ).toEqual([first.id, second.id]);
     // A comment of another record is no thread to join.
     const elsewhere = await service.save(actor('rep'), 'leads', {

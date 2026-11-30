@@ -66,6 +66,7 @@ export default function AgentChatPage(): ReactElement {
   // opened (the router keeps it as `idx`), so Collapse returns there past
   // the conversations opened since; opened first, or with no place, the
   // overview.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [cameAt] = useState<number | null>(() => {
     const idx = (window.history.state as { idx?: unknown } | null)?.idx;
     return typeof idx === 'number' ? idx : null;
@@ -205,7 +206,7 @@ export default function AgentChatPage(): ReactElement {
           action={
             <Button
               variant='outline'
-              render={<Link to='/models' />}
+              render={<Link to='/settings/models' />}
               nativeButton={false}
             >
               {text('agentChat.manageAgents')}

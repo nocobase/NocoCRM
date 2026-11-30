@@ -2,20 +2,8 @@ import {
   defineAppRoutes,
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
-import type {
-  AppClientRouteComponentLoader,
-  AppClientRoutePageDefinition,
-} from '@nocobase/app-client/plugins';
+import type { AppClientRoutePageDefinition } from '@nocobase/app-client/plugins';
 import {
-  agentsRoute,
-  modelsRoute,
-  skillsRoute,
-  usageRoute,
-} from '@nocobase/app-plugin-agents/client/routes';
-import {
-  BookOpen,
-  Cpu,
-  Gauge,
   Building2,
   ChartLine,
   UserRound,
@@ -34,25 +22,8 @@ import { WhatsAppLogo } from '#components/crm/whatsapp/logo';
 import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js';
 import settingsRoutes from './pages/settings/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
+import personalSettingsRoutes from './pages/me/routes.js';
 import { RECORD_ENTITIES } from '#components/crm/record-route';
-
-// One of the Agents plugin's pages, drawn in the CRM's look
-// (components/crm/plugin-page.tsx): its component is loaded as the plugin
-// declares it and wrapped, the route otherwise the plugin's own.
-const crmStyled = <
-  Route extends { componentLoader: AppClientRouteComponentLoader },
->(
-  route: Route,
-): Route => ({
-  ...route,
-  componentLoader: async () => {
-    const [{ default: Page }, { withCrmStyle }] = await Promise.all([
-      route.componentLoader(),
-      import('./components/crm/plugin-page.js'),
-    ]);
-    return { default: withCrmStyle(Page) };
-  },
-});
 
 // Navigation is read from these declarations, and the sidebar follows their
 // order: the workspace and what to do first, then the AI team, the records
@@ -314,22 +285,6 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
         navigation: { title: 'crm.navigation.guidance', icon: ScrollText },
         componentLoader: () => import('./pages/crm-guidance.js'),
       },
-      // The agents runners report (coding tools), which the CRM does not
-      // use since the Agents plugin 1.0: off the menu, kept as a route so
-      // the page grants stored for it stay valid.
-      crmStyled(agentsRoute),
-      {
-        ...crmStyled(skillsRoute),
-        navigation: { title: 'crm.navigation.skills', icon: BookOpen },
-      },
-      {
-        ...crmStyled(modelsRoute),
-        navigation: { title: 'crm.navigation.models', icon: Cpu },
-      },
-      {
-        ...crmStyled(usageRoute),
-        navigation: { title: 'crm.navigation.usage', icon: Gauge },
-      },
     ],
   },
   // A record's page, one route a kind (a single /:entity/:id would take
@@ -405,23 +360,18 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
   },
 ]);
 
-// Settings: one entry of the menu opening a home page of cards by category
-// (pages/settings/shell-routes.ts), the CRM's settings pages placed in those
-// categories (pages/settings/routes.ts, the template's Notification
-// management module among them, with its templates and logs), and the
-// template's Database Explorer.
-//
-// Application change: the template adds Notification management through
-// `includeNotificationTemplateRoutes` (pages/settings/notification-routes.ts)
-// only once the built-in invitation mailer is configured. The CRM always sends
-// its own in-app notifications, registered in the directory by
-// server/providers/crm/notification-templates.ts, so it declares the module
-// itself, its views in the order it wants them.
+// System settings: one entry at the bottom of the menu opening the settings
+// menu by category (pages/settings/shell-routes.ts), the CRM's settings pages
+// in its Business configuration category (pages/settings/routes.ts), the
+// template's Database Explorer, and the plugins' own pages (Users, Roles and
+// permissions, API keys, Notifications, Schedules, AI, Mail, Plugins);
+// personal settings at /me, from the account menu (pages/me/routes.ts).
 export function createApplicationRoutes(): readonly AppClientRouteContribution[] {
   return [
     appRoutes,
     settingsShellRoutes,
     settingsRoutes,
+    personalSettingsRoutes,
     databaseExplorerRoutes,
   ];
 }

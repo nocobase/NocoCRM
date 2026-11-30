@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/en-US.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/en-US.js';
 import type { LocaleResource } from '@nocobase/i18n';
 
 import { crmEn } from './crm/index.js';
@@ -10,15 +9,32 @@ const enUS = {
   // `./system/` so a template upgrade can replace it without touching the application's copy below.
   ...systemEnUS,
   ...fileUi,
-  ...notificationLogsUi,
   settings: {
     ...systemEnUS.settings,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts) and its description.
-    notificationLogs: 'Notification logs',
-    notificationManagementDescription:
-      'Trace notification deliveries, and view the registered templates with synthetic content previews.',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: 'Business configuration' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: 'Assigned roles',
+    backToSource: 'Return to previous page',
+    disableTitle: 'Disable user "{{name}}"?',
+    disableHint:
+      'This user will be unable to sign in and existing sessions will end.',
+    enableTitle: 'Enable user "{{name}}"?',
+    enableHint: 'This user will be able to sign in again.',
+    revokeTitle: 'Revoke sessions for "{{name}}"?',
+    revokeHint: 'This user will need to sign in again.',
+    noAssignedRoles: 'No assigned roles',
+    roleFilterIncomplete:
+      'Choose both a role scope and a role, or clear the filters.',
+    userSearch: 'Search names, usernames or emails',
+    userActionSaved: {
+      disable: 'Disabled user "{{name}}"',
+      enable: 'Enabled user "{{name}}"',
+      revokeSessions: 'Revoked active sessions for "{{name}}"',
+    },
     usersDescription:
       'Manage accounts, roles and sessions. New accounts start with Member selected; you can replace or remove it. Accounts without roles retain account basics only.',
   },
@@ -26,6 +42,15 @@ const enUS = {
   // spreading the system one first, `navigation: { ...systemEnUS.navigation, orders: 'Orders' }`, since a group
   // written here replaces the system group of the same name rather than merging with it.
   // The CRM's own copy, in its namespace (`crm`).
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: 'Notifications', todo: 'AI suggestions' } },
+    },
+  },
   crm: crmEn,
   'navigation.brandHome': 'NocoCRM home',
   'navigation.brandApps': 'NocoBase applications',

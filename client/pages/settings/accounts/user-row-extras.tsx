@@ -3,13 +3,14 @@
 import { useSubmission, useToaster } from '@nocobase/app-client';
 import type { ManagedUser } from '@nocobase/app-plugin-users/client/user-client';
 import { useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
 import type { RowAction } from '#components/row-actions';
 import { useUserPermission } from '../hooks.js';
 import { ConfirmAction } from '../shared.js';
 import { errorReason, errorStatus, useAdminText } from '../common/hooks.js';
 import { useUsersClient } from './data.js';
+import { PASSWORD_PARAM, useListLink } from './dialog-param.js';
 
 /**
  * A row's Reset password and Delete, in the row's actions menu after the
@@ -25,7 +26,7 @@ export function useUserExtras(
   readonly dialogs: ReactNode;
 } {
   const { text } = useAdminText();
-  const location = useLocation();
+  const link = useListLink();
   const client = useUsersClient();
   const toaster = useToaster();
   const canReset = useUserPermission('reset-password', user.id);
@@ -74,14 +75,7 @@ export function useUserExtras(
           {
             key: 'resetPassword',
             label: text('users.actions.password'),
-            render: (
-              <Link
-                to={{
-                  pathname: `${encodeURIComponent(user.id)}/password`,
-                  search: location.search,
-                }}
-              />
-            ),
+            render: <Link to={link(PASSWORD_PARAM, user.id)} />,
           },
         ]
       : []),

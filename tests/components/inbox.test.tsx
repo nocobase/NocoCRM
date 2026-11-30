@@ -1,44 +1,18 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { I18nRuntime } from '@nocobase/i18n';
-import { I18nProvider } from '@nocobase/i18n/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, expect, it, vi } from 'vitest';
+import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
+import { renderWithApp } from '@nocobase/app-testing/client';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import metadata from '../../package.json' with { type: 'json' };
+import enUS from '../../client/locales/en-US.js';
 
-import locales from '../../client/locales/index.js';
-import { TooltipProvider } from '../../client/components/ui/tooltip';
-
-const mocks = vi.hoisted(() => ({
-  session: { user: { id: 'user-1' } } as { user: { id: string } } | null,
-  unread: 2,
-  request: vi.fn(),
-}));
-vi.mock('@nocobase/app-plugin-authentication/client', () => ({
-  useAuthentication: () => ({ session: mocks.session, isPending: false }),
-}));
-vi.mock('@nocobase/app-client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@nocobase/app-client')>();
-  const client = { request: mocks.request };
-  const realtime = {
-    watch: () => ({ close: vi.fn() }),
-    subscribe: () => vi.fn(),
-    onOpen: () => vi.fn(),
-  };
-  return {
-    ...actual,
-    useApiClient: () => client,
-    useService: (token: unknown) =>
-      token === actual.realtimeClientToken ? realtime : client,
-    // The inbox plugin (2.0.0-beta.1) waits for its realtime topics before
-    // reading; the fake realtime above is always ready.
-    useRealtimeReadiness: () => true,
-  };
-});
+// The CRM's /inbox (client/pages/inbox.tsx): the in-app notification plugin's
+// inbox page, since template 2.0.0-beta.7, with the CRM's registry and
+// source. The AI's suggestions are left out here (their registry is the
+// plugin's notifications alone), so the page lists the plugin's messages.
 
 vi.mock('../../client/components/crm/inbox-decisions.js', async () => {
   const { infoCategory } =
-    await import('../../client/extensions/nocobase-inbox/registry.js');
+    await import('@nocobase/app-plugin-notification-in-app/client');
   return {
     useCrmInboxRegistry: () => ({
       registry: { renderers: [], feeds: [], categories: [infoCategory] },
@@ -47,7 +21,7 @@ vi.mock('../../client/components/crm/inbox-decisions.js', async () => {
   };
 });
 
-import InboxPage from '../../client/pages/inbox.tsx';
+const { default: InboxPage } = await import('../../client/pages/inbox.js');
 
 const messages = [
   {
@@ -69,71 +43,44 @@ const messages = [
   },
 ];
 
-let runtime: I18nRuntime;
-beforeEach(async () => {
-  mocks.session = { user: { id: 'user-1' } };
-  mocks.unread = 2;
-  mocks.request.mockReset();
-  mocks.request.mockImplementation(
-    async ({ path }: { readonly path: string }) => {
-      if (path.endsWith('/unreadCount'))
-        return { data: { count: mocks.unread } };
-      if (path.startsWith('notificationInApp/messages?'))
-        return { data: messages, meta: {} };
-      return { data: { ...messages[0], readAt: '2026-10-01T10:00:00.000Z' } };
-    },
-  );
-  runtime = new I18nRuntime({
-    defaultLocale: 'en-US',
-    locales: ['en-US', 'zh-CN'],
-    applicationNamespace: 'test-app',
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    headers: { 'content-type': 'application/json' },
   });
-  runtime.registerApplicationNamespace('test-app', locales);
-  await runtime.init('en-US');
-});
 
-function Frame({
-  children,
-  path,
-}: {
-  readonly children: ReactElement;
-  readonly path: string;
-}): ReactElement {
-  return (
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <MemoryRouter initialEntries={[path]}>
-        <I18nProvider runtime={runtime}>
-          <TooltipProvider>{children}</TooltipProvider>
-        </I18nProvider>
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
-}
-
-it("lists the plugin's messages as notifications and marks one read when it is opened", async () => {
-  render(
-    <Frame path='/inbox'>
-      <InboxPage />
-    </Frame>,
-  );
-  expect(
-    await screen.findByRole('heading', { name: /Notifications/u }),
-  ).toBeInTheDocument();
-  expect(screen.getByText('Backup finished')).toBeInTheDocument();
-  // The first message is shown, its sentence on the title's line, and
-  // opening it marks it read.
-  expect(
-    screen.getByRole('heading', { name: /^Weekly report is ready/u, level: 2 }),
-  ).toBeInTheDocument();
+it("lists the plugin's messages and marks one read when it is opened", async () => {
+  const requests: string[] = [];
+  await renderWithApp(<InboxPage />, {
+    plugins: [notificationInApp({ inboxRoute: false, headerButton: false })],
+    route: '/inbox',
+    locale: 'en-US',
+    namespace: metadata.name,
+    namespaces: {
+      [metadata.name]: { 'en-US': async () => ({ default: enUS }) },
+    },
+    strictTranslations: false,
+    fetch: (request) => {
+      const url = new URL(request.url);
+      requests.push(`${request.method} ${url.pathname}`);
+      if (url.pathname.endsWith('/unreadCount'))
+        return json({ data: { count: 1 } });
+      if (url.pathname.endsWith('/notificationInApp/messages'))
+        return json({ data: messages, meta: {} });
+      // What the CRM knows of the items (none of them is the CRM's) and what
+      // waits on the reader.
+      if (url.pathname.endsWith('/notices')) return json({ data: [] });
+      if (url.pathname.endsWith('/decisions'))
+        return json({ data: [], meta: { total: 0, pending: 0 } });
+      return json({
+        data: { ...messages[0], readAt: '2026-10-01T10:00:00.000Z' },
+      });
+    },
+  });
+  expect(await screen.findByText('Backup finished')).toBeInTheDocument();
   fireEvent.click(screen.getAllByText('Weekly report is ready')[0]!);
   await waitFor(() =>
-    expect(mocks.request).toHaveBeenCalledWith({
-      path: 'notificationInApp/messages/m1/markRead',
-      method: 'POST',
-    }),
+    expect(requests).toContain(
+      'POST /api/notificationInApp/messages/m1/markRead',
+    ),
   );
 });

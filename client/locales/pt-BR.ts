@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/pt-BR.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/pt-BR.js';
 import type { AppResource } from './en-US.js';
 import { crmPtBR } from './crm/pt-BR.js';
 import settingsPtBR from './settings/pt-BR.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/pt-BR.js';
 // fails the type check until they are translated.
 const ptBR: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess':
     'Sua senha foi redefinida. Entre com a nova senha.',
   'auth.requestNewResetLink': 'Solicitar um novo link de redefinição',
@@ -86,65 +84,6 @@ const ptBR: AppResource = {
   'deviceApproval.error': 'Algo deu errado. Tente novamente.',
   'deviceApproval.retry': 'Tentar novamente',
   'deviceApproval.otherCode': 'Digitar outro código',
-  'inbox.title': 'Caixa de entrada',
-  'inbox.description': 'Notificações e solicitações enviadas a você.',
-  'inbox.views.all': 'Notificações',
-  'inbox.views.todo': 'Sugestões da IA',
-  'inbox.kinds.label': 'Tipo',
-  'inbox.kinds.all': 'Todos os tipos',
-  'inbox.kinds.decision': 'Decisões',
-  'inbox.kinds.info': 'Notificações',
-  'inbox.tabs.decision': 'Aguardando minha decisão',
-  'inbox.tabs.info': 'Notificações',
-  'inbox.clearFilter': 'Limpar filtro',
-  'inbox.noMatchDescription': 'Limpe o filtro para ver todos os tipos.',
-  'inbox.readAll': 'Marcar tudo como lido',
-  'inbox.allRead': 'Tudo marcado como lido.',
-  'inbox.loading': 'Carregando',
-  'inbox.loadFailed': 'Não foi possível carregar a caixa de entrada',
-  'inbox.loadFailedDescription': 'Verifique sua conexão e tente novamente.',
-  'inbox.retry': 'Tentar novamente',
-  'inbox.loadMore': 'Carregar mais',
-  'inbox.emptyAll': 'Nada por aqui',
-  'inbox.empty.todo': 'Nada aguardando você',
-  'inbox.empty.decision': 'Nenhuma decisão aguardando você',
-  'inbox.empty.info': 'Nenhuma notificação',
-  'inbox.emptyDescription':
-    'As notificações e solicitações enviadas a você aparecem aqui.',
-  'inbox.unread': 'Não lidas',
-  'inbox.unreadCount': '{{count}} não lidas',
-  'inbox.pendingDecisions': '{{count}} pendentes',
-  'inbox.resolved': 'Resolvido',
-  'inbox.outcomes.approved': 'Aprovado',
-  'inbox.outcomes.rejected': 'Rejeitado',
-  'inbox.outcomes.withdrawn': 'Retirado',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': 'Ações para {{title}}',
-  'inbox.actions.read': 'Marcar como lida',
-  'inbox.actions.unread': 'Marcar como não lida',
-  'inbox.actions.delete': 'Excluir',
-  'inbox.deleted': 'Excluído.',
-  'inbox.requestFailed': 'A solicitação falhou. Tente novamente.',
-  'inbox.forbidden': 'Você não tem permissão para fazer isso.',
-  'inbox.nothingSelected': 'Selecione um item para visualizá-lo',
-  'inbox.back': 'Voltar à lista',
-  'inbox.open': 'Abrir',
-  'inbox.keyMove': 'Mover',
-  'inbox.keyOpen': 'Abrir',
-  'inbox.cancel': 'Cancelar',
-  'inbox.request.approve': 'Aprovar',
-  'inbox.request.reject': 'Rejeitar',
-  'inbox.request.commentPlaceholder': 'Escreva algo…',
-  'inbox.request.commentFor': '{{action}}: {{title}}',
-  'inbox.request.quickSend': 'para enviar',
-  'inbox.request.newLine': 'para nova linha',
-  'inboxButton.title': 'Caixa de entrada',
-  'inboxButton.pending': 'Caixa de entrada, {{count}} pendentes',
-  'inboxButton.unread': 'Caixa de entrada, {{count}} não lidas',
-  'inboxButton.pendingHint':
-    '{{count}} aguardando você; o número diminui à medida que forem tratados.',
-  'inboxButton.unreadHint':
-    '{{count}} não lidas; o número diminui conforme você as lê.',
   'auth.welcome': 'Bem-vindo de volta',
   'auth.loginDescription':
     'Entre com seu nome de usuário ou e-mail e sua senha.',
@@ -232,6 +171,7 @@ const ptBR: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: 'Baseado no modelo {{name}} v{{version}}',
   },
   home: {
     platform: 'NocoBase · Plataforma de aplicativos nativa de IA',
@@ -501,6 +441,7 @@ const ptBR: AppResource = {
     breadcrumbMore: 'Mostrar os níveis intermediários',
     back: 'Voltar',
     backTo: 'Voltar para {{label}}',
+    moreActions: 'Mais ações',
   },
   dataTable: {
     noResults: 'Nenhum resultado.',
@@ -651,10 +592,40 @@ const ptBR: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsPtBR,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: 'Registros de notificação',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: 'Configuração do negócio' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: 'Funções atribuídas',
+    backToSource: 'Voltar à página anterior',
+    disableTitle: 'Desativar o usuário "{{name}}"?',
+    disableHint:
+      'Este usuário não poderá entrar e as sessões existentes serão encerradas.',
+    enableTitle: 'Ativar o usuário "{{name}}"?',
+    enableHint: 'Este usuário poderá entrar novamente.',
+    revokeTitle: 'Revogar as sessões de "{{name}}"?',
+    revokeHint: 'Este usuário precisará entrar novamente.',
+    noAssignedRoles: 'Nenhuma função atribuída',
+    roleFilterIncomplete:
+      'Escolha um escopo de função e uma função, ou limpe os filtros.',
+    userSearch: 'Pesquisar por nome, nome de usuário ou e-mail',
+    usersDescription: 'Gerencie contas, acessos e sessões ativas.',
+    userActionSaved: {
+      disable: 'Usuário "{{name}}" desativado',
+      enable: 'Usuário "{{name}}" ativado',
+      revokeSessions: 'Sessões ativas de "{{name}}" revogadas',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: 'Notificações', todo: 'Sugestões da IA' } },
+    },
   },
   crm: crmPtBR,
 };

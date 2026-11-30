@@ -1,5 +1,3 @@
-/* eslint-disable @eslint-react/no-unnecessary-use-prefix -- stand-ins for
-   the plugin's hooks, named as the hooks they replace */
 // A stand-in for the Agents plugin's headless chat
 // (`@nocobase/app-plugin-agents/client/chat`) in component tests: the agents
 // on offer (the native chat the CRM's assistant is), the chat models, the

@@ -212,25 +212,23 @@ const test = createAppTest({
   },
 });
 
+// The Notification plugin's directory of kinds (`/api/notifications/kinds`,
+// `/api/notifications/templates` until template 2.0.0-beta.7), the same
+// registry the CRM registers its templates in.
 test('lists and previews for an administrator and refuses everyone else', async ({
   testApp,
-  app,
   request,
 }) => {
-  expect(
-    typeof app.config.get('client.notificationTemplates.invitationConfigured'),
-  ).toBe('boolean');
   const page = await testApp.fetch(
     new Request(`http://localhost${testApp.publicBasePath}/`),
   );
   expect(page.status).toBe(200);
   const html = await page.text();
-  expect(html).toContain('"invitationConfigured"');
   expect(html).not.toContain('test-private-password');
 
-  expect((await request('/notifications/templates')).status).toBe(401);
+  expect((await request('/notifications/kinds')).status).toBe(401);
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
-  const list = await admin.fetch('/notifications/templates');
+  const list = await admin.fetch('/notifications/kinds');
   expect(list.status).toBe(200);
   const body = (await list.json()) as {
     data: { id: string; channels: unknown[] }[];
@@ -248,7 +246,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
     { name: 'inbox', type: 'in-app', configured: true, enabled: true },
   ]);
   const filtered = (await (
-    await admin.fetch('/notifications/templates?category=Approvals')
+    await admin.fetch('/notifications/kinds?category=Approvals')
   ).json()) as { data: { id: string }[] };
   expect(filtered.data.map((item) => item.id)).toEqual([
     'crm.approval-pending',
@@ -257,7 +255,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
     'crm.approval-rejected',
   ]);
   expect(
-    (await admin.fetch('/notifications/templates/crm.task-starting')).status,
+    (await admin.fetch('/notifications/kinds/crm.task-starting')).status,
   ).toBe(200);
 
   const logsBefore = await (await admin.fetch('/notifications/logs')).json();
@@ -272,7 +270,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
   for (const id of crmNotificationTemplateIds)
     for (const locale of ['en-US', 'zh-CN']) {
       const response = await admin.fetch(
-        `/notifications/templates/${id}/preview`,
+        `/notifications/kinds/${id}/preview`,
         preview(locale),
       );
       expect(response.status, `${id} ${locale}`).toBe(200);
@@ -284,7 +282,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
     }
   const signal = (await (
     await admin.fetch(
-      '/notifications/templates/crm.company-signal/preview',
+      '/notifications/kinds/crm.company-signal/preview',
       preview('zh-CN'),
     )
   ).json()) as { data: { content: unknown } };
@@ -325,7 +323,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
     '/crm.record-assigned/preview',
   ]) {
     const response = await restricted.fetch(
-      `/notifications/templates${endpoint}`,
+      `/notifications/kinds${endpoint}`,
       endpoint.endsWith('/preview') ? preview('en-US') : undefined,
     );
     expect(response.status, `templates${endpoint}`).toBe(403);

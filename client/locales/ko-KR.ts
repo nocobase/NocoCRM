@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ko-KR.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ko-KR.js';
 import type { AppResource } from './en-US.js';
 import { crmKoKR } from './crm/ko-KR.js';
 import settingsKoKR from './settings/ko-KR.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/ko-KR.js';
 // fails the type check until they are translated.
 const koKR: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess':
     '비밀번호가 재설정되었습니다. 새 비밀번호로 로그인하세요.',
   'auth.requestNewResetLink': '새 재설정 링크 요청',
@@ -84,64 +82,6 @@ const koKR: AppResource = {
   'deviceApproval.error': '문제가 발생했습니다. 다시 시도하세요.',
   'deviceApproval.retry': '다시 시도',
   'deviceApproval.otherCode': '다른 코드 입력',
-  'inbox.title': '수신함',
-  'inbox.description': '나에게 온 알림과 요청입니다.',
-  'inbox.views.all': '알림',
-  'inbox.views.todo': 'AI 제안',
-  'inbox.kinds.label': '유형',
-  'inbox.kinds.all': '모든 유형',
-  'inbox.kinds.decision': '결정',
-  'inbox.kinds.info': '알림',
-  'inbox.tabs.decision': '내 결정 필요',
-  'inbox.tabs.info': '알림',
-  'inbox.clearFilter': '필터 지우기',
-  'inbox.noMatchDescription': '모든 유형을 보려면 필터를 지우세요.',
-  'inbox.readAll': '모두 읽음으로 표시',
-  'inbox.allRead': '모두 읽음으로 표시했습니다.',
-  'inbox.loading': '불러오는 중',
-  'inbox.loadFailed': '수신함을 불러올 수 없습니다',
-  'inbox.loadFailedDescription': '연결을 확인하고 다시 시도하세요.',
-  'inbox.retry': '다시 시도',
-  'inbox.loadMore': '더 불러오기',
-  'inbox.emptyAll': '아무것도 없습니다',
-  'inbox.empty.todo': '기다리고 있는 항목이 없습니다',
-  'inbox.empty.decision': '결정을 기다리는 항목이 없습니다',
-  'inbox.empty.info': '알림이 없습니다',
-  'inbox.emptyDescription': '나에게 온 알림과 요청이 여기에 표시됩니다.',
-  'inbox.unread': '읽지 않음',
-  'inbox.unreadCount': '읽지 않음 {{count}}개',
-  'inbox.pendingDecisions': '대기 중 {{count}}건',
-  'inbox.resolved': '처리됨',
-  'inbox.outcomes.approved': '승인됨',
-  'inbox.outcomes.rejected': '반려됨',
-  'inbox.outcomes.withdrawn': '철회됨',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': '{{title}} 작업',
-  'inbox.actions.read': '읽음으로 표시',
-  'inbox.actions.unread': '읽지 않음으로 표시',
-  'inbox.actions.delete': '삭제',
-  'inbox.deleted': '삭제했습니다.',
-  'inbox.requestFailed': '요청에 실패했습니다. 다시 시도하세요.',
-  'inbox.forbidden': '이 작업을 할 수 있는 권한이 없습니다.',
-  'inbox.nothingSelected': '보려는 항목을 선택하세요',
-  'inbox.back': '목록으로 돌아가기',
-  'inbox.open': '열기',
-  'inbox.keyMove': '이동',
-  'inbox.keyOpen': '열기',
-  'inbox.cancel': '취소',
-  'inbox.request.approve': '승인',
-  'inbox.request.reject': '반려',
-  'inbox.request.commentPlaceholder': '내용을 입력하세요…',
-  'inbox.request.commentFor': '{{action}}: {{title}}',
-  'inbox.request.quickSend': '보내기',
-  'inbox.request.newLine': '줄 바꿈',
-  'inboxButton.title': '수신함',
-  'inboxButton.pending': '수신함, 대기 중 {{count}}건',
-  'inboxButton.unread': '수신함, 읽지 않음 {{count}}개',
-  'inboxButton.pendingHint':
-    '나를 기다리는 항목 {{count}}건이 있습니다. 처리하면 줄어듭니다.',
-  'inboxButton.unreadHint':
-    '읽지 않은 항목 {{count}}개가 있습니다. 읽으면 줄어듭니다.',
   'auth.welcome': '다시 오신 것을 환영합니다',
   'auth.loginDescription': '사용자 이름 또는 이메일과 비밀번호로 로그인하세요.',
   'auth.registerTitle': '계정 만들기',
@@ -227,6 +167,7 @@ const koKR: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: '{{name}} 템플릿 v{{version}} 기반',
   },
   home: {
     platform: 'NocoBase · AI 네이티브 애플리케이션 플랫폼',
@@ -493,6 +434,7 @@ const koKR: AppResource = {
     breadcrumbMore: '중간 단계 표시',
     back: '뒤로',
     backTo: '{{label}}(으)로 돌아가기',
+    moreActions: '더 많은 작업',
   },
   dataTable: {
     noResults: '결과가 없습니다.',
@@ -643,10 +585,38 @@ const koKR: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsKoKR,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: '알림 로그',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: '비즈니스 구성' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: '할당된 역할',
+    backToSource: '이전 페이지로 돌아가기',
+    disableTitle: '사용자 "{{name}}"을(를) 사용 중지할까요?',
+    disableHint: '이 사용자는 로그인할 수 없게 되며 기존 세션이 종료됩니다.',
+    enableTitle: '사용자 "{{name}}"을(를) 사용하도록 설정할까요?',
+    enableHint: '이 사용자가 다시 로그인할 수 있게 됩니다.',
+    revokeTitle: '"{{name}}"의 세션을 종료할까요?',
+    revokeHint: '이 사용자는 다시 로그인해야 합니다.',
+    noAssignedRoles: '할당된 역할 없음',
+    roleFilterIncomplete: '역할 범위와 역할을 모두 선택하거나 필터를 지우세요.',
+    userSearch: '이름, 사용자 이름 또는 이메일 검색',
+    usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
+    userActionSaved: {
+      disable: '사용자 "{{name}}"을(를) 사용 중지했습니다',
+      enable: '사용자 "{{name}}"을(를) 사용하도록 설정했습니다',
+      revokeSessions: '"{{name}}"의 활성 세션을 종료했습니다',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: '알림', todo: 'AI 제안' } },
+    },
   },
   crm: crmKoKR,
 };

@@ -383,6 +383,7 @@ function useTaskRow(task: CrmRecord) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   // When the row was drawn: what counts as overdue.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const timeZone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
   const status = toText(task.status);

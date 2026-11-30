@@ -1,15 +1,21 @@
 import { useSyncServerLocale } from '@nocobase/app-plugin-i18n/client';
-import { useMemo, type ReactElement } from 'react';
+import { Fragment, useMemo, type ReactElement } from 'react';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { Outlet, useLocation } from 'react-router';
 
 import { BrandWatermark } from '#components/brand-watermark';
 import { Breadcrumbs } from '#components/breadcrumbs';
 
+import { PersonalSettingsDialog } from '../routing/personal-settings-dialog.js';
 import { RouteTreeProvider } from '../routing/route-context.js';
 import { RouteLeaveBoundary } from '../routing/route-leave-boundary.js';
 
-import { PageBreadcrumbProvider } from '@nocobase/app-client';
+import {
+  AppAsideOutlet,
+  AppLayoutProviders,
+  PageBreadcrumbProvider,
+  PersonalSettingsBackground,
+} from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { LayoutHeader } from './components/layout-header.js';
 import {
@@ -42,30 +48,77 @@ import {
 import { AppBrand } from './components/app-brand.js';
 import { HeaderActions } from './components/header-actions.js';
 import { AppSidebarFooter } from './components/sidebar-footer.js';
+import { SettingsBack } from './components/settings-back.js';
+import { PersonalSettingsIdentity } from './components/personal-settings-identity.js';
 import {
+  buildPersonalSettingsNavigation,
+  buildSettingsNavigation,
   useRouteNavigation,
   selectedNavigationId,
 } from '../routing/route-navigation.js';
+import { SETTINGS_HOME } from '#lib/navigation-transform';
+import {
+  isPersonalSettingsPath,
+  isSettingsPath,
+  useRememberSettingsReturn,
+  withSettingsShell,
+} from '../routing/settings-shell.js';
 
 export interface AppLayoutProps {
   readonly routes: readonly AppClientRegisteredRoute[];
 }
 
-export function AppLayout({ routes }: AppLayoutProps): ReactElement {
+export function AppLayout({
+  routes: registered,
+}: AppLayoutProps): ReactElement {
   // The browser decides what it renders; this tells the server the same language so its messages match.
   useSyncServerLocale();
 
   const { t } = useTranslation();
-  const { items: menuItems, denied, loading } = useRouteNavigation(routes);
-  const access = useMemo(() => ({ denied, loading }), [denied, loading]);
   const { pathname } = useLocation();
-  const selectedKey = selectedNavigationId(routes, pathname, denied);
+  // The router already gathers settings pages under the Settings group; a layout given the registered routes does too.
+  const routes = useMemo(() => withSettingsShell(registered), [registered]);
+  const { items, denied, loading } = useRouteNavigation(routes);
+  const access = useMemo(() => ({ denied, loading }), [denied, loading]);
+  // System and personal settings pages replace the application's menu with their own, the way back first; elsewhere
+  // the single System settings entry stands apart at the bottom of the menu, and personal settings open from the
+  // account menu.
+  const hasPersonalSettings = routes.some(
+    (route) => route.surface === 'personalSettings',
+  );
+  const Background = hasPersonalSettings
+    ? PersonalSettingsBackground
+    : Fragment;
+  const inPersonalSettings =
+    hasPersonalSettings && isPersonalSettingsPath(pathname);
+  const inSettings =
+    (routes.some((route) => route.surface === 'systemSettings') &&
+      isSettingsPath(pathname)) ||
+    inPersonalSettings;
+  const settingsItems = useMemo(
+    () =>
+      !inSettings || loading
+        ? []
+        : inPersonalSettings
+          ? buildPersonalSettingsNavigation(routes, denied)
+          : buildSettingsNavigation(routes, denied),
+    [inSettings, inPersonalSettings, loading, routes, denied],
+  );
+  const settingsEntry = items.filter(
+    (item) => item.route.name === SETTINGS_HOME,
+  );
+  const menuItems = inSettings
+    ? settingsItems
+    : items.filter((item) => item.route.name !== SETTINGS_HOME);
+  const selectedKey = selectedNavigationId(
+    routes,
+    pathname,
+    denied,
+    inSettings ? settingsItems : undefined,
+  );
   // Application change: the template's brand tint and watermark on the
   // overview alone; the record pages keep a plain ground.
   const brandSurface = pathname === '/';
-  const navigationLabel = t('navigation.label', {
-    defaultValue: 'Application navigation',
-  });
   // Application change: the count beside the inbox in the menu and in the
   // tab's title.
   const inbox = useInboxCount();
@@ -90,91 +143,137 @@ export function AppLayout({ routes }: AppLayoutProps): ReactElement {
         }
       : {};
   const unreadMail = useMailUnreadCount();
+  const navigationLabel = inPersonalSettings
+    ? t('settings.personal.navigation')
+    : inSettings
+      ? t('settings.navigation', { defaultValue: 'Settings navigation' })
+      : t('navigation.label', { defaultValue: 'Application navigation' });
 
   return (
-    // The shell owns the business route tree used by its pages and navigation.
-    <RouteTreeProvider routes={routes} access={access}>
-      <PageBreadcrumbProvider>
-        <AppSidebarProvider>
-          <AppSidebar
-            // Application change: the search beside the brand
-            // (search-dialog.tsx); in the collapsed sidebar, under the
-            // overview.
-            action={<SearchHeaderButton />}
-            label={navigationLabel}
-            footer={<AppSidebarFooter />}
-          >
-            {/* Application change: the CRM's menu-only groups are headed sections (navigation-menu.tsx). */}
-            <NavigationMenu
-              items={menuItems}
+    // The shell owns the business route tree used by its pages and navigation; the plugins' layout providers (such as
+    // the Agent panel's) wrap all of it, so the header, the pages and the asides share them.
+    <AppLayoutProviders>
+      <RouteTreeProvider routes={routes} access={access}>
+        <PageBreadcrumbProvider>
+          <AppSidebarProvider>
+            <AppSidebar
+              // Application change: the search beside the brand
+              // (search-dialog.tsx); in the collapsed sidebar, under the
+              // overview.
+              action={inSettings ? undefined : <SearchHeaderButton />}
               label={navigationLabel}
-              selectedKey={selectedKey}
-              sections
-              // Application change: in the collapsed sidebar, Search under
-              // the overview, which opens the global search's dialog
-              // (search-dialog.tsx); expanded, it sits beside the brand.
-              after={{ home: <SearchNavButton /> }}
-              badges={{
-                inbox,
-                'crm-approvals': toDecide,
-                ...runningBadges,
-                'crm-mail': unreadMail,
-              }}
-            />
-          </AppSidebar>
-          {/* Application change: crm-page-main lets the assistant panel push header and page aside (styles.css). */}
-          <div className='crm-page-main flex min-w-0 flex-1 flex-col'>
-            <LayoutHeader className='sticky top-0 z-40 justify-between gap-2'>
-              {/* Application change: on a phone the brand sits closer to
-                  the sidebar's toggle, the toggle's own padding being gap
-                  enough. */}
-              <div className='flex min-w-0 items-center gap-1.5 sm:gap-3'>
-                <AppSidebarToggle />
-                {/* Application change, kept where template 1.0.0-beta.92
-                    dropped the phone header's brand: on a phone the header shows the
-                    brand, a size smaller below sm, and no page trail, which with the
-                    demo entry and the actions beside it is wider than the
-                    screen; the brand draws smaller still when even it is
-                    (app-brand.tsx). */}
-                <div className='min-w-0 md:hidden'>
-                  <AppBrand small />
-                </div>
-                <div className='hidden h-5 w-px shrink-0 bg-border sm:block' />
-                {/* The current page's trail: the route tree's, or the one the page declares (`usePageBreadcrumb`). */}
-                <Breadcrumbs className='hidden sm:block' denied={denied} />
-              </div>
-              <HeaderActions />
-            </LayoutHeader>
-            {/* Application change: the CRM's demo banner, under the header
-                and above every page, for whoever may import the dataset. */}
-            <DemoBanner />
-            {/* Application change: the global search's dialog, which ⌘K or
-                the menu's Search opens (search-dialog.tsx). */}
-            <GlobalSearchDialog />
-            <main
-              className={
-                brandSurface
-                  ? 'app-brand-surface relative isolate min-w-0 flex-1 overflow-hidden'
-                  : 'relative min-w-0 flex-1 overflow-hidden'
+              footer={
+                <>
+                  {/* The System settings entry stays in view at the bottom of the sidebar, outside the scrolling menu. */}
+                  {!inSettings && settingsEntry.length ? (
+                    <div className='shrink-0 border-t border-sidebar-border'>
+                      <NavigationMenu
+                        items={settingsEntry}
+                        label={t('settings.title')}
+                        selectedKey={undefined}
+                      />
+                    </div>
+                  ) : null}
+                  <AppSidebarFooter />
+                </>
               }
             >
-              {brandSurface ? (
-                <BrandWatermark className='-z-10 text-primary' />
-              ) : null}
-              {/* main only positions; the page scrolls in here, so a child page layer laid over main is neither
+              {inSettings ? <SettingsBack /> : null}
+              {inPersonalSettings ? <PersonalSettingsIdentity /> : null}
+              {/* Application change: in the business menu, Search under the
+                  overview in the collapsed sidebar, which opens the global
+                  search's dialog (search-dialog.tsx), and the CRM's counts. */}
+              <NavigationMenu
+                items={menuItems}
+                label={navigationLabel}
+                selectedKey={selectedKey}
+                sections
+                after={inSettings ? undefined : { home: <SearchNavButton /> }}
+                badges={
+                  inSettings
+                    ? undefined
+                    : {
+                        inbox,
+                        'crm-approvals': toDecide,
+                        ...runningBadges,
+                        'crm-mail': unreadMail,
+                      }
+                }
+              />
+            </AppSidebar>
+            {/* Application change: crm-page-main lets the assistant panel push header and page aside (styles.css). */}
+            <div className='crm-page-main flex min-w-0 flex-1 flex-col'>
+              <LayoutHeader className='sticky top-0 z-40 justify-between gap-2'>
+                {/* Application change: on a phone the brand sits closer to
+                    the sidebar's toggle, the toggle's own padding being gap
+                    enough. */}
+                <div className='flex min-w-0 items-center gap-1.5 sm:gap-3'>
+                  <AppSidebarToggle />
+                  {/* Application change, kept where template 1.0.0-beta.92
+                      dropped the phone header's brand: on a phone the header
+                      shows the brand, a size smaller below sm, and no page
+                      trail, which with the demo entry and the actions beside
+                      it is wider than the screen; the brand draws smaller
+                      still when even it is (app-brand.tsx). */}
+                  <div className='min-w-0 md:hidden'>
+                    <AppBrand small />
+                  </div>
+                  <div className='hidden h-5 w-px shrink-0 bg-border sm:block' />
+                  {/* The current page's trail: the route tree's, or the one the page declares (`usePageBreadcrumb`). */}
+                  <Breadcrumbs className='hidden sm:block' denied={denied} />
+                </div>
+                <HeaderActions />
+              </LayoutHeader>
+              {/* Application change: the CRM's demo banner, under the header
+                  and above every page, for whoever may import the dataset. */}
+              <DemoBanner />
+              {/* Application change: the global search's dialog, which ⌘K or
+                  the menu's Search opens (search-dialog.tsx). */}
+              <GlobalSearchDialog />
+              {/* The content row: the page, and beside it the asides plugins register (such as the Agent panel),
+            which take the width they need while the page narrows. */}
+              <div className='relative flex min-h-0 flex-1'>
+                <main
+                  className={
+                    brandSurface
+                      ? 'app-brand-surface relative isolate min-h-0 min-w-0 flex-1 overflow-hidden'
+                      : 'relative min-h-0 min-w-0 flex-1 overflow-hidden'
+                  }
+                >
+                  {brandSurface ? (
+                    <BrandWatermark className='-z-10 text-primary' />
+                  ) : null}
+                  {/* main only positions; the page scrolls in here, so a child page layer laid over main is neither
             moved by the page's scrolling nor stretched by its height. */}
-              <div className='h-full overflow-y-auto'>
-                <RouteLeaveBoundary hidden={loading}>
-                  <Outlet />
-                </RouteLeaveBoundary>
+                  <div className='h-full overflow-y-auto'>
+                    <Background>
+                      <RememberSettingsReturn inSettings={inSettings} />
+                      <RouteLeaveBoundary hidden={loading}>
+                        <Outlet />
+                      </RouteLeaveBoundary>
+                    </Background>
+                  </div>
+                  {/* Application change: the assistant's entry, floating over
+                      the bottom of this column (assistant-dock.tsx). */}
+                  <AssistantDock />
+                </main>
+                <AppAsideOutlet />
               </div>
-              {/* Application change: the assistant's entry, floating over the
-                  bottom of this column (assistant-dock.tsx). */}
-              <AssistantDock />
-            </main>
-          </div>
-        </AppSidebarProvider>
-      </PageBreadcrumbProvider>
-    </RouteTreeProvider>
+            </div>
+            {hasPersonalSettings && <PersonalSettingsDialog />}
+          </AppSidebarProvider>
+        </PageBreadcrumbProvider>
+      </RouteTreeProvider>
+    </AppLayoutProviders>
   );
+}
+
+function RememberSettingsReturn({
+  inSettings,
+}: {
+  readonly inSettings: boolean;
+}): null {
+  // The layout's own answer for this location, so a page the application owns under a disabled surface is remembered.
+  useRememberSettingsReturn(() => inSettings);
+  return null;
 }

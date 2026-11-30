@@ -42,6 +42,9 @@ import { ConfirmAction, SettingsError } from './shared.js';
 // Application change: inviting, resetting a password and deleting, which
 // this prepared page leaves out (accounts/user-extras.tsx,
 // accounts/user-row-extras.tsx).
+import InviteUsersDialog from './accounts/invite.js';
+import ResetPasswordDialog from './accounts/password.js';
+import { INVITE_PARAM, PASSWORD_PARAM } from './accounts/dialog-param.js';
 import {
   InviteUsersButton,
   PendingInvitations,
@@ -170,6 +173,9 @@ export default function UsersPage(): ReactElement {
   const { t } = useTranslation();
   const { params, setParams, active } = useListLocation();
   const location = useLocation();
+  // The CRM's dialogs over the list are opened by the address's own
+  // parameters (accounts/dialog-param.ts).
+  const dialogParams = new URLSearchParams(location.search);
   const listPath = useResolvedPath('.').pathname;
   // Application change: the list filters through the header's Filters
   // menu, its search box among the conditions, as the CRM's lists do. Focus
@@ -552,7 +558,17 @@ export default function UsersPage(): ReactElement {
         )}
         <PendingInvitations />
       </PageContainer>
+      {/* The plugin's New user dialog and Edit user drawer (its child
+          routes); the CRM's Invite and Reset password, opened by the list's
+          search parameters (accounts/dialog-param.ts). */}
       <Outlet context={{ reload }} />
+      {dialogParams.has(INVITE_PARAM) ? <InviteUsersDialog /> : null}
+      {dialogParams.get(PASSWORD_PARAM) ? (
+        <ResetPasswordDialog
+          userId={dialogParams.get(PASSWORD_PARAM) ?? ''}
+          reload={reload}
+        />
+      ) : null}
     </>
   );
 }

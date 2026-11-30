@@ -108,6 +108,7 @@ export function CompanySignals({
   const path = `companies/${companyId}/signals`;
   // The signal a timeline line asked to see: the first page reaches it,
   // and it is scrolled to and lit up a while.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [until] = useState(takeSignalFocus);
   const [focused, setFocused] = useState(until);
   const query = useCrmQuery<CompanySignalsData>(

@@ -355,7 +355,8 @@ describe('the assistant dock', () => {
       '/agent-chat',
       '/agent-chat/c1',
       '/settings/users',
-      '/foundation',
+      // Personal settings, since template 2.0.0-beta.7.
+      '/me/preferences',
     ]) {
       const page = renderDock(path);
       expect(screen.queryByRole('textbox')).toBeNull();

@@ -52,6 +52,7 @@ export function DecisionList({
   const { nameOf, kindOf } = useWording();
   const waiting = items.filter((entry) => !isDecided(entry));
   const handled = items.filter(isDecided);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const heading = (label: string) => (
     <h2 className='text-xs font-medium tracking-wider text-muted-foreground uppercase'>

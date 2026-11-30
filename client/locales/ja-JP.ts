@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ja-JP.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ja-JP.js';
 import type { AppResource } from './en-US.js';
 import { crmJaJP } from './crm/ja-JP.js';
 import settingsJaJP from './settings/ja-JP.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/ja-JP.js';
 // fails the type check until they are translated.
 const jaJP: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess':
     'パスワードがリセットされました。新しいパスワードでログインしてください。',
   'auth.requestNewResetLink': 'リセットリンクを再申請',
@@ -86,65 +84,6 @@ const jaJP: AppResource = {
   'deviceApproval.error': '問題が発生しました。もう一度お試しください。',
   'deviceApproval.retry': '再試行',
   'deviceApproval.otherCode': '別のコードを入力',
-  'inbox.title': '受信トレイ',
-  'inbox.description': 'あなた宛ての通知とリクエスト。',
-  'inbox.views.all': '通知',
-  'inbox.views.todo': 'AI 提案',
-  'inbox.kinds.label': '種類',
-  'inbox.kinds.all': 'すべての種類',
-  'inbox.kinds.decision': '判断',
-  'inbox.kinds.info': '通知',
-  'inbox.tabs.decision': '判断待ち',
-  'inbox.tabs.info': '通知',
-  'inbox.clearFilter': 'フィルターをクリア',
-  'inbox.noMatchDescription':
-    'フィルターをクリアすると、すべての種類が表示されます。',
-  'inbox.readAll': 'すべて既読にする',
-  'inbox.allRead': 'すべて既読にしました。',
-  'inbox.loading': '読み込み中',
-  'inbox.loadFailed': '受信トレイを読み込めません',
-  'inbox.loadFailedDescription': '接続を確認して、もう一度お試しください。',
-  'inbox.retry': '再試行',
-  'inbox.loadMore': 'さらに読み込む',
-  'inbox.emptyAll': '何もありません',
-  'inbox.empty.todo': '対応待ちの項目はありません',
-  'inbox.empty.decision': '判断待ちの項目はありません',
-  'inbox.empty.info': '通知はありません',
-  'inbox.emptyDescription':
-    'あなた宛ての通知とリクエストがここに表示されます。',
-  'inbox.unread': '未読',
-  'inbox.unreadCount': '未読 {{count}} 件',
-  'inbox.pendingDecisions': '対応待ち {{count}} 件',
-  'inbox.resolved': '対応済み',
-  'inbox.outcomes.approved': '承認済み',
-  'inbox.outcomes.rejected': '却下済み',
-  'inbox.outcomes.withdrawn': '取り下げ済み',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': '{{title}} の操作',
-  'inbox.actions.read': '既読にする',
-  'inbox.actions.unread': '未読にする',
-  'inbox.actions.delete': '削除',
-  'inbox.deleted': '削除しました。',
-  'inbox.requestFailed': 'リクエストに失敗しました。もう一度お試しください。',
-  'inbox.forbidden': 'この操作を行う権限がありません。',
-  'inbox.nothingSelected': '表示する項目を選択してください',
-  'inbox.back': '一覧に戻る',
-  'inbox.open': '開く',
-  'inbox.keyMove': '移動',
-  'inbox.keyOpen': '開く',
-  'inbox.cancel': 'キャンセル',
-  'inbox.request.approve': '承認',
-  'inbox.request.reject': '却下',
-  'inbox.request.commentPlaceholder': 'コメントを入力…',
-  'inbox.request.commentFor': '{{action}}：{{title}}',
-  'inbox.request.quickSend': 'で送信',
-  'inbox.request.newLine': 'で改行',
-  'inboxButton.title': '受信トレイ',
-  'inboxButton.pending': '受信トレイ、対応待ち {{count}} 件',
-  'inboxButton.unread': '受信トレイ、未読 {{count}} 件',
-  'inboxButton.pendingHint':
-    '対応待ちが {{count}} 件あります。対応すると減ります。',
-  'inboxButton.unreadHint': '未読が {{count}} 件あります。読むと減ります。',
   'auth.welcome': 'おかえりなさい',
   'auth.loginDescription':
     'ユーザー名またはメールアドレスとパスワードでログインしてください。',
@@ -230,6 +169,7 @@ const jaJP: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: '{{name}} テンプレート v{{version}} ベース',
   },
   home: {
     platform: 'NocoBase · AI ネイティブなアプリケーションプラットフォーム',
@@ -499,6 +439,7 @@ const jaJP: AppResource = {
     breadcrumbMore: '中間の階層を表示',
     back: '戻る',
     backTo: '{{label}} に戻る',
+    moreActions: 'その他の操作',
   },
   dataTable: {
     noResults: '結果がありません。',
@@ -649,10 +590,40 @@ const jaJP: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsJaJP,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: '通知ログ',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: '業務設定' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: '割り当て済みのロール',
+    backToSource: '前のページに戻る',
+    disableTitle: 'ユーザー「{{name}}」を無効にしますか？',
+    disableHint:
+      'このユーザーはログインできなくなり、既存のセッションは終了します。',
+    enableTitle: 'ユーザー「{{name}}」を有効にしますか？',
+    enableHint: 'このユーザーは再びログインできるようになります。',
+    revokeTitle: '「{{name}}」のセッションを取り消しますか？',
+    revokeHint: 'このユーザーは再ログインが必要になります。',
+    noAssignedRoles: '割り当てられたロールなし',
+    roleFilterIncomplete:
+      'ロールの範囲とロールの両方を選ぶか、フィルターをクリアしてください。',
+    userSearch: '名前、ユーザー名、メールアドレスを検索',
+    usersDescription: 'アカウント、アクセス、有効なセッションを管理します。',
+    userActionSaved: {
+      disable: 'ユーザー「{{name}}」を無効にしました',
+      enable: 'ユーザー「{{name}}」を有効にしました',
+      revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: '通知', todo: 'AI 提案' } },
+    },
   },
   crm: crmJaJP,
 };

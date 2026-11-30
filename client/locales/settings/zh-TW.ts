@@ -4,10 +4,6 @@ import type settingsEnUS from '../system/settings-en-US.js';
 // The template's Settings copy (client/locales/system/settings-en-US.ts): the
 // prepared Users and Roles pages and the permission editor, in zh-TW.
 const settings: LocaleResource<typeof settingsEnUS> = {
-  notificationManagementDescription:
-    '追蹤通知的傳送情況，查看已登記的通知範本和合成內容預覽。',
-  notificationTemplates: '通知範本',
-  notificationManagement: '通知管理',
   listChanged: '清單已變更，請重試。',
   setup: {
     title: '功能前置條件',
@@ -66,6 +62,9 @@ const settings: LocaleResource<typeof settingsEnUS> = {
       '刪除後，此規則提供的基本存取範圍將失效；現有的角色授權和其他規則會保留。此操作無法復原。',
     back: '返回預設資料範圍',
     open: '檢視或編輯',
+    kindBusiness: 'business operations',
+    kindTable: 'data table',
+    kindLabel: '{{title}} ({{kind}})',
   },
   scopeHintFor: '關於「{{name}}」的資料範圍',
   scopeExplanation:
@@ -92,35 +91,23 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   resetUserPassword: '重設密碼',
   assignRole: '指派角色',
 
-  assignedRoles: '已指派角色',
   actionSaved: '已更新「{{name}}」的存取權限',
 
   identityConflict: '此電子郵件或使用者名稱已被使用。',
   signInAgain: '重新登入',
-  passwordPolicy: '密碼不符合目前的密碼政策。',
 
   reload: '重新載入角色',
   title: '系統設定',
   home: {
-    description: '帳號、權限、業務設定和系統能力都在這裡。',
     empty: '暫時沒有你可以管理的設定。',
-  },
-  categories: {
-    account: '帳號與權限',
-    business: '業務設定',
-    ai: 'AI',
-    system: '系統',
   },
   permissionManagementDescription:
     '設定每個角色能開啟的頁面、能執行的操作和能看到的資料。',
   users: '使用者',
   roles: '角色與權限',
-  usersDescription: '管理帳號、存取權限和登入工作階段。',
   rolesDescription: '設定每個角色可以存取的頁面與可以執行的操作。',
-  userSearch: '搜尋姓名、使用者名稱或電子郵件',
   roleSearch: '搜尋角色名稱',
   newUser: '新增使用者',
-  editUser: '編輯使用者',
   newRole: '新增角色',
   editRole: '編輯角色',
   name: '姓名',
@@ -140,8 +127,6 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   noResults: '沒有符合的結果',
   clearHint: '請換個搜尋條件或清除篩選。',
   noUsers: '目前沒有使用者',
-  noRoleAccess: '此使用者仍可登入並使用帳號基本功能，角色未授予業務存取權。',
-  noAssignedRoles: '未指派角色',
   noRoles: '目前沒有角色',
   create: '建立',
   edit: '編輯',
@@ -152,19 +137,10 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   enable: '啟用',
   disable: '停用',
   revokeSessions: '撤銷工作階段',
-  disableTitle: '停用使用者「{{name}}」？',
-  disableHint: '此使用者將無法登入，現有的工作階段也會結束。',
-  enableTitle: '啟用使用者「{{name}}」？',
-  enableHint: '此使用者將可以重新登入。',
-  revokeTitle: '撤銷「{{name}}」的工作階段？',
-  revokeHint: '此使用者需要重新登入。',
-  revokeRoleTitle: '撤銷「{{name}}」的角色？',
-  revokeRoleHint: '將移除所列角色授予的存取權限。',
   created: '已建立使用者「{{name}}」',
   saved: '已儲存「{{name}}」',
   rolesSaved: '已更新「{{name}}」的角色',
   required: '請填寫此欄位',
-  invalidEmail: '請輸入有效的電子郵件地址',
   protected: '受保護',
   custom: '自訂',
   protectedHint: '此角色受系統保護，只能進行明確允許的修改。',
@@ -237,19 +213,7 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   },
   recordScope: '記錄範圍',
   levelFor: '{{name}} 的範圍',
-  userActionSaved: {
-    disable: '已停用使用者「{{name}}」',
-    enable: '已啟用使用者「{{name}}」',
-    revokeSessions: '已撤銷「{{name}}」的所有工作階段',
-  },
-  roleFilterIncomplete: '請同時選擇角色範圍和角色，或清除篩選。',
-  backToSource: '返回上一頁',
-  roleFilter: '依角色篩選',
-  allRoles: '全部角色',
   editUserFor: '編輯 {{name}}',
-  selectRoles: '選擇角色',
-  searchRoles: '搜尋角色',
-  noRolesFound: '找不到角色。',
   invalidRequest: '部分值無效，請檢查輸入內容或篩選條件後再試。',
   expandPermissionGroup: '展開{{name}}',
   collapsePermissionGroup: '收合{{name}}',
@@ -261,5 +225,98 @@ const settings: LocaleResource<typeof settingsEnUS> = {
   permissionReadOnlyHint: '這些權限為唯讀。',
   permissionManagedHint: '此權限由應用程式管理。',
   permissionSaveHint: '權限變更在儲存後生效。',
+  // Template 2.0.0-beta.7: System and personal settings, Workflow
+  // management and the permission editor.
+  workflows: {
+    title: '流程管理',
+    description: '檢視流程定義和執行紀錄。',
+    definitions: '流程定義',
+    executions: '執行紀錄',
+    managementHint:
+      '在專案儲存庫中向 Agent 描述需求，即可建立、修改或刪除流程。',
+    documentation: '查看文件',
+    emptyExecutions: '尚無流程執行紀錄。',
+  },
+  back: '返回',
+  navigation: '設定導覽',
+  personal: {
+    title: '個人設定',
+    navigation: '個人設定導覽',
+    empty: '目前沒有個人設定。',
+    appearance: {
+      title: '偏好設定',
+      description:
+        '與帳號選單中的「語言」和「主題」是同一設定，只對你在這個瀏覽器中生效。',
+    },
+  },
+  copyOfRole: '{{name}} (copy)',
+  selectRole: 'Select a role',
+  duplicateRole: 'Duplicate as new role',
+  discardChanges: 'Discard changes',
+  unrestrictedRole: 'All permissions',
+  openPage: 'Open page',
+  escalation: {
+    roles:
+      'Anyone who can create or change roles can give any role, including their own, any permission. The server does not limit them to the permissions they hold, so grant this only to trusted administrators.',
+    users:
+      'Assigning roles gives users everything those roles allow, including administrator roles. Grant it only to trusted administrators.',
+  },
+  permissionEditor: {
+    menusTab: 'Page access',
+    objectsTab: 'Operations',
+    settingsTab: 'System settings',
+    tabCount: '{{count}} / {{total}}',
+    noMenus: 'No pages',
+    emptyPage:
+      '“{{menu}}” is open to this role, but it cannot view {{object}} yet, so the page opens empty.',
+    openView: 'Turn on “{{action}}”',
+    opensWith: 'Shown with “{{action}}”',
+    attention_one: '{{count}} page needs attention',
+    attention_other: '{{count}} pages need attention',
+    objects: 'Operations',
+    search: 'Search objects or operations',
+    clearSearch: 'Clear search',
+    noResults: 'No matching objects or operations',
+    empty:
+      'This application declares no operations yet. Operations such as “View customers” are declared when a business feature is built, and then show here to be turned on with a data scope.',
+    objectEnabled: '{{enabled}} of {{total}} on',
+    objectOff: 'Off',
+    enableAll: '全部開啟',
+    viewOnly: '只開檢視',
+    disableAll: '全部關閉',
+    sameAsView: 'Same as view ({{scope}})',
+    sameAsObjectView: 'Same as {{object}} view ({{scope}})',
+    needsView: 'Needs {{object}} view',
+    scopeFor: 'Data scope of {{action}}',
+    scopeForSlot: '{{action}}: {{scope}}',
+    managed: 'Managed by the application',
+    unrestrictedTitle: 'All permissions (unrestricted)',
+    unrestrictedDescription:
+      'This role opens every page and performs every operation on all data, including pages and operations added later. There is nothing to set.',
+    confirmDisable_one:
+      'Turning off {{actions}} also turns off {{dependents}}, which needs it.',
+    confirmDisable_other:
+      'Turning off {{actions}} also turns off {{dependents}}, which need it.',
+    confirm: 'Turn off',
+    dismiss: 'Dismiss',
+    noticeScopeReset_one:
+      '{{actions}} now follows the view scope ({{view}}) again.',
+    noticeScopeReset_other:
+      '{{actions}} now follow the view scope ({{view}}) again.',
+    noticeAutoEnabled: 'Also turned on {{actions}}, which this needs.',
+    noticeStaysOff: '{{action}} stays off.',
+    noticeTurnOnFirst_one:
+      'It needs {{actions}}, which is never turned on automatically. Turn it on first.',
+    noticeTurnOnFirst_other:
+      'It needs {{actions}}, which are never turned on automatically. Turn them on first.',
+    noticeManagedRequirement_one:
+      'It needs {{actions}}, which is managed by the application and cannot be turned on here.',
+    noticeManagedRequirement_other:
+      'It needs {{actions}}, which are managed by the application and cannot be turned on here.',
+    noticeManagedDependent_one:
+      'Nothing was turned off: {{actions}} is managed by the application and needs it.',
+    noticeManagedDependent_other:
+      'Nothing was turned off: {{actions}} are managed by the application and need it.',
+  },
 };
 export default settings;

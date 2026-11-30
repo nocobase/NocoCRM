@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-CN.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/zh-CN.js';
 import type { AppResource } from './en-US.js';
 import { crmZh } from './crm/index.js';
 import systemZhCN from './system/zh-CN.js';
@@ -8,17 +7,41 @@ const zhCN: AppResource = {
   // The template's own copy; see `./en-US.ts`.
   ...systemZhCN,
   ...fileUi,
-  ...notificationLogsUi,
   settings: {
     ...systemZhCN.settings,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts) and its description.
-    notificationLogs: '通知日志',
-    notificationManagementDescription:
-      '追踪通知的发送情况，查看已登记的通知模板和合成内容预览。',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: '业务配置' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: '已分配角色',
+    backToSource: '返回原页面',
+    disableTitle: '禁用用户“{{name}}”？',
+    disableHint: '该用户将无法登录，现有会话将失效。',
+    enableTitle: '启用用户“{{name}}”？',
+    enableHint: '该用户可以重新登录。',
+    revokeTitle: '撤销用户“{{name}}”的会话？',
+    revokeHint: '该用户需要重新登录。',
+    noAssignedRoles: '未分配角色',
+    roleFilterIncomplete: '请同时指定角色范围与角色，或清除筛选条件。',
+    userSearch: '搜索姓名、用户名或邮箱',
+    userActionSaved: {
+      disable: '已禁用用户“{{name}}”',
+      enable: '已启用用户“{{name}}”',
+      revokeSessions: '已撤销“{{name}}”的登录会话',
+    },
     usersDescription:
       '管理账户、角色及登录会话。新账户默认选中成员角色，可替换或移除；没有角色的账户仅保留账户基础功能。',
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: '通知', todo: 'AI 建议' } },
+    },
   },
   crm: crmZh,
   'navigation.brandHome': 'NocoCRM 首页',

@@ -532,7 +532,7 @@ describe('the agent conversations', () => {
     expect(screen.getByText('还没有 Agent')).toBeTruthy();
     expect(screen.getByRole('button', { name: '配置模型' })).toHaveAttribute(
       'href',
-      '/models',
+      '/settings/models',
     );
   });
 

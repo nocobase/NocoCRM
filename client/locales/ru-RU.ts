@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ru-RU.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/ru-RU.js';
 import type { AppResource } from './en-US.js';
 import { crmRuRU } from './crm/ru-RU.js';
 import settingsRuRU from './settings/ru-RU.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/ru-RU.js';
 // fails the type check until they are translated.
 const ruRU: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess': 'Ваш пароль сброшен. Войдите с новым паролем.',
   'auth.requestNewResetLink': 'Запросить новую ссылку для сброса',
   'auth.preparingSession': 'Подготовка сеанса…',
@@ -85,65 +83,6 @@ const ruRU: AppResource = {
   'deviceApproval.error': 'Что-то пошло не так. Повторите попытку.',
   'deviceApproval.retry': 'Повторить',
   'deviceApproval.otherCode': 'Ввести другой код',
-  'inbox.title': 'Входящие',
-  'inbox.description': 'Уведомления и запросы, адресованные вам.',
-  'inbox.views.all': 'Уведомления',
-  'inbox.views.todo': 'Предложения ИИ',
-  'inbox.kinds.label': 'Тип',
-  'inbox.kinds.all': 'Все типы',
-  'inbox.kinds.decision': 'Решения',
-  'inbox.kinds.info': 'Уведомления',
-  'inbox.tabs.decision': 'Требуют моего решения',
-  'inbox.tabs.info': 'Уведомления',
-  'inbox.clearFilter': 'Сбросить фильтр',
-  'inbox.noMatchDescription': 'Сбросьте фильтр, чтобы увидеть все типы.',
-  'inbox.readAll': 'Отметить все как прочитанные',
-  'inbox.allRead': 'Все отмечены как прочитанные.',
-  'inbox.loading': 'Загрузка',
-  'inbox.loadFailed': 'Не удалось загрузить «Входящие»',
-  'inbox.loadFailedDescription': 'Проверьте подключение и повторите попытку.',
-  'inbox.retry': 'Повторить',
-  'inbox.loadMore': 'Загрузить ещё',
-  'inbox.emptyAll': 'Здесь пусто',
-  'inbox.empty.todo': 'Ничто не ждёт вашего внимания',
-  'inbox.empty.decision': 'Нет решений, ожидающих вас',
-  'inbox.empty.info': 'Уведомлений нет',
-  'inbox.emptyDescription':
-    'Здесь появляются уведомления и запросы, адресованные вам.',
-  'inbox.unread': 'Непрочитанные',
-  'inbox.unreadCount': 'Непрочитанных: {{count}}',
-  'inbox.pendingDecisions': 'Ожидают: {{count}}',
-  'inbox.resolved': 'Обработано',
-  'inbox.outcomes.approved': 'Одобрено',
-  'inbox.outcomes.rejected': 'Отклонено',
-  'inbox.outcomes.withdrawn': 'Отозвано',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': 'Действия: {{title}}',
-  'inbox.actions.read': 'Отметить как прочитанное',
-  'inbox.actions.unread': 'Отметить как непрочитанное',
-  'inbox.actions.delete': 'Удалить',
-  'inbox.deleted': 'Удалено.',
-  'inbox.requestFailed': 'Запрос не выполнен. Повторите попытку.',
-  'inbox.forbidden': 'Вам не разрешено это действие.',
-  'inbox.nothingSelected': 'Выберите элемент, чтобы просмотреть его',
-  'inbox.back': 'Назад к списку',
-  'inbox.open': 'Открыть',
-  'inbox.keyMove': 'Перемещение',
-  'inbox.keyOpen': 'Открыть',
-  'inbox.cancel': 'Отмена',
-  'inbox.request.approve': 'Одобрить',
-  'inbox.request.reject': 'Отклонить',
-  'inbox.request.commentPlaceholder': 'Напишите что-нибудь…',
-  'inbox.request.commentFor': '{{action}}: {{title}}',
-  'inbox.request.quickSend': '— отправить',
-  'inbox.request.newLine': '— новая строка',
-  'inboxButton.title': 'Входящие',
-  'inboxButton.pending': 'Входящие, ожидают: {{count}}',
-  'inboxButton.unread': 'Входящие, непрочитанных: {{count}}',
-  'inboxButton.pendingHint':
-    'Ждут вас: {{count}}; число уменьшается по мере обработки.',
-  'inboxButton.unreadHint':
-    'Непрочитанных: {{count}}; число уменьшается по мере прочтения.',
   'auth.welcome': 'С возвращением',
   'auth.loginDescription':
     'Войдите с именем пользователя или эл. почтой и паролем.',
@@ -231,6 +170,7 @@ const ruRU: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: 'На основе шаблона {{name}} v{{version}}',
   },
   home: {
     platform: 'NocoBase · ИИ-нативная платформа приложений',
@@ -499,6 +439,7 @@ const ruRU: AppResource = {
     breadcrumbMore: 'Показать промежуточные уровни',
     back: 'Назад',
     backTo: 'Назад: {{label}}',
+    moreActions: 'Другие действия',
   },
   dataTable: {
     noResults: 'Нет результатов.',
@@ -649,10 +590,41 @@ const ruRU: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsRuRU,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: 'Журнал уведомлений',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: 'Бизнес-настройки' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: 'Назначенные роли',
+    backToSource: 'Вернуться на предыдущую страницу',
+    disableTitle: 'Отключить пользователя «{{name}}»?',
+    disableHint:
+      'Этот пользователь не сможет войти, а текущие сеансы будут завершены.',
+    enableTitle: 'Включить пользователя «{{name}}»?',
+    enableHint: 'Этот пользователь снова сможет входить в систему.',
+    revokeTitle: 'Завершить сеансы пользователя «{{name}}»?',
+    revokeHint: 'Этому пользователю нужно будет войти снова.',
+    noAssignedRoles: 'Нет назначенных ролей',
+    roleFilterIncomplete:
+      'Выберите и область роли, и роль, или сбросьте фильтры.',
+    userSearch: 'Поиск по имени, имени пользователя или эл. почте',
+    usersDescription:
+      'Управление учётными записями, доступом и активными сеансами.',
+    userActionSaved: {
+      disable: 'Пользователь «{{name}}» отключён',
+      enable: 'Пользователь «{{name}}» включён',
+      revokeSessions: 'Активные сеансы пользователя «{{name}}» завершены',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: 'Уведомления', todo: 'Предложения ИИ' } },
+    },
   },
   crm: crmRuRU,
 };

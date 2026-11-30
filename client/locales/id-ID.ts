@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/id-ID.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/id-ID.js';
 import type { AppResource } from './en-US.js';
 import { crmIdID } from './crm/id-ID.js';
 import settingsIdID from './settings/id-ID.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/id-ID.js';
 // fails the type check until they are translated.
 const idID: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess':
     'Kata sandi Anda telah diatur ulang. Masuk dengan kata sandi baru Anda.',
   'auth.requestNewResetLink': 'Minta tautan atur ulang baru',
@@ -84,65 +82,6 @@ const idID: AppResource = {
   'deviceApproval.error': 'Terjadi kesalahan. Coba lagi.',
   'deviceApproval.retry': 'Coba lagi',
   'deviceApproval.otherCode': 'Masukkan kode lain',
-  'inbox.title': 'Kotak masuk',
-  'inbox.description': 'Notifikasi dan permintaan yang dikirim kepada Anda.',
-  'inbox.views.all': 'Notifikasi',
-  'inbox.views.todo': 'Saran AI',
-  'inbox.kinds.label': 'Jenis',
-  'inbox.kinds.all': 'Semua jenis',
-  'inbox.kinds.decision': 'Keputusan',
-  'inbox.kinds.info': 'Notifikasi',
-  'inbox.tabs.decision': 'Perlu keputusan saya',
-  'inbox.tabs.info': 'Notifikasi',
-  'inbox.clearFilter': 'Hapus filter',
-  'inbox.noMatchDescription': 'Hapus filter untuk melihat semua jenis.',
-  'inbox.readAll': 'Tandai semua sudah dibaca',
-  'inbox.allRead': 'Semua ditandai sudah dibaca.',
-  'inbox.loading': 'Memuat',
-  'inbox.loadFailed': 'Tidak dapat memuat kotak masuk',
-  'inbox.loadFailedDescription': 'Periksa koneksi Anda dan coba lagi.',
-  'inbox.retry': 'Coba lagi',
-  'inbox.loadMore': 'Muat lebih banyak',
-  'inbox.emptyAll': 'Tidak ada apa pun di sini',
-  'inbox.empty.todo': 'Tidak ada yang menunggu Anda',
-  'inbox.empty.decision': 'Tidak ada keputusan yang menunggu Anda',
-  'inbox.empty.info': 'Tidak ada notifikasi',
-  'inbox.emptyDescription':
-    'Notifikasi dan permintaan yang dikirim kepada Anda muncul di sini.',
-  'inbox.unread': 'Belum dibaca',
-  'inbox.unreadCount': '{{count}} belum dibaca',
-  'inbox.pendingDecisions': '{{count}} menunggu',
-  'inbox.resolved': 'Selesai ditangani',
-  'inbox.outcomes.approved': 'Disetujui',
-  'inbox.outcomes.rejected': 'Ditolak',
-  'inbox.outcomes.withdrawn': 'Ditarik',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': 'Tindakan untuk {{title}}',
-  'inbox.actions.read': 'Tandai sudah dibaca',
-  'inbox.actions.unread': 'Tandai belum dibaca',
-  'inbox.actions.delete': 'Hapus',
-  'inbox.deleted': 'Dihapus.',
-  'inbox.requestFailed': 'Permintaan gagal. Coba lagi.',
-  'inbox.forbidden': 'Anda tidak diizinkan melakukan ini.',
-  'inbox.nothingSelected': 'Pilih item untuk melihatnya',
-  'inbox.back': 'Kembali ke daftar',
-  'inbox.open': 'Buka',
-  'inbox.keyMove': 'Pindah',
-  'inbox.keyOpen': 'Buka',
-  'inbox.cancel': 'Batal',
-  'inbox.request.approve': 'Setujui',
-  'inbox.request.reject': 'Tolak',
-  'inbox.request.commentPlaceholder': 'Tulis sesuatu…',
-  'inbox.request.commentFor': '{{action}}: {{title}}',
-  'inbox.request.quickSend': 'untuk mengirim',
-  'inbox.request.newLine': 'untuk baris baru',
-  'inboxButton.title': 'Kotak masuk',
-  'inboxButton.pending': 'Kotak masuk, {{count}} menunggu',
-  'inboxButton.unread': 'Kotak masuk, {{count}} belum dibaca',
-  'inboxButton.pendingHint':
-    '{{count}} menunggu Anda; jumlahnya berkurang setelah ditangani.',
-  'inboxButton.unreadHint':
-    '{{count}} belum dibaca; jumlahnya berkurang saat Anda membacanya.',
   'auth.welcome': 'Selamat datang kembali',
   'auth.loginDescription':
     'Masuk dengan nama pengguna atau email dan kata sandi Anda.',
@@ -231,6 +170,7 @@ const idID: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: 'Berdasarkan template {{name}} v{{version}}',
   },
   home: {
     platform: 'NocoBase · Platform aplikasi berbasis AI',
@@ -500,6 +440,7 @@ const idID: AppResource = {
     breadcrumbMore: 'Tampilkan tingkat di antaranya',
     back: 'Kembali',
     backTo: 'Kembali ke {{label}}',
+    moreActions: 'Tindakan lainnya',
   },
   dataTable: {
     noResults: 'Tidak ada hasil.',
@@ -650,10 +591,40 @@ const idID: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsIdID,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: 'Log pemberitahuan',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: 'Konfigurasi bisnis' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: 'Peran yang ditetapkan',
+    backToSource: 'Kembali ke halaman sebelumnya',
+    disableTitle: 'Nonaktifkan pengguna "{{name}}"?',
+    disableHint:
+      'Pengguna ini tidak akan dapat masuk dan sesi yang ada akan berakhir.',
+    enableTitle: 'Aktifkan pengguna "{{name}}"?',
+    enableHint: 'Pengguna ini akan dapat masuk lagi.',
+    revokeTitle: 'Cabut sesi "{{name}}"?',
+    revokeHint: 'Pengguna ini harus masuk lagi.',
+    noAssignedRoles: 'Tidak ada peran yang ditetapkan',
+    roleFilterIncomplete:
+      'Pilih cakupan peran dan peran sekaligus, atau hapus filter.',
+    userSearch: 'Cari nama, nama pengguna, atau email',
+    usersDescription: 'Kelola akun, akses, dan sesi aktif.',
+    userActionSaved: {
+      disable: 'Pengguna "{{name}}" dinonaktifkan',
+      enable: 'Pengguna "{{name}}" diaktifkan',
+      revokeSessions: 'Sesi aktif "{{name}}" dicabut',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: 'Notifikasi', todo: 'Saran AI' } },
+    },
   },
   crm: crmIdID,
 };

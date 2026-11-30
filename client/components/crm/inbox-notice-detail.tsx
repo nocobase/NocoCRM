@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { InboxEntry } from '#extensions/nocobase-inbox/model';
+import type { InboxPartProps } from '@nocobase/app-plugin-notification-in-app/client';
 import type { Entity } from './api.js';
 import { RecordPaneFrame } from './inbox-decisions-view.js';
 
@@ -12,17 +12,14 @@ const ENTITIES = new Set<string>([
   'approvals',
 ]);
 
-// The inbox's detail pane while one of the CRM's notifications is picked:
-// the record it is about, as an AI suggestion's pane draws its record
-// (RecordPaneFrame), its timeline at the comment or the reply a mention or a
-// reply notification is about.
+// The body of the inbox's detail pane while one of the CRM's notifications is
+// picked, under the pane's header: the record it is about, as an AI
+// suggestion's pane draws its record (RecordPaneFrame), its timeline at the
+// comment or the reply a mention or a reply notification is about. The
+// header's own back button returns to the list on a narrow screen.
 export function CrmNoticeDetail({
   entry,
-  onBack,
-}: {
-  readonly entry: InboxEntry;
-  readonly onBack?: () => void;
-}): ReactElement | null {
+}: InboxPartProps<unknown>): ReactElement | null {
   const data = (entry.notice?.data ?? {}) as {
     entity?: string;
     recordId?: string;
@@ -37,7 +34,6 @@ export function CrmNoticeDetail({
       recordId={data.recordId}
       focus={focus}
       paneKey={entry.item.id}
-      onBack={onBack}
     />
   );
 }

@@ -2,12 +2,17 @@ import defaultAccess from '@nocobase/app-plugin-authz-default-access/client';
 import sharingRules from '@nocobase/app-plugin-authz-sharing-rules/client';
 import restrictionRules from '@nocobase/app-plugin-authz-restriction-rules/client';
 import {
+  defineClientPlugin,
   defineClientPlugins,
   type AppClientPlugins,
 } from '@nocobase/app-client/plugins';
+import auditLocales from '@nocobase/audit/locales';
 import apiKeys from '@nocobase/app-plugin-api-keys/client';
 import authentication from '@nocobase/app-plugin-authentication/client';
 import authorization from '@nocobase/app-plugin-authorization/client';
+import { pagePermissionTitles } from './pages/settings/page-permission-titles.js';
+import { permissionPageCatalog } from './pages/settings/permission-catalog.js';
+import { permissionWorkspaceSelection } from './pages/settings/permission-workspace.js';
 import databaseExplorer from '@nocobase/app-plugin-database-explorer/client';
 import users from '@nocobase/app-plugin-users/client';
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
@@ -18,14 +23,23 @@ import file from '@nocobase/app-plugin-file/client';
 import mail from '@nocobase/app-plugin-mail/client';
 import agents from '@nocobase/app-plugin-agents/client';
 import foundation from '@nocobase/app-plugin-foundation/client';
-import applicationManifest from '../package.json' with { type: 'json' };
 import demoMode from '@nocobase/app-plugin-demo-mode/client';
+
+const auditLabels = defineClientPlugin({
+  packageName: '@nocobase/audit',
+  locales: auditLocales,
+});
 
 // Array order is contribution order. A plugin is enabled by appearing in this
 // list; removing its entry and its import disables it.
 const clientPlugins: AppClientPlugins = defineClientPlugins([
   authentication(),
-  authorization(),
+  // The Roles and permissions pages list this application's pages and business objects.
+  authorization({
+    pageCatalog: permissionPageCatalog,
+    workspace: permissionWorkspaceSelection,
+    pageTitles: pagePermissionTitles,
+  }),
   defaultAccess(),
   sharingRules(),
   restrictionRules(),
@@ -33,22 +47,25 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   users(),
   apiKeys(),
   i18n(),
-  notificationInApp(),
+  auditLabels(),
+  // Application change: the CRM's /inbox route (client/routes.ts) renders the
+  // plugin's inbox page with the CRM's AI suggestions and notices, under its
+  // menu entry with the count beside it, so the plugin's own route and header
+  // button are left out.
+  notificationInApp({ inboxRoute: false, headerButton: false }),
   notification(),
   file(),
   scheduler(),
-  mail(),
-  agents(),
-  // The manifest is what the capability guide lists: every plugin this application declares. As in template
-  // 1.0.0-beta.92, the guide (Features and extensions, /settings/capabilities) takes the menu entry App foundation
-  // had, and the protected /foundation page keeps its URL without one; the guide is a card of the settings home's
-  // System category (client/lib/navigation-transform.ts), and its breadcrumb returns to that home.
-  foundation({
-    settingsGroup: true,
-    manifest: applicationManifest,
-    guideSettingsPath: '/settings',
-    navigation: false,
-  }),
+  // Application change: the CRM's mailbox pages (/mail, /mail/accounts in
+  // client/routes.ts) take the place of the plugin's Mail and Team mail
+  // workspace; its personal Mail accounts and System settings › Mail stay.
+  mail({ workspaceRoutes: false }),
+  // Application change: the CRM's own assistant (Sales Expert, its panel and
+  // header button) and conversation pages (/agent-chat) take the place of the
+  // plugin's ✦, panel and /chat pages; System settings › AI and Personal
+  // settings › Agent stay.
+  agents({ headerAction: false, panel: false, chatRoutes: false }),
+  foundation(),
   demoMode(),
 ]);
 

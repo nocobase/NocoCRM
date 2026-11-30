@@ -1,3 +1,4 @@
+import { defineAuditConfig, type AuditConfig } from '@nocobase/audit';
 import mailers from './mailers.js';
 import {
   defaultAppConfigs,
@@ -14,6 +15,7 @@ import logging from './logging.js';
 import drive from './drive.js';
 import concurrency from './concurrency.js';
 import queue from './queue.js';
+import messageBroker from './message-broker.js';
 import jobs from './jobs.js';
 import scheduler from './scheduler.js';
 import caching from './caching.js';
@@ -28,7 +30,8 @@ import users from './users.js';
 import mail from './mail.js';
 import agents from './agents.js';
 import demoMode from './demo-mode.js';
-import foundation from './foundation.js';
+
+const audit = defineAuditConfig();
 
 const defaultConfigs: AppConfigFactory<{
   mailers: ReturnType<typeof mailers>;
@@ -43,6 +46,7 @@ const defaultConfigs: AppConfigFactory<{
   drive: ReturnType<typeof drive>;
   concurrency: ReturnType<typeof concurrency>;
   queue: ReturnType<typeof queue>;
+  messageBroker: ReturnType<typeof messageBroker>;
   jobs: ReturnType<typeof jobs>;
   scheduler: ReturnType<typeof scheduler>;
   caching: ReturnType<typeof caching>;
@@ -50,6 +54,7 @@ const defaultConfigs: AppConfigFactory<{
   i18n: ReturnType<typeof i18n>;
   app: ReturnType<typeof app>;
   api: ReturnType<typeof api>;
+  audit: AuditConfig;
   database: ReturnType<typeof database>;
   snowflake: ReturnType<typeof snowflake>;
   ai: ReturnType<typeof ai>;
@@ -57,7 +62,6 @@ const defaultConfigs: AppConfigFactory<{
   mail: ReturnType<typeof mail>;
   agents: ReturnType<typeof agents>;
   demoMode: ReturnType<typeof demoMode>;
-  foundation: ReturnType<typeof foundation>;
 }> = defaultAppConfigs({
   mailers,
   auth,
@@ -71,6 +75,7 @@ const defaultConfigs: AppConfigFactory<{
   drive,
   concurrency,
   queue,
+  messageBroker,
   jobs,
   scheduler,
   caching,
@@ -78,6 +83,7 @@ const defaultConfigs: AppConfigFactory<{
   i18n,
   app,
   api,
+  audit,
   database,
   snowflake,
   ai,
@@ -85,7 +91,6 @@ const defaultConfigs: AppConfigFactory<{
   mail,
   agents,
   demoMode,
-  foundation,
 });
 
 export default defaultConfigs;

@@ -55,10 +55,7 @@ import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { useWorkAgentNames } from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
-import {
-  useSchedulesKey,
-  type Schedule,
-} from './settings/scheduled-tasks/types.js';
+import { useSchedulesKey, type Schedule } from '../components/crm/schedules.js';
 
 // The CRM's work agents (server/providers/crm/agents.ts, each its own agent
 // of the Agents plugin, crm-agents/work-agents.ts) on one page, Agent work
@@ -200,17 +197,19 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   const [size, setSize] = useState(20);
   const [error, setError] = useState<unknown>();
   const [saving, setSaving] = useState(false);
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const path = `aiAgents/${agent}?pageSize=${String(size)}${status ? `&status=${status}` : ''}`;
   const query = useCrmQuery<Overview>(path);
   const data = query.data;
   const admin = meta?.settingsAccess === true;
-  // The skill it works by, opened on the Agents plugin's Skills page, for
-  // whoever may open that page.
+  // The skill it works by, opened on the Agents plugin's Skills page
+  // (System settings › AI since template 2.0.0-beta.7), for whoever may read
+  // the skill library, which that page checks.
   const skillId = meta?.methodSkills?.[SKILLS[agent]];
   const { can: canSkills } = useCan({
-    resource: { type: 'page', id: 'skills' },
-    action: 'access',
+    resource: { type: 'settings', id: 'agents.skills' },
+    action: 'read',
   });
   // Its agent's model and instructions, which the work follows, set up by
   // whoever manages the settings (work-agent-setup.tsx).
@@ -229,16 +228,19 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
       })) ||
     text(`agentWork.${agent}`);
   const zone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
+  // Switching a pass on or off is the Scheduler plugin's `manage` of its
+  // settings item, which its API checks (since template 2.0.0-beta.7; the
+  // page grant of the same id before).
   const { can: canSchedules } = useCan({
-    resource: { type: 'page', id: 'scheduler.schedules' },
-    action: 'access',
+    resource: { type: 'settings', id: 'scheduler.schedules' },
+    action: 'manage',
   });
   const apiClient = useApiClient();
   const queryClient = useQueryClient();
   const schedulesKey = useSchedulesKey();
   const scheduleKey = DAILY_SCHEDULES[agent];
-  // The same query as the scheduled tasks page's, so either page's change
-  // shows on the other.
+  // The schedules the Scheduler plugin lists; its Schedules page reads them
+  // too.
   const schedules = useQuery({
     queryKey: schedulesKey,
     queryFn: () =>
@@ -369,7 +371,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
               <p>
                 {skillId && canSkills ? (
                   <Link
-                    to={`/skills/${encodeURIComponent(skillId)}`}
+                    to={`/settings/skills/${encodeURIComponent(skillId)}`}
                     className='underline-offset-4 hover:text-foreground hover:underline'
                   >
                     {text(`agents.${agent}.skill`)}

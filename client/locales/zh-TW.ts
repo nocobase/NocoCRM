@@ -1,5 +1,4 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-TW.js';
-import notificationLogsUi from '../extensions/nocobase-notification-logs-ui/locales/zh-TW.js';
 import type { AppResource } from './en-US.js';
 import { crmZhTW } from './crm/zh-TW.js';
 import settingsZhTW from './settings/zh-TW.js';
@@ -11,7 +10,6 @@ import databaseExplorer from './database-explorer/zh-TW.js';
 // fails the type check until they are translated.
 const zhTW: AppResource = {
   ...fileUi,
-  ...notificationLogsUi,
   'auth.passwordResetSuccess': '密碼已重設，請用新密碼登入。',
   'auth.requestNewResetLink': '重新申請重設連結',
   'auth.preparingSession': '正在準備登入工作階段…',
@@ -75,62 +73,6 @@ const zhTW: AppResource = {
   'deviceApproval.error': '出了點問題，請重試。',
   'deviceApproval.retry': '重試',
   'deviceApproval.otherCode': '輸入其他代碼',
-  'inbox.title': '收件匣',
-  'inbox.description': '傳給你的通知和請求。',
-  'inbox.views.all': '通知',
-  'inbox.views.todo': 'AI 建議',
-  'inbox.kinds.label': '類型',
-  'inbox.kinds.all': '全部類型',
-  'inbox.kinds.decision': '決定',
-  'inbox.kinds.info': '通知',
-  'inbox.tabs.decision': '待我決定',
-  'inbox.tabs.info': '通知',
-  'inbox.clearFilter': '清除篩選',
-  'inbox.noMatchDescription': '清除篩選，檢視所有類型。',
-  'inbox.readAll': '全部標為已讀',
-  'inbox.allRead': '已全部標為已讀。',
-  'inbox.loading': '載入中',
-  'inbox.loadFailed': '無法載入收件匣',
-  'inbox.loadFailedDescription': '請檢查網路後重試。',
-  'inbox.retry': '重試',
-  'inbox.loadMore': '載入更多',
-  'inbox.emptyAll': '這裡空空如也',
-  'inbox.empty.todo': '沒有等你處理的事項',
-  'inbox.empty.decision': '沒有等你決定的事項',
-  'inbox.empty.info': '沒有通知',
-  'inbox.emptyDescription': '傳給你的通知和請求會出現在這裡。',
-  'inbox.unread': '未讀',
-  'inbox.unreadCount': '{{count}} 則未讀',
-  'inbox.pendingDecisions': '{{count}} 項待處理',
-  'inbox.resolved': '已處理',
-  'inbox.outcomes.approved': '已批准',
-  'inbox.outcomes.rejected': '已駁回',
-  'inbox.outcomes.withdrawn': '已撤回',
-  'inbox.count': '×{{count}}',
-  'inbox.actionsFor': '{{title}} 的操作',
-  'inbox.actions.read': '標為已讀',
-  'inbox.actions.unread': '標為未讀',
-  'inbox.actions.delete': '刪除',
-  'inbox.deleted': '已刪除。',
-  'inbox.requestFailed': '請求失敗，請重試。',
-  'inbox.forbidden': '你沒有執行此操作的權限。',
-  'inbox.nothingSelected': '選擇一則檢視',
-  'inbox.back': '返回列表',
-  'inbox.open': '開啟',
-  'inbox.keyMove': '移動',
-  'inbox.keyOpen': '開啟',
-  'inbox.cancel': '取消',
-  'inbox.request.approve': '批准',
-  'inbox.request.reject': '駁回',
-  'inbox.request.commentPlaceholder': '寫點什麼…',
-  'inbox.request.commentFor': '{{action}}：{{title}}',
-  'inbox.request.quickSend': '傳送',
-  'inbox.request.newLine': '換行',
-  'inboxButton.title': '收件匣',
-  'inboxButton.pending': '收件匣，{{count}} 項待處理',
-  'inboxButton.unread': '收件匣，{{count}} 則未讀',
-  'inboxButton.pendingHint': '{{count}} 項等你處理，處理後減少。',
-  'inboxButton.unreadHint': '{{count}} 則未讀，閱讀後減少。',
   'auth.welcome': '歡迎回來',
   'auth.loginDescription': '使用使用者名稱或電子郵件和密碼登入',
   'auth.registerTitle': '建立帳戶',
@@ -210,6 +152,7 @@ const zhTW: AppResource = {
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
     buildReliableSystems: 'Build reliable business systems',
+    basedOnTemplate: '基於 {{name}} 範本 v{{version}}',
   },
   home: {
     platform: 'NocoBase · AI 原生應用程式平台',
@@ -465,6 +408,7 @@ const zhTW: AppResource = {
     breadcrumbMore: '顯示中間層級',
     back: '返回',
     backTo: '返回{{label}}',
+    moreActions: '更多操作',
   },
   dataTable: {
     noResults: '暫無資料。',
@@ -615,10 +559,38 @@ const zhTW: AppResource = {
   // The template's Settings copy, translated in ./settings/.
   settings: {
     ...settingsZhTW,
-    // The Notification management module's logs tab, named as the
-    // notification-logs-ui block names it
-    // (client/pages/settings/routes.ts).
-    notificationLogs: '通知日誌',
+    // The CRM's own settings category (client/pages/settings/routes.ts);
+    // the built-in ones are titled by @nocobase/app-client.
+    categories: { business: '業務設定' },
+    // The Users list's wording (client/pages/settings/users.tsx, which
+    // replaces the plugin's list), which the template's copy left with its
+    // Users pages in 2.0.0-beta.7.
+    assignedRoles: '已指派角色',
+    backToSource: '返回上一頁',
+    disableTitle: '停用使用者「{{name}}」？',
+    disableHint: '此使用者將無法登入，現有的工作階段也會結束。',
+    enableTitle: '啟用使用者「{{name}}」？',
+    enableHint: '此使用者將可以重新登入。',
+    revokeTitle: '撤銷「{{name}}」的工作階段？',
+    revokeHint: '此使用者需要重新登入。',
+    noAssignedRoles: '未指派角色',
+    roleFilterIncomplete: '請同時選擇角色範圍和角色，或清除篩選。',
+    userSearch: '搜尋姓名、使用者名稱或電子郵件',
+    usersDescription: '管理帳號、存取權限和登入工作階段。',
+    userActionSaved: {
+      disable: '已停用使用者「{{name}}」',
+      enable: '已啟用使用者「{{name}}」',
+      revokeSessions: '已撤銷「{{name}}」的所有工作階段',
+    },
+  },
+  // Application change: the in-app notification plugin's inbox page names
+  // its views for what the CRM shows in them, its notifications and the AI's
+  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
+  // of its block the CRM kept until template 2.0.0-beta.7 did.
+  overrides: {
+    '@nocobase/app-plugin-notification-in-app': {
+      inbox: { views: { all: '通知', todo: 'AI 建議' } },
+    },
   },
   crm: crmZhTW,
 };

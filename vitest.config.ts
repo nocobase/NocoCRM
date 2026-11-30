@@ -15,16 +15,11 @@ const clientLogic = [
   'tests/logic/app-locale-coverage.test.ts',
   'tests/logic/crm-permission-workspace.test.ts',
   'tests/logic/foundation-integration.test.ts',
-  'tests/logic/page-permission-navigation.test.ts',
   'tests/logic/page-permission-titles.test.ts',
-  'tests/logic/permission-workspace.test.ts',
   'tests/logic/return-to.test.ts',
   'tests/logic/session-preparation.test.tsx',
   'tests/logic/toaster.test.tsx',
 ];
-
-// Test applications skip Foundation's automatic source scan (see the file).
-const foundationScan = './tests/setup/foundation-scan.ts';
 
 export default defineConfig({
   test: {
@@ -40,7 +35,6 @@ export default defineConfig({
           // On a server database the test files share one server; on SQLite
           // each file has its own temporary database and runs in parallel.
           fileParallelism: !serverDatabase,
-          setupFiles: [foundationScan],
         },
       }),
       createReactVitestConfig({
@@ -51,7 +45,7 @@ export default defineConfig({
           fileParallelism: !serverDatabase,
           include: ['tests/components/**/*.test.{ts,tsx}', ...clientLogic],
           ...databaseTimeouts,
-          setupFiles: ['./tests/setup/client-config.ts', foundationScan],
+          setupFiles: ['./tests/setup/client-config.ts'],
           server: {
             deps: {
               // Keep the fixture, application and plugin clients in the same React/router context.

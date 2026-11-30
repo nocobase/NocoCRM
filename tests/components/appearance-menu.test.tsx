@@ -26,6 +26,16 @@ vi.mock('@nocobase/i18n/client', () => ({
       options?.defaultValue ?? key,
   }),
 }));
+vi.mock('@nocobase/app-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
+  // The account menu offers Personal settings when the application has
+  // personal settings pages (template 2.0.0-beta.7); none here.
+  useClientApplication: () => ({
+    config: { get: () => undefined },
+    runtime: { routes: [] },
+  }),
+  usePersonalSettingsNavigation: () => ({ open: vi.fn() }),
+}));
 vi.mock('../../client/layouts/components/language-switcher.js', () => ({
   LanguageSwitcher: () => null,
 }));

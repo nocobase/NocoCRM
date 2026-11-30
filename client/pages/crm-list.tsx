@@ -271,6 +271,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   const swipeStartRef = useRef<number | undefined>(undefined);
   // Today's date in the business timezone, the key the calendar cells use.
   // Read once on mount: a page open across midnight is rare enough.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => new Date());
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: meta?.settings.timeZone ?? DEFAULT_TIME_ZONE,

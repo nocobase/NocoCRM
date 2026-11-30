@@ -91,17 +91,14 @@ vi.mock('@nocobase/app-plugin-authorization/client', () => ({
   useCan: () => ({ can: false }),
 }));
 // The page asks for the scheduler's daily tasks only with the scheduler's
-// page grant, which the reader here lacks: the client is never called.
-vi.mock(
-  '../../client/pages/settings/scheduled-tasks/types.js',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('../../client/pages/settings/scheduled-tasks/types.js')
-    >()),
-    // Keyed by the signed-in account, which no provider gives here.
-    useSchedulesKey: () => ['schedules'],
-  }),
-);
+// settings item, which the reader here lacks: the client is never called.
+vi.mock('../../client/components/crm/schedules.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../../client/components/crm/schedules.js')
+  >()),
+  // Keyed by the signed-in account, which no provider gives here.
+  useSchedulesKey: () => ['schedules'],
+}));
 vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useApiClient: () => ({ request: vi.fn() }),

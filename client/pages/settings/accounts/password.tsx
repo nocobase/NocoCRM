@@ -1,25 +1,37 @@
-// Reset password (/settings/users/:userId/password): a new password, typed
+// Reset password (/settings/users?password=<user id>): a new password, typed
 // twice, for the user loaded afresh.
 import { useSubmission, useToaster } from '@nocobase/app-client';
 import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useMemo, useState, type ReactElement } from 'react';
-import { useParams } from 'react-router';
 import { z } from 'zod';
 
 import { FormDialog, TextField } from '../common/shared.js';
 import { errorStatus, useAdminText, useFormState } from '../common/hooks.js';
 import { useUser, userFailure, useUsersClient } from './data.js';
 import { useUserBlock } from './loaded-user.js';
+import { PASSWORD_PARAM, useListLink } from './dialog-param.js';
 
 const FORM_ID = 'settings-user-password';
 
-export default function ResetPasswordDialog(): ReactElement {
+export default function ResetPasswordDialog({
+  userId,
+  reload,
+}: {
+  readonly userId: string;
+  /** Refreshes the Users list the dialog opened over. */
+  readonly reload: () => void;
+}): ReactElement {
   const { text } = useAdminText();
-  const { userId = '' } = useParams();
+  const link = useListLink();
   const client = useUsersClient();
   const toaster = useToaster();
   const { user, error, retry } = useUser(userId);
-  const { blocked, closeLabel, markGone } = useUserBlock(user, error, retry);
+  const { blocked, closeLabel, markGone } = useUserBlock(
+    user,
+    error,
+    retry,
+    reload,
+  );
   const schema = useMemo(
     () =>
       z
@@ -72,6 +84,7 @@ export default function ResetPasswordDialog(): ReactElement {
 
   return (
     <FormDialog
+      closeTo={link(PASSWORD_PARAM, null)}
       title={text('users.dialogs.passwordTitle')}
       description={
         user

@@ -8,18 +8,19 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import type { InboxNotice } from '#extensions/nocobase-inbox/model';
-import { defineInboxRenderer } from '#extensions/nocobase-inbox/registry';
-import type { InboxSource } from '#extensions/nocobase-inbox/source';
+import {
+  defineInboxRenderer,
+  type InboxNotice,
+  type InboxSource,
+} from '@nocobase/app-plugin-notification-in-app/client';
 import { CrmNoticeDetail } from './inbox-notice-detail.js';
 import { sentence, toText, useCrmText } from './api.js';
 
 // The inbox's knowledge of the notifications the CRM sends (the server's
-// notices.ts): the template's InboxSource asks the CRM about each in-app
+// notices.ts): the in-app plugin's InboxSource asks the CRM about each in-app
 // item by its notification id, and this renderer draws those it knows — the
-// record's kind on the card; picked, the record in the detail pane, at the
-// comment it concerns (inbox-notice-detail.tsx), or on a phone its page
-// (client/pages/inbox.tsx).
+// record's kind on the card; picked, the record under the detail pane's
+// header, at the comment it concerns (inbox-notice-detail.tsx).
 // An item the CRM did not send keeps the inbox's plain rendering.
 
 export const crmInboxSource: InboxSource = {
@@ -62,5 +63,5 @@ export const crmNoticeRenderer = defineInboxRenderer<unknown>({
       }),
     };
   },
-  Placeholder: CrmNoticeDetail,
+  Body: CrmNoticeDetail,
 });

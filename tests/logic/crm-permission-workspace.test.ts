@@ -1,5 +1,5 @@
-// The role editor shows only the business operations and settings the
-// application opts into (client/pages/settings/permission-workspace.ts), so
+// The role editor shows only the business operations the application opts
+// into (client/pages/settings/permission-workspace.ts), so
 // every operation the CRM registers on the server has to be listed there, or
 // an administrator can no longer grant or see it.
 import { expect, it } from 'vitest';
@@ -25,11 +25,4 @@ it("lists every object's operations", () => {
 
 it('lists every sales capability', () => {
   expect(selected(CRM_SALES_RESOURCE)).toEqual([...capabilityActions]);
-});
-
-it('lists the CRM settings', () => {
-  expect(
-    permissionWorkspaceSelection.settings.find((entry) => entry.id === 'crm')
-      ?.actions,
-  ).toEqual(['manage']);
 });

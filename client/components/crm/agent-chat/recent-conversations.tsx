@@ -22,6 +22,7 @@ export function RecentConversations(): ReactElement | null {
   const assistantName = useAssistantName();
   const panel = useChatPanel();
   const list = useConversationList({});
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   const items = listedConversations(list.data?.pages).slice(0, SHOWN);
   if (!items.length) return null;

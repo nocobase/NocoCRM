@@ -15,6 +15,7 @@ import { usePanelOpen, useAskDraft, useFocusReturn } from './assistant-ask.js';
 import { useAgentReadiness } from './agent-chat/ask.js';
 import { AskComposer } from './assistant-ask-composer.js';
 import { useCurrentRecord, type CurrentRecord } from './current-record.js';
+import { isAnySettingsPath } from '../../routing/settings-shell.js';
 
 // The assistant's one general entry: a box floating at the bottom of the main
 // column (the application layout's <main>), in the manner of Clarify's "Ask
@@ -54,9 +55,8 @@ function hiddenOn(pathname: string): boolean {
     // The agents' conversations have a composer of their own.
     pathname === '/agent-chat' ||
     pathname.startsWith('/agent-chat/') ||
-    pathname === '/settings' ||
-    pathname.startsWith('/settings/') ||
-    pathname === '/foundation'
+    // System and personal settings (since template 2.0.0-beta.7, `/me`).
+    isAnySettingsPath(pathname)
   );
 }
 

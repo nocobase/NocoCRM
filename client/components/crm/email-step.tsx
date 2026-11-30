@@ -151,6 +151,7 @@ export function EmailStep({
   const [copied, setCopied] = useState(false);
   // One key for this card's message, so sending again after an unclear
   // answer cannot send it twice (the plugin's idempotency).
+  // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [idempotencyKey] = useState(() => createUuid());
   // The recipients, read once from the record.
   const [loaded, setLoaded] = useState(false);
