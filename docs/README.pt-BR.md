@@ -71,7 +71,7 @@ O banner no topo oferece a importação, ou abra **Configurações → Dados de 
 
 ### 4. Configurar um modelo de IA
 
-Adicione um serviço de modelo com a chave em **Equipe de Agents → Modelos**, como DeepSeek, OpenAI, Claude, Gemini ou Qwen. O assistente e os agentes precisam dele; todo o resto funciona sem.
+Adicione um serviço de modelo com a chave em **Configurações → AI → Modelos**, como DeepSeek, OpenAI, Claude, Gemini ou Qwen. O assistente e os agentes precisam dele; todo o resto funciona sem.
 
 O [guia](guide.md) (em inglês) cobre os próximos passos, as contas de demonstração, os papéis, a configuração (IA, e-mail, WhatsApp, bancos de dados), a implantação e o desenvolvimento.
 

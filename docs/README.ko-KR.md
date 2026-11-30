@@ -71,7 +71,7 @@ pnpm dev
 
 ### 4. AI 모델 설정
 
-**Agent 팀 → 모델**에서 DeepSeek, OpenAI, Claude, Gemini, Qwen 같은 모델 서비스를 키와 함께 추가합니다. 어시스턴트와 에이전트에 필요하며, 나머지 기능은 없어도 동작합니다.
+**설정 → AI → 모델**에서 DeepSeek, OpenAI, Claude, Gemini, Qwen 같은 모델 서비스를 키와 함께 추가합니다. 어시스턴트와 에이전트에 필요하며, 나머지 기능은 없어도 동작합니다.
 
 [가이드](guide.md)(영어)에서 이후 단계, 데모 계정, 역할, 설정(AI, 메일, WhatsApp, 데이터베이스), 배포와 개발을 설명합니다.
 

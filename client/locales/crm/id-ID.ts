@@ -604,7 +604,7 @@ export const crmIdID: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Model tidak menjawab dalam 8 menit. Letakkan model yang lebih cepat di urutan pertama pada Agent untuk pekerjaan ini (Tim Agent → Agents, misalnya Lead follow-up), lalu jalankan lagi.',
+      'Model tidak menjawab dalam 8 menit. Pilih model yang lebih cepat untuk pekerjaan ini lewat “Atur model dan instruksinya” di Pekerjaan Agent, lalu jalankan lagi.',
   },
   aiChip: {
     status: {
@@ -1482,7 +1482,7 @@ export const crmIdID: CrmWording = {
     model: 'Model',
     removePin: 'Hapus {{label}}',
     notSetUp:
-      'Asisten tidak tersedia. Minta administrator untuk menyiapkannya di Pengaturan → Tim Agent.',
+      'Asisten tidak tersedia. Minta administrator untuk menyiapkan layanan model di Pengaturan → AI → Model.',
     demoSite: 'Asisten tidak menerima pertanyaan di situs demo ini.',
     sendFailed: 'Pertanyaan tidak terkirim. Coba lagi.',
     uploadFailed: '"{{name}}" tidak dapat diunggah.',
@@ -1508,7 +1508,7 @@ export const crmIdID: CrmWording = {
       'Tanyakan kepada Agent tentang data Anda; perubahan yang diusulkannya dijalankan setelah Anda mengonfirmasinya.',
     nothingOpen: 'Pilih percakapan atau mulai yang baru',
     noAgent: 'Belum ada Agent',
-    noAgentDescription: 'Siapkan layanan model di Tim agen → Model.',
+    noAgentDescription: 'Siapkan layanan model di Pengaturan → AI → Model.',
     manageAgents: 'Siapkan model',
     send: 'Kirim',
     sending: 'Mengirim…',
@@ -2544,7 +2544,7 @@ export const crmIdID: CrmWording = {
     checkNow: 'Periksa sekarang',
     checking: 'Memeriksa web…',
     unavailable:
-      'Pemeriksaan di web memerlukan layanan model, yang diatur di Tim Agent → Model.',
+      'Pemeriksaan di web memerlukan layanan model, yang diatur di Pengaturan → AI → Model.',
     foundSome: 'Sinyal baru ditemukan: {{count}}.',
     foundNone: 'Tidak ada yang baru.',
     empty:
@@ -2849,7 +2849,7 @@ export const crmIdID: CrmWording = {
     invalidApprover:
       'Pilih pemberi persetujuan dari yang boleh menyetujui, diatur di Pengaturan → Proses persetujuan.',
     signalsUnavailable:
-      'Pemeriksaan perusahaan di web memerlukan layanan model, yang diatur di Tim Agent → Model.',
+      'Pemeriksaan perusahaan di web memerlukan layanan model, yang diatur di Pengaturan → AI → Model.',
     signalsFailed: 'Pencarian web gagal. Coba lagi nanti.',
     noApprovers:
       'Tidak ada orang yang disebut di sini yang aktif dan memiliki izin Memutuskan persetujuan, sehingga tidak ada permintaan yang dapat diajukan.',

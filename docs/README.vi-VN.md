@@ -71,7 +71,7 @@ Biểu ngữ ở đầu trang sẽ gợi ý, hoặc mở **Cài đặt → Dữ 
 
 ### 4. Thiết lập mô hình AI
 
-Thêm một dịch vụ mô hình cùng khóa của nó trong **Đội ngũ Agent → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Trợ lý và các agent cần nó; mọi tính năng khác vẫn chạy được khi không có.
+Thêm một dịch vụ mô hình cùng khóa của nó trong **Cài đặt → AI → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Trợ lý và các agent cần nó; mọi tính năng khác vẫn chạy được khi không có.
 
 [Hướng dẫn](guide.md) (tiếng Anh) trình bày các bước tiếp theo, tài khoản mẫu, vai trò, cấu hình (AI, email, WhatsApp, cơ sở dữ liệu), triển khai và phát triển.
 

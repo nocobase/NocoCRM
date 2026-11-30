@@ -71,7 +71,7 @@ Spanduk di bagian atas menawarkannya, atau buka **Pengaturan → Data demo**. Da
 
 ### 4. Siapkan model AI
 
-Tambahkan layanan model beserta kuncinya di **Tim Agent → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Asisten dan para agen memerlukannya; fitur lainnya tetap berjalan tanpanya.
+Tambahkan layanan model beserta kuncinya di **Pengaturan → AI → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Asisten dan para agen memerlukannya; fitur lainnya tetap berjalan tanpanya.
 
 [Panduan](guide.md) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, konfigurasi (AI, email, WhatsApp, basis data), deployment, dan pengembangan.
 

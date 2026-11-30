@@ -580,7 +580,7 @@ export const crmZhTW: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      '模型 8 分鐘內沒有答完。可在 Agent 團隊 → Agents 中把更快的模型排到這項工作對應 Agent（如 Lead follow-up）的第一位，再重新執行。',
+      '模型 8 分鐘內沒有答完。可在 Agent 工作 裡用「設定模型和指令」為這項工作換一個更快的模型，再重新執行。',
   },
   aiChip: {
     status: {
@@ -1403,7 +1403,8 @@ export const crmZhTW: CrmWording = {
     attachHint: '新增附件：AI 能看到圖片，其他檔案只能看到檔名',
     model: '模型',
     removePin: '移除{{label}}',
-    notSetUp: '助理暫時無法使用，請聯絡管理員在 設定 → Agent 團隊 裡設定。',
+    notSetUp:
+      '助理暫時無法使用，請聯絡管理員在 設定 → AI → 模型 裡設定模型服務。',
     demoSite: '展示站上不能向助手提問。',
     sendFailed: '問題沒有送出，請重試。',
     uploadFailed: '「{{name}}」上傳失敗。',
@@ -1428,7 +1429,7 @@ export const crmZhTW: CrmWording = {
       '問 Agent 關於你的記錄的問題，它提出的變更由你確認後執行。',
     nothingOpen: '選擇一個對話，或新增一個',
     noAgent: '還沒有 Agent',
-    noAgentDescription: '在 Agent 團隊 → 模型 裡設定模型服務。',
+    noAgentDescription: '在 設定 → AI → 模型 裡設定模型服務。',
     manageAgents: '設定模型',
     send: '傳送',
     sending: '傳送中…',
@@ -2397,7 +2398,7 @@ export const crmZhTW: CrmWording = {
     watch: '關注',
     checkNow: '立即檢查',
     checking: '正在連網檢查…',
-    unavailable: '連網檢查需要先在「Agent 團隊 → 模型」裡設定模型服務。',
+    unavailable: '連網檢查需要先在「設定 → AI → 模型」裡設定模型服務。',
     foundSome: '發現 {{count}} 則新訊號。',
     foundNone: '沒有發現新訊號。',
     empty:
@@ -2684,7 +2685,7 @@ export const crmZhTW: CrmWording = {
     approvalOpportunity: '只能為自己負責的商機發起審批。',
     invalidApprover: '請從可審批的人中選擇審批人（在設定 → 審批流程中設定）。',
     signalsUnavailable:
-      '連網檢查公司需要先在「Agent 團隊 → 模型」裡設定模型服務。',
+      '連網檢查公司需要先在「設定 → AI → 模型」裡設定模型服務。',
     signalsFailed: '連網搜尋失敗，請稍後再試。',
     noApprovers: '所選的人中沒有啟用且擁有審批權限的，這樣任何申請都無法提交。',
     conflict: '記錄已變更，請重新整理後重試。',

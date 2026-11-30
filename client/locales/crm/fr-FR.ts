@@ -606,7 +606,7 @@ export const crmFrFR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      "Le modèle n'a pas répondu dans les 8 minutes. Placez un modèle plus rapide en premier sur l'Agent de ce travail (Équipe d'Agents → Agents, par exemple Lead follow-up), puis relancez-le.",
+      "Le modèle n'a pas répondu dans les 8 minutes. Choisissez un modèle plus rapide pour ce travail avec « Définir son modèle et ses instructions » dans Travail des Agents, puis relancez-le.",
   },
   aiChip: {
     status: {
@@ -1496,7 +1496,7 @@ export const crmFrFR: CrmWording = {
     model: 'Modèle',
     removePin: 'Retirer {{label}}',
     notSetUp:
-      "L'assistant n'est pas disponible. Demandez à un administrateur de le configurer dans Paramètres → Équipe d'Agents.",
+      "L'assistant n'est pas disponible. Demandez à un administrateur de configurer un service de modèle dans Paramètres → AI → Modèles.",
     demoSite:
       'Sur ce site de démonstration, l’assistant ne prend pas de questions.',
     sendFailed: "La question n'a pas été envoyée. Réessayez.",
@@ -1524,7 +1524,7 @@ export const crmFrFR: CrmWording = {
     nothingOpen: 'Choisissez une conversation ou démarrez-en une nouvelle',
     noAgent: "Aucun Agent pour l'instant",
     noAgentDescription:
-      'Configurez un service de modèles dans Équipe d’agents → Modèles.',
+      'Configurez un service de modèles dans Paramètres → AI → Modèles.',
     manageAgents: 'Configurer les modèles',
     send: 'Envoyer',
     sending: 'Envoi…',
@@ -2568,7 +2568,7 @@ export const crmFrFR: CrmWording = {
     checkNow: 'Vérifier maintenant',
     checking: 'Vérification sur le web…',
     unavailable:
-      "La vérification sur le web nécessite un service de modèle, à configurer dans Équipe d'Agents → Modèles.",
+      'La vérification sur le web nécessite un service de modèle, à configurer dans Paramètres → AI → Modèles.',
     foundSome: 'Nouveaux signaux trouvés : {{count}}.',
     foundNone: 'Rien de nouveau.',
     empty:
@@ -2876,7 +2876,7 @@ export const crmFrFR: CrmWording = {
     invalidApprover:
       "Choisissez un approbateur parmi ceux qui peuvent approuver, définis dans Paramètres → Processus d'approbation.",
     signalsUnavailable:
-      "La vérification d'une entreprise sur le web nécessite un service de modèle, à configurer dans Équipe d'Agents → Modèles.",
+      "La vérification d'une entreprise sur le web nécessite un service de modèle, à configurer dans Paramètres → AI → Modèles.",
     signalsFailed: 'La recherche sur le web a échoué. Réessayez plus tard.',
     noApprovers:
       "Aucune des personnes désignées ici n'est active avec l'autorisation Décider des approbations ; aucune demande ne pourrait donc être soumise.",

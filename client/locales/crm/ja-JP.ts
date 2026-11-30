@@ -594,7 +594,7 @@ export const crmJaJP: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'モデルが 8 分以内に応答しませんでした。この作業を担当する Agent（Agent チーム → Agents、例：Lead follow-up）で、より高速なモデルを先頭に設定してから再実行してください。',
+      'モデルが 8 分以内に応答しませんでした。Agent 作業の「モデルと指示を設定」で、この作業により高速なモデルを選んでから再実行してください。',
   },
   aiChip: {
     status: {
@@ -1467,7 +1467,7 @@ export const crmJaJP: CrmWording = {
     model: 'モデル',
     removePin: '{{label}} を削除',
     notSetUp:
-      'アシスタントは利用できません。設定 → Agent チームで設定するよう管理者に依頼してください。',
+      'アシスタントは利用できません。設定 → AI → モデルでモデルサービスを設定するよう管理者に依頼してください。',
     demoSite: 'このデモサイトではアシスタントに質問できません。',
     sendFailed: '質問を送信できませんでした。もう一度お試しください。',
     uploadFailed: '「{{name}}」をアップロードできませんでした。',
@@ -1494,7 +1494,7 @@ export const crmJaJP: CrmWording = {
     nothingOpen: '会話を選択するか、新しく開始してください',
     noAgent: 'Agent がまだありません',
     noAgentDescription:
-      'エージェントチーム → モデルでモデルサービスを設定してください。',
+      '設定 → AI → モデルでモデルサービスを設定してください。',
     manageAgents: 'モデルを設定',
     send: '送信',
     sending: '送信中…',
@@ -2516,7 +2516,7 @@ export const crmJaJP: CrmWording = {
     checkNow: '今すぐチェック',
     checking: 'ウェブをチェックしています…',
     unavailable:
-      'ウェブでのチェックにはモデルサービスが必要です。Agent チーム → モデルで設定してください。',
+      'ウェブでのチェックにはモデルサービスが必要です。設定 → AI → モデルで設定してください。',
     foundSome: '新しいシグナルが見つかりました: {{count}} 件。',
     foundNone: '新しい情報は見つかりませんでした。',
     empty:
@@ -2816,7 +2816,7 @@ export const crmJaJP: CrmWording = {
     invalidApprover:
       '承認できるユーザーの中から承認者を選択してください（設定 → 承認プロセスで設定）。',
     signalsUnavailable:
-      'ウェブで会社をチェックするにはモデルサービスが必要です。Agent チーム → モデルで設定してください。',
+      'ウェブで会社をチェックするにはモデルサービスが必要です。設定 → AI → モデルで設定してください。',
     signalsFailed:
       'ウェブ検索に失敗しました。しばらくしてからもう一度お試しください。',
     noApprovers:

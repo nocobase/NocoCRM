@@ -71,7 +71,7 @@ The banner at the top offers it, or open **Settings → Demo data**. It brings a
 
 ### 4. Set up an AI model
 
-Add a model service with its key on **Agent team → Models**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. The assistant and the agents need it; everything else works without it.
+Add a model service with its key in **Settings → AI → Model services**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. The assistant and the agents need it; everything else works without it.
 
 The [guide](docs/guide.md) covers the first steps, the demo accounts, roles, configuration (AI, mail, WhatsApp, databases), deployment and development.
 

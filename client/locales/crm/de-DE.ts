@@ -611,7 +611,7 @@ export const crmDeDE: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Das Modell hat nicht innerhalb von 8 Minuten geantwortet. Setzen Sie beim Agent dieser Arbeit (Agent-Team → Agents, z. B. Nachfassen bei Leads) ein schnelleres Modell an die erste Stelle und führen Sie es dann erneut aus.',
+      'Das Modell hat nicht innerhalb von 8 Minuten geantwortet. Wählen Sie unter Agent-Arbeit mit „Modell und Anweisungen festlegen“ ein schnelleres Modell für diese Arbeit und führen Sie sie dann erneut aus.',
   },
   aiChip: {
     status: {
@@ -1507,7 +1507,7 @@ export const crmDeDE: CrmWording = {
     model: 'Modell',
     removePin: '{{label}} entfernen',
     notSetUp:
-      'Der Assistent ist nicht verfügbar. Bitten Sie einen Administrator, ihn unter Einstellungen → Agent-Team einzurichten.',
+      'Der Assistent ist nicht verfügbar. Bitten Sie einen Administrator, unter Einstellungen → AI → Modelle einen Modelldienst einzurichten.',
     demoSite: 'Auf dieser Demo-Website nimmt der Assistent keine Fragen an.',
     sendFailed: 'Die Frage wurde nicht gesendet. Versuchen Sie es erneut.',
     uploadFailed: '„{{name}}“ konnte nicht hochgeladen werden.',
@@ -1534,7 +1534,7 @@ export const crmDeDE: CrmWording = {
     nothingOpen: 'Wählen Sie eine Unterhaltung aus oder beginnen Sie eine neue',
     noAgent: 'Noch kein Agent',
     noAgentDescription:
-      'Richten Sie unter Agent-Team → Modelle einen Modelldienst ein.',
+      'Richten Sie unter Einstellungen → AI → Modelle einen Modelldienst ein.',
     manageAgents: 'Modelle einrichten',
     send: 'Senden',
     sending: 'Wird gesendet…',
@@ -2580,7 +2580,7 @@ export const crmDeDE: CrmWording = {
     checkNow: 'Jetzt prüfen',
     checking: 'Web wird geprüft…',
     unavailable:
-      'Die Prüfung im Web erfordert einen Modelldienst, einzurichten unter Agent-Team → Modelle.',
+      'Die Prüfung im Web erfordert einen Modelldienst, einzurichten unter Einstellungen → AI → Modelle.',
     foundSome: 'Neue Signale gefunden: {{count}}.',
     foundNone: 'Nichts Neues gefunden.',
     empty:
@@ -2888,7 +2888,7 @@ export const crmDeDE: CrmWording = {
     invalidApprover:
       'Wählen Sie einen Genehmiger aus dem Kreis der Berechtigten, festgelegt unter Einstellungen → Genehmigungsprozess.',
     signalsUnavailable:
-      'Die Prüfung eines Unternehmens im Web erfordert einen Modelldienst, einzurichten unter Agent-Team → Modelle.',
+      'Die Prüfung eines Unternehmens im Web erfordert einen Modelldienst, einzurichten unter Einstellungen → AI → Modelle.',
     signalsFailed:
       'Die Websuche ist fehlgeschlagen. Versuchen Sie es später erneut.',
     noApprovers:

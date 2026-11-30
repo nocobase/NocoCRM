@@ -599,7 +599,7 @@ export const crmViVN: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Mô hình không trả lời trong vòng 8 phút. Hãy đưa một mô hình nhanh hơn lên đầu cho Agent của công việc này (Đội ngũ Agent → Agents, ví dụ Lead follow-up), rồi chạy lại.',
+      'Mô hình không trả lời trong vòng 8 phút. Hãy chọn một mô hình nhanh hơn cho công việc này bằng “Đặt mô hình và hướng dẫn” trong Công việc của Agent, rồi chạy lại.',
   },
   aiChip: {
     status: {
@@ -1477,7 +1477,7 @@ export const crmViVN: CrmWording = {
     model: 'Mô hình',
     removePin: 'Gỡ {{label}}',
     notSetUp:
-      'Trợ lý chưa khả dụng. Hãy nhờ quản trị viên thiết lập trong Cài đặt → Đội ngũ Agent.',
+      'Trợ lý chưa khả dụng. Hãy nhờ quản trị viên thiết lập dịch vụ mô hình trong Cài đặt → AI → Mô hình.',
     demoSite: 'Trên trang demo này, trợ lý không nhận câu hỏi.',
     sendFailed: 'Câu hỏi chưa được gửi. Hãy thử lại.',
     uploadFailed: 'Không thể tải lên “{{name}}”.',
@@ -1503,7 +1503,7 @@ export const crmViVN: CrmWording = {
     nothingOpen: 'Chọn một hội thoại hoặc bắt đầu hội thoại mới',
     noAgent: 'Chưa có Agent',
     noAgentDescription:
-      'Hãy thiết lập dịch vụ mô hình tại Đội agent → Mô hình.',
+      'Hãy thiết lập dịch vụ mô hình tại Cài đặt → AI → Mô hình.',
     manageAgents: 'Thiết lập mô hình',
     send: 'Gửi',
     sending: 'Đang gửi…',
@@ -2531,7 +2531,7 @@ export const crmViVN: CrmWording = {
     checkNow: 'Kiểm tra ngay',
     checking: 'Đang kiểm tra trên web…',
     unavailable:
-      'Kiểm tra trên web cần một dịch vụ mô hình, thiết lập tại Đội ngũ Agent → Mô hình.',
+      'Kiểm tra trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt → AI → Mô hình.',
     foundSome: 'Tìm thấy tín hiệu mới: {{count}}.',
     foundNone: 'Không tìm thấy gì mới.',
     empty:
@@ -2835,7 +2835,7 @@ export const crmViVN: CrmWording = {
     invalidApprover:
       'Hãy chọn người phê duyệt trong số những người được phê duyệt, thiết lập tại Cài đặt → Quy trình phê duyệt.',
     signalsUnavailable:
-      'Kiểm tra công ty trên web cần một dịch vụ mô hình, thiết lập tại Đội ngũ Agent → Mô hình.',
+      'Kiểm tra công ty trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt → AI → Mô hình.',
     signalsFailed: 'Tìm kiếm trên web thất bại. Hãy thử lại sau.',
     noApprovers:
       'Không ai trong danh sách đang hoạt động và có quyền Quyết định phê duyệt, nên sẽ không thể gửi yêu cầu nào.',

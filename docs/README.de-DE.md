@@ -71,7 +71,7 @@ Das Banner oben bietet sie an, oder öffnen Sie **Einstellungen → Demodaten**.
 
 ### 4. Ein KI-Modell einrichten
 
-Fügen Sie unter **Agent-Team → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Der Assistent und die Agenten brauchen ihn; alles andere funktioniert ohne.
+Fügen Sie unter **Einstellungen → AI → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Der Assistent und die Agenten brauchen ihn; alles andere funktioniert ohne.
 
 Der [Leitfaden](guide.md) (Englisch) beschreibt die nächsten Schritte, die Demokonten, Rollen, die Konfiguration (KI, E-Mail, WhatsApp, Datenbanken), das Deployment und die Entwicklung.
 

@@ -24,7 +24,7 @@ When the system has already attached the material, use what is attached and do n
 - Payment terms: payment in full within 30 days is standard; longer needs approval.
 - Contract terms: terms beyond the standard licence agreement (source code delivery, delay penalties, liability caps, intellectual property, exclusivity and the like) need approval.
 - Delivery commitments: commitments to a go-live date or to when custom features are delivered need approval; roadmap features are never promised.
-- Standards the company adds on the "Sales skills" page take precedence over these.
+- Standards the company adds in the business guidance take precedence over these.
 
 ## 3. How to judge
 

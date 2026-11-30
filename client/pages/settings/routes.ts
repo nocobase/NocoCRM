@@ -15,7 +15,7 @@ import { PackageOpen, SlidersHorizontal, Workflow } from 'lucide-react';
  * built-in Accounts and permissions), as General led the tabs Settings had before. Users, Roles and permissions, API
  * keys, Notifications and Schedules are the plugins' own pages since this upgrade, in the built-in categories; the
  * CRM's Users list replaces the plugin's list page alone (`client/runtime.ts`), adding Invite, Reset password and
- * Delete. The CRM's former addresses of the pages it no longer declares redirect (`client/lib/settings-redirects.ts`).
+ * Delete.
  */
 
 // Only the dedicated deployment registers the plugin's management page.

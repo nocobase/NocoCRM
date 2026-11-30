@@ -606,7 +606,7 @@ export const crmEsES: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'El modelo no ha respondido en 8 minutos. Pon un modelo más rápido en primer lugar en el Agent de este trabajo (Equipo de Agents → Agents, por ejemplo Lead follow-up) y vuelve a ejecutarlo.',
+      'El modelo no ha respondido en 8 minutos. Elige un modelo más rápido para este trabajo con «Configurar su modelo e instrucciones» en Trabajo de Agents y vuelve a ejecutarlo.',
   },
   aiChip: {
     status: {
@@ -1502,7 +1502,7 @@ export const crmEsES: CrmWording = {
     model: 'Modelo',
     removePin: 'Quitar {{label}}',
     notSetUp:
-      'El asistente no está disponible. Pide a un administrador que lo configure en Configuración → Equipo de Agents.',
+      'El asistente no está disponible. Pide a un administrador que configure un servicio de modelo en Configuración → AI → Modelos.',
     demoSite: 'En este sitio de demostración el asistente no recibe preguntas.',
     sendFailed: 'La pregunta no se ha enviado. Inténtalo de nuevo.',
     uploadFailed: 'No se ha podido subir "{{name}}".',
@@ -1529,7 +1529,7 @@ export const crmEsES: CrmWording = {
     nothingOpen: 'Elige una conversación o inicia una nueva',
     noAgent: 'Aún no hay ningún Agent',
     noAgentDescription:
-      'Configure un servicio de modelos en Equipo de agentes → Modelos.',
+      'Configure un servicio de modelos en Configuración → AI → Modelos.',
     manageAgents: 'Configurar modelos',
     send: 'Enviar',
     sending: 'Enviando…',
@@ -2564,7 +2564,7 @@ export const crmEsES: CrmWording = {
     checkNow: 'Revisar ahora',
     checking: 'Buscando en la web…',
     unavailable:
-      'Revisar en la web requiere un servicio de modelo, configurado en Equipo de Agents → Modelos.',
+      'Revisar en la web requiere un servicio de modelo, configurado en Configuración → AI → Modelos.',
     foundSome: 'Nuevas señales encontradas: {{count}}.',
     foundNone: 'No se ha encontrado nada nuevo.',
     empty:
@@ -2866,7 +2866,7 @@ export const crmEsES: CrmWording = {
     invalidApprover:
       'Elige un aprobador entre quienes pueden aprobar, definidos en Configuración → Proceso de aprobación.',
     signalsUnavailable:
-      'Revisar una empresa en la web requiere un servicio de modelo, configurado en Equipo de Agents → Modelos.',
+      'Revisar una empresa en la web requiere un servicio de modelo, configurado en Configuración → AI → Modelos.',
     signalsFailed: 'La búsqueda web ha fallado. Inténtalo de nuevo más tarde.',
     noApprovers:
       'Ninguna de las personas indicadas está activa y tiene el permiso Decidir aprobaciones, por lo que no se podría enviar ninguna solicitud.',

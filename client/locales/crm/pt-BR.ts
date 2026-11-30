@@ -603,7 +603,7 @@ export const crmPtBR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'O modelo não respondeu em 8 minutos. Coloque um modelo mais rápido em primeiro lugar no Agent deste trabalho (Equipe de Agents → Agents, como Lead follow-up) e execute-o novamente.',
+      'O modelo não respondeu em 8 minutos. Escolha um modelo mais rápido para este trabalho em “Definir o modelo e as instruções”, em Trabalho dos Agents, e execute-o novamente.',
   },
   aiChip: {
     status: {
@@ -1486,7 +1486,7 @@ export const crmPtBR: CrmWording = {
     model: 'Modelo',
     removePin: 'Remover {{label}}',
     notSetUp:
-      'O assistente não está disponível. Peça a um administrador para configurá-lo em Configurações → Equipe de Agents.',
+      'O assistente não está disponível. Peça a um administrador para configurar um serviço de modelo em Configurações → AI → Modelos.',
     demoSite: 'Neste site de demonstração o assistente não recebe perguntas.',
     sendFailed: 'A pergunta não foi enviada. Tente novamente.',
     uploadFailed: 'Não foi possível enviar "{{name}}".',
@@ -1513,7 +1513,7 @@ export const crmPtBR: CrmWording = {
     nothingOpen: 'Escolha uma conversa ou inicie uma nova',
     noAgent: 'Nenhum Agent ainda',
     noAgentDescription:
-      'Configure um serviço de modelos em Equipe de agentes → Modelos.',
+      'Configure um serviço de modelos em Configurações → AI → Modelos.',
     manageAgents: 'Configurar modelos',
     send: 'Enviar',
     sending: 'Enviando…',
@@ -2545,7 +2545,7 @@ export const crmPtBR: CrmWording = {
     checkNow: 'Verificar agora',
     checking: 'Verificando na web…',
     unavailable:
-      'A verificação na web precisa de um serviço de modelo, configurado em Equipe de Agents → Modelos.',
+      'A verificação na web precisa de um serviço de modelo, configurado em Configurações → AI → Modelos.',
     foundSome: 'Novos sinais encontrados: {{count}}.',
     foundNone: 'Nada de novo encontrado.',
     empty:
@@ -2847,7 +2847,7 @@ export const crmPtBR: CrmWording = {
     invalidApprover:
       'Escolha um aprovador entre quem pode aprovar, definido em Configurações → Processo de aprovação.',
     signalsUnavailable:
-      'Verificar uma empresa na web precisa de um serviço de modelo, configurado em Equipe de Agents → Modelos.',
+      'Verificar uma empresa na web precisa de um serviço de modelo, configurado em Configurações → AI → Modelos.',
     signalsFailed: 'A pesquisa na web falhou. Tente novamente mais tarde.',
     noApprovers:
       'Nenhuma pessoa indicada aqui está ativa e tem a permissão Decidir aprovações, portanto nenhuma solicitação poderia ser enviada.',

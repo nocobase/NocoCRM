@@ -2,10 +2,6 @@ import { resolveAppRuntime } from '@nocobase/app-client/runtime';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { describe, expect, it } from 'vitest';
 import appRuntime from '../../client/runtime.js';
-import {
-  SETTINGS_REDIRECTS,
-  settingsRedirectTarget,
-} from '../../client/lib/settings-redirects.js';
 import { buildSettingsCatalog } from '../../client/routing/route-navigation.js';
 
 // System settings since template 2.0.0-beta.7 (client/pages/settings/routes.ts,
@@ -91,37 +87,6 @@ describe('System settings', () => {
       .filter((route) => route.componentLoader)
       .map((route) => route.path);
     expect(paths.filter((path, i) => paths.indexOf(path) !== i)).toEqual([]);
-  });
-
-  it("sends the CRM's former addresses of those pages to the plugins'", async () => {
-    expect(
-      [
-        '/settings/permission-sets',
-        '/settings/scheduled-tasks/daily-lead-follow-up',
-        '/settings/notifications/templates',
-        '/settings/notifications/logs',
-        '/skills/new',
-        '/models',
-        '/usage',
-        '/agents',
-      ].map(settingsRedirectTarget),
-    ).toEqual([
-      '/settings/roles',
-      '/settings/automation/schedules/daily-lead-follow-up',
-      '/settings/notifications',
-      '/settings/notifications',
-      '/settings/skills/new',
-      '/settings/models',
-      '/settings/usage',
-      '/settings/agents',
-    ]);
-    // A redirect never hides a page, nor the CRM's own /agent-work.
-    const routes = await resolved();
-    const pages = new Set(routes.map((route) => route.path));
-    for (const [from] of SETTINGS_REDIRECTS)
-      expect(pages.has(from)).toBe(false);
-    expect(settingsRedirectTarget('/agent-work')).toBeUndefined();
-    expect(settingsRedirectTarget('/agent-chat/new')).toBeUndefined();
   });
 
   it("draws the Users list and the AI pages the CRM's way, the plugins' routes otherwise", async () => {

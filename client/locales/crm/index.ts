@@ -922,8 +922,8 @@ const wording = {
   // Why a failed AI card did not finish, after the card's own words.
   aiFailure: {
     timedOut: [
-      "The model did not answer within 8 minutes. Put a faster model first on this work's agent (Agent team → Agents, such as Lead follow-up), then run it again.",
-      '模型 8 分钟内没有答完。可在 Agent 团队 → Agents 中把更快的模型排到这项工作对应 Agent（如 Lead follow-up）的第一位，再重新运行。',
+      'The model did not answer within 8 minutes. Pick a faster model for this work with Set its model and instructions on Agent work, then run it again.',
+      '模型 8 分钟内没有答完。可在 Agent 工作 里用「设置模型和指令」为这项工作换一个更快的模型，再重新运行。',
     ],
   },
   aiChip: {
@@ -2315,8 +2315,8 @@ const wording = {
     model: ['Model', '模型'],
     removePin: ['Remove {{label}}', '移除{{label}}'],
     notSetUp: [
-      'The assistant is not available. Ask an administrator to set it up in Settings → Agent team.',
-      '助手暂时不可用，请联系管理员在 设置 → Agent 团队 里设置。',
+      'The assistant is not available. Ask an administrator to set up a model service in Settings → AI → Model services.',
+      '助手暂时不可用，请联系管理员在 设置 → AI → 模型服务 里配置模型服务。',
     ],
     demoSite: [
       'The assistant does not take questions on this demo site.',
@@ -2368,8 +2368,8 @@ const wording = {
     ],
     noAgent: ['No agent yet', '还没有 Agent'],
     noAgentDescription: [
-      'Set up a model service on Agent team → Models.',
-      '在 Agent 团队 → 模型 里配置模型服务。',
+      'Set up a model service in Settings → AI → Model services.',
+      '在 设置 → AI → 模型服务 里配置模型服务。',
     ],
     manageAgents: ['Set up models', '配置模型'],
     send: ['Send', '发送'],
@@ -3095,8 +3095,8 @@ const wording = {
     checkNow: ['Check now', '立即检查'],
     checking: ['Checking the web…', '正在联网检查…'],
     unavailable: [
-      'Checking on the web needs a model service, set up on Agent team → Models.',
-      '联网检查需要先在「Agent 团队 → 模型」里配置模型服务。',
+      'Checking on the web needs a model service, set up in Settings → AI → Model services.',
+      '联网检查需要先在「设置 → AI → 模型服务」里配置模型服务。',
     ],
     foundSome: ['New signals found: {{count}}.', '发现 {{count}} 条新信号。'],
     foundNone: ['Nothing new found.', '没有发现新信号。'],
@@ -3505,8 +3505,8 @@ const wording = {
       '请从可审批的人中选择审批人（在设置 → 审批流程中配置）。',
     ],
     signalsUnavailable: [
-      'Checking a company on the web needs a model service, set up on Agent team → Models.',
-      '联网检查公司需要先在「Agent 团队 → 模型」里配置模型服务。',
+      'Checking a company on the web needs a model service, set up in Settings → AI → Model services.',
+      '联网检查公司需要先在「设置 → AI → 模型服务」里配置模型服务。',
     ],
     signalsFailed: [
       'The web search failed. Try again later.',

@@ -71,7 +71,7 @@ pnpm dev
 
 ### 4. 配置 AI 模型
 
-在 **Agent 团队 → 模型** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。助手和各个 Agent 需要它，其他功能都不需要。
+在 **设置 → AI → 模型服务** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。助手和各个 Agent 需要它，其他功能都不需要。
 
 [使用指南](guide.md)（英文）介绍上手步骤、演示账号、角色、配置（AI、邮件、WhatsApp、数据库）、部署和开发。
 
