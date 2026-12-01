@@ -58,24 +58,16 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` 会在首次启动时加入示例数据：一个销售团队，带有客户、商机、任务、审批、邮件和对话，语言跟随安装的默认语言（中文或英文）。示例数据只加入一次，之后的启动不会再改动它；正式使用时换一个新的数据库，启动时不要加这个变量。
 
 ### 2. 登录
 
 打开 `pnpm dev` 打印的 `Local:` 地址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密码 `admin123` 登录。
 
-### 3. 加入示例数据
-
-开启示例数据启动一次，会加入一个销售团队，带有客户、商机、任务、审批、邮件和对话：
-
-```bash
-APP_SAMPLE_DATA=true pnpm dev
-```
-
-示例数据只加入一次，语言跟随安装的默认语言（中文或英文），之后的启动不会再改动它。正式使用时请换一个新的数据库。
-
-### 4. 配置 AI 模型
+### 3. 配置 AI 模型
 
 在 **设置 → AI → 模型服务** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。助手和各个 Agent 需要它，其他功能都不需要。
 

@@ -58,24 +58,16 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_SAMPLE_DATA=true` adds the sample data on the first start: a sales team with customers, deals, tasks, approvals, mail and conversations, in the installation's default language (Chinese or English). It is added once, and later starts leave it as it is; start without it when you start for real, on a new database.
 
 ### 2. Sign in
 
 Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
 
-### 3. Add the sample data
-
-Start once with sample data enabled to add a sales team with customers, deals, tasks, approvals, mail and conversations:
-
-```bash
-APP_SAMPLE_DATA=true pnpm dev
-```
-
-It is added once, in the installation's default language (Chinese or English), and later starts leave it as it is. Use a new database when you start for real.
-
-### 4. Set up an AI model
+### 3. Set up an AI model
 
 Add a model service with its key in **Settings → AI → Model services**, such as DeepSeek, OpenAI, Claude, Gemini or Qwen. The assistant and the agents need it; everything else works without it.
 
