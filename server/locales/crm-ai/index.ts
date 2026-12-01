@@ -14,6 +14,12 @@ export const pick = (pairs: Pairs, zh: boolean): Record<string, string> =>
     Object.entries(pairs).map(([key, pair]) => [key, pair[lang(zh)]]),
   );
 
+// What an opportunity is called when it is saved without a name: its
+// company's name and this, as the forms and the conversion dialog suggest
+// (client/locales/crm/index.ts, opportunityName and opportunitySuffix), in
+// the CRM's working language.
+export const opportunitySuffix: Pair = ['商机', ' opportunity'];
+
 // The headings of a planned task's description, by part.
 export const planHeadings = {
   prep: ['准备要点', 'To prepare'],

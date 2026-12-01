@@ -174,7 +174,9 @@ export async function convertLead(
       actor,
       'opportunities',
       {
-        name: input.opportunityName || company.name,
+        // None given: the service names it after the company, as the
+        // conversion dialog suggests.
+        ...(input.opportunityName ? { name: input.opportunityName } : {}),
         ownerId: lead.ownerId,
         source: lead.source,
         companyId: company.id,

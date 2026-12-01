@@ -1310,6 +1310,55 @@ describe('CRM API security and domain rules', () => {
     expect(deal).toMatchObject({ currency: 'EUR', stage: 'qualification' });
     expect(toText(deal.expectedCloseAt).slice(0, 10)).toBe('2026-12-31');
   });
+  it('names an opportunity saved without a name as the forms suggest, in the working language', async () => {
+    const before = (await service.settings()).aiLanguage;
+    try {
+      await service.saveSettings(actor('admin'), { aiLanguage: 'en-US' });
+      const company = await service.save(actor('rep'), 'companies', {
+        name: 'Unnamed Deal Works',
+      });
+      // Through the API, a plan or an import.
+      expect(
+        await service.save(actor('rep'), 'opportunities', {
+          companyId: company.id,
+        }),
+      ).toMatchObject({ name: 'Unnamed Deal Works opportunity' });
+      // A conversion that names none.
+      const lead = await service.save(actor('rep'), 'leads', {
+        name: 'Unnamed Person',
+        company: 'Unnamed Convert Works',
+        source: 'website',
+      });
+      const converted = await convertLead(service, actor('rep'), lead.id, {
+        createOpportunity: true,
+      });
+      expect(
+        await service.get(
+          actor('rep'),
+          'opportunities',
+          toText(converted.convertedOpportunityId),
+        ),
+      ).toMatchObject({ name: 'Unnamed Convert Works opportunity' });
+      // In Chinese, and a company name at the column's length keeps the
+      // suffix within it.
+      await service.saveSettings(actor('admin'), { aiLanguage: 'zh-CN' });
+      const long = await service.save(actor('rep'), 'companies', {
+        name: 'L'.repeat(255),
+      });
+      const named = await service.save(actor('rep'), 'opportunities', {
+        companyId: long.id,
+      });
+      expect(toText(named.name)).toHaveLength(255);
+      expect(
+        toText(named.name).endsWith(
+          (await import('../../server/locales/crm-ai/index.js'))
+            .opportunitySuffix[0],
+        ),
+      ).toBe(true);
+    } finally {
+      await service.saveSettings(actor('admin'), { aiLanguage: before });
+    }
+  });
   it('converts atomically, links historical tasks and makes the lead immutable', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Contact A',

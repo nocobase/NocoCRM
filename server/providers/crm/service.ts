@@ -1,5 +1,11 @@
+import { lang, opportunitySuffix } from '../../locales/crm-ai/index.js';
 import { normalizePhone } from './phone.js';
-import { LIST_LIMIT, LONG_TEXT_LIMIT, lengthLimit } from './limits.js';
+import {
+  LIST_LIMIT,
+  LONG_TEXT_LIMIT,
+  TEXT_LIMIT,
+  lengthLimit,
+} from './limits.js';
 import { decodeRow, encodeRow, jsonValue } from './values.js';
 import {
   DATABASE_ORDERS,
@@ -1675,10 +1681,18 @@ export class CrmService {
       createdById: previous?.createdById ?? actor.id,
     };
     if (entity === 'approvals') input.ownerId = previous?.ownerId ?? actor.id;
-    if (!input.name && entity === 'opportunities' && input.companyId)
-      input.name = (
-        await this.get(actor, 'companies', toText(input.companyId), tx)
-      ).name;
+    // An opportunity saved without a name (through the API, a plan, an
+    // import or a conversion that names none) is called as the forms suggest:
+    // its company's name and "opportunity", in the CRM's working language.
+    if (!input.name && entity === 'opportunities' && input.companyId) {
+      const suffix =
+        opportunitySuffix[lang(settings.aiLanguage.startsWith('zh'))];
+      const company = toText(
+        (await this.get(actor, 'companies', toText(input.companyId), tx)).name,
+      );
+      // A company name at the column's length keeps the suffix in it.
+      input.name = `${company.slice(0, TEXT_LIMIT - suffix.length)}${suffix}`;
+    }
     const users = await this.users(actor);
     // An owner is someone who sells: an administrator runs the system and
     // is not a valid owner, even for records they create themselves. An
