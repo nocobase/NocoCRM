@@ -86,7 +86,6 @@ import type { WebSearcher } from './web-research.js';
 import type { CrmAiConfig } from '../../config/ai.js';
 import { lifecycleRuntimeToken } from '../lifecycles.js';
 
-
 export const crmToken: ServiceToken<CrmService> =
   createServiceToken<CrmService>('crm/service');
 export default class CrmProvider extends ServiceProvider<Application> {
