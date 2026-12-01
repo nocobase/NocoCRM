@@ -151,7 +151,6 @@ export async function clearDemoBusiness(app: Application): Promise<void> {
       'crmPlanRows',
       'crmPlans',
       'crmAiWatches',
-      'crmOutbox',
       'crmHistory',
       'crmSignals',
       'crmSignalChecks',

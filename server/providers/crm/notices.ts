@@ -7,15 +7,13 @@ import { jsonValue } from './values.js';
 
 // What the CRM knows about the in-app notifications it sent a reader, for the
 // inbox's detail (the template's InboxSource `notices`): each by its
-// notification's id, what happened, on which record, when, and, for a
-// comment that mentioned the reader or a reply in a thread they wrote in, the
-// comment itself and the comment its thread hangs from. A notification sent
-// with notify() (since 1.0.0-beta.93, CrmProvider's deliver) says so itself
-// in the in-app plugin's item: its kind the event, its route target the
-// record, its source a comment's id. One sent before by the CRM's former
-// outbox is read from that outbox's row, which also names who caused it. A
-// notification is the reader's alone, and the comment is given only while
-// they may still read the record.
+// notification's id, from the in-app plugin's item, what happened (its kind),
+// on which record (its route target), when, and, for a comment that mentioned
+// the reader or a reply in a thread they wrote in (its source, sent with
+// notify() by CrmProvider's deliver), the comment itself, who wrote it and the
+// comment its thread hangs from. One sent before 1.0.0-beta.93, by the CRM's
+// former outbox, is known by its record alone. A notification is the reader's
+// alone, and the comment is given only while they may still read the record.
 
 export interface CrmNotice {
   notificationId: string;
@@ -30,11 +28,6 @@ export interface CrmNotice {
   outcome: null;
 }
 
-// The comment a mention or a reply notification is about: the last part of
-// its outbox row's id, the key it was queued under (CrmService.mentioned,
-// addComment).
-const COMMENT_EVENTS = new Set(['mentioned', 'replied']);
-
 export async function noticesOf(
   service: CrmService,
   actor: Actor,
@@ -43,109 +36,58 @@ export async function noticesOf(
   const ids = [...new Set(notificationIds.filter(Boolean))].slice(0, 200);
   if (!ids.length) return [];
   const query = service.database.query();
-  const rows = await query
-    .selectFrom('crmOutbox')
-    .selectAll()
-    .where('recipientId', '=', actor.id)
-    .where('notificationId', 'in', ids)
-    .execute();
   const notices: CrmNotice[] = [];
-  for (const row of rows) {
-    const entity = toText(row.entity);
-    const recordId = toText(row.recordId);
-    const event = toText(row.event);
-    let actorId = row.actorId ? toText(row.actorId) : null;
-    const comment = COMMENT_EVENTS.has(event)
-      ? await commentOf(
-          service,
-          actor,
-          entity,
-          recordId,
-          toText(row.id).split(':').at(-1) ?? '',
-        )
-      : null;
-    // A row queued before the actor was kept: the comment's author.
-    if (comment && !actorId) actorId = comment.authorId;
+  // Without the in-app plugin's table, they stay plain notifications.
+  const items = await query
+    .selectFrom('notificationInAppItems')
+    .select([
+      'notificationId',
+      'target',
+      'createdAt',
+      'kind',
+      'sourceType',
+      'sourceId',
+    ])
+    .where('userId', '=', actor.id)
+    .where('notificationId', 'in', ids)
+    .execute()
+    .catch(() => []);
+  for (const item of items) {
+    const target = (jsonValue(item.target) ?? {}) as Row;
+    // A record's page, /<entity>/<id>, or /crm/<entity>/<id> as a notice
+    // sent before 2026-10-19 names it.
+    const match = /^(?:\/crm)?\/([a-z]+)\/([^/?#]+)/.exec(toText(target.path));
+    if (!match || !CRM_ENTITIES.has(match[1] ?? '')) continue;
+    const entity = match[1] ?? '';
+    const recordId = match[2] ?? '';
+    const comment =
+      item.sourceType === 'crm.comment'
+        ? await commentOf(
+            service,
+            actor,
+            entity,
+            recordId,
+            toText(item.sourceId),
+          )
+        : null;
     notices.push({
-      notificationId: toText(row.notificationId),
+      notificationId: toText(item.notificationId),
       source: 'crm',
       kind: 'info',
-      type: event,
+      type: crmNotificationEventOf(toText(item.kind)) ?? '',
       subject: { type: entity, id: recordId, label: null },
       decisionKey: null,
       data: {
         entity,
         recordId,
-        actorId,
-        at: toText(row.createdAt),
+        actorId: comment?.authorId ?? null,
+        at: toText(item.createdAt),
         comment: comment && withoutAuthor(comment),
       },
       count: 1,
       resolvedAt: null,
       outcome: null,
     });
-  }
-  // Any other is the reader's in-app item, whose route target names the
-  // record: one sent with notify() says the rest itself; one the outbox no
-  // longer holds (sent before its id was recorded, or its row removed with a
-  // demo dataset) is known by the record alone.
-  const known = new Set(notices.map((notice) => notice.notificationId));
-  const rest = ids.filter((id) => !known.has(id));
-  if (rest.length) {
-    // Without the in-app plugin's table, they stay plain notifications.
-    const items = await query
-      .selectFrom('notificationInAppItems')
-      .select([
-        'notificationId',
-        'target',
-        'createdAt',
-        'kind',
-        'sourceType',
-        'sourceId',
-      ])
-      .where('userId', '=', actor.id)
-      .where('notificationId', 'in', rest)
-      .execute()
-      .catch(() => []);
-    for (const item of items) {
-      const target = (jsonValue(item.target) ?? {}) as Row;
-      // A record's page, /<entity>/<id>, or /crm/<entity>/<id> as a notice
-      // sent before 2026-10-19 names it.
-      const match = /^(?:\/crm)?\/([a-z]+)\/([^/?#]+)/.exec(
-        toText(target.path),
-      );
-      if (!match || !CRM_ENTITIES.has(match[1] ?? '')) continue;
-      const entity = match[1] ?? '';
-      const recordId = match[2] ?? '';
-      const comment =
-        item.sourceType === 'crm.comment'
-          ? await commentOf(
-              service,
-              actor,
-              entity,
-              recordId,
-              toText(item.sourceId),
-            )
-          : null;
-      notices.push({
-        notificationId: toText(item.notificationId),
-        source: 'crm',
-        kind: 'info',
-        type: crmNotificationEventOf(toText(item.kind)) ?? '',
-        subject: { type: entity, id: recordId, label: null },
-        decisionKey: null,
-        data: {
-          entity,
-          recordId,
-          actorId: comment?.authorId ?? null,
-          at: toText(item.createdAt),
-          comment: comment && withoutAuthor(comment),
-        },
-        count: 1,
-        resolvedAt: null,
-        outcome: null,
-      });
-    }
   }
   return notices;
 }

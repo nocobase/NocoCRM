@@ -1,6 +1,6 @@
 import { i18nToken } from '@nocobase/app-server/i18n';
 import { notificationLocales } from '../../locales/crm-notifications/index.js';
-import { asEntity, toText } from './schema.js';
+import { toText } from './schema.js';
 import { resolveTitles } from './titles.js';
 import {
   crmNotificationKindOf,
@@ -86,15 +86,6 @@ import type { WebSearcher } from './web-research.js';
 import type { CrmAiConfig } from '../../config/ai.js';
 import { lifecycleRuntimeToken } from '../lifecycles.js';
 
-// The records a notification of the former outbox may be about.
-const CRM_ENTITIES = new Set([
-  'leads',
-  'opportunities',
-  'companies',
-  'contacts',
-  'tasks',
-  'approvals',
-]);
 
 export const crmToken: ServiceToken<CrmService> =
   createServiceToken<CrmService>('crm/service');
@@ -756,11 +747,9 @@ export default class CrmProvider extends ServiceProvider<Application> {
     this.releaseNotificationTemplates = undefined;
     for (const timer of this.timers.splice(0)) clearInterval(timer);
   }
-  // The recurring pass, every half minute: the tasks about to start, and,
-  // once after a start, what the former outbox left unsent.
+  // The recurring pass, every half minute: the tasks about to start.
   private async scan(): Promise<void> {
     await this.remindTasks();
-    await this.drainOutbox();
   }
   // Finds the tasks due at a time (not a date alone) about to come and
   // queues a reminder for each recipient; returns how many were queued
@@ -867,45 +856,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
           .getLogger('crm-notifications')
           .warn({ error, kind, key: message.key }, 'notification not sent');
       return false;
-    }
-  }
-  // The messages the CRM's former outbox (crmOutbox) still held unsent at
-  // the upgrade to notify() (1.0.0-beta.93), sent once by the first pass
-  // after a start; the table keeps the rows it sent, for the inbox's detail
-  // of those notifications (notices.ts).
-  private drained = false;
-  private async drainOutbox(): Promise<void> {
-    if (this.drained) return;
-    this.drained = true;
-    const query = this.app.container.resolve(crmToken).database.query();
-    const rows = await query
-      .selectFrom('crmOutbox')
-      .selectAll()
-      .where('status', 'in', ['pending', 'sending'])
-      .execute();
-    for (const row of rows) {
-      const event = toText(row.event);
-      const sent = CRM_ENTITIES.has(toText(row.entity))
-        ? await this.deliver({
-            entity: asEntity(toText(row.entity)),
-            recordId: toText(row.recordId),
-            recipientId: toText(row.recipientId),
-            event,
-            key: toText(row.id),
-            ...(['mentioned', 'replied'].includes(event)
-              ? { commentId: toText(row.id).split(':').at(-1) }
-              : {}),
-          })
-        : false;
-      await query
-        .updateTable('crmOutbox')
-        .set(
-          sent
-            ? { status: 'submitted' }
-            : { status: 'failed', error: 'notSentAfterUpgrade' },
-        )
-        .where('id', '=', row.id)
-        .execute();
     }
   }
 }

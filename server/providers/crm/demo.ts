@@ -2573,7 +2573,6 @@ export async function deleteRecords(
   await service.database.transaction(async ({ query: q }) => {
     if (all.length) {
       await q.deleteFrom('crmHistory').where('recordId', 'in', all).execute();
-      await q.deleteFrom('crmOutbox').where('recordId', 'in', all).execute();
     }
     // The companies' signals (company-signals.ts) go with them.
     const companies = byEntity.get('companies') ?? [];

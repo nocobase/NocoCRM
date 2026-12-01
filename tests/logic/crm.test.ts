@@ -3442,21 +3442,6 @@ describe('CRM API security and domain rules', () => {
       publicBasePath: '/test',
     } as Application);
     reminding.deliver = (message) => provider.deliver(message);
-    // A message the former outbox still held, sent by the first pass.
-    await database
-      .query()
-      .insertInto('crmOutbox')
-      .values({
-        id: 'left-in-outbox',
-        recipientId: 'manager',
-        entity: 'leads',
-        recordId: lead.id,
-        name: lead.name,
-        event: 'assigned',
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-      })
-      .execute();
     const scan = Reflect.get(provider, 'scan') as () => Promise<void>;
     await scan.call(provider);
     const reminders = notify.mock.calls.filter(
@@ -3472,25 +3457,6 @@ describe('CRM API security and domain rules', () => {
       source: { type: 'crm.tasks', referenceId: meeting.id },
       idempotencyKey: `crm:task:${toText(meeting.id)}:${toText(meeting.dueAt)}:rep`,
     });
-    // A lead is named by person and company, as the pages name it.
-    expect(
-      notify.mock.calls.find(
-        ([kind, input]) =>
-          kind === 'crm.record-assigned' &&
-          (input as { to: string[] }).to[0] === 'manager',
-      )?.[1],
-    ).toMatchObject({
-      data: { entity: 'leads', name: '提醒测试 / 提醒公司' },
-      idempotencyKey: 'crm:left-in-outbox',
-    });
-    expect(
-      await database
-        .query()
-        .selectFrom('crmOutbox')
-        .select('status')
-        .where('id', '=', 'left-in-outbox')
-        .executeTakeFirst(),
-    ).toEqual({ status: 'submitted' });
     // The next pass sees the same reminder and sends nothing more.
     const count = notify.mock.calls.length;
     await scan.call(provider);
@@ -12976,34 +12942,39 @@ describe('the notifications the inbox describes', () => {
     );
   });
 
-  it('still describes a notification the former outbox sent', async () => {
+  it('knows a notification sent before notify() by its record alone', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
-      name: 'Outbox Person',
+      name: 'Older Person',
       ownerId: 'rep',
     });
+    // The in-app plugin's item of a notification the CRM's former outbox
+    // sent: no kind, no source.
+    const at = new Date();
     await database
       .query()
-      .insertInto('crmOutbox')
+      .insertInto('notificationInAppItems')
       .values({
-        id: 'outbox-sent-1',
-        recipientId: 'manager',
-        entity: 'leads',
-        recordId: lead.id,
-        name: lead.name,
-        event: 'assigned',
-        actorId: 'rep',
-        status: 'submitted',
-        notificationId: 'outbox-notice-1',
-        createdAt: new Date().toISOString(),
+        id: 'notice-item-old',
+        userId: 'manager',
+        deliveryId: 'notice-delivery-old',
+        notificationId: 'notice-old-1',
+        title: 'Lead assigned to you',
+        body: 'Older Person',
+        target: JSON.stringify({
+          type: 'route',
+          path: `/leads/${toText(lead.id)}`,
+        }),
+        createdAt: at,
+        updatedAt: at,
       })
       .execute();
     expect(
-      await noticesOf(service, actor('manager'), ['outbox-notice-1']),
+      await noticesOf(service, actor('manager'), ['notice-old-1']),
     ).toMatchObject([
       {
-        type: 'assigned',
+        type: '',
         subject: { type: 'leads', id: lead.id },
-        data: { actorId: 'rep', comment: null },
+        data: { actorId: null, comment: null },
       },
     ]);
   });
