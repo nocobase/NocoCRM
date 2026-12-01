@@ -26,10 +26,11 @@ import {
 } from '../../server/providers/crm/notification-templates.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 
-// The CRM's in-app notifications in the template's notification template
-// directory (server/providers/crm/notification-templates.ts): each renders
-// through the builder the delivery pass sends with, from synthetic records,
-// and only an administrator may read the directory.
+// The CRM's notifications as notification kinds
+// (server/providers/crm/notification-templates.ts), which CrmProvider's
+// deliver sends with notify(): each requires the in-app channel, renders a
+// send's data and its synthetic preview through one builder, and only an
+// administrator may read the directory.
 
 // Application change: the CRM's seeds import its TypeScript server code
 // (see tests/logic/authorization-assignment-safety.test.ts).
@@ -48,21 +49,25 @@ async function directory(): Promise<{
   });
   runtime.registry.register('crm-notifications', notificationLocales);
   await runtime.init();
-  const registry = new NotificationTemplateRegistry();
+  // The configured in-app channel, as the Notification plugin lists it.
+  const registry = new NotificationTemplateRegistry({
+    channelsOfTypes: (types) =>
+      types.includes('in-app')
+        ? [{ name: 'inbox', type: 'in-app', configured: true, enabled: true }]
+        : [],
+  });
   const container = new ServiceContainer();
   container.instance(notificationTemplateRegistryToken, registry);
   const release = registerCrmNotificationTemplates({
     container,
     i18n: runtime,
-    notification: () => ({ channels: { inbox: { type: 'in-app' } } }),
-    channel: 'inbox',
   });
   if (!release) throw new Error('Expected the CRM templates to register');
   return { registry, runtime, release };
 }
 
 describe('the CRM notification templates', () => {
-  it('registers every message the outbox delivers, through the in-app inbox', async () => {
+  it('registers a kind for every message the CRM sends, the in-app channel required', async () => {
     const { registry, release } = await directory();
     expect(registry.list().map((item) => item.id)).toEqual(
       crmNotificationTemplateIds,
@@ -89,7 +94,14 @@ describe('the CRM notification templates', () => {
       expect(item.channels).toEqual([
         { name: 'inbox', type: 'in-app', configured: true, enabled: true },
       ]);
+      expect(registry.kind(item.id)?.policies).toEqual([
+        { type: 'in-app', policy: 'required', adjustable: false },
+      ]);
     }
+    // The inbox filters by these.
+    expect(
+      [...new Set(registry.list().map((item) => item.categoryKey))].sort(),
+    ).toEqual(['approvals', 'comments', 'company-signals', 'records', 'tasks']);
     release();
     expect(registry.list()).toEqual([]);
   });
@@ -141,6 +153,23 @@ describe('the CRM notification templates', () => {
     expect(await registry.preview('crm.task-starting', 'xx-XX')).toMatchObject({
       effectiveLocale: 'en-US',
       content: { title: 'Task coming up' },
+    });
+    release();
+  });
+
+  it("renders a send's data in the recipient's language, as the preview does", async () => {
+    const { registry, release } = await directory();
+    const kind = registry.kind('crm.task-starting');
+    expect(
+      await kind?.render('zh-CN', { entity: 'tasks', name: '即将开始的会议' }),
+    ).toMatchObject({ title: '任务时间快到了', body: '即将开始的会议' });
+    expect(
+      await registry
+        .kind('crm.record-assigned')
+        ?.render('en-US', { entity: 'leads', name: 'Avery Sample / Example' }),
+    ).toEqual({
+      title: 'Lead assigned to you',
+      body: 'Avery Sample / Example',
     });
     release();
   });
@@ -240,10 +269,16 @@ test('lists and previews for an administrator and refuses everyone else', async 
   // The Users plugin's invitation registers itself.
   expect(ids).toContain('users.invitation');
   expect(body.meta.total).toBe(body.data.length);
+  // The configured in-app channel, which the kind requires.
   expect(
     body.data.find((item) => item.id === 'crm.approval-pending')?.channels,
   ).toEqual([
-    { name: 'inbox', type: 'in-app', configured: true, enabled: true },
+    expect.objectContaining({
+      name: 'inbox',
+      type: 'in-app',
+      configured: true,
+      enabled: true,
+    }),
   ]);
   const filtered = (await (
     await admin.fetch('/notifications/kinds?category=Approvals')

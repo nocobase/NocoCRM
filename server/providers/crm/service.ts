@@ -27,6 +27,7 @@ import {
 } from './summary.js';
 import { asEntity, toText } from './schema.js';
 import { isCountry, isSubdivision, subdivisionCode } from './geography.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import {
   configurationGroup,
@@ -233,6 +234,22 @@ function commentText(value: unknown, files = false): string {
 // or cancelled, and deleted. Its other edits stay on the task.
 const TOLD = ['dueAt', 'ownerId'];
 const TOLD_STATUSES = ['completed', 'cancelled'];
+
+// One message the CRM sends a person: what happened (`event`) on which
+// record, keyed by the event so it is sent once, and for a mention or a reply
+// the comment it concerns.
+export interface CrmMessage {
+  entity: Entity;
+  recordId: string;
+  recipientId: string;
+  event: string;
+  key: string;
+  commentId?: string;
+}
+
+// Whether the work running now tells anyone of what it changes
+// (CrmService.quietly).
+const quiet = new AsyncLocalStorage<boolean>();
 
 export class CrmService {
   // The record lifecycles' runtime the approvals move by
@@ -653,6 +670,20 @@ export class CrmService {
   // Set by CrmProvider: the settings were saved (the assistant's prompt
   // follows the AI language setting).
   settingsSaved?: (settings: CrmSettings) => void;
+  // Set by CrmProvider: sends one message to its recipient as an in-app
+  // notification through the Notification plugin's notify(), once the
+  // recipient may still read the record; true when it was sent.
+  deliver?: (message: CrmMessage) => Promise<boolean>;
+  // Runs work that tells nobody of what it changes (the demo dataset's
+  // import, whose every assignment would otherwise reach an inbox), and,
+  // inside it, work that does tell (the few messages the import shows on
+  // purpose).
+  quietly<T>(work: () => Promise<T>): Promise<T> {
+    return quiet.run(true, work);
+  }
+  aloud<T>(work: () => Promise<T>): Promise<T> {
+    return quiet.run(false, work);
+  }
   // The language a user last used the CRM in, for work done on their behalf
   // while they are away (a lead evaluated for its owner).
   async localeOf(userId: string): Promise<string> {
@@ -2392,13 +2423,14 @@ export class CrmService {
       for (const recipientId of thread.people.filter(
         (person) => !mentioned.includes(person),
       ))
-        void this.queueMessage('comments', {
+        void this.sendMessage('comments', {
           entity,
           recordId: id,
           recipientId,
           actorId: actor.id,
           event: 'replied',
           key: `record-notification:${entity}:${id}:replied:${recipientId}:${comment.id}`,
+          commentId: comment.id,
         }).catch(() => undefined);
     return {
       ...comment,
@@ -2577,7 +2609,7 @@ export class CrmService {
   // The colleagues a comment may mention: active accounts other than the
   // writer, each once, at most twenty. Whether one may read the record is
   // not asked here: a message to someone who may not is never delivered
-  // (deliverNotifications reads the record as its recipient).
+  // (CrmProvider's deliver reads the record as its recipient).
   private async mentionIds(actor: Actor, raw: unknown): Promise<string[]> {
     const ids = [
       ...new Set(
@@ -2608,13 +2640,14 @@ export class CrmService {
     recipients: readonly string[],
   ): void {
     for (const recipientId of recipients)
-      void this.queueMessage('comments', {
+      void this.sendMessage('comments', {
         entity,
         recordId,
         recipientId,
         actorId: actor.id,
         event: 'mentioned',
         key: `record-notification:${entity}:${recordId}:mentioned:${recipientId}:${commentId}`,
+        commentId,
       }).catch(() => undefined);
   }
   // A new lead turns working once something has been done with it: a task
@@ -2970,7 +3003,7 @@ export class CrmService {
           .where('id', '=', row.id)
           .execute();
     const changed = await this.get(actor, 'approvals', id, tx);
-    // The message is queued once the change is committed: a submission or
+    // The message is sent once the change is committed: a submission or
     // withdrawal to the approver, a decision to the applicant.
     this.afterCommit(actor, () => this.notifyApproval(actor, changed));
     // A withdrawal counts too: it may be the last of those submitted
@@ -2991,43 +3024,32 @@ export class CrmService {
     if (actor.after) actor.after(() => work().then(() => undefined));
     else void work();
   }
-  // Every message the CRM sends: queued in crmOutbox, which CrmProvider's
-  // delivery pass sends as in-app notifications. A message is queued once
-  // the change that caused it has committed, keyed so the same message is
-  // never queued twice, and not at all to whoever made the change, for a
-  // record that is gone, or while the settings switch its kind off. These
-  // were workflows of the workflow plugin until the template stopped
-  // enabling the plugin (1.0.0-beta.58); the rules are the same.
-  private async queueMessage(
+  // Every message the CRM sends, as an in-app notification through
+  // CrmProvider's `deliver` (the Notification plugin's notify()), once the
+  // change that caused it has committed. Its key makes it once: a repeat
+  // sends nothing more. None to whoever made the change, for a record that
+  // is gone, while the settings switch its kind off, or inside `quietly`.
+  // These were workflows of the workflow plugin until the template stopped
+  // enabling the plugin (1.0.0-beta.58), then rows of the CRM's own outbox
+  // (crmOutbox) a pass sent every half minute until 1.0.0-beta.93; the
+  // rules are the same.
+  private async sendMessage(
     kind: NotificationKind,
-    message: {
-      entity: Entity;
-      recordId: string;
-      recipientId: string;
-      actorId: string;
-      event: string;
-      key: string;
-    },
+    message: CrmMessage & { actorId: string },
   ): Promise<boolean> {
+    if (quiet.getStore()) return false;
     if (!message.recipientId || message.recipientId === message.actorId)
       return false;
     if (!(await this.settings())[notificationSwitches[kind]]) return false;
-    const query = this.database.query();
-    const record = await query
+    const record = await this.database
+      .query()
       .selectFrom(definitions[message.entity].table)
-      .select(['id', 'name'])
+      .select('id')
       .where('id', '=', message.recordId)
       .executeTakeFirst();
-    if (!record) return false;
-    return this.enqueue(
-      query,
-      { id: message.actorId },
-      message.entity,
-      record,
-      message.recipientId,
-      message.event,
-      message.key,
-    );
+    if (!record || !this.deliver) return false;
+    const { actorId: _actorId, ...sent } = message;
+    return this.deliver(sent);
   }
   // A submission or withdrawal to the approver, a decision to the
   // applicant.
@@ -3035,7 +3057,7 @@ export class CrmService {
     const event = toText(record.status);
     if (!approvalEvents.includes(event)) return false;
     const approvalId = toText(record.id);
-    return this.queueMessage('approvals', {
+    return this.sendMessage('approvals', {
       entity: 'approvals',
       recordId: approvalId,
       recipientId: ['pending', 'withdrawn'].includes(event)
@@ -3056,7 +3078,7 @@ export class CrmService {
     event: string,
   ): Promise<boolean> {
     const recordId = toText(record.id);
-    return this.queueMessage('recordChanges', {
+    return this.sendMessage('recordChanges', {
       entity,
       recordId,
       recipientId,
@@ -3072,7 +3094,7 @@ export class CrmService {
     signalId: string,
     recipientId: string,
   ): Promise<boolean> {
-    return this.queueMessage('recordChanges', {
+    return this.sendMessage('recordChanges', {
       entity: 'companies',
       recordId: companyId,
       recipientId,
@@ -3087,7 +3109,7 @@ export class CrmService {
   async remindTask(task: Row, recipientId: string): Promise<boolean> {
     const taskId = toText(task.id);
     const dueAt = toText(task.dueAt);
-    return this.queueMessage('taskReminders', {
+    return this.sendMessage('taskReminders', {
       entity: 'tasks',
       recordId: taskId,
       recipientId,
@@ -3095,49 +3117,6 @@ export class CrmService {
       event: 'starting',
       key: `task:${taskId}:${dueAt}:${recipientId}`,
     });
-  }
-  async enqueue(
-    query: QueryAdapter,
-    actor: Pick<Actor, 'id'>,
-    entity: Entity,
-    record: Row,
-    recipientId: string,
-    event: string,
-    key?: string,
-  ): Promise<boolean> {
-    if (!recipientId || recipientId === actor.id) return false;
-    const id = key ?? randomUUID();
-    if (
-      await query
-        .selectFrom('crmOutbox')
-        .select('id')
-        .where('id', '=', id)
-        .executeTakeFirst()
-    )
-      return false;
-    try {
-      await query
-        .insertInto('crmOutbox')
-        .values({
-          id,
-          recipientId,
-          entity,
-          recordId: record.id,
-          name: record.name,
-          event,
-          // Who caused it, for the inbox to say; none for the system's own.
-          actorId: actor.id && actor.id !== 'system' ? actor.id : null,
-          status: 'pending',
-          createdAt: new Date().toISOString(),
-        })
-        .execute();
-    } catch (error) {
-      // A keyed reminder raced another scan of the same row: the message
-      // is already queued, which is the outcome wanted.
-      if (!/UNIQUE|PRIMARYKEY|duplicate/i.test(String(error))) throw error;
-      return false;
-    }
-    return true;
   }
   private async recordNotifications(
     query: QueryAdapter,
@@ -3148,7 +3127,7 @@ export class CrmService {
   ): Promise<void> {
     // Only a change of hands is worth a message; edits to a record by
     // someone else are visible in its history and were noise as alerts.
-    // Each message is queued once this transaction has committed; a
+    // Each message is sent once this transaction has committed; a
     // message to whoever made the change is not sent.
     const messages: [string, string][] = [];
     if (previous?.ownerId !== record.ownerId)

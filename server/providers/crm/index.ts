@@ -3,10 +3,10 @@ import { notificationLocales } from '../../locales/crm-notifications/index.js';
 import { asEntity, toText } from './schema.js';
 import { resolveTitles } from './titles.js';
 import {
-  crmNotificationContent,
-  crmNotificationLabels,
-} from './notification-content.js';
-import { registerCrmNotificationTemplates } from './notification-templates.js';
+  crmNotificationKindOf,
+  registerCrmNotificationTemplates,
+} from './notification-templates.js';
+import { loggingToken } from '@nocobase/app-server/logging';
 import type { Application } from '@nocobase/app-server/application';
 import { databaseManagerToken } from '@nocobase/db';
 import {
@@ -15,10 +15,7 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
-import {
-  notificationServiceToken,
-  type NotificationConfigInput,
-} from '@nocobase/app-plugin-notification/server';
+import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
 import { schedulerServiceToken } from '@nocobase/app-plugin-scheduler/server/tokens';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import { scanLeadSignals } from './lead-signals.js';
@@ -59,15 +56,12 @@ import {
   approvalsSettled,
 } from './feedback.js';
 import { agentOn } from './agents.js';
-import { servedLocale } from './served-locale.js';
 import {
   provisionCrm,
   registerCrmResources,
-  type Actor,
   crmActor,
 } from './authorization.js';
-import { CrmService, array } from './service.js';
-import { CrmError } from './schema.js';
+import { CrmService, array, type CrmMessage } from './service.js';
 import {
   aiStates,
   LeadEvaluator,
@@ -92,10 +86,15 @@ import type { WebSearcher } from './web-research.js';
 import type { CrmAiConfig } from '../../config/ai.js';
 import { lifecycleRuntimeToken } from '../lifecycles.js';
 
-// The Channel the CRM's notifications go through: the in-app inbox, named
-// `inbox` in the notification configuration (`notification.channels.inbox`
-// with `type: in-app`, the template's name for it).
-export const CRM_INBOX_CHANNEL = 'inbox';
+// The records a notification of the former outbox may be about.
+const CRM_ENTITIES = new Set([
+  'leads',
+  'opportunities',
+  'companies',
+  'contacts',
+  'tasks',
+  'approvals',
+]);
 
 export const crmToken: ServiceToken<CrmService> =
   createServiceToken<CrmService>('crm/service');
@@ -108,7 +107,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
   // The CRM's entries in the notification template directory.
   private releaseNotificationTemplates?: () => void;
   private reminding = false;
-  private delivering = false;
   public override register(): void {
     this.app.container
       .resolve(i18nToken)
@@ -270,14 +268,12 @@ export default class CrmProvider extends ServiceProvider<Application> {
     registerCrmResources(this.app.container.resolve(authorizationToken));
   }
   public override async boot(): Promise<void> {
-    // The messages the delivery pass sends, listed with a synthetic preview
-    // in Settings → Notification management (notification-templates.ts).
+    // The CRM's notification kinds, which deliver() sends and the
+    // Notification plugin lists with a synthetic preview
+    // (notification-templates.ts).
     this.releaseNotificationTemplates ??= registerCrmNotificationTemplates({
       container: this.app.container,
       i18n: this.app.container.resolve(i18nToken),
-      notification: () =>
-        this.app.config.get<NotificationConfigInput>('notification'),
-      channel: CRM_INBOX_CHANNEL,
     });
     await provisionCrm(
       this.app.container.resolve(authorizationToken),
@@ -718,6 +714,8 @@ export default class CrmProvider extends ServiceProvider<Application> {
         whatsapp.leadsMerged(query, keptId, otherId),
       removed: (query, entity, id) => whatsapp.recordRemoved(query, entity, id),
     };
+    // The CRM's messages, sent as in-app notifications (deliver below).
+    service.deliver = (message) => this.deliver(message);
     service.whatsappFileReadable = (actor, messageId) =>
       whatsapp
         .mediaFile(actor, messageId)
@@ -758,10 +756,11 @@ export default class CrmProvider extends ServiceProvider<Application> {
     this.releaseNotificationTemplates = undefined;
     for (const timer of this.timers.splice(0)) clearInterval(timer);
   }
-  // Both recurring passes, every half minute.
+  // The recurring pass, every half minute: the tasks about to start, and,
+  // once after a start, what the former outbox left unsent.
   private async scan(): Promise<void> {
     await this.remindTasks();
-    await this.deliverNotifications();
+    await this.drainOutbox();
   }
   // Finds the tasks due at a time (not a date alone) about to come and
   // queues a reminder for each recipient; returns how many were queued
@@ -805,174 +804,108 @@ export default class CrmProvider extends ServiceProvider<Application> {
       this.reminding = false;
     }
   }
-  // Sends the queued messages as in-app notifications, in the recipient's
-  // language and only what they may still see; returns the pass's counts.
-  async deliverNotifications(): Promise<{ delivered: number; failed: number }> {
-    if (this.delivering) return { delivered: 0, failed: 0 };
-    this.delivering = true;
-    let delivered = 0;
-    let failed = 0;
+  // Sends one message as an in-app notification of its event's kind
+  // (notification-templates.ts), through the Notification plugin's notify():
+  // only to an enabled account that may still read the record, the record
+  // named as its recipient's pages name it, opening the record. The message's
+  // key is the send's idempotency key, so a message already sent (a task's
+  // reminder seen again by the next pass) is not sent again. A failure is
+  // logged, never thrown at the change that caused it.
+  async deliver(message: CrmMessage): Promise<boolean> {
+    const service = this.app.container.resolve(crmToken);
+    const kind = crmNotificationKindOf(message.event);
+    if (!kind || !this.app.container.has(notificationServiceToken))
+      return false;
+    const notification = this.app.container.resolve(notificationServiceToken);
+    const idempotencyKey = `crm:${message.key}`;
     try {
-      const service = this.app.container.resolve(crmToken);
-      const query = service.database.query();
-      const now = new Date();
-      const pending = await query
-        .selectFrom('crmOutbox')
-        .selectAll()
-        .where('status', '=', 'pending')
-        .limit(50)
+      if (await notification.getByIdempotencyKey(idempotencyKey)) return false;
+      const account = await service.database
+        .query()
+        .selectFrom('user')
+        .select('disabledAt')
+        .where('id', '=', message.recipientId)
+        .executeTakeFirst();
+      if (!account || account.disabledAt != null) return false;
+      const recipient = crmActor(service.authz, {
+        id: message.recipientId,
+        locale: await service.localeOf(message.recipientId),
+      });
+      const record = await service
+        .get(recipient, message.entity, message.recordId)
+        .catch(() => undefined);
+      if (!record) return false;
+      const { titles } = await resolveTitles(service, recipient, {
+        [message.entity]: [record],
+      });
+      await notification.notify(kind, {
+        to: [message.recipientId],
+        data: {
+          entity: message.entity,
+          name: titles[toText(record.id)] ?? toText(record.name),
+        },
+        // The record's page, by an application route the router prefixes
+        // itself; a company's news opens its whole list of signals.
+        target: {
+          type: 'route',
+          path: `/${message.entity}/${message.recordId}${
+            message.event === 'signal' ? '/signals' : ''
+          }`,
+        },
+        // What the inbox's detail shows (notices.ts): the comment a mention
+        // or a reply is about, else the record.
+        source: message.commentId
+          ? { type: 'crm.comment', referenceId: message.commentId }
+          : { type: `crm.${message.entity}`, referenceId: message.recordId },
+        idempotencyKey,
+      });
+      return true;
+    } catch (error) {
+      if (this.app.container.has(loggingToken))
+        this.app.container
+          .resolve(loggingToken)
+          .getLogger('crm-notifications')
+          .warn({ error, kind, key: message.key }, 'notification not sent');
+      return false;
+    }
+  }
+  // The messages the CRM's former outbox (crmOutbox) still held unsent at
+  // the upgrade to notify() (1.0.0-beta.93), sent once by the first pass
+  // after a start; the table keeps the rows it sent, for the inbox's detail
+  // of those notifications (notices.ts).
+  private drained = false;
+  private async drainOutbox(): Promise<void> {
+    if (this.drained) return;
+    this.drained = true;
+    const query = this.app.container.resolve(crmToken).database.query();
+    const rows = await query
+      .selectFrom('crmOutbox')
+      .selectAll()
+      .where('status', 'in', ['pending', 'sending'])
+      .execute();
+    for (const row of rows) {
+      const event = toText(row.event);
+      const sent = CRM_ENTITIES.has(toText(row.entity))
+        ? await this.deliver({
+            entity: asEntity(toText(row.entity)),
+            recordId: toText(row.recordId),
+            recipientId: toText(row.recipientId),
+            event,
+            key: toText(row.id),
+            ...(['mentioned', 'replied'].includes(event)
+              ? { commentId: toText(row.id).split(':').at(-1) }
+              : {}),
+          })
+        : false;
+      await query
+        .updateTable('crmOutbox')
+        .set(
+          sent
+            ? { status: 'submitted' }
+            : { status: 'failed', error: 'notSentAfterUpgrade' },
+        )
+        .where('id', '=', row.id)
         .execute();
-      for (const row of pending) {
-        const claim = await query
-          .updateTable('crmOutbox')
-          .set({ status: 'sending', claimedAt: now.toISOString() })
-          .where('id', '=', row.id)
-          .where('status', '=', 'pending')
-          .execute();
-        if (!claim.updatedCount) continue;
-        try {
-          // A disabled account gets nothing: the row fails with the reason.
-          const account = await query
-            .selectFrom('user')
-            .select('disabledAt')
-            .where('id', '=', row.recipientId)
-            .executeTakeFirst();
-          if (account?.disabledAt != null) throw new CrmError('disabled', 403);
-          const preference = await query
-            .selectFrom('crmUserPreferences')
-            .select('locale')
-            .where('id', '=', row.recipientId)
-            .executeTakeFirst();
-          const recipient: Actor = {
-            id: toText(row.recipientId),
-            locale: servedLocale(preference?.locale),
-            scope: service.authz.for({
-              principal: { type: 'user', id: toText(row.recipientId) },
-              subjects: [{ type: 'authenticated', id: '*' }],
-            }),
-          };
-          const i18n = this.app.container.resolve(i18nToken);
-          // A WhatsApp customer linked to no record yet: the conversation,
-          // for someone who still has the WhatsApp page. Nothing queues
-          // WhatsApp notices since 2026-10-16 (replies are made on WhatsApp,
-          // so the CRM assigns no one); this and the record's `whatsapp`
-          // event below deliver those queued before.
-          if (row.entity === 'whatsapp') {
-            if (
-              !(await this.app.container
-                .resolve(whatsappToken)
-                .hasPage(recipient))
-            )
-              throw new CrmError('forbidden', 403);
-            await i18n.ensureLocaleLoaded(recipient.locale);
-            const t = i18n.getFixedT('crm-notifications', recipient.locale);
-            const content = crmNotificationContent(
-              t,
-              toText(row.event),
-              undefined,
-              toText(row.name),
-            );
-            const sent = await this.app.container
-              .resolve(notificationServiceToken)
-              .send({
-                idempotencyKey: `crm:${toText(row.id)}`,
-                source: { type: 'crm', referenceId: toText(row.id) },
-                messages: {
-                  [CRM_INBOX_CHANNEL]: {
-                    to: toText(row.recipientId),
-                    ...content,
-                    target: {
-                      type: 'route',
-                      path: `/whatsapp/${toText(row.recordId)}`,
-                    },
-                  },
-                },
-              });
-            await query
-              .updateTable('crmOutbox')
-              .set({ status: 'submitted', notificationId: sent.notificationId })
-              .where('id', '=', row.id)
-              .execute();
-            delivered += 1;
-            continue;
-          }
-          const record = await service.get(
-            recipient,
-            asEntity(toText(row.entity)),
-            toText(row.recordId),
-          );
-          await i18n.ensureLocaleLoaded(recipient.locale);
-          const t = i18n.getFixedT('crm-notifications', recipient.locale);
-          // The record is named the way the pages name it (a lead by person
-          // and company, a deal by company and name), not by its bare name.
-          const entity = asEntity(toText(row.entity));
-          const { titles } = await resolveTitles(service, recipient, {
-            [entity]: [record],
-          });
-          // The shared builder the notification template directory previews
-          // with (notification-content.ts, notification-templates.ts).
-          const content = crmNotificationContent(
-            t,
-            toText(row.event),
-            crmNotificationLabels(t, toText(row.entity)),
-            titles[toText(record.id)] ?? toText(record.name),
-          );
-          const sent = await this.app.container
-            .resolve(notificationServiceToken)
-            .send({
-              // One outbox row is one notification: a retry after a crash
-              // is deduplicated by the service instead of sent twice.
-              idempotencyKey: `crm:${toText(row.id)}`,
-              source: { type: 'crm', referenceId: toText(row.id) },
-              // The in-app Channel the configuration names `inbox`
-              // (CRM_INBOX_CHANNEL); its message is addressed to the user and
-              // links the record by an application route, without the
-              // deployment prefix the router adds itself.
-              messages: {
-                [CRM_INBOX_CHANNEL]: {
-                  to: toText(row.recipientId),
-                  ...content,
-                  target: {
-                    type: 'route',
-                    // A company's news opens its page with the whole list of
-                    // its signals (the Signals card's dialog, which /signals
-                    // opens).
-                    path: `/${toText(row.entity)}/${toText(row.recordId)}${
-                      row.event === 'signal'
-                        ? '/signals'
-                        : row.event === 'whatsapp'
-                          ? '/whatsapp'
-                          : ''
-                    }`,
-                  },
-                },
-              },
-            });
-          await query
-            .updateTable('crmOutbox')
-            .set({ status: 'submitted', notificationId: sent.notificationId })
-            .where('id', '=', row.id)
-            .execute();
-          delivered += 1;
-        } catch (error) {
-          failed += 1;
-          // The reason stays with the row: a failed delivery that says only
-          // "failed" cannot be diagnosed later.
-          await query
-            .updateTable('crmOutbox')
-            .set({
-              status: 'failed',
-              error: `notificationSubmissionFailed: ${
-                error instanceof Error ? error.message : String(error)
-              }`.slice(0, 500),
-            })
-            .where('id', '=', row.id)
-            .execute();
-        }
-      }
-      return { delivered, failed };
-    } finally {
-      this.delivering = false;
     }
   }
 }

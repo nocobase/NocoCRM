@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import CrmProvider from '../../server/providers/crm/index.js';
-import { i18nToken } from '@nocobase/app-server/i18n';
-import { I18nRuntime } from '@nocobase/i18n';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
-import { notificationLocales } from '../../server/locales/crm-notifications/index.js';
 import { statistics } from '../../server/providers/crm/statistics.js';
 import { dashboard } from '../../server/providers/crm/dashboard.js';
 import { reports } from '../../server/providers/crm/reports.js';
@@ -88,16 +85,16 @@ import {
   pageGrant,
   salesGrant,
 } from '../../server/providers/crm/resources.js';
-import { CrmService } from '../../server/providers/crm/service.js';
+import {
+  CrmService,
+  type CrmMessage,
+} from '../../server/providers/crm/service.js';
 import { createCrmUserRoleScope } from '../../server/providers/crm/user-roles.js';
 import {
   conversionPreview,
   convertLead,
 } from '../../server/providers/crm/conversion.js';
-import {
-  CRM_INBOX_CHANNEL,
-  crmToken,
-} from '../../server/providers/crm/index.js';
+import { crmToken } from '../../server/providers/crm/index.js';
 import { crmRoutes } from '../../server/routes/crm.js';
 import { whatsappWebhookRoutes } from '../../server/routes/whatsapp.js';
 import {
@@ -238,6 +235,20 @@ const collectionGrant = (
   })),
 });
 let service: CrmService;
+// The messages the tests' service sent, in order.
+const sentMessages: (CrmMessage & { at: number })[] = [];
+// Those about one record, as [event, recipient, key], by when they were sent
+// and, for those sent together, by event and recipient.
+const sentAbout = (recordId: unknown) =>
+  sentMessages
+    .filter((message) => message.recordId === toText(recordId))
+    .sort(
+      (a, b) =>
+        a.at - b.at ||
+        a.event.localeCompare(b.event) ||
+        a.recipientId.localeCompare(b.recipientId),
+    )
+    .map((message) => [message.event, message.recipientId, message.key]);
 // Users whose password the demo import set back through the users plugin.
 const passwordResets: string[] = [];
 let folder: string;
@@ -351,6 +362,10 @@ beforeAll(async () => {
     c.datetimeTz('readAt').nullable();
     c.datetimeTz('createdAt').nullable();
     c.datetimeTz('updatedAt').nullable();
+    c.string('kind').nullable();
+    c.string('category').nullable();
+    c.string('sourceType').nullable();
+    c.string('sourceId').nullable();
   });
   // The Agents plugin's conversations, as the search's answers write them.
   await database.builder().createCollection('agConversations', (c) => {
@@ -453,6 +468,14 @@ beforeAll(async () => {
       subject: { type: 'user', id },
     });
   service = new CrmService(database, authorization);
+  // What the CRM sends goes to the list below instead of the Notification
+  // plugin (CrmProvider's deliver), each message once by its key.
+  service.deliver = (message) => {
+    if (sentMessages.some((sent) => sent.key === message.key))
+      return Promise.resolve(false);
+    sentMessages.push({ ...message, at: sentMessages.length });
+    return Promise.resolve(true);
+  };
   // The daily passes are off until an administrator switches them on; the
   // tests of those passes find them on.
   for (const agent of ['leads', 'opportunities', 'tasks', 'signals'] as const)
@@ -1671,14 +1694,10 @@ describe('CRM API security and domain rules', () => {
     } finally {
       await authorization.permissionSets.revoke(second.id);
     }
-    // Each step's message was queued once it committed.
-    const outbox = await database
-      .query()
-      .selectFrom('crmOutbox')
-      .selectAll()
-      .where('recordId', '=', approval.id)
-      .execute();
-    expect(outbox.map((row) => toText(row.event))).toContain('approved');
+    // Each step's message was sent once it committed.
+    expect(sentAbout(approval.id).map(([event]) => event)).toContain(
+      'approved',
+    );
   });
 
   // An approval moves by its lifecycle (server/lifecycles/approvals.ts):
@@ -2047,14 +2066,9 @@ describe('CRM API security and domain rules', () => {
     const due = await signals.due(new Date(), 1000);
     expect(due.map((r) => toText(r.id))).toContain(companyId);
     await signals.checkNow(actor('manager'), companyId);
-    const told = await database
-      .query()
-      .selectFrom('crmOutbox')
-      .select(['recipientId', 'event'])
-      .where('recordId', '=', companyId)
-      .execute();
-    expect(told.map((r) => toText(r.event))).toEqual(told.map(() => 'signal'));
-    expect(new Set(told.map((r) => toText(r.recipientId)))).toEqual(
+    const told = sentAbout(companyId);
+    expect(told.map(([event]) => event)).toEqual(told.map(() => 'signal'));
+    expect(new Set(told.map(([, recipient]) => recipient))).toEqual(
       new Set(['manager', 'rep']),
     );
   });
@@ -3391,9 +3405,7 @@ describe('CRM API security and domain rules', () => {
     expect(planned.status).toBe('open');
   });
 
-  it('delivers deduplicated reminders in the recipient language and checks current visibility', async () => {
-    await service.rememberLocale(actor('rep'));
-    await service.rememberLocale({ ...actor('rep'), locale: 'zh-CN' });
+  it('sends each message once through notify(), to whoever may still read its record', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: '提醒测试',
       company: '提醒公司',
@@ -3403,96 +3415,97 @@ describe('CRM API security and domain rules', () => {
       leadId: lead.id,
       dueAt: new Date(Date.now() + 60000).toISOString(),
     });
-    const send = vi.fn().mockResolvedValue({ notificationId: 'test-delivery' });
+    // The Notification plugin: notify() sends, a key it has seen is known.
+    const sent = new Set<string>();
+    const notify = vi.fn(
+      (_kind: string, input: { idempotencyKey?: string }) => {
+        sent.add(toText(input.idempotencyKey));
+        return Promise.resolve({ kind: _kind, skipped: [] });
+      },
+    );
+    const getByIdempotencyKey = vi.fn((key: string) =>
+      Promise.resolve(sent.has(key) ? { notificationId: key } : undefined),
+    );
     const container = new ServiceContainer();
-    // The scan queues a reminder per recipient through this service.
+    // The pass reminds through this service, which sends through the
+    // provider as the application's does.
     const reminding = new CrmService(database, authorization);
     container.instance(crmToken, reminding);
     container.instance(notificationServiceToken, {
-      send,
+      notify,
+      getByIdempotencyKey,
     } as unknown as ReturnType<
       typeof container.resolve<typeof notificationServiceToken>
     >);
-    const runtime = new I18nRuntime({
-      defaultLocale: 'en-US',
-      locales: ['en-US', 'zh-CN'],
-    });
-    runtime.registry.register('crm-notifications', notificationLocales);
-    await runtime.init();
-    container.instance(i18nToken, runtime);
     const provider = new CrmProvider({
       container,
       publicBasePath: '/test',
     } as Application);
+    reminding.deliver = (message) => provider.deliver(message);
+    // A message the former outbox still held, sent by the first pass.
+    await database
+      .query()
+      .insertInto('crmOutbox')
+      .values({
+        id: 'left-in-outbox',
+        recipientId: 'manager',
+        entity: 'leads',
+        recordId: lead.id,
+        name: lead.name,
+        event: 'assigned',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      })
+      .execute();
     const scan = Reflect.get(provider, 'scan') as () => Promise<void>;
     await scan.call(provider);
-    // One complete message per send, keyed by the in-app Channel's name.
-    type Sent = {
-      messages: Record<
-        string,
-        {
-          to: string;
-          title: string;
-          body: string;
-          target: { type: string; path: string };
-        }
-      >;
-    };
-    const inbox = (call: unknown[]) =>
-      (call[0] as Sent).messages[CRM_INBOX_CHANNEL]!;
-    const delivered = send.mock.calls
-      .map(inbox)
-      .filter((message) => message.target.path.endsWith(meeting.id));
-    expect(delivered).toHaveLength(1);
-    expect(delivered[0]).toMatchObject({
-      to: 'rep',
-      title: '任务时间快到了',
-      body: expect.stringContaining('即将开始的会议'),
+    const reminders = notify.mock.calls.filter(
+      ([kind]) => kind === 'crm.task-starting',
+    );
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0]![1]).toEqual({
+      to: ['rep'],
+      // The kind renders it in the recipient's language.
+      data: { entity: 'tasks', name: '即将开始的会议' },
       // A route without the deployment prefix, which the router adds.
-      target: { type: 'route', path: `/tasks/${meeting.id}` },
+      target: { type: 'route', path: `/tasks/${toText(meeting.id)}` },
+      source: { type: 'crm.tasks', referenceId: meeting.id },
+      idempotencyKey: `crm:task:${toText(meeting.id)}:${toText(meeting.dueAt)}:rep`,
     });
     // A lead is named by person and company, as the pages name it.
-    await service.enqueue(
-      database.query(),
-      actor('rep'),
-      'leads',
-      lead,
-      'manager',
-      'assigned',
-      'lead-title-check',
-    );
-    await scan.call(provider);
-    const leadMessage = send.mock.calls
-      .map(inbox)
-      .find((message) => message.body.includes('提醒测试'));
-    expect(leadMessage?.body).toContain('提醒测试 / 提醒公司');
-    const count = send.mock.calls.length;
-    await scan.call(provider);
-    expect(send).toHaveBeenCalledTimes(count);
-    // Every scan asked for the same reminder by the same key, which was
-    // queued once.
     expect(
-      (
-        await database
-          .query()
-          .selectFrom('crmOutbox')
-          .select('id')
-          .where('recordId', '=', meeting.id)
-          .where('event', '=', 'starting')
-          .execute()
-      ).map((row) => toText(row.id)),
-    ).toEqual([`task:${toText(meeting.id)}:${toText(meeting.dueAt)}:rep`]);
-    await service.enqueue(
-      database.query(),
-      actor('rep'),
-      'leads',
-      lead,
-      'outsider',
-      'updated',
-      'unpermitted-recipient',
-    );
+      notify.mock.calls.find(
+        ([kind, input]) =>
+          kind === 'crm.record-assigned' &&
+          (input as { to: string[] }).to[0] === 'manager',
+      )?.[1],
+    ).toMatchObject({
+      data: { entity: 'leads', name: '提醒测试 / 提醒公司' },
+      idempotencyKey: 'crm:left-in-outbox',
+    });
+    expect(
+      await database
+        .query()
+        .selectFrom('crmOutbox')
+        .select('status')
+        .where('id', '=', 'left-in-outbox')
+        .executeTakeFirst(),
+    ).toEqual({ status: 'submitted' });
+    // The next pass sees the same reminder and sends nothing more.
+    const count = notify.mock.calls.length;
     await scan.call(provider);
-    expect(send).toHaveBeenCalledTimes(count);
+    expect(notify).toHaveBeenCalledTimes(count);
+    // Someone who may not read the record is told nothing.
+    expect(
+      await provider.deliver({
+        entity: 'leads',
+        recordId: toText(lead.id),
+        recipientId: 'outsider',
+        event: 'assigned',
+        key: 'unpermitted-recipient',
+      }),
+    ).toBe(false);
+    expect(notify).toHaveBeenCalledTimes(count);
   });
   it('rolls back every row in a failed CSV import', async () => {
     const response = await request('/leads/import', 'rep', 'POST', {
@@ -7604,26 +7617,18 @@ describe('demo dataset', () => {
     expect(messages.some((m) => newAddresses.has(m.from?.address ?? ''))).toBe(
       false,
     );
-    // The assignment notifications the import produced do not reach anyone.
-    const queued = await database
-      .query()
-      .selectFrom('crmOutbox')
-      .select('id')
-      .where('recipientId', '=', 'demo-liming')
-      .execute();
-    expect(queued).toEqual([]);
+    // The import runs quietly: its assignments reach nobody.
+    expect(
+      sentMessages.filter((message) => message.recipientId === 'demo-liming'),
+    ).toEqual([]);
     // The importer is told of what the manager does as the import ends: a
     // comment that @-mentions them, a reply to theirs, a task given them.
-    const told = await database
-      .query()
-      .selectFrom('crmOutbox')
-      .select('event')
-      .where('recipientId', '=', 'admin')
-      .execute();
-    expect(told.map((row) => toText(row.event)).sort()).toEqual(
-      expect.arrayContaining(['mentioned', 'replied']),
+    const told = sentMessages.filter(
+      (message) => message.recipientId === 'admin',
     );
-    expect(told.length).toBeGreaterThanOrEqual(3);
+    expect(told.map((message) => message.event)).toEqual(
+      expect.arrayContaining(['mentioned', 'replied', 'assigned']),
+    );
     // The demo's companies carry signals, with their timeline lines,
     // written straight in (company-signals.ts): nine across seven
     // companies, two of them with two.
@@ -8982,20 +8987,8 @@ describe('approval notifications', () => {
       approverId: 'manager',
     });
   };
-  const outboxEvents = async (recordId: unknown) =>
-    (
-      await database
-        .query()
-        .selectFrom('crmOutbox')
-        .select(['id', 'event', 'recipientId', 'createdAt'])
-        .where('recordId', '=', recordId)
-        // Messages queued at the same instant have no order of their own;
-        // by event and recipient, so every database lists them alike.
-        .orderBy('createdAt')
-        .orderBy('event')
-        .orderBy('recipientId')
-        .execute()
-    ).map((r) => [toText(r.event), toText(r.recipientId), toText(r.id)]);
+  const outboxEvents = (recordId: unknown) =>
+    Promise.resolve(sentAbout(recordId));
 
   it('queues a message for every approval event once it is committed', async () => {
     const approval = await approvalFor(service, 'Notified company');
@@ -9057,20 +9050,7 @@ describe('approval notifications', () => {
 });
 
 describe('record notifications', () => {
-  const queued = async (recordId: unknown) =>
-    (
-      await database
-        .query()
-        .selectFrom('crmOutbox')
-        .select(['id', 'event', 'recipientId', 'createdAt'])
-        .where('recordId', '=', recordId)
-        // Messages queued at the same instant have no order of their own;
-        // by event and recipient, so every database lists them alike.
-        .orderBy('createdAt')
-        .orderBy('event')
-        .orderBy('recipientId')
-        .execute()
-    ).map((r) => [toText(r.event), toText(r.recipientId), toText(r.id)]);
+  const queued = (recordId: unknown) => Promise.resolve(sentAbout(recordId));
 
   it('tells the colleagues a comment mentions, each once', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
@@ -9372,19 +9352,14 @@ describe('record notifications', () => {
   });
 
   it('queues nothing when the change is rolled back, or while switched off', async () => {
-    const before = (
-      await database.query().selectFrom('crmOutbox').select('id').execute()
-    ).length;
+    const before = sentMessages.length;
     await expect(
       service.save(actor('manager'), 'leads', {
         name: 'Rolled back',
         ownerId: 'no-such-user',
       }),
     ).rejects.toBeDefined();
-    expect(
-      (await database.query().selectFrom('crmOutbox').select('id').execute())
-        .length,
-    ).toBe(before);
+    expect(sentMessages.length).toBe(before);
     await service.saveSettings(actor('admin'), { notifyRecordChanges: false });
     try {
       const lead = await service.save(actor('manager'), 'leads', {
@@ -12935,44 +12910,52 @@ describe("The assistant's conversations on the Agents plugin", () => {
 });
 
 describe('the notifications the inbox describes', () => {
-  it('tells its recipient alone who mentioned them, when, and in what comment', async () => {
+  it('tells its recipient alone what a notification of notify() is about, and in what comment', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Notice Person',
       company: 'Notice Works',
       ownerId: 'rep',
     });
-    await service.addComment(
+    const comment = await service.addComment(
       actor('rep'),
       'leads',
       toText(lead.id),
       'Please call them, @manager',
       ['manager'],
     );
-    // Queued once the comment is saved; delivered, it carries a
-    // notification id, as CrmProvider records it.
-    await vi.waitFor(async () => {
-      const queued = await database
-        .query()
-        .selectFrom('crmOutbox')
-        .selectAll()
-        .where('recordId', '=', toText(lead.id))
-        .where('event', '=', 'mentioned')
-        .executeTakeFirst();
-      expect(queued).toBeTruthy();
-    });
-    const row = await database
-      .query()
-      .selectFrom('crmOutbox')
-      .selectAll()
-      .where('recordId', '=', toText(lead.id))
-      .where('event', '=', 'mentioned')
-      .executeTakeFirstOrThrow();
-    expect(row.actorId).toBe('rep');
+    // Sent once the comment is saved, about the comment.
+    await vi.waitFor(() =>
+      expect(
+        sentMessages.find(
+          (message) =>
+            message.recordId === lead.id && message.event === 'mentioned',
+        ),
+      ).toMatchObject({ recipientId: 'manager', commentId: comment.id }),
+    );
+    // The in-app plugin's item, as notify() leaves it (CrmProvider's
+    // deliver): its kind, its source the comment, its target the record.
+    const at = new Date();
     await database
       .query()
-      .updateTable('crmOutbox')
-      .set({ status: 'submitted', notificationId: 'notice-test-1' })
-      .where('id', '=', row.id)
+      .insertInto('notificationInAppItems')
+      .values({
+        id: 'notice-item-1',
+        userId: 'manager',
+        deliveryId: 'notice-delivery-1',
+        notificationId: 'notice-test-1',
+        title: 'Mentioned',
+        body: 'Notice Person / Notice Works',
+        target: JSON.stringify({
+          type: 'route',
+          path: `/leads/${toText(lead.id)}`,
+        }),
+        kind: 'crm.comment-mentioned',
+        category: 'comments',
+        sourceType: 'crm.comment',
+        sourceId: toText(comment.id),
+        createdAt: at,
+        updatedAt: at,
+      })
       .execute();
     const [notice] = await noticesOf(service, actor('manager'), [
       'notice-test-1',
@@ -12991,6 +12974,38 @@ describe('the notifications the inbox describes', () => {
     expect(await noticesOf(service, actor('other'), ['notice-test-1'])).toEqual(
       [],
     );
+  });
+
+  it('still describes a notification the former outbox sent', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Outbox Person',
+      ownerId: 'rep',
+    });
+    await database
+      .query()
+      .insertInto('crmOutbox')
+      .values({
+        id: 'outbox-sent-1',
+        recipientId: 'manager',
+        entity: 'leads',
+        recordId: lead.id,
+        name: lead.name,
+        event: 'assigned',
+        actorId: 'rep',
+        status: 'submitted',
+        notificationId: 'outbox-notice-1',
+        createdAt: new Date().toISOString(),
+      })
+      .execute();
+    expect(
+      await noticesOf(service, actor('manager'), ['outbox-notice-1']),
+    ).toMatchObject([
+      {
+        type: 'assigned',
+        subject: { type: 'leads', id: lead.id },
+        data: { actorId: 'rep', comment: null },
+      },
+    ]);
   });
 });
 
@@ -13230,14 +13245,13 @@ describe('WhatsApp', () => {
     type: 'text',
     text: { body },
   });
-  const outbox = async (recipientId: string, event: string) =>
-    database
-      .query()
-      .selectFrom('crmOutbox')
-      .selectAll()
-      .where('recipientId', '=', recipientId)
-      .where('event', '=', event)
-      .execute();
+  const outbox = (recipientId: string, event: string) =>
+    Promise.resolve(
+      sentMessages.filter(
+        (message) =>
+          message.recipientId === recipientId && message.event === event,
+      ),
+    );
 
   beforeAll(async () => {
     await whatsapp.saveApp({ appSecret: 'app-secret' });

@@ -2,10 +2,9 @@ import type { I18nRuntime } from '@nocobase/i18n';
 import type { Row } from '@nocobase/db';
 import type { ServiceContainer } from '@nocobase/service-provider';
 import {
-  describeNotificationTemplateChannel,
-  notificationTemplateRegistryToken,
-  type NotificationConfigInput,
-  type NotificationTemplateDefinition,
+  notificationKindRegistryToken,
+  type NotificationI18nText,
+  type NotificationKindDefinition,
 } from '@nocobase/app-plugin-notification/server';
 
 import { notificationLocales } from '../../locales/crm-notifications/index.js';
@@ -13,25 +12,24 @@ import {
   crmNotificationContent,
   crmNotificationLabels,
 } from './notification-content.js';
-import type { Entity } from './schema.js';
+import { toText, type Entity } from './schema.js';
 import { titleOf } from './titles.js';
 
-// The CRM's in-app notifications in the template's notification template
-// directory (Settings → Notification management → Notification templates),
-// one entry per message the outbox delivers (service.ts queueMessage, sent by
-// CrmProvider.deliverNotifications). Each entry renders through the same
-// builder the delivery pass sends with (notification-content.ts), from
-// synthetic records only: the directory reads no record, user or setting and
-// sends nothing. A change to a message, its trigger or its recipients is
-// made here as well, and in the page's own wording of each, in every
-// language (`admin.notificationTemplates.items` in client/locales/crm,
-// keyed in client/pages/settings/notification-template-text.ts): the plugin
-// carries the English here only, which the API and a template the page does
-// not know show.
+// The CRM's notifications as notification kinds of the Notification plugin
+// (System settings › Messages › Notifications › Kinds, and each person's
+// Personal settings › Notifications), one kind per message the CRM sends
+// (service.ts sendMessage, through CrmProvider's deliver, which calls
+// notify() with the kind of the message's event). Each kind renders, in the
+// recipient's language, through the builder the preview uses
+// (notification-content.ts): the record's kind and its name come in the
+// send's data; the preview renders synthetic records only and reads no
+// record, user or setting. The in-app channel is required, so the inbox stays
+// complete; no other channel is offered. A change to a message, its trigger
+// or its recipients is made here.
 //
 // Not in the directory:
 // - `whatsapp` and `whatsappNew`: nothing queues them since 2026-10-16; the
-//   delivery pass still sends rows queued before, with the same builder.
+//   rows queued before in the former outbox are not sent any more.
 // - The Users plugin's invitation mail registers itself (`users.invitation`).
 // - The Authentication plugin's password reset mail: the plugin's own
 //   builder or callback, not enumerable here (the template's directory does
@@ -42,13 +40,35 @@ import { titleOf } from './titles.js';
 
 const CONTRIBUTOR = 'crm';
 
-const LANGUAGE_POLICY =
-  "Each recipient's own language: the one stored in their CRM preferences when the server offers it, otherwise English. The interface language of whoever caused the message does not change it; the preview language chooses which of these is shown.";
+// The kinds' category, name, trigger and recipients as the inbox and the
+// Notification plugin's settings pages show them: by key, in the reader's
+// language, from the CRM's client copy (`admin.notificationTemplates` in
+// client/locales/crm, in every language), the English here the fallback.
+const CATEGORY_KEYS: Readonly<Record<string, string>> = {
+  records: 'records',
+  tasks: 'tasks',
+  comments: 'comments',
+  'company-signals': 'signals',
+  approvals: 'approvals',
+};
+const worded = (path: string, defaultValue: string): NotificationI18nText => ({
+  ns: 'crm',
+  key: `crm.admin.notificationTemplates.${path}`,
+  defaultValue,
+});
+// `crm.record-assigned` → `recordAssigned`.
+const itemKey = (id: string): string =>
+  id
+    .replace(/^crm\./, '')
+    .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-// What every message is held to besides its own switch (queueMessage and
-// deliverNotifications).
+const LANGUAGE_POLICY =
+  "Each recipient's own language, as they chose it in their settings, otherwise the application's default language. The interface language of whoever caused the message does not change it; the preview language chooses which of these is shown.";
+
+// What every message is held to besides its own switch (sendMessage and
+// CrmProvider's deliver).
 const ALWAYS =
-  'Never sent to the person who made the change, for a record that no longer exists, or to a disabled account; delivered only while the recipient may still read the record, and queued once per message.';
+  'Never sent to the person who made the change, for a record that no longer exists, or to a disabled account; sent only while the recipient may still read the record, and once per message.';
 
 const switchRule = (label: string): string =>
   `Sent while Settings → General → Reminders → ${label} is on (the default). ${ALWAYS}`;
@@ -100,6 +120,8 @@ interface Scenario {
   readonly event: string;
   readonly id: string;
   readonly category: string;
+  // The stable key the inbox filters by, kept when the category's name changes.
+  readonly categoryKey: string;
   readonly name: string;
   readonly trigger: string;
   readonly recipients: string;
@@ -112,6 +134,7 @@ const scenarios: readonly Scenario[] = [
     event: 'assigned',
     id: 'crm.record-assigned',
     category: 'Records',
+    categoryKey: 'records',
     name: 'Record assigned',
     trigger:
       'A lead, opportunity, company, contact, task or approval is saved with a different owner than before, a new record created for someone else included.',
@@ -123,6 +146,7 @@ const scenarios: readonly Scenario[] = [
     event: 'invited',
     id: 'crm.task-invited',
     category: 'Tasks',
+    categoryKey: 'tasks',
     name: 'Added to a task',
     trigger: "A person is added to a task's internal participants.",
     recipients: 'Each internal participant added.',
@@ -133,6 +157,7 @@ const scenarios: readonly Scenario[] = [
     event: 'removed',
     id: 'crm.task-removed',
     category: 'Tasks',
+    categoryKey: 'tasks',
     name: 'Removed from a task',
     trigger: "A person is removed from a task's internal participants.",
     recipients: 'Each internal participant removed.',
@@ -143,6 +168,7 @@ const scenarios: readonly Scenario[] = [
     event: 'cancelled',
     id: 'crm.task-cancelled',
     category: 'Tasks',
+    categoryKey: 'tasks',
     name: 'Task cancelled',
     trigger: 'A task is saved as cancelled.',
     recipients:
@@ -154,6 +180,7 @@ const scenarios: readonly Scenario[] = [
     event: 'rescheduled',
     id: 'crm.task-rescheduled',
     category: 'Tasks',
+    categoryKey: 'tasks',
     name: 'Task rescheduled',
     trigger: 'A task that is not cancelled is saved with a different time.',
     recipients:
@@ -165,6 +192,7 @@ const scenarios: readonly Scenario[] = [
     event: 'starting',
     id: 'crm.task-starting',
     category: 'Tasks',
+    categoryKey: 'tasks',
     name: 'Task coming up',
     trigger:
       'The reminder pass, every half minute, finds an open task with a time (not a date alone) starting within the lead time set under Reminders.',
@@ -176,6 +204,7 @@ const scenarios: readonly Scenario[] = [
     event: 'mentioned',
     id: 'crm.comment-mentioned',
     category: 'Comments',
+    categoryKey: 'comments',
     name: 'Mentioned in a comment',
     trigger:
       'A comment on a record @-mentions a colleague, when it is written or when an edit adds the mention.',
@@ -187,6 +216,7 @@ const scenarios: readonly Scenario[] = [
     event: 'replied',
     id: 'crm.comment-replied',
     category: 'Comments',
+    categoryKey: 'comments',
     name: 'Reply in a comment thread',
     trigger: 'Someone replies to a comment, or to a reply, on a record.',
     recipients:
@@ -198,6 +228,7 @@ const scenarios: readonly Scenario[] = [
     event: 'signal',
     id: 'crm.company-signal',
     category: 'Company signals',
+    categoryKey: 'company-signals',
     name: 'Company news',
     trigger:
       "The company signals check records news the AI's web search found about a company.",
@@ -209,6 +240,7 @@ const scenarios: readonly Scenario[] = [
     event: 'pending',
     id: 'crm.approval-pending',
     category: 'Approvals',
+    categoryKey: 'approvals',
     name: 'Approval requested',
     trigger: 'An approval request is submitted.',
     recipients: 'The approver.',
@@ -219,6 +251,7 @@ const scenarios: readonly Scenario[] = [
     event: 'withdrawn',
     id: 'crm.approval-withdrawn',
     category: 'Approvals',
+    categoryKey: 'approvals',
     name: 'Approval request withdrawn',
     trigger: 'The applicant withdraws a submitted approval request.',
     recipients: 'The approver.',
@@ -229,6 +262,7 @@ const scenarios: readonly Scenario[] = [
     event: 'approved',
     id: 'crm.approval-approved',
     category: 'Approvals',
+    categoryKey: 'approvals',
     name: 'Approval request approved',
     trigger: 'The approver approves a request.',
     recipients: 'The applicant (the request owner).',
@@ -239,6 +273,7 @@ const scenarios: readonly Scenario[] = [
     event: 'rejected',
     id: 'crm.approval-rejected',
     category: 'Approvals',
+    categoryKey: 'approvals',
     name: 'Approval request rejected',
     trigger: 'The approver rejects a request.',
     recipients: 'The applicant (the request owner).',
@@ -252,38 +287,61 @@ export const crmNotificationTemplateIds: readonly string[] = scenarios.map(
   (scenario) => scenario.id,
 );
 
-// Registers every scenario in the directory; returns the release to call at
-// shutdown, or nothing when the Notification plugin is not installed.
+// The kind a message of this event is sent as, and back: the inbox reads the
+// event of a notification from its kind (notices.ts).
+export const crmNotificationKindOf = (event: string): string | undefined =>
+  scenarios.find((scenario) => scenario.event === event)?.id;
+export const crmNotificationEventOf = (kind: string): string | undefined =>
+  scenarios.find((scenario) => scenario.id === kind)?.event;
+
+// Registers every kind; returns the release to call at shutdown, or nothing
+// when the Notification plugin is not installed.
 export function registerCrmNotificationTemplates(input: {
   container: ServiceContainer;
   i18n: I18nRuntime;
-  // The safe projection of the in-app Channel the messages go through.
-  notification: () => NotificationConfigInput | undefined;
-  channel: string;
 }): (() => void) | undefined {
-  const { container, i18n, notification, channel } = input;
-  if (!container.has(notificationTemplateRegistryToken)) return undefined;
-  const registry = container.resolve(notificationTemplateRegistryToken);
+  const { container, i18n } = input;
+  if (!container.has(notificationKindRegistryToken)) return undefined;
+  const registry = container.resolve(notificationKindRegistryToken);
   const locales = Object.keys(notificationLocales);
-  const definition = (scenario: Scenario): NotificationTemplateDefinition => ({
+  const translate = async (locale: string) => {
+    // The application's own locale modules.
+    await i18n.ensureLocaleLoaded(locale);
+    return i18n.getFixedT('crm-notifications', locale);
+  };
+  const definition = (scenario: Scenario): NotificationKindDefinition => ({
     id: scenario.id,
     contributor: CONTRIBUTOR,
-    category: scenario.category,
-    name: scenario.name,
-    trigger: scenario.trigger,
-    recipients: scenario.recipients,
+    category: worded(
+      `categories.${CATEGORY_KEYS[scenario.categoryKey] ?? scenario.categoryKey}`,
+      scenario.category,
+    ),
+    categoryKey: scenario.categoryKey,
+    name: worded(`items.${itemKey(scenario.id)}.name`, scenario.name),
+    trigger: worded(`items.${itemKey(scenario.id)}.trigger`, scenario.trigger),
+    recipients: worded(
+      `items.${itemKey(scenario.id)}.recipients`,
+      scenario.recipients,
+    ),
     businessRule: scenario.businessRule,
     locales,
     languagePolicy: LANGUAGE_POLICY,
     variables: OBJECT_VARIABLES,
-    channels: () => [
-      describeNotificationTemplateChannel(notification(), channel),
-    ],
+    channels: { 'in-app': 'required' },
+    // A send's data: the record's kind (`leads`…) and its name as the pages
+    // name it (CrmProvider's deliver).
+    content: async ({ locale, data }) => {
+      const t = await translate(locale);
+      const entity = toText(data.entity);
+      return crmNotificationContent(
+        t,
+        scenario.event,
+        crmNotificationLabels(t, entity),
+        toText(data.name),
+      );
+    },
     render: async (locale, example) => {
-      // The translations the delivery pass sends with, loaded from the
-      // application's own locale modules.
-      await i18n.ensureLocaleLoaded(locale);
-      const t = i18n.getFixedT('crm-notifications', locale);
+      const t = await translate(locale);
       const { entity, record } = scenario.sample;
       return example === 'definition'
         ? crmNotificationContent(

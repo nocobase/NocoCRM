@@ -371,17 +371,21 @@ export async function populateDemo(
   const claim: Claim = {};
   reached(0);
   try {
-    await populate(
-      service,
-      authz,
-      actor,
-      accounts,
-      language,
-      mailboxes,
-      chats,
-      whatsapp,
-      claim,
-      options,
+    // Quietly: the dataset's assignments, comments and approvals notify
+    // nobody, but for the few messages populate sends on purpose.
+    await service.quietly(() =>
+      populate(
+        service,
+        authz,
+        actor,
+        accounts,
+        language,
+        mailboxes,
+        chats,
+        whatsapp,
+        claim,
+        options,
+      ),
     );
   } catch (error) {
     if (claim.manifest) await deleteRecords(service, claim.manifest);
@@ -2447,58 +2451,59 @@ async function populate(
   }
   await progress(90);
 
-  // The import queued a notification for every assignment; a demo inbox
-  // full of "assigned to you" would drown what the demo is meant to show.
-  await query.deleteFrom('crmOutbox').where('recordId', 'in', ids()).execute();
-  // What the importer is told of, as it happens now, the manager writing:
-  // a comment on H World's deal that @-mentions them, a reply to their own
-  // comment on GAC's, and a task on New Hope given to them. Each is
-  // delivered to their inbox by the notification pass.
-  const ownName =
-    toText(
-      (
-        await query
-          .selectFrom('user')
-          .select(['name', 'username'])
-          .where('id', '=', actor.id)
-          .executeTakeFirst()
-      )?.name ?? '',
-    ) || actor.id;
-  await service.addComment(
-    managerActor,
-    'opportunities',
-    toText(projects.hworldDeal.id),
-    project.hworld.mention.replace('{{name}}', ownName),
-    [actor.id],
-  );
-  await service.addComment(
-    managerActor,
-    'opportunities',
-    toText(projects.gacDeal.id),
-    project.gac.reply,
-    [],
-    projects.gacNote,
-  );
-  await service.mutate(managerActor, async (prepared, q) => {
-    track(
-      'tasks',
-      await service.save(
-        prepared,
-        'tasks',
-        {
-          name: project.newHope.renewal,
-          companyId: projects.newHope.id,
-          opportunityId: projects.newHopeDeal.id,
-          ownerId: owner.id,
-          dueAt: at(4, 10),
-          status: 'open',
-          description: text.taskDescription,
-        },
-        undefined,
-        q,
-      ),
+  // The import runs quietly (populateDemo): a demo inbox full of "assigned
+  // to you" would drown what the demo is meant to show. What the importer is
+  // told of, as it happens now, the manager writing: a comment on H World's
+  // deal that @-mentions them, a reply to their own comment on GAC's, and a
+  // task on New Hope given to them, each sent to their inbox at once.
+  await service.aloud(() => tellImporter());
+  async function tellImporter(): Promise<void> {
+    const ownName =
+      toText(
+        (
+          await query
+            .selectFrom('user')
+            .select(['name', 'username'])
+            .where('id', '=', actor.id)
+            .executeTakeFirst()
+        )?.name ?? '',
+      ) || actor.id;
+    await service.addComment(
+      managerActor,
+      'opportunities',
+      toText(projects.hworldDeal.id),
+      project.hworld.mention.replace('{{name}}', ownName),
+      [actor.id],
     );
-  });
+    await service.addComment(
+      managerActor,
+      'opportunities',
+      toText(projects.gacDeal.id),
+      project.gac.reply,
+      [],
+      projects.gacNote,
+    );
+    await service.mutate(managerActor, async (prepared, q) => {
+      track(
+        'tasks',
+        await service.save(
+          prepared,
+          'tasks',
+          {
+            name: project.newHope.renewal,
+            companyId: projects.newHope.id,
+            opportunityId: projects.newHopeDeal.id,
+            ownerId: owner.id,
+            dueAt: at(4, 10),
+            status: 'open',
+            description: text.taskDescription,
+          },
+          undefined,
+          q,
+        ),
+      );
+    });
+  }
 
   // The importer's conversations with the assistant about their projects,
   // each a few minutes long, over the last days; H World's the latest, so
