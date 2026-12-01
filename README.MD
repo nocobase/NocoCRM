@@ -65,9 +65,15 @@ pnpm dev
 
 Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
 
-### 3. Import the demo data
+### 3. Add the sample data
 
-The banner at the top offers it, or open **Settings → Demo data**. It brings a sales team with customers, deals, tasks, approvals, mail and conversations; remove it there when you start for real.
+Start once with sample data enabled to add a sales team with customers, deals, tasks, approvals, mail and conversations:
+
+```bash
+APP_SAMPLE_DATA=true pnpm dev
+```
+
+It is added once, in the installation's default language (Chinese or English), and later starts leave it as it is. Use a new database when you start for real.
 
 ### 4. Set up an AI model
 

@@ -1324,29 +1324,6 @@ export const crmIdID: CrmWording = {
   noMatches: 'Tidak ada data yang cocok',
   clearChoice: 'Hapus pilihan',
   clearDate: 'Hapus',
-  demoData: 'Data demo',
-  demoDescription:
-    'Data penjualan NocoBase dengan pelanggan fiktif, dalam bahasa Inggris atau Mandarin: prospek, perusahaan, kontak, peluang, tugas, persetujuan, email, dan obrolan WhatsApp. Impor membuat akun di bawah ini; setiap kata sandi adalah nama pengguna diikuti 123.',
-  demoLanguage: 'Bahasa data demo',
-  demoAbsent: 'Belum ada data demo yang diimpor.',
-  demoPresent: 'Data demo diimpor pada {{date}}: {{count}} data.',
-  demoSettingsSet: 'Impor mengubah pengaturan ini untuk data demo: {{names}}.',
-  demoAccounts: 'Akun demo',
-  demoImport: 'Impor data demo',
-  demoImportTitle: 'Impor data demo?',
-  demoImportHint:
-    'Menambahkan data dan akun demo, dan Anda juga menjadi manajer penjualan. Anda dapat menghapus semuanya nanti.',
-  demoImported: 'Data demo diimpor',
-  demoReset: 'Hapus data demo',
-  demoResetTitle: 'Hapus data demo?',
-  demoResetHint:
-    'Menghapus semua data dan email demo, menonaktifkan akun demo, dan mencabut peran manajer penjualan Anda. Data yang Anda buat sendiri tetap ada.',
-  demoRemoved: 'Data demo dihapus',
-  demoBanner:
-    'Belum ada data demo. Impor kumpulan data contoh untuk mencoba prospek, peluang, dan tindak lanjut AI dengan data yang realistis.',
-  demoBannerAction: 'Impor data demo',
-  demoBannerDismiss: 'Tutup',
-  demoImporting: 'Mengimpor data demo…',
   enabled: 'Aktif',
   disabled: 'Nonaktif',
   role: 'Peran penjualan',
@@ -1943,8 +1920,6 @@ export const crmIdID: CrmWording = {
       'Zona waktu, mata uang, dan bahasa AI yang digunakan CRM, serta pengingat yang dikirimnya.',
     approvalFlow:
       'Siapa yang boleh menyetujui, dan status yang dilalui sebuah persetujuan.',
-    demoData:
-      'Impor data contoh fiktif untuk mencoba CRM, lalu hapus setelah Anda selesai.',
     demoEnvironment: 'Buat, hapus, dan atur ulang data fiktif situs demo.',
     users: 'Akun, peran yang dimiliki setiap orang, dan undangan.',
     roles:
@@ -2870,7 +2845,6 @@ export const crmIdID: CrmWording = {
     importLimit: 'Impor antara 1 dan 500 data sekaligus.',
     demoExists:
       'Data demo sudah diimpor. Hapus terlebih dahulu sebelum mengimpor lagi.',
-    demoMissing: 'Tidak ada data demo untuk dihapus.',
     secretsMissing:
       'Kredensial tidak dapat disimpan: atur SECRETS_KEYS di server terlebih dahulu.',
     numberExists: 'Nomor WhatsApp tersebut sudah terhubung.',

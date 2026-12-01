@@ -11,14 +11,14 @@ What comes after the [quick start](../README.MD#quick-start): the next steps, th
 
 ## Demo data
 
-A banner offers the **demo data**, imported and removed on **Settings → Demo data**, in English or Chinese. It brings sales accounts whose password is the username followed by `123`:
+The **sample data** is added once, through NocoBase's sample data mechanism, when the application starts with sample data enabled (`APP_SAMPLE_DATA=true`, or `app.sampleData: true` in `config.yml`); `pnpm nocobase db sample` adds it later in development. It is in the installation's default language, Chinese for a Chinese one and English otherwise, and brings sales accounts whose password is the username followed by `123`:
 
 | Language | Sales managers      | Salespeople                   |
 | -------- | ------------------- | ----------------------------- |
 | English  | `daniel`, `emily`   | `sophie`, `oliver`            |
 | Chinese  | `liming`, `zhaomin` | `wangxiaofang`, `chenxiaohao` |
 
-The administrator who imports it becomes a sales manager too, with records, approvals, AI suggestions and conversations of their own. Each account gets a demo mailbox (`<username>@demo.example`) holding the dataset's customer conversations, and a demo WhatsApp number holds a few customer chats, so mail and WhatsApp can be tried without connecting anything. Demo mail is never delivered outside the dataset's `.example` addresses. Removing the demo data removes all of it and disables the demo accounts. The demo amounts are in yuan, so the import sets the currency to CNY; after removing the demo data, change it on **Settings → General** if you use another currency.
+The initial administrator becomes a sales manager too, with records, approvals, AI suggestions and conversations of their own. Each account gets a demo mailbox (`<username>@demo.example`) holding the dataset's customer conversations, and a demo WhatsApp number holds a few customer chats, so mail and WhatsApp can be tried without connecting anything. Demo mail is never delivered outside the dataset's `.example` addresses. The sample amounts are in yuan, so the currency is set to CNY while it is still at its default. Sample data has no removal: start for real on a new database. A public demo site that is cleared and reset uses the Demo Mode plugin instead, with the same story.
 
 ## Roles
 
@@ -101,7 +101,7 @@ The follow-ups, reviews and briefs land in the owner's **Inbox → AI suggestion
 3. Write the configuration for it with `pnpm nocobase config init --dialect postgres` (or `mysql`; add `--force` to replace an existing `config.yml`), set the connection with `pnpm nocobase config set database.connections.main.host=… database.connections.main.port=… database.connections.main.database=… database.connections.main.username=…` and its password with `pnpm nocobase config set --from-env database.connections.main.password=<variable>`, and check it with `pnpm nocobase config check`.
 4. Start with `pnpm dev`, or build and deploy as below: the first start creates the tables. On PostgreSQL it also adds two small functions, and the `LIKE` operators between `json` and `text` that use them, to the connection's schema, so that the CRM can match JSON columns there as it does on SQLite and MySQL.
 
-The environment variables `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` override `config.yml`. Changing the database does not move data: the new one starts empty, and **Settings → Demo data** can fill it. The tests run on SQLite; `NOCOBASE_TEST_DB_DIALECT=postgres` runs the database tests on a PostgreSQL server (read from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`, each test in a schema of its own), and `NOCOBASE_TEST_DB_DIALECT=mysql` on a MySQL server (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_ADMIN_USER` and `MYSQL_ADMIN_PASSWORD`, each test in a database of its own).
+The environment variables `DB_DIALECT`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` override `config.yml`. Changing the database does not move data: the new one starts empty, and starting it once with `APP_SAMPLE_DATA=true` adds the sample data. The tests run on SQLite; `NOCOBASE_TEST_DB_DIALECT=postgres` runs the database tests on a PostgreSQL server (read from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`, each test in a schema of its own), and `NOCOBASE_TEST_DB_DIALECT=mysql` on a MySQL server (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_ADMIN_USER` and `MYSQL_ADMIN_PASSWORD`, each test in a database of its own).
 
 ## Built on NocoBase 3
 

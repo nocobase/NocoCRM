@@ -1335,31 +1335,6 @@ export const crmFrFR: CrmWording = {
   noMatches: 'Aucune fiche correspondante',
   clearChoice: 'Effacer',
   clearDate: 'Effacer',
-  demoData: 'Données de démonstration',
-  demoDescription:
-    "Des données de vente de NocoBase avec des clients fictifs, en anglais ou en chinois : pistes, entreprises, contacts, opportunités, tâches, approbations, e-mails et conversations WhatsApp. L'import crée les comptes ci-dessous ; chaque mot de passe est le nom d'utilisateur suivi de 123.",
-  demoLanguage: 'Langue des données de démonstration',
-  demoAbsent: "Aucune donnée de démonstration n'a été importée.",
-  demoPresent:
-    'Données de démonstration importées le {{date}} : {{count}} fiches.',
-  demoSettingsSet:
-    "L'import a modifié ces paramètres pour les données de démonstration : {{names}}.",
-  demoAccounts: 'Comptes de démonstration',
-  demoImport: 'Importer les données de démonstration',
-  demoImportTitle: 'Importer les données de démonstration ?',
-  demoImportHint:
-    'Ajoute les fiches et les comptes de démonstration, et vous rend aussi responsable commercial. Vous pourrez tout retirer plus tard.',
-  demoImported: 'Données de démonstration importées',
-  demoReset: 'Supprimer les données de démonstration',
-  demoResetTitle: 'Supprimer les données de démonstration ?',
-  demoResetHint:
-    'Supprime toutes les fiches et tous les e-mails de démonstration, désactive les comptes de démonstration et vous retire le rôle de responsable commercial. Les fiches que vous avez créées restent.',
-  demoRemoved: 'Données de démonstration supprimées',
-  demoBanner:
-    "Aucune donnée de démonstration pour l'instant. Importez un jeu de données d'exemple pour essayer les prospects, les opportunités et les suivis de l'IA avec des fiches réalistes.",
-  demoBannerAction: 'Importer les données de démonstration',
-  demoBannerDismiss: 'Ignorer',
-  demoImporting: 'Importation des données de démonstration…',
   enabled: 'Activé',
   disabled: 'Désactivé',
   role: 'Rôle commercial',
@@ -1962,8 +1937,6 @@ export const crmFrFR: CrmWording = {
       "Le fuseau horaire, la devise et la langue de l'IA du CRM, et les rappels qu'il envoie.",
     approvalFlow:
       'Qui peut approuver, et les états par lesquels passe une approbation.',
-    demoData:
-      "Importez des données d'exemple fictives pour essayer le CRM, puis supprimez-les quand vous avez terminé.",
     demoEnvironment:
       'Générez, effacez et réinitialisez les données fictives du site de démonstration.',
     users: 'Les comptes, les rôles de chacun et les invitations.',
@@ -2896,7 +2869,6 @@ export const crmFrFR: CrmWording = {
     importLimit: 'Importez entre 1 et 500 fiches à la fois.',
     demoExists:
       'Les données de démonstration sont déjà importées. Supprimez-les avant de les importer à nouveau.',
-    demoMissing: "Il n'y a aucune donnée de démonstration à supprimer.",
     secretsMissing:
       "Impossible d'enregistrer les identifiants : définissez d'abord SECRETS_KEYS sur le serveur.",
     numberExists: 'Ce numéro WhatsApp est déjà connecté.',

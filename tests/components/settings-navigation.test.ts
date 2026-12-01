@@ -32,24 +32,18 @@ describe('System settings', () => {
     const runtime = await resolveAppRuntime(appRuntime);
     const routes = flatten(runtime.routes);
     expect(
-      [
-        'crm:crm-settings',
-        'crm:settings-approval-flow',
-        'crm:settings-demo-data',
-      ]
+      ['crm:crm-settings', 'crm:settings-approval-flow']
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
     ).toEqual([
       ['crm-settings', '/settings/crm', manage],
       ['settings-approval-flow', '/settings/approval-flow', manage],
-      ['settings-demo-data', '/settings/demo-data', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');
     expect(catalog[0]?.modules.map(({ route }) => route.name)).toEqual([
       'crm-settings',
       'settings-approval-flow',
-      'settings-demo-data',
     ]);
   });
 

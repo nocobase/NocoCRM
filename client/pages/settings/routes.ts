@@ -1,7 +1,6 @@
 import {
   defineSystemSettingsRoutes,
   type AppClientRouteContribution,
-  type AppClientRouteDefinition,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
 import { PackageOpen, SlidersHorizontal, Workflow } from 'lucide-react';
@@ -18,8 +17,9 @@ import { PackageOpen, SlidersHorizontal, Workflow } from 'lucide-react';
  * Delete.
  */
 
-// Only the dedicated deployment registers the plugin's management page.
-// Ordinary installations keep the existing CRM sample-data importer at this URL.
+// Only the dedicated deployment registers the plugin's management page. An
+// ordinary installation has no demo data page: it gets the sample data once
+// when started with sample data enabled (server/providers/sample-data.ts).
 const demoEnvironmentRoutes = demoModeRoutes([
   {
     parent: 'settingsBusiness',
@@ -82,27 +82,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     componentLoader: () => import('./approval-flow/index.js'),
   },
   // Last: a trial's, rarely opened once the CRM is in use.
-  ...(demoEnvironmentRoutes.length
-    ? demoEnvironmentRoutes
-    : [
-        {
-          // Ordinary sample data is independent of the dedicated Demo Mode page.
-          parent: 'settingsBusiness',
-          name: 'settings-demo-data',
-          path: '/demo-data',
-          auth: 'required',
-          authz: {
-            resource: { type: 'settings', id: 'crm' },
-            action: 'manage',
-          },
-          navigation: {
-            title: 'crm.navigation.demoData',
-            description: 'crm.settingsCards.demoData',
-            icon: PackageOpen,
-          },
-          componentLoader: () => import('./demo-data.js'),
-        } satisfies AppClientRouteDefinition,
-      ]),
+  ...demoEnvironmentRoutes,
 ]);
 
 export default settingsRoutes;

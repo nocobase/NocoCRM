@@ -29,8 +29,7 @@ import {
 } from './components/navigation-menu.js';
 // Application changes: what the counts beside "Inbox", "Approvals",
 // "Mailbox" and "Auto follow-up" read (waiting-count.ts, mail-unread.ts),
-// passed to the template's menu in its `badges`, and the banner offering the
-// demo dataset.
+// passed to the template's menu in its `badges`.
 import {
   useApprovalsToDecide,
   useInboxCount,
@@ -38,7 +37,6 @@ import {
 } from '../components/crm/waiting-count.js';
 import { useCrmText } from '../components/crm/api.js';
 import { useMailUnreadCount } from '../components/crm/mail-unread.js';
-import { DemoBanner } from '../components/crm/demo-banner.js';
 import { AssistantDock } from '../components/crm/assistant-dock.js';
 import {
   GlobalSearchDialog,
@@ -224,9 +222,6 @@ export function AppLayout({
                 </div>
                 <HeaderActions />
               </LayoutHeader>
-              {/* Application change: the CRM's demo banner, under the header
-                  and above every page, for whoever may import the dataset. */}
-              <DemoBanner />
               {/* Application change: the global search's dialog, which ⌘K or
                   the menu's Search opens (search-dialog.tsx). */}
               <GlobalSearchDialog />

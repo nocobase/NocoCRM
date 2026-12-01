@@ -4,7 +4,6 @@ import { entities } from '../providers/crm/schema.js';
 export const WORKSPACE_PATHS = [
   'workspace',
   'systemSettings',
-  'demoData',
   'approvalLifecycle',
   'approverRule',
   'geography',

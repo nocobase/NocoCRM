@@ -2069,43 +2069,6 @@ const wording = {
   noMatches: ['No matching records', '没有匹配的记录'],
   clearChoice: ['Clear', '清除选择'],
   clearDate: ['Clear', '清除'],
-  demoData: ['Demo data', '演示数据'],
-  demoDescription: [
-    'Sample sales data of NocoBase with fictional customers, in English or Chinese: leads, companies, contacts, opportunities, tasks, approvals, mail and WhatsApp chats. Importing creates the accounts below; each password is the username followed by 123.',
-    '以 NocoBase 销售为背景的演示数据，客户均为虚构，有中文和英文两种：线索、公司、联系人、商机、任务、审批，以及邮件和 WhatsApp 对话。导入时会创建下列账号，密码为用户名加 123。',
-  ],
-  demoLanguage: ['Demo data language', '演示数据语言'],
-  demoAbsent: ['No demo data has been imported.', '尚未导入演示数据。'],
-  demoPresent: [
-    'Demo data imported on {{date}}: {{count}} records.',
-    '演示数据已于 {{date}} 导入，共 {{count}} 条记录。',
-  ],
-  demoSettingsSet: [
-    'The import changed these settings for the demo data: {{names}}.',
-    '导入时为演示数据修改了：{{names}}。',
-  ],
-  demoAccounts: ['Demo accounts', '演示账号'],
-  demoImport: ['Import demo data', '导入演示数据'],
-  demoImportTitle: ['Import the demo data?', '导入演示数据？'],
-  demoImportHint: [
-    'Adds the demo records and accounts, and makes you a sales manager too. You can remove it all later.',
-    '会添加演示记录和演示账号，你也会成为销售经理。之后可以随时清除。',
-  ],
-  demoImported: ['Demo data imported', '演示数据已导入'],
-  demoReset: ['Remove demo data', '清除演示数据'],
-  demoResetTitle: ['Remove the demo data?', '清除演示数据？'],
-  demoResetHint: [
-    'Deletes every demo record and mail, disables the demo accounts and removes your sales manager role. Records you created yourself stay.',
-    '会删除演示数据的全部记录和邮件，停用演示账号，并去掉你的销售经理角色。你自己创建的记录会保留。',
-  ],
-  demoRemoved: ['Demo data removed', '演示数据已清除'],
-  demoBanner: [
-    'No demo data yet. Import a sample dataset to try leads, opportunities and the AI’s follow-ups with realistic records.',
-    '还没有演示数据。导入一套演示数据，用接近真实的记录体验线索、商机和 AI 跟进。',
-  ],
-  demoBannerAction: ['Import demo data', '导入演示数据'],
-  demoBannerDismiss: ['Dismiss', '不再显示'],
-  demoImporting: ['Importing the demo data…', '正在导入演示数据…'],
   enabled: ['Enabled', '启用'],
   disabled: ['Disabled', '停用'],
   role: ['Sales role', '销售角色'],
@@ -2989,10 +2952,6 @@ const wording = {
       'Who may approve, and the states an approval goes through.',
       '谁可以审批，以及审批要经过的状态。',
     ],
-    demoData: [
-      'Import fictional sample data to try the CRM, and remove it when you are done.',
-      '导入虚构的示例数据来试用 CRM，用完后可以清除。',
-    ],
     // The dedicated demo deployment's page (Demo Mode).
     demoEnvironment: [
       "Generate, clear and reset the demo site's fictional data.",
@@ -3561,7 +3520,6 @@ const wording = {
       'The demo data is already imported. Remove it before importing again.',
       '演示数据已导入，请先清除后再导入。',
     ],
-    demoMissing: ['There is no demo data to remove.', '没有可清除的演示数据。'],
     secretsMissing: [
       "Credentials can't be saved: set SECRETS_KEYS on the server first.",
       '无法保存凭据：请先在服务器上配置 SECRETS_KEYS。',

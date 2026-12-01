@@ -29,7 +29,7 @@ import {
 } from '../providers/crm/demo-mail.js';
 import { CrmError, toText } from '../providers/crm/schema.js';
 
-// What the demo dataset's import and removal do through other plugins: its
+// What the demo dataset's import and clearing do through other plugins: its
 // accounts through the users plugin, its mailboxes through the Mail plugin,
 // the importer's conversations through the Agents plugin, and the
 // notifications about its records through the in-app notification plugin.
@@ -148,20 +148,6 @@ export function demoServices(app: Application): {
         throw new CrmError('demoAccounts', 500);
       try {
         await app.container.resolve(userManagementServiceToken).enable(id);
-      } catch (error) {
-        throw new CrmError(
-          'demoAccounts',
-          500,
-          undefined,
-          error instanceof Error ? error.message : toText(error),
-        );
-      }
-    },
-    async disable(id) {
-      if (!app.container.has(userManagementServiceToken))
-        throw new CrmError('demoAccounts', 500);
-      try {
-        await app.container.resolve(userManagementServiceToken).disable(id);
       } catch (error) {
         throw new CrmError(
           'demoAccounts',

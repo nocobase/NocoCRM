@@ -4,6 +4,7 @@ import CrmProvider from './crm/index.js';
 import CrmAgentsProvider from './crm-agents/index.js';
 import LifecycleProvider from './lifecycles.js';
 import DemoModeProvider from './demo-mode.js';
+import SampleDataProvider from './sample-data.js';
 import ConversationSharingProvider from './conversation-sharing.js';
 import SubmissionProvider from './submission.js';
 
@@ -17,6 +18,8 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   LifecycleProvider,
   CrmProvider,
   CrmAgentsProvider,
+  // The CRM's sample data, registered with NocoBase's sample data service.
+  SampleDataProvider,
   // The template's (2.0.0-beta.7): the people the Agents plugin shares
   // conversations with and names.
   ConversationSharingProvider,

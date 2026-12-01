@@ -1314,30 +1314,6 @@ export const crmJaJP: CrmWording = {
   noMatches: '一致するレコードがありません',
   clearChoice: 'クリア',
   clearDate: 'クリア',
-  demoData: 'デモデータ',
-  demoDescription:
-    '架空の顧客による NocoBase の営業デモデータです。英語と中国語があり、リード、会社、連絡先、商談、タスク、承認、メール、WhatsApp の会話を含みます。インポートすると以下のアカウントが作成されます。パスワードはユーザー名の後に 123 を付けたものです。',
-  demoLanguage: 'デモデータの言語',
-  demoAbsent: 'デモデータはインポートされていません。',
-  demoPresent:
-    '{{date}} にデモデータをインポートしました：{{count}} 件のレコード。',
-  demoSettingsSet: 'インポートでデモデータ用に変更した設定：{{names}}。',
-  demoAccounts: 'デモアカウント',
-  demoImport: 'デモデータをインポート',
-  demoImportTitle: 'デモデータをインポートしますか？',
-  demoImportHint:
-    'デモのレコードとアカウントを追加し、あなたも営業マネージャーになります。後からいつでも削除できます。',
-  demoImported: 'デモデータをインポートしました',
-  demoReset: 'デモデータを削除',
-  demoResetTitle: 'デモデータを削除しますか？',
-  demoResetHint:
-    'デモのレコードとメールをすべて削除し、デモアカウントを無効にして、あなたの営業マネージャーのロールを外します。自分で作成したレコードは残ります。',
-  demoRemoved: 'デモデータを削除しました',
-  demoBanner:
-    'デモデータはまだありません。サンプルデータセットをインポートして、リアルなレコードでリード、商談、AI のフォローアップを試してみましょう。',
-  demoBannerAction: 'デモデータをインポート',
-  demoBannerDismiss: '閉じる',
-  demoImporting: 'デモデータをインポートしています…',
   enabled: '有効',
   disabled: '無効',
   role: '営業ロール',
@@ -1926,8 +1902,6 @@ export const crmJaJP: CrmWording = {
     general:
       'CRM が使うタイムゾーン、通貨、AI の言語と、CRM が送るリマインダー。',
     approvalFlow: '承認できるユーザーと、承認がたどるステータス。',
-    demoData:
-      '架空のサンプルデータをインポートして CRM を試し、終わったら削除できます。',
     demoEnvironment: 'デモサイトの架空データを生成、削除、リセットします。',
     users: 'アカウント、各ユーザーのロール、招待。',
     roles: '各ロールが開けるページ、実行できる操作、表示できるレコード。',
@@ -2839,7 +2813,6 @@ export const crmJaJP: CrmWording = {
     importLimit: '一度にインポートできるのは 1～500 件のレコードです。',
     demoExists:
       'デモデータはすでにインポートされています。再度インポートする前に削除してください。',
-    demoMissing: '削除するデモデータはありません。',
     secretsMissing:
       '認証情報を保存できません。先にサーバーで SECRETS_KEYS を設定してください。',
     numberExists: 'この WhatsApp 番号はすでに接続されています。',

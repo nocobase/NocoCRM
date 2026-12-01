@@ -48,9 +48,12 @@ import type { WhatsAppService } from './whatsapp/service.js';
 // licences and services to fictional customers, with companies, contacts,
 // leads, opportunities, tasks and approvals dated relative to the day it is
 // imported. It follows the business guidance
-// in server/providers/crm/guidance.ts. Imported and removed from the settings
-// page by an administrator; a manifest row in crm_settings records exactly
-// which rows the import created, so removal touches nothing else.
+// in server/providers/crm/guidance.ts. One generator (populateDemo) builds it
+// for both of NocoBase's mechanisms: the sample data an installation started
+// with sample data enabled gets once (demo-sample.ts), and the Demo Mode
+// plugin's dataset on a dedicated demo deployment (demo-lifecycle.ts), which
+// also clears and resets it. A manifest row in crm_settings records exactly
+// which rows an import created, so a failed one takes back only those.
 
 // Each demo lead's gender, by place (the content files' leads, in both
 // languages, are the same people in the same order).
@@ -137,10 +140,9 @@ export interface DemoAccountCreator {
   resetPassword(id: string, password: string): Promise<void>;
   // And its name set back to the demo one, should it have been changed.
   rename(id: string, name: string): Promise<void>;
-  // Removing the demo data disables its accounts (the users plugin keeps a
-  // deleted account's address, so a deleted one could not be made again on
-  // the next import); importing again enables them.
-  disable(id: string): Promise<void>;
+  // An account disabled since (the users plugin keeps a deleted account's
+  // address, so a demo account is disabled rather than deleted) is enabled
+  // again.
   enable(id: string): Promise<void>;
 }
 
@@ -184,33 +186,11 @@ export interface DemoChats {
   remove(ids: readonly string[]): Promise<void>;
 }
 
-export interface DemoStatus {
-  present: boolean;
-  // The language the present import was made in.
-  language: DemoLanguage | null;
-  createdAt: string | null;
-  records: number;
-  accounts: readonly { username: string; name: string; role: string }[];
-  // Each language's accounts, so the settings page lists the ones the
-  // import it is about to make will create.
-  accountsByLanguage: Record<
-    DemoLanguage,
-    readonly { username: string; name: string; role: string }[]
-  >;
-  // An import under way: how far it has got, 0 to 100, when this process
-  // runs it (null when another does); null when none runs.
-  importing: { percent: number | null } | null;
-  // The business settings the present import set (demoSettings).
-  settings: DemoSetting[];
-}
-
 // The business settings a dataset is written for: its amounts are in yuan,
 // its people work in Shanghai or in New York, the AI writes in its language
 // and works from its fictional company's business guidance, with the
 // reminders' days the settings have. The import sets only those still at
-// their shipped default, so an administrator's own choice stands; a removal
-// leaves them as they are, except the guidance, which goes back to the
-// shipped template unless someone has edited it since (resetDemo).
+// their shipped default, so an administrator's own choice stands.
 type DemoSetting = 'currency' | 'timeZone' | 'aiLanguage' | 'businessGuidance';
 const demoSettings = (
   language: DemoLanguage,
@@ -229,8 +209,9 @@ const demoSettings = (
   ),
 });
 
-// How far the import this process runs has got, 0 to 100, for the banner
-// that shows it while it runs (demoStatus); none while no import runs here.
+// How far the import this process runs has got, 0 to 100; none while no
+// import runs here, so a claim this process holds is never taken for an
+// abandoned one.
 let importPercent: number | undefined;
 const reached = (percent: number): void => {
   importPercent = percent;
@@ -243,7 +224,7 @@ interface Claim {
   settings?: Partial<Pick<CrmSettings, DemoSetting>>;
 }
 
-interface Manifest {
+export interface Manifest {
   version: number;
   // Absent on an import made before the dataset had a language: Chinese.
   language?: DemoLanguage;
@@ -270,20 +251,6 @@ interface Manifest {
   // The business guidance the import wrote, which removal takes back while
   // it is unchanged; absent when it wrote none.
   guidance?: string;
-}
-
-// Whether a demo dataset is imported, for the banner that offers one to
-// whoever may import it (the metadata route asks only for them).
-// An import under way is not one yet: the banner stays, showing its
-// progress.
-export async function demoPresent(service: CrmService): Promise<boolean> {
-  const row = await service.database
-    .query()
-    .selectFrom('crmSettings')
-    .select('value')
-    .where('id', '=', DEMO_MARKER)
-    .executeTakeFirst();
-  return Boolean(row) && !isImporting(row?.value);
 }
 
 // The marker an import claims before it writes anything, until its manifest
@@ -319,45 +286,6 @@ export async function demoLanguageOf(
   const manifest = row ? parseManifest(row.value) : undefined;
   return manifest ? (manifest.language ?? 'zh-CN') : undefined;
 }
-
-export async function demoStatus(
-  service: CrmService,
-  actor: Actor,
-): Promise<DemoStatus> {
-  await requireCapability(actor, 'manage', 'settings');
-  const found = await service.database
-    .query()
-    .selectFrom('crmSettings')
-    .select(['value', 'updatedAt'])
-    .where('id', '=', DEMO_MARKER)
-    .executeTakeFirst();
-  const row = found && !abandoned(found) ? found : undefined;
-  const importing = row ? isImporting(row.value) : false;
-  const manifest =
-    row && !importing ? (parseManifest(row.value) ?? null) : null;
-  // The accounts of the language of the import present, else of the
-  // reader's.
-  const language: DemoLanguage | null = manifest
-    ? (manifest.language ?? 'zh-CN')
-    : null;
-  const names = language ?? (actor.locale.startsWith('zh') ? 'zh-CN' : 'en-US');
-  return {
-    present: Boolean(manifest),
-    language,
-    createdAt: manifest?.createdAt ?? null,
-    records: manifest?.records.length ?? 0,
-    accounts: listed(names),
-    accountsByLanguage: { 'zh-CN': listed('zh-CN'), 'en-US': listed('en-US') },
-    importing: importing ? { percent: importPercent ?? null } : null,
-    settings: manifest?.settings ?? [],
-  };
-}
-const listed = (language: DemoLanguage) =>
-  demoAccountsIn(language).map(({ username, name, role }) => ({
-    username,
-    name,
-    role,
-  }));
 
 function parseManifest(value: unknown): Manifest | undefined {
   const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
@@ -399,7 +327,7 @@ export async function populateDemo(
   chats?: DemoChats,
   whatsapp?: WhatsAppService,
   options: DemoImportOptions = {},
-): Promise<DemoStatus> {
+): Promise<void> {
   await requireCapability(actor, 'manage', 'settings');
   // The marker is claimed before anything is written, so a second import
   // started beside this one (a double click, another administrator) is
@@ -443,7 +371,7 @@ export async function populateDemo(
   const claim: Claim = {};
   reached(0);
   try {
-    return await populate(
+    await populate(
       service,
       authz,
       actor,
@@ -481,7 +409,7 @@ async function populate(
   // What the import wrote so far, for taking it back should it fail.
   claim: Claim,
   options: DemoImportOptions,
-): Promise<DemoStatus> {
+): Promise<void> {
   const text = demoContent(language);
   const query = service.database.query();
 
@@ -2621,99 +2549,12 @@ async function populate(
     .where('id', '=', DEMO_MARKER)
     .execute();
   reached(100);
-  return demoStatus(service, actor);
-}
-
-// Removes exactly the rows the import created, in dependency order. The demo
-// accounts stay: they are ordinary accounts now, and deleting people is the
-// Users page's job.
-export async function resetDemo(
-  service: CrmService,
-  actor: Actor,
-  accounts?: DemoAccountCreator,
-  mailboxes?: DemoMailboxes,
-  chats?: DemoChats,
-  inbox?: DemoInbox,
-): Promise<DemoStatus> {
-  await requireCapability(actor, 'manage', 'settings');
-  const query = service.database.query();
-  const row = await query
-    .selectFrom('crmSettings')
-    .select('value')
-    .where('id', '=', DEMO_MARKER)
-    .executeTakeFirst();
-  const manifest = row ? parseManifest(row.value) : undefined;
-  if (!manifest) throw new CrmError('demoMissing', 404);
-  // The demo mailboxes go first, while the manifest still records them;
-  // the plugin deletes their mail. One the user removed already is passed
-  // over. An import made before the dataset had mail has none.
-  if (mailboxes)
-    for (const { userId, accountId } of manifest.mailAccounts ?? [])
-      await mailboxes.remove(userId, accountId).catch(() => undefined);
-  if (chats && manifest.chats?.length)
-    await chats.remove(manifest.chats).catch(() => undefined);
-  await deleteRecords(service, manifest);
-  // The notifications already in people's inboxes about its records, and
-  // any other about a record gone, which would only open nothing.
-  if (inbox) await inbox.removeOrphans().catch(() => undefined);
-  await query
-    .deleteFrom('crmSettings')
-    .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-    .execute();
-  setDemoMailLanguage(undefined);
-  if (accounts) await disableDemoAccounts(service, actor, accounts);
-  // The guidance the import wrote goes back to the shipped template, unless
-  // someone has edited it since.
-  if (
-    manifest.guidance &&
-    (await service.settings()).businessGuidance === manifest.guidance
-  )
-    await service.saveSettings(actor, { businessGuidance: '' });
-  // The sales manager role the import gave its importer goes with it.
-  if (manifest.importerManager)
-    await service.authz.permissionSets.replaceSubjectAssignments({
-      subject: { type: 'user', id: manifest.ownerId },
-      managedPermissionSets: [roleKey('sales-manager')],
-      permissionSets: [],
-    });
-  return demoStatus(service, actor);
-}
-
-// The demo's accounts go with its data: those an import created (a demo
-// username at the demo's own mail domain; an existing account an import
-// reused keeps its own address and stays as it was), of either language, are
-// disabled: they no longer sign in, nor are they offered as owners or
-// participants. Never the reader's own account.
-const DEMO_DOMAIN = '@demo.example';
-async function disableDemoAccounts(
-  service: CrmService,
-  actor: Actor,
-  accounts: DemoAccountCreator,
-): Promise<void> {
-  const usernames = new Set(
-    (['zh-CN', 'en-US'] as const).flatMap((language) =>
-      demoAccountsIn(language).map((account) => account.username),
-    ),
-  );
-  const rows = await service.database
-    .query()
-    .selectFrom('user')
-    .select(['id', 'username', 'email'])
-    .where('deletedAt', 'is', null)
-    .where('disabledAt', 'is', null)
-    .execute();
-  for (const user of rows)
-    if (
-      toText(user.id) !== actor.id &&
-      usernames.has(toText(user.username)) &&
-      toText(user.email).toLowerCase().endsWith(DEMO_DOMAIN)
-    )
-      await accounts.disable(toText(user.id));
 }
 
 // Deletes the rows a manifest records, with their history and queued
-// messages, in dependency order.
-async function deleteRecords(
+// messages, in dependency order: a failed import's own, and in the tests,
+// a finished one's.
+export async function deleteRecords(
   service: CrmService,
   manifest: Manifest,
 ): Promise<void> {

@@ -1317,30 +1317,6 @@ export const crmViVN: CrmWording = {
   noMatches: 'Không có bản ghi phù hợp',
   clearChoice: 'Bỏ chọn',
   clearDate: 'Xóa',
-  demoData: 'Dữ liệu mẫu',
-  demoDescription:
-    'Dữ liệu bán hàng mẫu của NocoBase với khách hàng hư cấu, bằng tiếng Anh hoặc tiếng Trung: khách hàng tiềm năng, công ty, liên hệ, cơ hội, công việc, phê duyệt, email và trò chuyện WhatsApp. Khi nhập sẽ tạo các tài khoản dưới đây; mật khẩu là tên người dùng kèm 123.',
-  demoLanguage: 'Ngôn ngữ dữ liệu mẫu',
-  demoAbsent: 'Chưa nhập dữ liệu mẫu.',
-  demoPresent: 'Đã nhập dữ liệu mẫu vào {{date}}: {{count}} bản ghi.',
-  demoSettingsSet:
-    'Lần nhập đã đổi các thiết lập này cho dữ liệu mẫu: {{names}}.',
-  demoAccounts: 'Tài khoản mẫu',
-  demoImport: 'Nhập dữ liệu mẫu',
-  demoImportTitle: 'Nhập dữ liệu mẫu?',
-  demoImportHint:
-    'Thêm các bản ghi và tài khoản mẫu, và bạn cũng trở thành quản lý bán hàng. Bạn có thể xóa tất cả sau.',
-  demoImported: 'Đã nhập dữ liệu mẫu',
-  demoReset: 'Gỡ bỏ dữ liệu mẫu',
-  demoResetTitle: 'Gỡ bỏ dữ liệu mẫu?',
-  demoResetHint:
-    'Xóa mọi bản ghi và email mẫu, tắt các tài khoản mẫu và gỡ vai trò quản lý bán hàng của bạn. Các bản ghi bạn tự tạo vẫn được giữ.',
-  demoRemoved: 'Đã gỡ bỏ dữ liệu mẫu',
-  demoBanner:
-    'Chưa có dữ liệu mẫu. Nhập một bộ dữ liệu mẫu để dùng thử khách hàng tiềm năng, cơ hội và tính năng theo dõi của AI với các bản ghi sát thực tế.',
-  demoBannerAction: 'Nhập dữ liệu mẫu',
-  demoBannerDismiss: 'Bỏ qua',
-  demoImporting: 'Đang nhập dữ liệu mẫu…',
   enabled: 'Đã bật',
   disabled: 'Đã tắt',
   role: 'Vai trò bán hàng',
@@ -1936,8 +1912,6 @@ export const crmViVN: CrmWording = {
       'Múi giờ, tiền tệ và ngôn ngữ AI mà CRM sử dụng, cùng các lời nhắc CRM gửi đi.',
     approvalFlow:
       'Ai được phê duyệt, và các trạng thái mà một phê duyệt trải qua.',
-    demoData:
-      'Nhập dữ liệu mẫu hư cấu để dùng thử CRM, và xóa đi khi bạn dùng xong.',
     demoEnvironment: 'Tạo, xóa và đặt lại dữ liệu hư cấu của trang demo.',
     users: 'Tài khoản, vai trò của từng người và lời mời.',
     roles: 'Mỗi vai trò được mở trang nào, làm gì và thấy những bản ghi nào.',
@@ -2854,7 +2828,6 @@ export const crmViVN: CrmWording = {
     fileTooLarge: 'Tệp tải lên vượt quá 20 MB.',
     importLimit: 'Mỗi lần nhập từ 1 đến 500 bản ghi.',
     demoExists: 'Dữ liệu mẫu đã được nhập. Hãy xóa trước khi nhập lại.',
-    demoMissing: 'Không có dữ liệu mẫu nào để xóa.',
     secretsMissing:
       'Không thể lưu thông tin xác thực: hãy thiết lập SECRETS_KEYS trên máy chủ trước.',
     numberExists: 'Số WhatsApp đó đã được kết nối.',

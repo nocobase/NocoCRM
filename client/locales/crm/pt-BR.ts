@@ -1327,31 +1327,6 @@ export const crmPtBR: CrmWording = {
   noMatches: 'Nenhum registro correspondente',
   clearChoice: 'Limpar',
   clearDate: 'Limpar',
-  demoData: 'Dados de demonstração',
-  demoDescription:
-    'Dados de vendas da NocoBase com clientes fictícios, em inglês ou chinês: leads, empresas, contatos, oportunidades, tarefas, aprovações, e-mails e conversas de WhatsApp. A importação cria as contas abaixo; cada senha é o nome de usuário seguido de 123.',
-  demoLanguage: 'Idioma dos dados de demonstração',
-  demoAbsent: 'Nenhum dado de demonstração foi importado.',
-  demoPresent:
-    'Dados de demonstração importados em {{date}}: {{count}} registros.',
-  demoSettingsSet:
-    'A importação alterou estas configurações para os dados de demonstração: {{names}}.',
-  demoAccounts: 'Contas de demonstração',
-  demoImport: 'Importar dados de demonstração',
-  demoImportTitle: 'Importar os dados de demonstração?',
-  demoImportHint:
-    'Adiciona os registros e as contas de demonstração, e você também passa a ser gerente de vendas. Você pode remover tudo depois.',
-  demoImported: 'Dados de demonstração importados',
-  demoReset: 'Remover dados de demonstração',
-  demoResetTitle: 'Remover os dados de demonstração?',
-  demoResetHint:
-    'Exclui todos os registros e e-mails de demonstração, desativa as contas de demonstração e remove sua função de gerente de vendas. Os registros que você criou continuam.',
-  demoRemoved: 'Dados de demonstração removidos',
-  demoBanner:
-    'Ainda não há dados de demonstração. Importe um conjunto de exemplo para experimentar leads, oportunidades e os acompanhamentos da IA com registros realistas.',
-  demoBannerAction: 'Importar dados de demonstração',
-  demoBannerDismiss: 'Dispensar',
-  demoImporting: 'Importando os dados de demonstração…',
   enabled: 'Ativado',
   disabled: 'Desativado',
   role: 'Função de vendas',
@@ -1946,8 +1921,6 @@ export const crmPtBR: CrmWording = {
       'O fuso horário, a moeda e o idioma da IA com que o CRM trabalha, e os lembretes que ele envia.',
     approvalFlow:
       'Quem pode aprovar e os estados pelos quais uma aprovação passa.',
-    demoData:
-      'Importe dados de exemplo fictícios para experimentar o CRM e remova-os quando terminar.',
     demoEnvironment:
       'Gere, limpe e redefina os dados fictícios do site de demonstração.',
     users: 'As contas, as funções de cada pessoa e os convites.',
@@ -2869,7 +2842,6 @@ export const crmPtBR: CrmWording = {
     importLimit: 'Importe entre 1 e 500 registros por vez.',
     demoExists:
       'Os dados de demonstração já foram importados. Remova-os antes de importar novamente.',
-    demoMissing: 'Não há dados de demonstração para remover.',
     secretsMissing:
       'Não é possível salvar as credenciais: defina SECRETS_KEYS no servidor primeiro.',
     numberExists: 'Esse número de WhatsApp já está conectado.',

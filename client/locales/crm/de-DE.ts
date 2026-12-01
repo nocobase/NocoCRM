@@ -1347,30 +1347,6 @@ export const crmDeDE: CrmWording = {
   noMatches: 'Keine passenden Datensätze',
   clearChoice: 'Leeren',
   clearDate: 'Leeren',
-  demoData: 'Demodaten',
-  demoDescription:
-    'Beispieldaten aus dem Vertrieb von NocoBase mit erfundenen Kunden, auf Englisch oder Chinesisch: Leads, Unternehmen, Kontakte, Verkaufschancen, Aufgaben, Genehmigungen, E-Mails und WhatsApp-Chats. Beim Import werden die folgenden Konten angelegt; das Passwort ist jeweils der Benutzername gefolgt von 123.',
-  demoLanguage: 'Sprache der Demodaten',
-  demoAbsent: 'Es wurden keine Demodaten importiert.',
-  demoPresent: 'Demodaten am {{date}} importiert: {{count}} Datensätze.',
-  demoSettingsSet:
-    'Der Import hat diese Einstellungen für die Demodaten geändert: {{names}}.',
-  demoAccounts: 'Demokonten',
-  demoImport: 'Demodaten importieren',
-  demoImportTitle: 'Demodaten importieren?',
-  demoImportHint:
-    'Fügt die Demodatensätze und -konten hinzu und macht Sie auch zum Vertriebsleiter. Sie können alles später wieder entfernen.',
-  demoImported: 'Demodaten importiert',
-  demoReset: 'Demodaten entfernen',
-  demoResetTitle: 'Demodaten entfernen?',
-  demoResetHint:
-    'Löscht alle Demodatensätze und -E-Mails, deaktiviert die Demokonten und entzieht Ihnen die Rolle Vertriebsleiter. Selbst angelegte Datensätze bleiben erhalten.',
-  demoRemoved: 'Demodaten entfernt',
-  demoBanner:
-    'Noch keine Demodaten. Importieren Sie einen Beispieldatenbestand, um Leads, Verkaufschancen und das Nachfassen der KI mit realistischen Datensätzen auszuprobieren.',
-  demoBannerAction: 'Demodaten importieren',
-  demoBannerDismiss: 'Ausblenden',
-  demoImporting: 'Demodaten werden importiert…',
   enabled: 'Aktiviert',
   disabled: 'Deaktiviert',
   role: 'Vertriebsrolle',
@@ -1972,8 +1948,6 @@ export const crmDeDE: CrmWording = {
       'Zeitzone, Währung und KI-Sprache, mit denen das CRM arbeitet, und die Erinnerungen, die es sendet.',
     approvalFlow:
       'Wer genehmigen darf und welche Status eine Genehmigung durchläuft.',
-    demoData:
-      'Importieren Sie fiktive Beispieldaten, um das CRM auszuprobieren, und entfernen Sie sie danach wieder.',
     demoEnvironment:
       'Erzeugen, löschen und setzen Sie die fiktiven Daten der Demo-Website zurück.',
     users: 'Konten, die Rollen jeder Person und Einladungen.',
@@ -2912,7 +2886,6 @@ export const crmDeDE: CrmWording = {
     importLimit: 'Importieren Sie zwischen 1 und 500 Datensätze auf einmal.',
     demoExists:
       'Die Demodaten sind bereits importiert. Entfernen Sie sie, bevor Sie erneut importieren.',
-    demoMissing: 'Es gibt keine Demodaten zum Entfernen.',
     secretsMissing:
       'Zugangsdaten können nicht gespeichert werden: Legen Sie zuerst SECRETS_KEYS auf dem Server fest.',
     numberExists: 'Diese WhatsApp-Nummer ist bereits verbunden.',

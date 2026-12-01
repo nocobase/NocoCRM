@@ -1,9 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { ApiClientError } from '@nocobase/app-client';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { inboxKeys } from '@nocobase/app-plugin-notification-in-app/client/inbox';
 import { describe, expect, it, vi } from 'vitest';
 import { crmEn } from '../../client/locales/crm/index.js';
 import { defaultSettings } from '../../server/providers/crm/schema.js';
@@ -15,8 +13,6 @@ import { defaultSettings } from '../../server/providers/crm/schema.js';
 
 const state = vi.hoisted(() => ({
   api: vi.fn(),
-  // Whether the demo dataset reads as imported.
-  demoPresent: false,
 }));
 
 const lookup = (key: string): unknown =>
@@ -37,15 +33,7 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
     ...actual,
     useCrmQuery: (path: string) => ({
       isLoading: false,
-      data:
-        path === 'systemSettings'
-          ? defaultSettings
-          : {
-              present: state.demoPresent,
-              createdAt: null,
-              records: state.demoPresent ? 201 : 0,
-              accounts: [],
-            },
+      data: path === 'systemSettings' ? defaultSettings : undefined,
     }),
     useCrmApi: () => state.api,
     useCrmScopeKey: () => ['crm'],
@@ -64,8 +52,6 @@ const { default: SettingsPage } =
   await import('../../client/pages/crm-settings.js');
 const { default: GuidancePage } =
   await import('../../client/pages/crm-guidance.js');
-const { default: DemoDataPage } =
-  await import('../../client/pages/settings/demo-data.js');
 
 describe('the settings page', () => {
   it("switches a kind of in-app message off and saves it with the reminders card's settings", async () => {
@@ -187,116 +173,5 @@ describe('the settings page', () => {
     );
     expect((box as HTMLTextAreaElement).value).toContain('Company: (fill in)');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  });
-
-  it('takes an import a gateway cut off for done once the dataset is there, and hides the banner', async () => {
-    // On the settings' Demo data tab, the General tab's last card once.
-    const user = userEvent.setup();
-    state.api.mockReset();
-    // The import's request is cut off by a gateway; the server finishes it,
-    // and the dataset reads as present on the next ask.
-    state.api.mockImplementation((path: string) =>
-      path === 'demoData/import'
-        ? Promise.reject(
-            new ApiClientError('Gateway Timeout', {
-              status: 504,
-              method: 'POST',
-              url: '/api/demoData/import',
-              payload: null,
-            }),
-          )
-        : Promise.resolve({
-            data: {
-              present: true,
-              createdAt: null,
-              records: 201,
-              accounts: [],
-            },
-          }),
-    );
-    const client = new QueryClient();
-    client.setQueryData(['crm', 'workspace'], { demoPresent: false });
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/settings/demo-data']}>
-          <DemoDataPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    await user.click(screen.getByRole('button', { name: crmEn.demoImport }));
-    await user.click(screen.getByRole('button', { name: crmEn.confirm }));
-    await waitFor(
-      () =>
-        expect(client.getQueryData(['crm', 'workspace'])).toEqual({
-          demoPresent: true,
-        }),
-      { timeout: 5000 },
-    );
-    expect(client.getQueryData(['crm', 'demoData'])).toMatchObject({
-      present: true,
-    });
-    expect(state.api).toHaveBeenCalledWith('demoData');
-  }, 10000);
-
-  it("refreshes the inbox's notifications once the demo data is removed, without waiting for the realtime event", async () => {
-    const user = userEvent.setup();
-    state.api.mockReset();
-    state.api.mockImplementation((path: string) =>
-      Promise.resolve({
-        data: {
-          present: path !== 'demoData/remove',
-          createdAt: null,
-          records: path === 'demoData/remove' ? 0 : 201,
-          accounts: [],
-        },
-      }),
-    );
-    state.demoPresent = true;
-    const client = new QueryClient();
-    // The menu's unread count, as the in-app plugin keeps it.
-    client.setQueryData([...inboxKeys.unread], { count: 5 });
-    // The settings as a page read them before, the demo's guidance in them.
-    client.setQueryData(['crm', 'systemSettings'], {
-      businessGuidance: '# Company profile\n- Company: Loomstack',
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/settings/demo-data']}>
-          <DemoDataPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    // Offered once the dataset reads as present.
-    const remove = await screen.findByRole('button', { name: crmEn.demoReset });
-    await waitFor(() =>
-      expect((remove as HTMLButtonElement).disabled).toBe(false),
-    );
-    await user.click(remove);
-    await user.click(screen.getByRole('button', { name: crmEn.confirm }));
-    await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith('demoData/remove', 'POST', {}),
-    );
-    await waitFor(() =>
-      expect(client.getQueryState([...inboxKeys.unread])?.isInvalidated).toBe(
-        true,
-      ),
-    );
-    // The settings the removal took back are dropped, so the guidance page
-    // loads them afresh instead of filling its form from the cached ones.
-    expect(client.getQueryData(['crm', 'systemSettings'])).toBeUndefined();
-    state.demoPresent = false;
-  });
-});
-
-describe('the General settings page', () => {
-  it('no longer carries the demo dataset, which has a page of its own', () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/settings/crm']}>
-          <SettingsPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(screen.queryByRole('button', { name: crmEn.demoImport })).toBeNull();
   });
 });

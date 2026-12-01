@@ -198,10 +198,13 @@ import type { FollowUpPayload } from '../../server/providers/crm/follow-up-jobs.
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import {
   DEMO_MARKER,
+  deleteRecords,
   demoAccounts,
   demoAccountsIn,
-  demoStatus,
+  populateDemo,
+  type Manifest,
 } from '../../server/providers/crm/demo.js';
+import { demoServices } from '../../server/routes/demo-services.js';
 import type { Application } from '@nocobase/app-server/application';
 import { noticesOf } from '../../server/providers/crm/notices.js';
 import { GRACE_MS, sweepFiles } from '../../server/providers/crm/file-sweep.js';
@@ -241,6 +244,8 @@ let folder: string;
 let router: Hono;
 let signals: CompanySignals;
 let whatsapp: WhatsAppService;
+// The plugins' stand-ins the routes resolve, for the demo import's tests.
+let appContainer: ServiceContainer;
 let webhooks: Hono;
 // What the WhatsApp channel's fake fetched: a media file per id.
 const waMedia = new Map<string, string>();
@@ -455,6 +460,7 @@ beforeAll(async () => {
       triggers: { daily: true },
     });
   const container = new ServiceContainer();
+  appContainer = container;
   const required = (): MiddlewareHandler => async (c, next) => {
     const id = c.req.header('x-test-user');
     if (!id) return c.json({ code: 'unauthorized' }, 401);
@@ -578,21 +584,12 @@ beforeAll(async () => {
         throw new Error('Password must be at least 8 characters');
       passwordResets.push(userId);
     },
-    // Removing the demo data disables its accounts; importing enables them.
+    // A demo account disabled since is enabled again by the import.
     async enable(userId: string) {
       await database
         .query()
         .updateTable('user')
         .set({ disabledAt: null })
-        .where('id', '=', userId)
-        .execute();
-      return { id: userId };
-    },
-    async disable(userId: string) {
-      await database
-        .query()
-        .updateTable('user')
-        .set({ disabledAt: new Date().toISOString() })
         .where('id', '=', userId)
         .execute();
       return { id: userId };
@@ -7260,6 +7257,59 @@ describe('lead signals', () => {
   });
 });
 
+// The demo dataset as the sample data service builds it
+// (server/providers/sample-data.ts): populateDemo, the generator the Demo
+// Mode dataset shares, as the administrator, with the plugins' stand-ins.
+const demoPlugins = () =>
+  demoServices({ container: appContainer } as unknown as Application);
+const importDemo = (language: 'zh-CN' | 'en-US' = 'zh-CN') => {
+  const { demoAccounts: accounts, demoMailboxes, demoChats } = demoPlugins();
+  return populateDemo(
+    service,
+    service.authz,
+    actor('admin'),
+    accounts,
+    language,
+    demoMailboxes,
+    demoChats,
+    whatsapp,
+  );
+};
+// The manifest the import recorded.
+const readDemoManifest = async (): Promise<Manifest> => {
+  const row = await database
+    .query()
+    .selectFrom('crmSettings')
+    .select('value')
+    .where('id', '=', DEMO_MARKER)
+    .executeTakeFirstOrThrow();
+  return (
+    typeof row.value === 'string' ? JSON.parse(row.value) : row.value
+  ) as Manifest;
+};
+// Takes an imported dataset back, so the tests after find the database as
+// it was: sample data has no removal of its own, and the Demo Mode
+// plugin's clear removes every business record.
+const discardDemo = async (): Promise<void> => {
+  const manifest = await readDemoManifest();
+  const { demoMailboxes, demoChats } = demoPlugins();
+  for (const { userId, accountId } of manifest.mailAccounts ?? [])
+    await demoMailboxes?.remove(userId, accountId);
+  if (manifest.chats?.length) await demoChats?.remove(manifest.chats);
+  await deleteRecords(service, manifest);
+  await database
+    .query()
+    .deleteFrom('crmSettings')
+    .where('id', 'in', [DEMO_MARKER, 'demo-mail'])
+    .execute();
+  if (manifest.importerManager)
+    await service.authz.permissionSets.replaceSubjectAssignments({
+      subject: { type: 'user', id: manifest.ownerId },
+      managedPermissionSets: [roleKey('sales-manager')],
+      permissionSets: [],
+    });
+};
+
 describe('demo dataset', () => {
   let chineseRecords = 0;
   // The import sets business settings (demoSettings); the tests after these
@@ -7280,9 +7330,15 @@ describe('demo dataset', () => {
     (await service.list(actor('admin'), entity as never, { pageSize: 1 }))
       .total;
   it('imports once for an administrator, creating the demo accounts', async () => {
-    expect(
-      (await request('/demoData/import', 'manager', 'POST', {})).status,
-    ).toBe(403);
+    // Only an administrator's: the settings capability.
+    await expect(
+      populateDemo(
+        service,
+        service.authz,
+        actor('manager'),
+        demoPlugins().demoAccounts,
+      ),
+    ).rejects.toMatchObject({ code: 'forbidden' });
     const before = Object.fromEntries(
       await Promise.all(
         [
@@ -7295,25 +7351,18 @@ describe('demo dataset', () => {
         ].map(async (entity) => [entity, await count(entity)]),
       ),
     );
-    expect(await demoStatus(service, actor('admin'))).toMatchObject({
-      present: false,
-      records: 0,
-    });
     // Signals other tests left, which are not the demo's.
     const signalsBefore = new Set(
       (
         await database.query().selectFrom('crmSignals').select('id').execute()
       ).map((row) => toText(row.id)),
     );
-    // The metadata tells whoever may import it that none is imported (the
-    // pages offer it in a banner), and tells no one else anything.
+    // What every page starts from (GET /workspace).
     const meta = async (id: string) =>
       (await (await request('/workspace', id)).json()).data as Record<
         string,
         unknown
       >;
-    expect((await meta('admin')).demoPresent).toBe(false);
-    expect(await meta('rep')).not.toHaveProperty('demoPresent');
     // An administrator's own currency stands; the time zone and the AI's
     // language, still at their defaults, are set for the Chinese dataset.
     await service.saveSettings(actor('admin'), {
@@ -7326,9 +7375,8 @@ describe('demo dataset', () => {
     const decided = vi.fn();
     service.approvalSubmitted = submitted;
     service.approvalDecided = decided;
-    let populated: Response;
     try {
-      populated = await request('/demoData/import', 'admin', 'POST', {});
+      await importDemo();
       await new Promise((resolve) => setTimeout(resolve, 0));
     } finally {
       service.approvalSubmitted = undefined;
@@ -7336,13 +7384,10 @@ describe('demo dataset', () => {
     }
     expect(submitted).not.toHaveBeenCalled();
     expect(decided).not.toHaveBeenCalled();
-    expect(populated.status).toBe(200);
-    const status = (await populated.json()).data;
-    expect(status.present).toBe(true);
-    chineseRecords = status.records as number;
-    expect((await meta('admin')).demoPresent).toBe(true);
+    const status = await readDemoManifest();
+    chineseRecords = status.records.length;
     expect(status.language).toBe('zh-CN');
-    expect(status.records).toBeGreaterThan(100);
+    expect(status.records.length).toBeGreaterThan(100);
     expect(status.settings).toEqual([
       'timeZone',
       'aiLanguage',
@@ -7462,12 +7507,8 @@ describe('demo dataset', () => {
       });
       expect([entity, owned.total > 0]).toEqual([entity, true]);
     }
-    const again = await request('/demoData/import', 'admin', 'POST', {});
-    expect(again.status).toBe(400);
-    expect((await again.json()).error).toMatchObject({
-      status: 'FAILED_PRECONDITION',
-      reason: 'DEMO_EXISTS',
-    });
+    // A dataset already there is not imported again.
+    await expect(importDemo()).rejects.toMatchObject({ code: 'demoExists' });
     // A demo mailbox for each demo account and the importer, connected as
     // each with the provider's secret, holding the import's conversations.
     expect(demoMail.connected).toHaveLength(5);
@@ -7732,11 +7773,9 @@ describe('demo dataset', () => {
     const theirs = await tab(other);
     expect(theirs.person).toBe(other);
     expect(theirs.messages.length).toBe(Number(latest.people[1].messageCount));
-    expect((await request('/demoData/remove', 'rep', 'POST', {})).status).toBe(
-      403,
-    );
     // Notifications in someone's inbox: about one of its records, about a
-    // record deleted long ago, and about a record that stays.
+    // record deleted long ago, and about a record that stays; the Demo Mode
+    // dataset's clear (demo-lifecycle.ts) removes those about records gone.
     const [demoLead] = (
       await service.list(actor('admin'), 'leads', {
         pageSize: 1,
@@ -7864,115 +7903,27 @@ describe('demo dataset', () => {
       Date.parse(toText(steps[1]?.createdAt)) >
         Date.parse(toText(steps[0]?.createdAt)),
     ).toBe(true);
-    // Done: present, nothing under way.
-    expect(
-      (await (await request('/demoData', 'admin')).json()).data,
-    ).toMatchObject({ present: true, importing: null });
-    const reset = await request('/demoData/remove', 'admin', 'POST', {});
-    expect(reset.status).toBe(200);
+    await discardDemo();
     // Those about records gone leave the inbox; the other stays.
+    await demoPlugins().demoInbox?.removeOrphans();
     expect(deletedNotices).toEqual([
       { id: 'item-demo', userId: 'admin' },
       { id: 'item-gone', userId: 'rep' },
     ]);
     await service.remove(actor('admin'), 'leads', toText(kept.id));
-    expect((await reset.json()).data.present).toBe(false);
-    // The guidance it wrote, unchanged, goes back to the shipped template.
-    expect((await service.settings()).businessGuidance).toBe('');
-    // The demo companies' signals go with them.
-    expect(
-      await database
-        .query()
-        .selectFrom('crmSignals')
-        .select('id')
-        .where(
-          'companyId',
-          'in',
-          demoSignals.map((row) => toText(row.companyId)),
-        )
-        .execute(),
-    ).toEqual([]);
-    // Its WhatsApp number goes with it, with its conversations, customers
-    // and their lines.
-    expect(
-      await database
-        .query()
-        .selectFrom('crmWaNumbers')
-        .select('id')
-        .where('mode', '=', 'demo')
-        .execute(),
-    ).toEqual([]);
-    expect(
-      await database
-        .query()
-        .selectFrom('crmWaContacts')
-        .select('id')
-        .where('id', 'in', waCustomers)
-        .execute(),
-    ).toEqual([]);
-    expect(await waLines()).toEqual([]);
-    // Its mailboxes go with it, removed as their owners; so do their messages.
-    expect(demoMail.removed.map((r) => r.accountId).sort()).toEqual(
-      demoMail.connected.map((c) => `demo-mailbox-${c.userId}`).sort(),
-    );
-    expect(
-      await database
-        .query()
-        .selectFrom('crmSettings')
-        .select('id')
-        .where('id', '=', 'demo-mail')
-        .executeTakeFirst(),
-    ).toBeUndefined();
-    expect(
-      await database
-        .query()
-        .selectFrom('crmSettings')
-        .select('id')
-        .where('id', '=', DEMO_MARKER)
-        .executeTakeFirst(),
-    ).toBeUndefined();
-    // And so does the sales manager role it gave the administrator.
-    expect(
-      (await service.users(actor('admin'))).find((u) => u.id === 'admin')
-        ?.roles,
-    ).not.toContain('sales-manager');
-    // The demo's accounts go with it: disabled, so they neither sign in nor
-    // are offered as owners.
-    expect(
-      (await service.users(actor('admin'))).find(
-        (u) => u.username === 'liming',
-      ),
-    ).toMatchObject({ disabled: true });
     for (const [entity, total] of Object.entries(before))
       expect([entity, await count(entity)]).toEqual([entity, total]);
-    const missing = await request('/demoData/remove', 'admin', 'POST', {});
-    expect(missing.status).toBe(404);
-    // A claim left by an import the server never finished (stopped
-    // mid-import) counts as none once it is ten minutes old: nothing shows
-    // under way, and the banner offers the dataset again.
-    await database
-      .query()
-      .insertInto('crmSettings')
-      .values({
-        id: DEMO_MARKER,
-        value: JSON.stringify({ version: 7, importing: true, records: [] }),
-        updatedAt: new Date(Date.now() - 11 * 60 * 1000).toISOString(),
-      })
-      .execute();
-    const stale = await request('/demoData', 'admin');
-    expect((await stale.json()).data).toMatchObject({
-      present: false,
-      importing: null,
-    });
-    await database
-      .query()
-      .deleteFrom('crmSettings')
-      .where('id', '=', DEMO_MARKER)
-      .execute();
   }, 120000);
 
-  it('enables the accounts a removal disabled, and leaves an existing account with a demo username as it was', async () => {
-    // Someone's real account that happens to have a demo username.
+  it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {
+    // A demo account someone disabled, and someone's real account that
+    // happens to have a demo username.
+    await database
+      .query()
+      .updateTable('user')
+      .set({ disabledAt: new Date().toISOString() })
+      .where('username', '=', 'liming')
+      .execute();
     await database
       .query()
       .updateTable('user')
@@ -7990,50 +7941,29 @@ describe('demo dataset', () => {
       })
       .execute();
     passwordResets.length = 0;
-    const again = await request('/demoData/import', 'admin', 'POST', {});
-    expect(again.status).toBe(200);
-    // The disabled demo accounts are the demo's again, the real one reused.
+    await importDemo();
     const users = await service.users(actor('admin'));
     expect(users.find((u) => u.username === 'liming')).toMatchObject({
       disabled: false,
     });
     expect(passwordResets).toContain('real-zhaomin');
-    expect(
-      (await request('/demoData/remove', 'admin', 'POST', {})).status,
-    ).toBe(200);
-    // Not one the import created, so removing the demo leaves it enabled.
-    const after = await service.users(actor('admin'));
-    expect(after.find((u) => u.id === 'real-zhaomin')).toMatchObject({
+    expect(users.find((u) => u.id === 'real-zhaomin')).toMatchObject({
       disabled: false,
     });
-    expect(after.find((u) => u.username === 'liming')).toMatchObject({
-      disabled: true,
-    });
+    await discardDemo();
   }, 120000);
 
   it('imports the same story in English, with English demo accounts', async () => {
-    const refused = await request('/demoData/import', 'admin', 'POST', {
-      language: 'fr-FR',
-    });
-    expect(refused.status).toBe(400);
-    expect(await refused.json()).toMatchObject({
-      error: {
-        status: 'INVALID_ARGUMENT',
-        reason: 'INVALID_INPUT',
-        fieldViolations: [{ field: 'language' }],
-      },
-    });
     // The currency back at its default is set; the Shanghai time zone and
     // the Chinese AI language an earlier import left are no longer defaults
     // and stay.
+    // The guidance back at the shipped template too.
     await service.saveSettings(actor('admin'), {
       currency: defaultSettings.currency,
+      businessGuidance: '',
     });
-    const populated = await request('/demoData/import', 'admin', 'POST', {
-      language: 'en-US',
-    });
-    expect(populated.status).toBe(200);
-    const status = (await populated.json()).data;
+    await importDemo('en-US');
+    const status = await readDemoManifest();
     expect(status.language).toBe('en-US');
     expect(status.settings).toEqual(['currency', 'businessGuidance']);
     expect((await service.settings()).businessGuidance).toContain(
@@ -8045,16 +7975,8 @@ describe('demo dataset', () => {
       aiLanguage: 'zh-CN',
     });
     // The same records as the Chinese dataset, none of them in Chinese.
-    expect(status.records).toBe(chineseRecords);
-    const marker = await database
-      .query()
-      .selectFrom('crmSettings')
-      .select('value')
-      .where('id', '=', DEMO_MARKER)
-      .executeTakeFirstOrThrow();
-    const manifest = (
-      typeof marker.value === 'string' ? JSON.parse(marker.value) : marker.value
-    ) as { records: { entity: string; id: string }[] };
+    expect(status.records.length).toBe(chineseRecords);
+    const manifest = status;
     const ids = manifest.records.map((r) => r.id);
     const tables = [
       ...new Set(
@@ -8093,17 +8015,9 @@ describe('demo dataset', () => {
     expect(daniel?.name).toBe('Daniel Brooks');
     expect(daniel?.roles).toEqual(['sales-manager']);
     expect(users.find((u) => u.username === 'liming')?.name).toBe('李明');
-    expect(
-      status.accounts.map((a: { username: string }) => a.username),
-    ).toEqual(demoAccountsIn('en-US').map((a) => a.username));
-    // Guidance someone edited after the import stays when it is removed.
-    await service.saveSettings(actor('admin'), {
-      businessGuidance: '# Our rules',
-    });
-    expect(
-      (await request('/demoData/remove', 'admin', 'POST', {})).status,
-    ).toBe(200);
-    expect((await service.settings()).businessGuidance).toBe('# Our rules');
+    for (const account of demoAccountsIn('en-US'))
+      expect(users.some((u) => u.username === account.username)).toBe(true);
+    await discardDemo();
     await service.saveSettings(actor('admin'), { businessGuidance: '' });
   }, 120000);
 });
@@ -8115,15 +8029,13 @@ describe("a record's timeline and its tasks", () => {
         .total;
     const companies = await count('companies');
     // A double click on the confirmation: both requests at once.
-    const [first, second] = await Promise.all([
-      request('/demoData/import', 'admin', 'POST', {}),
-      request('/demoData/import', 'admin', 'POST', {}),
+    const outcomes = await Promise.allSettled([importDemo(), importDemo()]);
+    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
     ]);
-    expect([first.status, second.status].sort()).toEqual([200, 400]);
     expect(await count('companies')).toBe(companies + 11);
-    expect(
-      (await request('/demoData/remove', 'admin', 'POST', {})).status,
-    ).toBe(200);
+    await discardDemo();
     expect(await count('companies')).toBe(companies);
   });
   it('takes back an import cut off mid-way before importing again, from what its claim recorded', async () => {
@@ -8152,21 +8064,13 @@ describe("a record's timeline and its tasks", () => {
         updatedAt: longAgo,
       })
       .execute();
-    // Under way no more: the page offers an import, which takes it back.
-    const status = (await (await request('/demoData', 'admin')).json()) as {
-      data: Row;
-    };
-    expect(status.data).toMatchObject({ present: false, importing: null });
-    expect(
-      (await request('/demoData/import', 'admin', 'POST', {})).status,
-    ).toBe(200);
+    // Under way no more: a new import takes it back.
+    await importDemo();
     expect(await count('companies')).toBe(companies + 11);
     await expect(
       service.get(actor('manager'), 'companies', toText(left.id)),
     ).rejects.toMatchObject({ code: 'notFound' });
-    expect(
-      (await request('/demoData/remove', 'admin', 'POST', {})).status,
-    ).toBe(200);
+    await discardDemo();
     expect(await count('companies')).toBe(companies);
   });
   it('tells when a task is planned, done or moved, to who may see it', async () => {

@@ -1302,30 +1302,6 @@ export const crmKoKR: CrmWording = {
   noMatches: '일치하는 레코드가 없습니다',
   clearChoice: '지우기',
   clearDate: '지우기',
-  demoData: '데모 데이터',
-  demoDescription:
-    '가상의 고객으로 구성된 NocoBase 영업 샘플 데이터로, 영어 또는 중국어로 제공됩니다. 리드, 회사, 연락처, 영업 기회, 작업, 승인, 메일, WhatsApp 채팅이 포함됩니다. 가져오면 아래 계정이 생성되며, 각 비밀번호는 사용자 이름 뒤에 123을 붙인 것입니다.',
-  demoLanguage: '데모 데이터 언어',
-  demoAbsent: '가져온 데모 데이터가 없습니다.',
-  demoPresent: '{{date}}에 데모 데이터를 가져왔습니다: 레코드 {{count}}건.',
-  demoSettingsSet:
-    '가져오기 과정에서 데모 데이터를 위해 다음 설정이 변경되었습니다: {{names}}.',
-  demoAccounts: '데모 계정',
-  demoImport: '데모 데이터 가져오기',
-  demoImportTitle: '데모 데이터를 가져올까요?',
-  demoImportHint:
-    '데모 레코드와 계정을 추가하고, 나에게도 영업 관리자 역할을 부여합니다. 나중에 모두 제거할 수 있습니다.',
-  demoImported: '데모 데이터를 가져왔습니다',
-  demoReset: '데모 데이터 제거',
-  demoResetTitle: '데모 데이터를 제거할까요?',
-  demoResetHint:
-    '모든 데모 레코드와 메일을 삭제하고, 데모 계정을 비활성화하며, 나의 영업 관리자 역할을 제거합니다. 직접 만든 레코드는 유지됩니다.',
-  demoRemoved: '데모 데이터를 제거했습니다',
-  demoBanner:
-    '아직 데모 데이터가 없습니다. 샘플 데이터를 가져와 실제와 비슷한 레코드로 리드, 영업 기회, AI 후속 조치를 체험해 보세요.',
-  demoBannerAction: '데모 데이터 가져오기',
-  demoBannerDismiss: '닫기',
-  demoImporting: '데모 데이터를 가져오는 중…',
   enabled: '사용',
   disabled: '사용 안 함',
   role: '영업 역할',
@@ -1909,8 +1885,6 @@ export const crmKoKR: CrmWording = {
   settingsCards: {
     general: 'CRM이 사용하는 시간대, 통화, AI 언어와 CRM이 보내는 알림입니다.',
     approvalFlow: '누가 승인할 수 있는지, 그리고 승인이 거치는 상태입니다.',
-    demoData:
-      '가상의 샘플 데이터를 가져와 CRM을 사용해 보고, 끝나면 삭제합니다.',
     demoEnvironment: '데모 사이트의 가상 데이터를 생성, 삭제, 초기화합니다.',
     users: '계정, 각 사용자가 가진 역할, 초대입니다.',
     roles:
@@ -2816,7 +2790,6 @@ export const crmKoKR: CrmWording = {
     importLimit: '한 번에 1~500개의 레코드를 가져오세요.',
     demoExists:
       '데모 데이터를 이미 가져왔습니다. 다시 가져오기 전에 제거하세요.',
-    demoMissing: '제거할 데모 데이터가 없습니다.',
     secretsMissing:
       '자격 증명을 저장할 수 없습니다. 먼저 서버에 SECRETS_KEYS를 설정하세요.',
     numberExists: '이 WhatsApp 번호는 이미 연결되어 있습니다.',

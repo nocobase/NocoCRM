@@ -10,7 +10,7 @@ function flatten(
 }
 
 it.each([true, false])(
-  'loads the appropriate settings page for demoMode=%s',
+  'registers the demo data page only for demoMode=%s',
   async (enabled) => {
     document.getElementById('nocobase-runtime-config')?.remove();
     const config = document.createElement('script');
@@ -27,23 +27,23 @@ it.each([true, false])(
     const matches = contributions
       .flatMap(({ routes }) => flatten(routes))
       .filter((route) => route.name === 'settings-demo-data');
+    // An ordinary installation has no demo data page: its sample data comes
+    // once, from NocoBase's sample data service (server/providers/sample-data.ts).
+    if (!enabled) {
+      expect(matches).toHaveLength(0);
+      return;
+    }
     expect(matches).toHaveLength(1);
     const route = matches[0]!;
     expect(route.authz).toEqual({
-      resource: { type: 'settings', id: enabled ? 'demoMode.data' : 'crm' },
-      action: enabled ? 'read' : 'manage',
+      resource: { type: 'settings', id: 'demoMode.data' },
+      action: 'read',
     });
     if (!('componentLoader' in route) || !route.componentLoader)
       throw new Error('Settings must load a page');
     const { default: Page } = await route.componentLoader();
     expect(Page).toBe(
-      (
-        await import(
-          enabled
-            ? '../../client/pages/settings/demo-environment.js'
-            : '../../client/pages/settings/demo-data.js'
-        )
-      ).default,
+      (await import('../../client/pages/settings/demo-environment.js')).default,
     );
   },
 );
