@@ -15,7 +15,6 @@ import {
 import {
   AgentAvatar,
   CHAT_PANEL_ATTRIBUTE,
-  ChatProvider,
   useChatPanel,
   useConversation,
   useConversationActions,
@@ -23,16 +22,9 @@ import {
 } from '@nocobase/app-plugin-agents/client/chat';
 import type { ConversationDetail } from '@nocobase/app-plugin-agents/shared/conversations';
 import { Archive, Ellipsis, Expand, History, Plus, X } from 'lucide-react';
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactElement } from 'react';
 import { useIsMobile } from '../../../hooks/use-mobile.js';
-import { toText, useCrmText, useLiveSessionUserId } from '../api.js';
+import { toText, useCrmText } from '../api.js';
 import {
   RecordDrawerContext,
   useRecordDrawerHosted,
@@ -46,7 +38,6 @@ import {
   useCrmChatAgents,
 } from './ask.js';
 import { Conversation } from './conversation.js';
-import { settlePanelOwner } from './panel-owner.js';
 import { ConversationList } from './conversation-list.js';
 
 // The CRM assistant's panel on the Agents plugin: the assistant's conversations
@@ -64,35 +55,15 @@ const RecordDrawer = lazy(() =>
   })),
 );
 
-export function CrmAgentChatProvider({
-  children,
-}: {
-  children?: ReactNode;
-}): ReactElement {
-  // The chat exists only for a signed-in person: signed out, its shortcut,
-  // links and queries do nothing.
-  const userId = useLiveSessionUserId();
-  const signedIn = Boolean(userId);
-  // One chat for each person who signs in (the plugin leaves it to the
-  // application): what the panel kept for the one before (its open
-  // conversation, in the tab's session storage) and the chat's cache go
-  // before the next mounts, so the next person never lands on a
-  // conversation that is not theirs. Idempotent, so it may run in render,
-  // which it must: the provider reads the stored state as it mounts.
-  settlePanelOwner(userId ?? null);
-  return (
-    <ChatProvider
-      key={userId ?? 'signed-out'}
-      available={signedIn}
-      conversationPath={(id) => `/agent-chat/${encodeURIComponent(id)}`}
-    >
-      {children}
-      {signedIn ? <AgentPanel /> : null}
-    </ChatProvider>
-  );
-}
-
-function AgentPanel(): ReactElement | null {
+// Drawn by the application layout (client/layouts/app-layout.tsx) beside the
+// page: the chat's state is the one the Agents plugin holds around the layout
+// for the signed-in person (`agents()` in client/plugins.ts; since template
+// 2.0.0-beta.7 it is always there, and a second ChatProvider of the CRM's
+// left the header button and the dock on one state and this panel on
+// another). That state starts afresh for each person who signs in, so the
+// next person never lands on a conversation that is not theirs. Outside it
+// (signed out) the panel is never open.
+export function AgentPanel(): ReactElement | null {
   const { text } = useCrmText();
   const panel = useChatPanel();
   const isMobile = useIsMobile();

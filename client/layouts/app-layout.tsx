@@ -38,6 +38,7 @@ import {
 import { useCrmText } from '../components/crm/api.js';
 import { useMailUnreadCount } from '../components/crm/mail-unread.js';
 import { AssistantDock } from '../components/crm/assistant-dock.js';
+import { AgentPanel } from '../components/crm/agent-chat/panel.js';
 import {
   GlobalSearchDialog,
   SearchHeaderButton,
@@ -253,6 +254,11 @@ export function AppLayout({
                   <AssistantDock />
                 </main>
                 <AppAsideOutlet />
+                {/* Application change: the assistant's panel, inside the
+                    Agents plugin's chat state that wraps this layout, where
+                    the header button and the dock read it too
+                    (agent-chat/panel.tsx). */}
+                <AgentPanel />
               </div>
             </div>
             {hasPersonalSettings && <PersonalSettingsDialog />}

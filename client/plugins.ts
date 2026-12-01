@@ -63,8 +63,15 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   // Application change: the CRM's own assistant (Sales Expert, its panel and
   // header button) and conversation pages (/agent-chat) take the place of the
   // plugin's ✦, panel and /chat pages; System settings › AI and Personal
-  // settings › Agent stay.
-  agents({ headerAction: false, panel: false, chatRoutes: false }),
+  // settings › Agent stay. The plugin still holds the chat's state around the
+  // layout, where the CRM's panel, button and dock read it; `chatPath` gives
+  // its links to a conversation the CRM's page.
+  agents({
+    headerAction: false,
+    panel: false,
+    chatRoutes: false,
+    chatPath: '/agent-chat',
+  }),
   foundation(),
   demoMode(),
 ]);
