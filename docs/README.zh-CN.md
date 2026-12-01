@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/1941589c-4597-41d6-b4e3-5f5ca807b213
 **用编程 Agent 安装。** 最简单的方式。在要放 NocoCRM 的目录里打开 Claude Code、Codex 或 Cursor，告诉它：
 
 ```text
-从 https://github.com/nocobase/NocoCRM 安装 NocoCRM 并启动，按仓库的 AGENTS.md 和 README 操作。
+从 https://github.com/nocobase/NocoCRM 安装 NocoCRM，把默认语言设为简体中文并启动，按仓库的 AGENTS.md 和 README 操作。
 ```
 
 **手动安装。** 需要 Node.js 24 或更高版本和 pnpm 11（`corepack enable`）。数据默认存在一个 SQLite 文件里，也可以用 PostgreSQL 和 MySQL。
@@ -58,10 +58,12 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-APP_SAMPLE_DATA=true pnpm dev
+APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 ```
 
-`APP_SAMPLE_DATA=true` 会在首次启动时加入示例数据：一个销售团队，带有客户、商机、任务、审批、邮件和对话，语言跟随安装的默认语言（中文或英文）。示例数据只加入一次，之后的启动不会再改动它；正式使用时换一个新的数据库，启动时不要加这个变量。
+`APP_DEFAULT_LOCALE=zh-CN` 把默认语言设为简体中文，`APP_SAMPLE_DATA=true` 会在首次启动时加入示例数据：一个销售团队，带有客户、商机、任务、审批、邮件和对话，语言跟随安装的默认语言，中文时为简体中文，否则为英文。示例数据只加入一次，之后的启动不会再改动它；正式使用时换一个新的数据库，启动时不要加 `APP_SAMPLE_DATA`。
+
+默认语言本来是英文。`APP_DEFAULT_LOCALE` 只对这一次启动有效；要一直以简体中文为默认语言，在 `config.yml` 中设置 `i18n.defaultLocale: zh-CN`。每个人也可以在账号菜单中切换自己的界面语言。
 
 ### 2. 登录
 

@@ -48,7 +48,7 @@ Nur mal ansehen? [Online testen](https://solutions.nocobase.com/crm/): Sie sind 
 **Mit einem Coding-Agenten.** Der einfachste Weg. Öffnen Sie Claude Code, Codex oder Cursor im Ordner, in den NocoCRM soll, und geben Sie ihm dies:
 
 ```text
-Installiere NocoCRM von https://github.com/nocobase/NocoCRM und starte es; folge dabei der AGENTS.md und der README des Repositorys.
+Installiere NocoCRM von https://github.com/nocobase/NocoCRM, stelle Deutsch als Standardsprache ein und starte es; folge dabei der AGENTS.md und der README des Repositorys.
 ```
 
 **Von Hand.** Sie brauchen Node.js 24 oder neuer und pnpm 11 (`corepack enable`). Die Daten liegen standardmäßig in einer SQLite-Datei; PostgreSQL und MySQL funktionieren ebenfalls.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=de-DE APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=de-DE` stellt Deutsch als Standardsprache ein, und `APP_SAMPLE_DATA=true` fügt beim ersten Start die Beispieldaten hinzu: ein Vertriebsteam mit Kunden, Deals, Aufgaben, Freigaben, E-Mails und Gesprächen. Sie sind auf vereinfachtem Chinesisch, wenn die Standardsprache Chinesisch ist, sonst auf Englisch. Sie werden einmal hinzugefügt, und spätere Starts lassen sie unverändert; wenn Sie richtig loslegen, starten Sie mit einer neuen Datenbank und ohne `APP_SAMPLE_DATA`.
+
+Ohne diese Einstellung ist die Standardsprache Englisch. `APP_DEFAULT_LOCALE` gilt nur für diesen einen Start; damit Deutsch die Standardsprache bleibt, setzen Sie `i18n.defaultLocale: de-DE` in `config.yml`. Jede Person kann ihre eigene Sprache außerdem im Kontomenü wechseln.
 
 ### 2. Anmelden
 
 Öffnen Sie die `Local:`-Adresse, die `pnpm dev` ausgibt, normalerweise `http://127.0.0.1:13000/main/`, und melden Sie sich als `nocobase` mit dem Passwort `admin123` an.
 
-### 3. Demodaten importieren
-
-Das Banner oben bietet sie an, oder öffnen Sie **Einstellungen → Demodaten**. Sie bringen ein Vertriebsteam mit Kunden, Deals, Aufgaben, Freigaben, E-Mails und Gesprächen mit; entfernen Sie sie dort, wenn Sie richtig loslegen.
-
-### 4. Ein KI-Modell einrichten
+### 3. Ein KI-Modell einrichten
 
 Fügen Sie unter **Einstellungen → AI → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Der Assistent und die Agenten brauchen ihn; alles andere funktioniert ohne.
 

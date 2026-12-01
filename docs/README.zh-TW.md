@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/4175b47a-484e-4482-a319-e74e04898222
 **用程式設計 Agent 安裝。** 最簡單的方式。在要放 NocoCRM 的目錄裡打開 Claude Code、Codex 或 Cursor，告訴它：
 
 ```text
-從 https://github.com/nocobase/NocoCRM 安裝 NocoCRM 並啟動，依照儲存庫的 AGENTS.md 和 README 操作。
+從 https://github.com/nocobase/NocoCRM 安裝 NocoCRM，把預設語言設為繁體中文並啟動，依照儲存庫的 AGENTS.md 和 README 操作。
 ```
 
 **手動安裝。** 需要 Node.js 24 或更新版本和 pnpm 11（`corepack enable`）。資料預設存在一個 SQLite 檔案裡，也可以用 PostgreSQL 和 MySQL。
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=zh-TW APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=zh-TW` 把預設語言設為繁體中文，`APP_SAMPLE_DATA=true` 會在首次啟動時加入示範資料：一個銷售團隊，帶有客戶、商機、任務、審批、郵件和對話。預設語言是中文時，示範資料為簡體中文，否則為英文。示範資料只加入一次，之後的啟動不會再改動它；正式使用時換一個新的資料庫，啟動時不要加 `APP_SAMPLE_DATA`。
+
+沒有這個設定時，預設語言是英文。`APP_DEFAULT_LOCALE` 只對這一次啟動有效；要一直以繁體中文為預設語言，在 `config.yml` 中設定 `i18n.defaultLocale: zh-TW`。每個人也可以在帳號選單中切換自己的介面語言。
 
 ### 2. 登入
 
 打開 `pnpm dev` 印出的 `Local:` 位址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密碼 `admin123` 登入。
 
-### 3. 匯入示範資料
-
-頁面頂部的橫幅會提示匯入，也可以打開 **設定 → 示範資料**。它會加入一個銷售團隊，帶有客戶、商機、任務、審批、郵件和對話；正式使用前在同一頁移除。
-
-### 4. 設定 AI 模型
+### 3. 設定 AI 模型
 
 在 **設定 → AI → 模型** 裡新增一個模型服務並填入金鑰，例如 DeepSeek、OpenAI、Claude、Gemini 或通義千問。助手和各個 Agent 需要它，其他功能都不需要。
 

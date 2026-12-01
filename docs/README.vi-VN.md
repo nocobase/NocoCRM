@@ -48,7 +48,7 @@ Chỉ muốn xem thử? [Dùng thử trực tuyến](https://solutions.nocobase.
 **Bằng agent lập trình.** Cách dễ nhất. Mở Claude Code, Codex hoặc Cursor trong thư mục sẽ chứa NocoCRM và đưa cho nó yêu cầu này:
 
 ```text
-Cài đặt NocoCRM từ https://github.com/nocobase/NocoCRM và khởi chạy, làm theo AGENTS.md và README của kho mã.
+Cài đặt NocoCRM từ https://github.com/nocobase/NocoCRM, đặt tiếng Việt làm ngôn ngữ mặc định rồi khởi chạy, làm theo AGENTS.md và README của kho mã.
 ```
 
 **Cài thủ công.** Bạn cần Node.js 24 trở lên và pnpm 11 (`corepack enable`). Dữ liệu mặc định được lưu trong một tệp SQLite; PostgreSQL và MySQL cũng dùng được.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=vi-VN APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=vi-VN` đặt tiếng Việt làm ngôn ngữ mặc định, còn `APP_SAMPLE_DATA=true` thêm dữ liệu mẫu ở lần khởi chạy đầu tiên: một đội bán hàng với khách hàng, cơ hội, công việc, phê duyệt, email và các cuộc trò chuyện. Dữ liệu mẫu bằng tiếng Trung giản thể khi ngôn ngữ mặc định là tiếng Trung, và bằng tiếng Anh trong các trường hợp khác. Dữ liệu chỉ được thêm một lần và các lần khởi chạy sau không thay đổi nó; khi bắt đầu dùng thật, hãy dùng một cơ sở dữ liệu mới và bỏ `APP_SAMPLE_DATA`.
+
+Nếu không đặt, ngôn ngữ mặc định là tiếng Anh. `APP_DEFAULT_LOCALE` chỉ có hiệu lực cho lần khởi chạy đó; để luôn dùng tiếng Việt làm ngôn ngữ mặc định, đặt `i18n.defaultLocale: vi-VN` trong `config.yml`. Mỗi người cũng có thể đổi ngôn ngữ của mình trong menu tài khoản.
 
 ### 2. Đăng nhập
 
 Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1:13000/main/`, rồi đăng nhập bằng `nocobase` với mật khẩu `admin123`.
 
-### 3. Nhập dữ liệu mẫu
-
-Biểu ngữ ở đầu trang sẽ gợi ý, hoặc mở **Cài đặt → Dữ liệu mẫu**. Dữ liệu này mang đến một đội bán hàng với khách hàng, cơ hội, công việc, phê duyệt, email và các cuộc trò chuyện; xóa nó ở cùng trang khi bạn bắt đầu dùng thật.
-
-### 4. Thiết lập mô hình AI
+### 3. Thiết lập mô hình AI
 
 Thêm một dịch vụ mô hình cùng khóa của nó trong **Cài đặt → AI → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Trợ lý và các agent cần nó; mọi tính năng khác vẫn chạy được khi không có.
 

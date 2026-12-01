@@ -61,7 +61,9 @@ pnpm nocobase config init --dialect sqlite
 APP_SAMPLE_DATA=true pnpm dev
 ```
 
-`APP_SAMPLE_DATA=true` adds the sample data on the first start: a sales team with customers, deals, tasks, approvals, mail and conversations, in the installation's default language (Chinese or English). It is added once, and later starts leave it as it is; start without it when you start for real, on a new database.
+`APP_SAMPLE_DATA=true` adds the sample data on the first start: a sales team with customers, deals, tasks, approvals, mail and conversations, in the installation's default language: Simplified Chinese when that language is Chinese, English otherwise. It is added once, and later starts leave it as it is; start without it when you start for real, on a new database.
+
+The default language is English. To make it Simplified Chinese, set `i18n.defaultLocale: zh-CN` in `config.yml` before the first start; putting `APP_DEFAULT_LOCALE=zh-CN` before the command does the same for that start only. Each person can also switch their own language in the account menu.
 
 ### 2. Sign in
 

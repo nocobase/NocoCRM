@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/d56b50ed-a7f6-4012-95ee-7eece46d4271
 **Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoCRM y dale esto:
 
 ```text
-Instala NocoCRM desde https://github.com/nocobase/NocoCRM e inícialo, siguiendo el AGENTS.md y el README del repositorio.
+Instala NocoCRM desde https://github.com/nocobase/NocoCRM, configura el español como idioma predeterminado e inícialo, siguiendo el AGENTS.md y el README del repositorio.
 ```
 
 **A mano.** Necesitas Node.js 24 o posterior y pnpm 11 (`corepack enable`). Los datos se guardan por defecto en un archivo SQLite; PostgreSQL y MySQL también funcionan.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=es-ES APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=es-ES` configura el español como idioma predeterminado, y `APP_SAMPLE_DATA=true` añade los datos de ejemplo en el primer inicio: un equipo de ventas con clientes, oportunidades, tareas, aprobaciones, correo y conversaciones. Están en chino simplificado cuando el idioma predeterminado es el chino y en inglés en los demás casos. Se añaden una sola vez y los inicios posteriores no los modifican; cuando empieces de verdad, usa una base de datos nueva y no incluyas `APP_SAMPLE_DATA`.
+
+Sin esta opción, el idioma predeterminado es el inglés. `APP_DEFAULT_LOCALE` solo se aplica a ese inicio; para mantener el español como idioma predeterminado, define `i18n.defaultLocale: es-ES` en `config.yml`. Cada persona también puede cambiar su propio idioma en el menú de la cuenta.
 
 ### 2. Iniciar sesión
 
 Abre la dirección `Local:` que muestra `pnpm dev`, normalmente `http://127.0.0.1:13000/main/`, e inicia sesión como `nocobase` con la contraseña `admin123`.
 
-### 3. Importar los datos de demostración
-
-El banner de la parte superior los ofrece, o abre **Configuración → Datos de demostración**. Traen un equipo de ventas con clientes, oportunidades, tareas, aprobaciones, correo y conversaciones; elimínalos en esa misma página cuando empieces de verdad.
-
-### 4. Configurar un modelo de IA
+### 3. Configurar un modelo de IA
 
 Añade un servicio de modelos con su clave en **Configuración → AI → Modelos**, por ejemplo DeepSeek, OpenAI, Claude, Gemini o Qwen. El asistente y los agentes lo necesitan; todo lo demás funciona sin él.
 

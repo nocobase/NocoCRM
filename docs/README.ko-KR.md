@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/ac3df8c9-dc36-4e0b-9775-ebf6c70c7f3c
 **코딩 에이전트로 설치.** 가장 쉬운 방법입니다. NocoCRM을 둘 폴더에서 Claude Code, Codex 또는 Cursor를 열고 이렇게 말하세요.
 
 ```text
-https://github.com/nocobase/NocoCRM 에서 NocoCRM을 설치하고 실행해 줘. 저장소의 AGENTS.md와 README를 따라 줘.
+https://github.com/nocobase/NocoCRM 에서 NocoCRM을 설치하고 기본 언어를 한국어로 설정해서 실행해 줘. 저장소의 AGENTS.md와 README를 따라 줘.
 ```
 
 **직접 설치.** Node.js 24 이상과 pnpm 11(`corepack enable`)이 필요합니다. 데이터는 기본적으로 SQLite 파일에 저장되며, PostgreSQL과 MySQL도 사용할 수 있습니다.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=ko-KR APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=ko-KR`은 기본 언어를 한국어로 설정하고, `APP_SAMPLE_DATA=true`는 처음 시작할 때 샘플 데이터를 추가합니다. 고객, 거래, 작업, 승인, 메일, 대화가 있는 영업팀입니다. 샘플 데이터는 기본 언어가 중국어이면 간체 중국어로, 그 밖에는 영어로 추가됩니다. 한 번만 추가되며 이후 시작할 때는 바뀌지 않습니다. 실제로 사용할 때는 새 데이터베이스로 시작하고 `APP_SAMPLE_DATA`를 빼세요.
+
+이 설정이 없으면 기본 언어는 영어입니다. `APP_DEFAULT_LOCALE`은 그 한 번의 시작에만 적용됩니다. 한국어를 계속 기본 언어로 쓰려면 `config.yml`에서 `i18n.defaultLocale: ko-KR`을 설정하세요. 각 사용자는 계정 메뉴에서 자신의 언어를 바꿀 수도 있습니다.
 
 ### 2. 로그인
 
 `pnpm dev`가 출력하는 `Local:` 주소(보통 `http://127.0.0.1:13000/main/`)를 열고 사용자 이름 `nocobase`, 비밀번호 `admin123`으로 로그인합니다.
 
-### 3. 데모 데이터 가져오기
-
-화면 상단의 배너나 **설정 → 데모 데이터**에서 가져옵니다. 고객, 거래, 작업, 승인, 메일, 대화가 있는 영업팀이 추가됩니다. 실제로 사용하기 전에 같은 페이지에서 삭제하세요.
-
-### 4. AI 모델 설정
+### 3. AI 모델 설정
 
 **설정 → AI → 모델**에서 DeepSeek, OpenAI, Claude, Gemini, Qwen 같은 모델 서비스를 키와 함께 추가합니다. 어시스턴트와 에이전트에 필요하며, 나머지 기능은 없어도 동작합니다.
 

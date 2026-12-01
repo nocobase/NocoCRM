@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/575c9b19-4437-47a8-9c59-d428f90efa5a
 **コーディングエージェントでインストール。** いちばん簡単な方法です。NocoCRM を置くフォルダで Claude Code、Codex または Cursor を開き、次のように伝えます。
 
 ```text
-https://github.com/nocobase/NocoCRM から NocoCRM をインストールして起動してください。リポジトリの AGENTS.md と README に従ってください。
+https://github.com/nocobase/NocoCRM から NocoCRM をインストールし、既定の言語を日本語に設定して起動してください。リポジトリの AGENTS.md と README に従ってください。
 ```
 
 **手動でインストール。** Node.js 24 以降と pnpm 11（`corepack enable`）が必要です。データは既定で SQLite ファイルに保存されます。PostgreSQL と MySQL も使えます。
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=ja-JP` は既定の言語を日本語に設定し、`APP_SAMPLE_DATA=true` は初回起動時にサンプルデータを追加します。顧客、商談、タスク、承認、メール、会話を持つ営業チームです。サンプルデータは、既定の言語が中国語なら簡体字中国語、それ以外なら英語になります。追加されるのは一度だけで、その後の起動では変更されません。本番運用を始めるときは新しいデータベースを使い、`APP_SAMPLE_DATA` を付けずに起動します。
+
+この設定がなければ既定の言語は英語です。`APP_DEFAULT_LOCALE` はその起動にだけ効きます。日本語を既定の言語のままにするには、`config.yml` で `i18n.defaultLocale: ja-JP` を設定します。各ユーザーはアカウントメニューで自分の言語を切り替えることもできます。
 
 ### 2. サインイン
 
 `pnpm dev` が表示する `Local:` のアドレス（通常は `http://127.0.0.1:13000/main/`）を開き、ユーザー名 `nocobase`、パスワード `admin123` でサインインします。
 
-### 3. デモデータをインポート
-
-画面上部のバナーから、または **設定 → デモデータ** からインポートします。顧客、商談、タスク、承認、メール、会話を持つ営業チームが追加されます。本番運用を始めるときは同じページで削除します。
-
-### 4. AI モデルを設定
+### 3. AI モデルを設定
 
 **設定 → AI → モデル** で、DeepSeek、OpenAI、Claude、Gemini、Qwen などのモデルサービスをキーとともに追加します。アシスタントとエージェントに必要です。それ以外の機能はなくても動きます。
 

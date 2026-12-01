@@ -48,7 +48,7 @@ Hanya ingin melihat-lihat? [Coba online](https://solutions.nocobase.com/crm/): A
 **Dengan agen pemrograman.** Cara termudah. Buka Claude Code, Codex, atau Cursor di folder tempat NocoCRM akan disimpan, lalu berikan ini:
 
 ```text
-Instal NocoCRM dari https://github.com/nocobase/NocoCRM dan jalankan, dengan mengikuti AGENTS.md dan README repositori.
+Instal NocoCRM dari https://github.com/nocobase/NocoCRM, atur Bahasa Indonesia sebagai bahasa default, lalu jalankan, dengan mengikuti AGENTS.md dan README repositori.
 ```
 
 **Secara manual.** Anda memerlukan Node.js 24 atau lebih baru dan pnpm 11 (`corepack enable`). Data secara bawaan disimpan dalam file SQLite; PostgreSQL dan MySQL juga bisa dipakai.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=id-ID APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=id-ID` mengatur Bahasa Indonesia sebagai bahasa default, dan `APP_SAMPLE_DATA=true` menambahkan data contoh pada start pertama: tim penjualan lengkap dengan pelanggan, peluang, tugas, persetujuan, email, dan percakapan. Data ini berbahasa Tionghoa Sederhana jika bahasa default-nya Tionghoa, dan berbahasa Inggris jika tidak. Data hanya ditambahkan sekali, dan start berikutnya tidak mengubahnya; saat mulai menggunakan secara nyata, pakai database baru dan jangan sertakan `APP_SAMPLE_DATA`.
+
+Tanpa pengaturan ini, bahasa default-nya adalah Inggris. `APP_DEFAULT_LOCALE` hanya berlaku untuk start itu; agar Bahasa Indonesia tetap menjadi bahasa default, atur `i18n.defaultLocale: id-ID` di `config.yml`. Setiap orang juga dapat mengganti bahasanya sendiri di menu akun.
 
 ### 2. Masuk
 
 Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:13000/main/`, lalu masuk sebagai `nocobase` dengan kata sandi `admin123`.
 
-### 3. Impor data demo
-
-Spanduk di bagian atas menawarkannya, atau buka **Pengaturan → Data demo**. Data ini membawa tim penjualan lengkap dengan pelanggan, peluang, tugas, persetujuan, email, dan percakapan; hapus di halaman yang sama saat Anda mulai menggunakan secara nyata.
-
-### 4. Siapkan model AI
+### 3. Siapkan model AI
 
 Tambahkan layanan model beserta kuncinya di **Pengaturan → AI → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Asisten dan para agen memerlukannya; fitur lainnya tetap berjalan tanpanya.
 

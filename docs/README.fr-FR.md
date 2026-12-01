@@ -48,7 +48,7 @@ Envie de jeter un œil ? [Essayer en ligne](https://solutions.nocobase.com/crm/)
 **Avec un agent de code.** Le plus simple. Ouvrez Claude Code, Codex ou Cursor dans le dossier qui doit accueillir NocoCRM, et donnez-lui ceci :
 
 ```text
-Installe NocoCRM depuis https://github.com/nocobase/NocoCRM et démarre-le, en suivant le AGENTS.md et le README du dépôt.
+Installe NocoCRM depuis https://github.com/nocobase/NocoCRM, définis le français comme langue par défaut et démarre-le, en suivant le AGENTS.md et le README du dépôt.
 ```
 
 **À la main.** Il vous faut Node.js 24 ou plus récent et pnpm 11 (`corepack enable`). Les données vont par défaut dans un fichier SQLite ; PostgreSQL et MySQL fonctionnent aussi.
@@ -58,18 +58,18 @@ git clone https://github.com/nocobase/NocoCRM.git
 cd NocoCRM
 pnpm install
 pnpm nocobase config init --dialect sqlite
-pnpm dev
+APP_DEFAULT_LOCALE=fr-FR APP_SAMPLE_DATA=true pnpm dev
 ```
+
+`APP_DEFAULT_LOCALE=fr-FR` définit le français comme langue par défaut, et `APP_SAMPLE_DATA=true` ajoute les données d’exemple au premier démarrage : une équipe commerciale avec ses clients, affaires, tâches, validations, e-mails et conversations. Elles sont en chinois simplifié quand la langue par défaut est le chinois, et en anglais sinon. Elles ne sont ajoutées qu’une fois, et les démarrages suivants n’y touchent pas ; quand vous démarrez pour de bon, utilisez une nouvelle base de données et retirez `APP_SAMPLE_DATA`.
+
+Sans ce réglage, la langue par défaut est l’anglais. `APP_DEFAULT_LOCALE` ne vaut que pour ce démarrage ; pour garder le français comme langue par défaut, définissez `i18n.defaultLocale: fr-FR` dans `config.yml`. Chacun peut aussi changer sa propre langue dans le menu du compte.
 
 ### 2. Se connecter
 
 Ouvrez l’adresse `Local:` qu’affiche `pnpm dev`, en général `http://127.0.0.1:13000/main/`, et connectez-vous avec `nocobase` et le mot de passe `admin123`.
 
-### 3. Importer les données de démonstration
-
-Le bandeau en haut de page les propose, ou ouvrez **Paramètres → Données de démonstration**. Elles apportent une équipe commerciale avec ses clients, affaires, tâches, validations, e-mails et conversations ; supprimez-les au même endroit quand vous démarrez pour de bon.
-
-### 4. Configurer un modèle d’IA
+### 3. Configurer un modèle d’IA
 
 Ajoutez un service de modèle avec sa clé dans **Paramètres → AI → Modèles**, par exemple DeepSeek, OpenAI, Claude, Gemini ou Qwen. L’assistant et les agents en ont besoin ; tout le reste fonctionne sans.
 
