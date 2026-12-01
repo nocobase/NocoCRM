@@ -1,4 +1,9 @@
-import { expect, test } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
 import { demoAdminUsername } from './support/demo-mode.js';
 
 // Destructive lifecycle verification is restricted to the isolated local copy.
@@ -9,6 +14,28 @@ test.skip(
   !local || process.env.DEMO_TEST_LIFECYCLE !== 'true',
   'Requires an explicitly enabled local demo copy.',
 );
+
+// The plugin keeps a visitor's language in cookies of their own, set through
+// the preferences API the language switcher calls, not in localStorage.
+const useChinese = async (request: APIRequestContext, api: string) =>
+  expect(
+    (
+      await request.put(`${api}/users/me/preferences/i18n.locale`, {
+        headers: { Origin: origin! },
+        data: { value: 'zh-CN' },
+      })
+    ).status(),
+  ).toBe(200);
+
+// The plugin's Demo data page is read-only for every account: it reports
+// the state and the daily reset, and offers no data operation, which an
+// administrator runs through the API (or `pnpm nocobase demo-mode data`).
+const expectReadOnlyPage = async (page: Page) => {
+  for (const name of ['重置', '清空', '生成'])
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(
+      0,
+    );
+};
 
 test('reset regenerates the existing story, preserves sessions and leaves business writes blocked', async ({
   page,
@@ -35,9 +62,7 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
       )
     ).status(),
   ).toBe(200);
-  await context.addInitScript(() =>
-    localStorage.setItem('nocobase.locale:/main/', 'zh-CN'),
-  );
+  await useChinese(context.request, api);
   const before = (
     await (await context.request.get(`${api}/leads`)).json()
   ).data.map((row: { id: string }) => row.id);
@@ -58,15 +83,15 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
   await expect(page.getByText('每日重置', { exact: true })).toBeVisible({
     timeout: 90_000,
   });
-  await page.getByRole('button', { name: '重置', exact: true }).click();
-  const response = page.waitForResponse((r) =>
-    r.url().endsWith('/demoMode/data/reset'),
-  );
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: '重置', exact: true })
-    .click();
-  expect((await response).status()).toBe(200);
+  await expectReadOnlyPage(page);
+  expect(
+    (
+      await context.request.post(`${api}/demoMode/data/reset`, {
+        headers: { Origin: origin! },
+        data: {},
+      })
+    ).status(),
+  ).toBe(200);
   await expect
     .poll(
       async () => {
@@ -77,7 +102,10 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
       { timeout: 240_000, intervals: [2000] },
     )
     .toBe('ready');
-  await expect(page.getByText('已就绪', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('已就绪', { exact: true })).toBeVisible({
+    timeout: 90_000,
+  });
   const after = (await (await context.request.get(`${api}/leads`)).json()).data;
   expect(after).toHaveLength(18);
   expect(after.every((row: { id: string }) => !before.includes(row.id))).toBe(
@@ -157,24 +185,22 @@ test('clear keeps its administrator signed in and able to generate the dataset a
       )
     ).status(),
   ).toBe(200);
-  await context.addInitScript(() =>
-    localStorage.setItem('nocobase.locale:/main/', 'zh-CN'),
-  );
+  await useChinese(context.request, api);
   await page.goto(`${origin}/main/settings/demo-data?tab=schedule`);
   await expect(page.getByText('每日重置', { exact: true })).toBeVisible({
     timeout: 90_000,
   });
   await expect(page.getByText('已就绪', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '清空', exact: true }).click();
-  const cleared = page.waitForResponse(
-    (r) => r.url().endsWith('/demoMode/data/clear'),
-    { timeout: 180_000 },
-  );
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: '清空', exact: true })
-    .click();
-  expect((await cleared).status()).toBe(200);
+  await expectReadOnlyPage(page);
+  expect(
+    (
+      await context.request.post(`${api}/demoMode/data/clear`, {
+        headers: { Origin: origin! },
+        data: {},
+        timeout: 180_000,
+      })
+    ).status(),
+  ).toBe(200);
   expect(
     (await context.request.get(`${api}/demoMode/configuration`)).status(),
   ).toBe(200);
@@ -200,15 +226,14 @@ test('clear keeps its administrator signed in and able to generate the dataset a
   ).toBe(200);
   expect((await fresh.get(`${api}/demoMode/data`)).status()).toBe(200);
   await fresh.dispose();
-  await page.getByRole('button', { name: '生成', exact: true }).click();
-  const generated = page.waitForResponse((r) =>
-    r.url().endsWith('/demoMode/data/import'),
-  );
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: '生成', exact: true })
-    .click();
-  expect((await generated).status()).toBe(200);
+  expect(
+    (
+      await context.request.post(`${api}/demoMode/data/import`, {
+        headers: { Origin: origin! },
+        data: { language: 'zh-CN' },
+      })
+    ).status(),
+  ).toBe(200);
   await expect
     .poll(
       async () => {
@@ -223,7 +248,10 @@ test('clear keeps its administrator signed in and able to generate the dataset a
       { timeout: 180_000, intervals: [2000] },
     )
     .toBe('ready');
-  await expect(page.getByText('已就绪', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('已就绪', { exact: true })).toBeVisible({
+    timeout: 90_000,
+  });
   expect(
     (
       await (await context.request.get(`${api}/demoMode/accounts`)).json()
