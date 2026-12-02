@@ -1784,8 +1784,8 @@ const wording = {
       '在任务当天早上为负责人做准备：任务要达成什么、从记录的任务、评论和邮件看进展到哪一步、对方都有谁、要问的问题、要带的材料、风险和要点。只有任务负责人和参与人能看到。也负责完成任务时整理任务结果。',
     ],
     signals: [
-      "Looks companies up on the web. For a new company, it fills the form with the company's public particulars. Before a lead's follow-up, when it is due, it looks the lead's company up: who it is, what changed there lately and whether it uses NocoBase. Each morning, it looks at what happened lately at the companies with an open deal or marked as watched: funding, hiring at scale, new executives, major news and risks. It keeps each with its sources on the company's page and tells the people selling to it; the deals' daily pass then follows up the company's open deals for one worth acting on.",
-      '联网了解客户公司。新建公司时，查找公司的公开资料填好表单；跟进线索前，需要时查线索的公司：是谁、最近有什么变化、是否在用 NocoBase；每天早上，查看有进行中商机或被标记关注的公司最近发生了什么：融资、扩张招聘、高管变动、重大动态和风险。每条带出处记在公司页上，并通知公司和商机的负责人；值得跟进的，由随后的商机每日巡检跟进这家公司进行中的商机。',
+      "Looks companies up on the web. For a new company, it fills the form with the company's public particulars. Before a lead's follow-up, when it is due, it looks the lead's company up: who it is, what changed there lately and whether it has used or looked at our products. Each morning, it looks at what happened lately at the companies with an open deal or marked as watched: funding, hiring at scale, new executives, major news and risks. It keeps each with its sources on the company's page and tells the people selling to it; the deals' daily pass then follows up the company's open deals for one worth acting on.",
+      '联网了解客户公司。新建公司时，查找公司的公开资料填好表单；跟进线索前，需要时查线索的公司：是谁、最近有什么变化、是否用过或了解过我们的产品；每天早上，查看有进行中商机或被标记关注的公司最近发生了什么：融资、扩张招聘、高管变动、重大动态和风险。每条带出处记在公司页上，并通知公司和商机的负责人；值得跟进的，由随后的商机每日巡检跟进这家公司进行中的商机。',
     ],
   },
   // The agent whose model and instructions the CRM's background work
