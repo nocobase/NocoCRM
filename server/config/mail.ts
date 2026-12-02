@@ -19,12 +19,13 @@ import {
  * environment file this template does not have, so the same variables are
  * declared here, relative to the section, as every other section does.
  */
-// A mailbox server reached over TLS: IMAP on 993, SMTP on 465.
-function imapSmtp(imapHost: string, smtpHost: string) {
+// A mailbox server reached over TLS: IMAP on 993, SMTP on 465, or on 587
+// where the server takes only STARTTLS there.
+function imapSmtp(imapHost: string, smtpHost: string, smtpPort = 465) {
   return {
     type: 'imap-smtp',
     imap: { host: imapHost, port: 993, secure: true },
-    smtp: { host: smtpHost, port: 465, secure: true },
+    smtp: { host: smtpHost, port: smtpPort, secure: smtpPort === 465 },
   };
 }
 
@@ -39,8 +40,10 @@ const mail: AppConfigFactory<MailConfig> = defineAppConfig({
     // follow-up, within a minute or two (mail-timeline.ts).
     automaticSyncIntervalMs: 60_000,
     // The mailbox servers a user may connect to without a deployment
-    // configuring any: the common Chinese services and Gmail by IMAP/SMTP
-    // (an authorization code or app password rather than OAuth), and the
+    // configuring any: the common international and Chinese services by
+    // IMAP/SMTP (an app password or authorization code rather than OAuth;
+    // Outlook.com takes OAuth alone, so it is the Microsoft provider a
+    // deployment registers), and the
     // demo dataset's mailboxes (server/providers/crm/demo-mail.ts), a
     // provider of the CRM's own that only the demo import can connect.
     // config.yml's providers are merged beside them, one under the same name
@@ -49,6 +52,10 @@ const mail: AppConfigFactory<MailConfig> = defineAppConfig({
     providers: {
       ...DEFAULT_MAIL_CONFIG.providers,
       'gmail-imap': imapSmtp('imap.gmail.com', 'smtp.gmail.com'),
+      'yahoo-mail': imapSmtp('imap.mail.yahoo.com', 'smtp.mail.yahoo.com'),
+      'icloud-mail': imapSmtp('imap.mail.me.com', 'smtp.mail.me.com', 587),
+      'zoho-mail': imapSmtp('imap.zoho.com', 'smtp.zoho.com'),
+      fastmail: imapSmtp('imap.fastmail.com', 'smtp.fastmail.com'),
       'tencent-exmail': imapSmtp('imap.exmail.qq.com', 'smtp.exmail.qq.com'),
       'aliyun-qiye': imapSmtp('imap.qiye.aliyun.com', 'smtp.qiye.aliyun.com'),
       'qq-mail': imapSmtp('imap.qq.com', 'smtp.qq.com'),

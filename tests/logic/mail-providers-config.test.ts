@@ -8,7 +8,8 @@ import { AppConfig, defaultAppConfigs } from '@nocobase/app-server/config';
 import mail from '../../server/config/mail.js';
 
 // The mailbox servers offered without configuration (server/config/mail.ts):
-// Gmail and the common Chinese services by IMAP/SMTP, beside the demo's;
+// the common international and Chinese services by IMAP/SMTP, beside the
+// demo's;
 // config.yml adds others beside them and, by its name, changes one.
 async function load(yaml?: string): Promise<AppConfig> {
   const defaults = defaultAppConfigs({ mail });
@@ -29,7 +30,7 @@ async function load(yaml?: string): Promise<AppConfig> {
   return config;
 }
 
-it('offers Gmail and the common Chinese mailbox servers without configuration', async () => {
+it('offers the common international and Chinese mailbox servers without configuration', async () => {
   const config = await load();
   expect(await config.validate()).toEqual([]);
   const providers =
@@ -37,15 +38,25 @@ it('offers Gmail and the common Chinese mailbox servers without configuration', 
   expect(Object.keys(providers).sort()).toEqual([
     'aliyun-qiye',
     'crm-demo',
+    'fastmail',
     'gmail-imap',
+    'icloud-mail',
     'netease-163',
     'qq-mail',
     'tencent-exmail',
+    'yahoo-mail',
+    'zoho-mail',
   ]);
   expect(providers['qq-mail']).toEqual({
     type: 'imap-smtp',
     imap: { host: 'imap.qq.com', port: 993, secure: true },
     smtp: { host: 'smtp.qq.com', port: 465, secure: true },
+  });
+  // iCloud's SMTP takes STARTTLS on 587 alone.
+  expect(providers['icloud-mail']?.smtp).toEqual({
+    host: 'smtp.mail.me.com',
+    port: 587,
+    secure: false,
   });
 });
 
