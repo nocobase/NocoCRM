@@ -74,11 +74,10 @@ const ROW = 'agents';
 // tasks read as disabled meanwhile, CrmProvider).
 const OFF_BY_DEFAULT = new Set(['daily']);
 
-// Every agent on, and every trigger but the daily passes, unless an
-// administrator switched it otherwise.
-export async function agentSwitches(
-  service: CrmService,
-): Promise<AgentSwitches> {
+// The switches as stored: each agent's, and the assistant's (`assistant`,
+// its `enabled` alone).
+type StoredSwitches = Partial<Record<string, Partial<AgentSwitch>>>;
+async function storedSwitches(service: CrmService): Promise<StoredSwitches> {
   const row = await service.database
     .query()
     .selectFrom('crmSettings')
@@ -86,9 +85,41 @@ export async function agentSwitches(
     .where('id', '=', ROW)
     .executeTakeFirst();
   const raw = row?.value;
-  const stored = (
+  return (
     typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
-  ) as Partial<Record<string, Partial<AgentSwitch>>>;
+  ) as StoredSwitches;
+}
+async function storeSwitches(
+  service: CrmService,
+  stored: StoredSwitches,
+): Promise<void> {
+  const value = JSON.stringify(stored);
+  await service.database.transaction(async ({ query }) => {
+    const existing = await query
+      .selectFrom('crmSettings')
+      .select('id')
+      .where('id', '=', ROW)
+      .executeTakeFirst();
+    if (existing)
+      await query
+        .updateTable('crmSettings')
+        .set({ value, updatedAt: new Date().toISOString() })
+        .where('id', '=', ROW)
+        .execute();
+    else
+      await query
+        .insertInto('crmSettings')
+        .values({ id: ROW, value, updatedAt: new Date().toISOString() })
+        .execute();
+  });
+}
+
+// Every agent on, and every trigger but the daily passes, unless an
+// administrator switched it otherwise.
+export async function agentSwitches(
+  service: CrmService,
+): Promise<AgentSwitches> {
+  const stored = await storedSwitches(service);
   return Object.fromEntries(
     SWITCHED_AGENTS.map((agent) => [
       agent,
@@ -145,26 +176,45 @@ export async function saveAgentSwitch(
       throw new CrmError('invalidInput', 400, 'triggers');
     next.triggers[trigger] = on;
   }
-  const value = JSON.stringify({ ...current, [name]: next });
-  await service.database.transaction(async ({ query }) => {
-    const existing = await query
-      .selectFrom('crmSettings')
-      .select('id')
-      .where('id', '=', ROW)
-      .executeTakeFirst();
-    if (existing)
-      await query
-        .updateTable('crmSettings')
-        .set({ value, updatedAt: new Date().toISOString() })
-        .where('id', '=', ROW)
-        .execute();
-    else
-      await query
-        .insertInto('crmSettings')
-        .values({ id: ROW, value, updatedAt: new Date().toISOString() })
-        .execute();
+  // The assistant's switch, stored beside them, kept.
+  await storeSwitches(service, {
+    ...(await storedSwitches(service)),
+    ...current,
+    [name]: next,
   });
   return agentSwitches(service);
+}
+
+// The assistant's switch (an application change of 2026-12-02): on unless
+// an administrator switched it off. Off, nobody talks to the assistant: the
+// pages offer it nowhere (the metadata's `chat`), a new conversation is
+// refused (crm-agents/assistant.ts), its tools run no command in one begun
+// before, and no news wakes it. The work agents are apart: they run while
+// there is a model to ask, whatever this says.
+export async function assistantSwitchedOn(
+  service: CrmService,
+): Promise<boolean> {
+  return (await storedSwitches(service)).assistant?.enabled !== false;
+}
+
+// Whether people may talk to the assistant now: a model to ask, and its
+// switch on.
+export async function chatEnabled(service: CrmService): Promise<boolean> {
+  return (
+    (await service.assistantEnabled()) && (await assistantSwitchedOn(service))
+  );
+}
+
+// An administrator's change to the assistant's switch.
+export async function saveAssistantSwitch(
+  service: CrmService,
+  actor: Actor,
+  enabled: boolean,
+): Promise<{ enabled: boolean }> {
+  await requireCapability(actor, 'manage', 'settings');
+  const stored = await storedSwitches(service);
+  await storeSwitches(service, { ...stored, assistant: { enabled } });
+  return { enabled: await assistantSwitchedOn(service) };
 }
 
 const DAY = 86_400_000;

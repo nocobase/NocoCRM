@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -66,10 +66,11 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
   >()),
   useCrmText: () => ({ text: english, language: 'en-US' }),
   useCrmQuery: () => ({ data: overview, isFetching: false }),
-  useCrmApi: () => vi.fn(),
+  useCrmApi: () => api,
   useRefresh: () => async () => {},
   useMetadata: () => ({
     data: {
+      ...assistantMeta,
       settingsAccess: true,
       settings: { timeZone: 'Asia/Shanghai' },
       methodSkills: {},
@@ -85,6 +86,28 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
       },
     },
   }),
+}));
+// The assistant's card shows only while the AI can run (`assistant`); its
+// switch is `chat`.
+let assistantMeta: Record<string, unknown> = {};
+const api = vi.fn();
+vi.mock(
+  '../../client/components/crm/agent-chat/ask.js',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../../client/components/crm/agent-chat/ask.js')
+    >()),
+    useAgentReadiness: () => ({ state: 'ready', agent: {} }),
+    useAssistantName: () => 'Sales Expert',
+    useAssistantDescription: () => 'Answers about the pipeline.',
+    useChatModelChoices: () => [],
+  }),
+);
+vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@nocobase/app-plugin-agents/client/chat')
+  >()),
+  useChatPanel: () => ({ openChat: vi.fn() }),
 }));
 vi.mock('../../client/components/crm/waiting-count.js', () => ({
   useRunningAgents: () => ({}),
@@ -111,7 +134,18 @@ vi.mock('../../client/components/crm/common.js', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('../../client/components/crm/common.js')
   >()),
-  CrmFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  CrmFrame: ({
+    actions,
+    children,
+  }: {
+    actions?: ReactNode;
+    children: ReactNode;
+  }) => (
+    <div>
+      {actions}
+      {children}
+    </div>
+  ),
   RecordLink: ({
     entity,
     record,
@@ -194,8 +228,8 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   expect(screen.getAllByText('Last 30 days')).toHaveLength(5);
   expect(screen.getByText('Signals found')).toBeTruthy();
   expect(screen.getAllByText(/^Last run /u)).toHaveLength(5);
-  // No assistant while it is off.
-  expect(screen.queryByText('Start a conversation')).toBeNull();
+  // No assistant while the AI cannot run.
+  expect(screen.queryByText('Sales Expert')).toBeNull();
 });
 
 it("opens the company work's tab from its former address", () => {
@@ -206,4 +240,43 @@ it("opens the company work's tab from its former address", () => {
     { wrapper },
   );
   expect(screen.getByText('Model: qwen · qwen3.8-flash')).toBeTruthy();
+});
+
+it('switches the assistant from its card, which names no model and starts no conversation', () => {
+  assistantMeta = { assistant: true, chat: false };
+  try {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/agents']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    expect(screen.getByText('Sales Expert')).toBeTruthy();
+    expect(screen.queryByText('Ready')).toBeNull();
+    const toggle = screen.getByRole('switch', { name: 'Allow conversations' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+    expect(api).toHaveBeenLastCalledWith('aiAgents/assistant/switch', 'PUT', {
+      enabled: true,
+    });
+    unmount();
+    assistantMeta = { assistant: true, chat: true };
+    render(
+      <MemoryRouter initialEntries={['/agents']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    expect(screen.getByText('Ready')).toBeTruthy();
+    expect(
+      screen
+        .getByRole('switch', { name: 'Allow conversations' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    // The card names no model and offers no conversation of its own.
+    expect(screen.queryByText(/A new conversation asks/u)).toBeNull();
+    expect(screen.queryByText('Start a conversation')).toBeNull();
+  } finally {
+    assistantMeta = {};
+  }
 });

@@ -27,7 +27,11 @@ import {
   type CrmRecord,
   type Entity,
 } from './api.js';
-import { useAgentReadiness, useSearchAnswer } from './agent-chat/ask.js';
+import {
+  useAgentReadiness,
+  useAssistantSwitchedOff,
+  useSearchAnswer,
+} from './agent-chat/ask.js';
 import { SearchAnswer } from './agent-chat/search-answer.js';
 import {
   SEARCH_SHORTCUT,
@@ -107,7 +111,9 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
   const navigate = useNavigate();
   const api = useCrmApi();
   const scopeKey = useCrmScopeKey();
-  const assistantOn = Boolean(meta?.assistant);
+  // Not while the assistant is switched off (useAssistantSwitchedOff).
+  const switchedOff = useAssistantSwitchedOff();
+  const assistantOn = Boolean(meta?.assistant) && !switchedOff;
   const aiReady = assistantOn && readiness.state === 'ready';
   const aiReason =
     readiness.state === 'unavailable'

@@ -1,28 +1,27 @@
 import { useState, type ReactElement } from 'react';
-import { useCan } from '@nocobase/app-plugin-authorization/client';
-import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 import {
   AgentAvatar,
   useAgentText,
-  useChatPanel,
 } from '@nocobase/app-plugin-agents/client/chat';
 import { Link } from 'react-router';
-import { Clock3, MessageSquarePlus } from 'lucide-react';
+import { Clock3 } from 'lucide-react';
 import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
+import { Switch } from '../ui/switch.js';
 import {
   relativeTime,
   toText,
+  useCrmApi,
   useCrmQuery,
   useCrmText,
   useMetadata,
+  useRefresh,
 } from './api.js';
+import { ErrorNotice } from './common.js';
 import {
   useAgentReadiness,
   useAssistantDescription,
   useAssistantName,
-  useChatModelChoices,
 } from './agent-chat/ask.js';
 import { AGENTS, SLUGS, type AgentName, type Overview } from './agent-kinds.js';
 import { useRunningAgents } from './waiting-count.js';
@@ -69,32 +68,46 @@ export function AgentsOverview(): ReactElement {
 }
 
 // The assistant (agent-chat/ask.ts): its name and description as the
-// Agents plugin keeps them, whether it can answer now, the model a new
-// conversation asks, and the way into a conversation and to the business
-// guidance it works from.
+// Agents plugin keeps them, whether it can answer now, and its switch,
+// which whoever manages the settings turns (server/providers/crm/agents.ts,
+// saveAssistantSwitch). Like the work agents' cards it names no model,
+// each conversation picking its own, and offers no conversation: the
+// header's button and the dock do. Off, it reads Off; the work agents run on.
 function AssistantCard(): ReactElement {
   const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  const api = useCrmApi();
+  const refresh = useRefresh();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const on = meta?.chat === true;
+  const admin = meta?.settingsAccess === true;
+  const turn = async (enabled: boolean): Promise<void> => {
+    setSaving(true);
+    setError(undefined);
+    try {
+      await api('aiAgents/assistant/switch', 'PUT', { enabled });
+      await refresh();
+    } catch (cause) {
+      setError(cause);
+    } finally {
+      setSaving(false);
+    }
+  };
   const name = useAssistantName();
   const description = useAssistantDescription();
   const readiness = useAgentReadiness();
-  const demo = useDemoMode();
-  const panel = useChatPanel();
-  const model = useChatModelChoices(readiness.state === 'ready')[0];
-  // The guidance page checks what the settings do (routes.ts).
-  const { can: canGuidance } = useCan({
-    resource: { type: 'settings', id: 'crm' },
-    action: 'manage',
-  });
-  // A demo site refuses every question but its conversations can be read,
-  // as the header's button opens them.
-  const canOpen = readiness.state === 'ready' || demo;
   return (
     <Card className={`${FRAME} h-full`}>
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
           <AgentAvatar name={name} size='sm' />
           <span className='min-w-0 truncate'>{name}</span>
-          {readiness.state === 'ready' ? (
+          {!on ? (
+            <Badge className='ml-auto shrink-0' variant='muted'>
+              {text('agents.off')}
+            </Badge>
+          ) : readiness.state === 'ready' ? (
             <Badge className='ml-auto shrink-0' variant='success'>
               {text('agents.overview.ready')}
             </Badge>
@@ -111,37 +124,19 @@ function AssistantCard(): ReactElement {
       </CardHeader>
       <CardContent className='flex h-full flex-col gap-3 text-sm'>
         <p className='line-clamp-2 text-muted-foreground'>{description}</p>
-        <div className='mt-auto space-y-3 border-t border-border pt-3'>
-          {model ? (
-            <p className='truncate text-xs text-muted-foreground'>
-              {text('agents.overview.chatModel', {
-                model: `${model.serviceTitle} · ${model.modelLabel}`,
-              })}
-            </p>
-          ) : null}
-          <div className='flex flex-wrap gap-2'>
-            <Button
-              size='sm'
-              disabled={!canOpen}
-              onClick={() =>
-                panel.openChat({ conversationId: null, view: 'chat' })
-              }
-            >
-              <MessageSquarePlus aria-hidden />
-              {text('agents.overview.startChat')}
-            </Button>
-            {canGuidance ? (
-              <Button
-                variant='outline'
-                size='sm'
-                render={<Link to='/guidance' />}
-                nativeButton={false}
-              >
-                {text('navigation.guidance')}
-              </Button>
-            ) : null}
+        <ErrorNotice error={error} />
+        {admin ? (
+          <div className='mt-auto flex items-center justify-end border-t border-border pt-3'>
+            <label className='flex items-center gap-2 text-xs text-muted-foreground'>
+              {text('agents.overview.allowChat')}
+              <Switch
+                checked={on}
+                disabled={saving}
+                onCheckedChange={(next) => void turn(next)}
+              />
+            </label>
           </div>
-        </div>
+        ) : null}
       </CardContent>
     </Card>
   );

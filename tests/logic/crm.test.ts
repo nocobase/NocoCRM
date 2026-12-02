@@ -8,6 +8,8 @@ import {
   agentOn,
   agentOverview,
   agentSwitches,
+  assistantSwitchedOn,
+  chatEnabled,
   saveAgentSwitch,
 } from '../../server/providers/crm/agents.js';
 import {
@@ -10920,6 +10922,61 @@ describe('agents', () => {
       triggers: { taskDone: true },
     });
     expect(await agentOn(service, 'leads', 'taskDone')).toBe(true);
+  });
+
+  it('switches the assistant off and on for whoever manages the settings, the work agents apart', async () => {
+    const aiCheck = service.aiCheck;
+    // A model to ask, which the tests otherwise lack.
+    service.aiCheck = () => Promise.resolve(true);
+    try {
+      expect(await assistantSwitchedOn(service)).toBe(true);
+      expect(await chatEnabled(service)).toBe(true);
+      expect(
+        (await request('/aiAgents/assistant/switch', 'admin', 'PUT', {}))
+          .status,
+      ).toBe(400);
+      for (const [who, status] of [
+        [undefined, 401],
+        ['rep', 403],
+      ] as const)
+        expect(
+          (
+            await request('/aiAgents/assistant/switch', who, 'PUT', {
+              enabled: false,
+            })
+          ).status,
+        ).toBe(status);
+      expect(await assistantSwitchedOn(service)).toBe(true);
+      const saved = await request(
+        '/aiAgents/assistant/switch',
+        'admin',
+        'PUT',
+        {
+          enabled: false,
+        },
+      );
+      expect(saved.status).toBe(200);
+      expect((await saved.json()).data).toEqual({ enabled: false });
+      expect(await chatEnabled(service)).toBe(false);
+      // The pages read it: the AI still runs, the assistant is not offered.
+      const meta = (await (await request('/workspace', 'rep')).json()).data as {
+        assistant: boolean;
+        chat: boolean;
+      };
+      expect(meta).toMatchObject({ assistant: true, chat: false });
+      // A work agent's switch saved meanwhile keeps the assistant's.
+      await saveAgentSwitch(service, actor('admin'), 'tasks', {
+        triggers: { daily: false },
+      });
+      expect(await assistantSwitchedOn(service)).toBe(false);
+      expect(await agentOn(service, 'approvals', 'submitted')).toBe(true);
+      await request('/aiAgents/assistant/switch', 'admin', 'PUT', {
+        enabled: true,
+      });
+      expect(await chatEnabled(service)).toBe(true);
+    } finally {
+      service.aiCheck = aiCheck;
+    }
   });
 
   it("lists an agent's runs on readable records, with how they fared", async () => {

@@ -39,6 +39,7 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', () => ({
 }));
 vi.mock('../../client/components/crm/agent-chat/ask.js', () => ({
   useAgentReadiness: () => state.readiness,
+  useAssistantSwitchedOff: () => false,
   listedConversations: (pages: { items: unknown[] }[] | undefined) =>
     (pages ?? []).flatMap((page) => page.items),
 }));

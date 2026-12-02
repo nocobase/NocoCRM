@@ -585,12 +585,8 @@ const wording = {
       ],
       chatTitle: ['Ask', '对话'],
       workTitle: ['Works on its own', '自动工作'],
+      allowChat: ['Allow conversations', '允许对话'],
       ready: ['Ready', '可用'],
-      chatModel: [
-        'A new conversation asks {{model}}',
-        '新对话默认使用 {{model}}',
-      ],
-      startChat: ['Start a conversation', '开始对话'],
       manualOnly: ['Manual only', '仅手动'],
       lastRun: ['Last run {{time}}', '上次运行：{{time}}'],
       neverRun: ['Not run yet', '尚未运行'],
@@ -2319,6 +2315,11 @@ const wording = {
   },
   // The conversations with the Agents plugin's agents.
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: [
+      'An administrator has switched {{name}} off.',
+      '管理员已关闭{{name}}。',
+    ],
     new: ['New conversation', '新建对话'],
     // Back into the side panel, on the conversation open: the panel's
     // Open full page undone.

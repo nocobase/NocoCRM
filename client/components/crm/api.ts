@@ -54,6 +54,9 @@ export interface Metadata {
   // (aiAvailable, server/providers/crm/index.ts). Every assistant entry
   // follows it.
   assistant: boolean;
+  // Whether the pages offer the assistant: the AI can answer and an
+  // administrator has not switched it off.
+  chat: boolean;
   // The CRM's work agents' names as written and the references translating
   // them, by work (crm-agents/work-agents.ts): the dialogs doing that work
   // name it.
@@ -286,10 +289,10 @@ export function useMore<T = CrmRecord>(
 export function useMetadata(enabled = true) {
   return useCrmQuery<Metadata>('workspace', enabled);
 }
-// Whether the pages offer the assistant: the header button, the page
-// shortcuts and the panel all hide while the CRM's AI has no model to ask.
+// Whether the pages offer the assistant: not while the CRM's AI has no
+// model to ask, nor while an administrator has switched it off.
 export function useAssistantAvailable(): boolean {
-  return useMetadata().data?.assistant === true;
+  return useMetadata().data?.chat === true;
 }
 export function useRefresh() {
   const client = useQueryClient();

@@ -25,7 +25,13 @@ import {
 } from '@nocobase/app-plugin-file/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
-import { toText, useCrmApi, useCrmText, type Entity } from '../api.js';
+import {
+  toText,
+  useCrmApi,
+  useCrmText,
+  useMetadata,
+  type Entity,
+} from '../api.js';
 
 // The CRM's ways into the assistant's chat from outside its panel: whether
 // it can answer, the models a new conversation may answer with, the files a
@@ -111,6 +117,18 @@ export function useAssistantDescription(): string {
     (agent ? agentText.description(agent) : null) ??
     toText(text('agentPreset.description'))
   );
+}
+
+// Whether an administrator has switched the assistant off (its card on the
+// Agents page, server/providers/crm/agents.ts): the pages then offer it
+// nowhere, the header's button, the dock, the panel, the overview's box and
+// latest conversations, the search's Ask AI, the cards' Discuss and the
+// reports' analysis, and the conversations page says so. Without a model
+// to ask the pages behave as they did, the assistant saying why it cannot
+// answer.
+export function useAssistantSwitchedOff(): boolean {
+  const meta = useMetadata().data;
+  return meta?.assistant === true && meta.chat === false;
 }
 
 // The assistant, and whether it can answer now.

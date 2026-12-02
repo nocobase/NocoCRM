@@ -373,9 +373,8 @@ export const crmKoKR: CrmWording = {
         '언제든 에이전트와 대화하거나, 에이전트가 백그라운드에서 일하며 제안하게 하세요. 채택 여부는 직접 결정합니다.',
       chatTitle: '대화',
       workTitle: '자동으로 작동',
+      allowChat: '대화 허용',
       ready: '사용 가능',
-      chatModel: '새 대화는 {{model}} 사용',
-      startChat: '대화 시작',
       manualOnly: '수동만',
       lastRun: '마지막 실행: {{time}}',
       neverRun: '아직 실행되지 않음',
@@ -1452,6 +1451,8 @@ export const crmKoKR: CrmWording = {
     tooManyFiles: '메시지 하나에 최대 {{count}}개의 파일을 첨부할 수 있습니다.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: '관리자가 {{name}}을(를) 껐습니다.',
     new: '새 대화',
     collapse: '접기',
     collapseHint: '이전 페이지로 돌아가고 대화는 사이드 패널에 표시합니다',

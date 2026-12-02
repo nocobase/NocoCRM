@@ -380,9 +380,8 @@ export const crmFrFR: CrmWording = {
         'Parlez à un agent à tout moment, ou laissez les agents travailler en arrière-plan et vous proposer des suggestions que vous acceptez ou non.',
       chatTitle: 'Demander',
       workTitle: 'Travaille seul',
+      allowChat: 'Autoriser les conversations',
       ready: 'Prêt',
-      chatModel: 'Une nouvelle conversation utilise {{model}}',
-      startChat: 'Démarrer une conversation',
       manualOnly: 'Manuel uniquement',
       lastRun: 'Dernière exécution {{time}}',
       neverRun: 'Pas encore exécuté',
@@ -1492,6 +1491,8 @@ export const crmFrFR: CrmWording = {
     tooManyFiles: 'Un message peut contenir au plus {{count}} fichiers.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: 'Un administrateur a désactivé {{name}}.',
     new: 'Nouvelle conversation',
     collapse: 'Réduire',
     collapseHint:

@@ -376,9 +376,8 @@ export const crmViVN: CrmWording = {
         'Trò chuyện với agent bất cứ lúc nào, hoặc để các agent làm việc ở chế độ nền và đưa ra gợi ý để bạn quyết định.',
       chatTitle: 'Hỏi',
       workTitle: 'Tự hoạt động',
+      allowChat: 'Cho phép trò chuyện',
       ready: 'Sẵn sàng',
-      chatModel: 'Cuộc trò chuyện mới dùng {{model}}',
-      startChat: 'Bắt đầu trò chuyện',
       manualOnly: 'Chỉ thủ công',
       lastRun: 'Lần chạy gần nhất {{time}}',
       neverRun: 'Chưa chạy lần nào',
@@ -1473,6 +1472,8 @@ export const crmViVN: CrmWording = {
     tooManyFiles: 'Mỗi tin nhắn đính kèm tối đa {{count}} tệp.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: 'Quản trị viên đã tắt {{name}}.',
     new: 'Hội thoại mới',
     collapse: 'Thu gọn',
     collapseHint: 'Quay lại trang trước đó, hội thoại tiếp tục ở bảng bên',

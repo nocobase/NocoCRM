@@ -375,9 +375,8 @@ export const crmJaJP: CrmWording = {
         'いつでも Agent と対話できます。Agent はバックグラウンドでも自動で動き、提案を出します。採用するかはあなたが決めます。',
       chatTitle: '対話',
       workTitle: '自動で動く',
+      allowChat: '会話を許可',
       ready: '利用可能',
-      chatModel: '新しい会話は {{model}} を使用',
-      startChat: '会話を始める',
       manualOnly: '手動のみ',
       lastRun: '前回の実行：{{time}}',
       neverRun: 'まだ実行されていません',
@@ -1464,6 +1463,8 @@ export const crmJaJP: CrmWording = {
       '1 つのメッセージに添付できるファイルは最大 {{count}} 個です。',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: '管理者が {{name}} を無効にしました。',
     new: '新しい会話',
     collapse: '折りたたむ',
     collapseHint: '元のページに戻り、サイドパネルで会話を続けます',

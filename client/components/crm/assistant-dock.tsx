@@ -12,7 +12,10 @@ import {
 } from '../ui/tooltip.js';
 import { toText, useCrmText, useMetadata } from './api.js';
 import { usePanelOpen, useAskDraft, useFocusReturn } from './assistant-ask.js';
-import { useAgentReadiness } from './agent-chat/ask.js';
+import {
+  useAgentReadiness,
+  useAssistantSwitchedOff,
+} from './agent-chat/ask.js';
 import { AskComposer } from './assistant-ask-composer.js';
 import { useCurrentRecord, type CurrentRecord } from './current-record.js';
 import { isAnySettingsPath } from '../../routing/settings-shell.js';
@@ -94,6 +97,7 @@ function questionsFor(
 export function AssistantDock(): ReactElement | null {
   const { text } = useCrmText();
   const readiness = useAgentReadiness();
+  const switchedOff = useAssistantSwitchedOff();
   const panelOpen = usePanelOpen();
   const record = useCurrentRecord();
   const { pathname } = useLocation();
@@ -144,6 +148,7 @@ export function AssistantDock(): ReactElement | null {
   if (
     isMobile ||
     readiness.state === 'loading' ||
+    switchedOff ||
     hiddenOn(pathname) ||
     meta?.settings.assistantDock === false
   )

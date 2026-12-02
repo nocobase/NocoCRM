@@ -377,9 +377,8 @@ export const crmRuRU: CrmWording = {
         'Общайтесь с агентом в любой момент или позвольте агентам работать в фоне и предлагать решения, которые принимаете вы.',
       chatTitle: 'Спросить',
       workTitle: 'Работает сам',
+      allowChat: 'Разрешить разговоры',
       ready: 'Готов',
-      chatModel: 'Новый разговор использует {{model}}',
-      startChat: 'Начать разговор',
       manualOnly: 'Только вручную',
       lastRun: 'Последний запуск {{time}}',
       neverRun: 'Ещё не запускался',
@@ -1475,6 +1474,8 @@ export const crmRuRU: CrmWording = {
     tooManyFiles: 'Максимум файлов в одном сообщении: {{count}}.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: 'Администратор отключил {{name}}.',
     new: 'Новый диалог',
     collapse: 'Свернуть',
     collapseHint:

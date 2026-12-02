@@ -8,7 +8,11 @@ import type { ReactElement } from 'react';
 import { Button } from '../ui/button.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 import { toText, useCrmText } from './api.js';
-import { listedConversations, useAgentReadiness } from './agent-chat/ask.js';
+import {
+  listedConversations,
+  useAgentReadiness,
+  useAssistantSwitchedOff,
+} from './agent-chat/ask.js';
 
 // The assistant from the header, beside the appearance button, on every
 // page, the ones the dock leaves out (assistant-dock.tsx) included. It
@@ -20,7 +24,9 @@ import { listedConversations, useAgentReadiness } from './agent-chat/ask.js';
 // them unless one of them is already open (the one it remembers may be
 // gone: the demo is reset daily, and another account has its own).
 export function AssistantHeaderButton(): ReactElement | null {
-  return useDemoMode() ? <DemoHeaderButton /> : <HeaderButton />;
+  const demo = useDemoMode();
+  if (useAssistantSwitchedOff()) return null;
+  return demo ? <DemoHeaderButton /> : <HeaderButton />;
 }
 
 // The demo site's: the conversations listed only there, so the button

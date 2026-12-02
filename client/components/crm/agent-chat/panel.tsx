@@ -36,6 +36,7 @@ import {
   useAssistantDescription,
   useAssistantName,
   useCrmChatAgents,
+  useAssistantSwitchedOff,
 } from './ask.js';
 import { Conversation } from './conversation.js';
 import { ConversationList } from './conversation-list.js';
@@ -67,7 +68,10 @@ export function AgentPanel(): ReactElement | null {
   const { text } = useCrmText();
   const panel = useChatPanel();
   const isMobile = useIsMobile();
-  const { open, closeChat } = panel;
+  // Switched off by an administrator, it shows nothing, open or not.
+  const switchedOff = useAssistantSwitchedOff();
+  const open = panel.open && !switchedOff;
+  const { closeChat } = panel;
   // The page makes room for the docked panel (client/styles.css).
   useEffect(() => {
     document.body.classList.toggle('crm-agent-panel-open', open && !isMobile);

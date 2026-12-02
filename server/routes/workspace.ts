@@ -21,8 +21,10 @@ import { z } from 'zod';
 import {
   agentOverview,
   agentSwitches,
+  chatEnabled,
   runningAgents,
   saveAgentSwitch,
+  saveAssistantSwitch,
 } from '../providers/crm/agents.js';
 import {
   capability,
@@ -84,6 +86,7 @@ import {
   AgentQuery,
   AgentSwitchesSchema,
   AgentSwitchInput,
+  AssistantSwitch,
   WorkAgentSetup,
   WorkAgentSetupInput,
   Attachment,
@@ -208,8 +211,10 @@ export function registerWorkspaceRoutes(
           // Whether the WhatsApp pages offer the reply box.
           sendWhatsApp: await capability(actor, 'sendWhatsApp'),
           settingsAccess,
-          // Whether the pages offer the assistant at all.
+          // Whether the CRM's AI can run at all, and whether the pages
+          // offer the assistant: that, and its switch on.
           assistant: await service.assistantEnabled(),
+          chat: await chatEnabled(service),
           // Whether the company's WhatsApp number is connected, or the demo
           // dataset's number holds conversations, so records show their
           // WhatsApp tab (whatsapp/service.ts).
@@ -795,6 +800,31 @@ export function registerWorkspaceRoutes(
           c.get('actor'),
           c.req.valid('param').agent,
           c.req.valid('json'),
+        ),
+      }),
+  );
+
+  // The assistant's switch on the Agents page: off, nobody talks to it
+  // (agents.ts, assistantSwitchedOn).
+  router.put(
+    '/aiAgents/assistant/switch',
+    describeRoute({
+      tags: ['Ai'],
+      summary: 'Switch the assistant on or off',
+      operationId: 'updateAssistantSwitch',
+      description: `${settingsOnly} Off, the pages offer the assistant nowhere, a new conversation with it is refused, and it runs no CRM command in one begun before; the work agents are not affected.`,
+      responses: {
+        '200': dataResponse(AssistantSwitch, "The assistant's switch."),
+        ...apiErrorResponses,
+      },
+    }),
+    apiValidator('json', AssistantSwitch),
+    async (c) =>
+      c.json({
+        data: await saveAssistantSwitch(
+          service,
+          c.get('actor'),
+          c.req.valid('json').enabled,
         ),
       }),
   );

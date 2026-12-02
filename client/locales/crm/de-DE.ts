@@ -384,9 +384,8 @@ export const crmDeDE: CrmWording = {
         'Sprechen Sie jederzeit mit einem Agent oder lassen Sie Agents im Hintergrund arbeiten und Vorschläge machen, über die Sie entscheiden.',
       chatTitle: 'Fragen',
       workTitle: 'Arbeitet selbstständig',
+      allowChat: 'Unterhaltungen erlauben',
       ready: 'Bereit',
-      chatModel: 'Neue Unterhaltungen nutzen {{model}}',
-      startChat: 'Unterhaltung beginnen',
       manualOnly: 'Nur manuell',
       lastRun: 'Zuletzt ausgeführt {{time}}',
       neverRun: 'Noch nicht ausgeführt',
@@ -1503,6 +1502,9 @@ export const crmDeDE: CrmWording = {
     tooManyFiles: 'Eine Nachricht kann höchstens {{count}} Dateien enthalten.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff:
+      'Eine Administratorin oder ein Administrator hat {{name}} ausgeschaltet.',
     new: 'Neue Unterhaltung',
     collapse: 'Einklappen',
     collapseHint:

@@ -25,6 +25,7 @@ import { loggingToken } from '@nocobase/app-server/logging';
 import { ApiError, apiDocsToken, cliToken } from '@nocobase/app-server/router';
 import { z } from 'zod';
 import { readSkill } from '../crm/ai-model.js';
+import { assistantSwitchedOn } from '../crm/agents.js';
 import type { CrmSettings } from '../crm/schema.js';
 import type { CrmService } from '../crm/service.js';
 import { AGENT_ACTIONS, GRANTABLE } from './actions.js';
@@ -453,6 +454,9 @@ async function runLine(
 
 // The JSON a tool answers: what JSON.stringify keeps, so a Date becomes its
 // ISO text and an undefined field goes.
+// What a tool answers while the assistant is switched off.
+const SWITCHED_OFF =
+  'An administrator has switched the assistant off: no command runs. Tell the person so.';
 const asJson = (value: unknown): OnlineAgentJson =>
   JSON.parse(JSON.stringify(value)) as OnlineAgentJson;
 
@@ -576,6 +580,9 @@ export function configureAssistant(
         }),
       },
       execute: async ({ commands }, options) => {
+        // Switched off, it runs nothing in a conversation begun before.
+        if (!(await assistantSwitchedOn(service)))
+          return asJson({ error: SWITCHED_OFF });
         const context = (options as { context: OnlineAgentToolContext })
           .context;
         const results = await Promise.all(
@@ -606,25 +613,37 @@ export function configureAssistant(
         name: z.enum(CHAT_SKILLS as [string, ...string[]]),
       }),
       execute: async ({ name }) =>
-        asJson({ name, text: await readSkill(container, name) }),
+        (await assistantSwitchedOn(service))
+          ? asJson({ name, text: await readSkill(container, name) })
+          : asJson({ error: SWITCHED_OFF }),
     },
   });
   online.configurator.registerOnlineAgentScope(
     ASSISTANT_SCOPE,
-    async (context) => ({
-      agentId: 'online',
-      tool: ['crm', 'crm_skill'],
-      // Every chat model of the enabled services, DeepSeek's first: the
-      // first is a new conversation's, the rest what it may pick.
-      model: (await chatModels(agents, 'deepseek')).map(
-        (model) => `${model.modelService}/${model.model}`,
-      ),
-      systemPromptTemplate: await systemPrompt(
-        service,
-        settings,
-        context.user.id,
-      ),
-    }),
+    async (context) => {
+      // Switched off by an administrator (agents.ts): no new conversation.
+      if (!(await assistantSwitchedOn(service)))
+        throw new ApiError({
+          status: 'FAILED_PRECONDITION',
+          reason: 'ASSISTANT_SWITCHED_OFF',
+          domain: 'crm',
+          message: 'An administrator has switched the assistant off.',
+        });
+      return {
+        agentId: 'online',
+        tool: ['crm', 'crm_skill'],
+        // Every chat model of the enabled services, DeepSeek's first: the
+        // first is a new conversation's, the rest what it may pick.
+        model: (await chatModels(agents, 'deepseek')).map(
+          (model) => `${model.modelService}/${model.model}`,
+        ),
+        systemPromptTemplate: await systemPrompt(
+          service,
+          settings,
+          context.user.id,
+        ),
+      };
+    },
   );
 }
 
@@ -680,6 +699,8 @@ export async function wakeAssistant(
     .executeTakeFirst()
     .catch(() => undefined);
   if (!row?.metadata) return;
+  // Switched off, nothing wakes it; the notice is written all the same.
+  if (!(await assistantSwitchedOn(service))) return;
   const actor = assistantActor(service, String(row.userId));
   const logger = app.container.resolve(loggingToken).getLogger('crm-agents');
   for (let attempt = 0; attempt < 12; attempt++) {

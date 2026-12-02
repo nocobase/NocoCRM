@@ -379,9 +379,8 @@ export const crmEsES: CrmWording = {
         'Habla con un agente cuando quieras, o deja que los agentes trabajen en segundo plano y te propongan sugerencias que tú decides.',
       chatTitle: 'Preguntar',
       workTitle: 'Trabaja por su cuenta',
+      allowChat: 'Permitir conversaciones',
       ready: 'Listo',
-      chatModel: 'Las conversaciones nuevas usan {{model}}',
-      startChat: 'Iniciar una conversación',
       manualOnly: 'Solo manual',
       lastRun: 'Última ejecución {{time}}',
       neverRun: 'Aún no se ha ejecutado',
@@ -1497,6 +1496,8 @@ export const crmEsES: CrmWording = {
     tooManyFiles: 'Un mensaje admite como máximo {{count}} archivos.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: 'Un administrador ha desactivado {{name}}.',
     new: 'Nueva conversación',
     collapse: 'Contraer',
     collapseHint:

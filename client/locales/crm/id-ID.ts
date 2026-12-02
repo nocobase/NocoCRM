@@ -378,9 +378,8 @@ export const crmIdID: CrmWording = {
         'Bicara dengan agen kapan saja, atau biarkan agen bekerja di latar belakang dan memberi saran yang Anda putuskan.',
       chatTitle: 'Tanya',
       workTitle: 'Bekerja sendiri',
+      allowChat: 'Izinkan percakapan',
       ready: 'Siap',
-      chatModel: 'Percakapan baru memakai {{model}}',
-      startChat: 'Mulai percakapan',
       manualOnly: 'Hanya manual',
       lastRun: 'Terakhir berjalan {{time}}',
       neverRun: 'Belum pernah berjalan',
@@ -1479,6 +1478,8 @@ export const crmIdID: CrmWording = {
     tooManyFiles: 'Satu pesan dapat memuat paling banyak {{count}} file.',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: 'Administrator telah menonaktifkan {{name}}.',
     new: 'Percakapan baru',
     collapse: 'Ciutkan',
     collapseHint:

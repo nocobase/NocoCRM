@@ -1,5 +1,6 @@
 import { AssistantAskBox } from '../components/crm/assistant-ask-box.js';
 import { RecentConversations } from '../components/crm/agent-chat/recent-conversations.js';
+import { useAssistantSwitchedOff } from '../components/crm/agent-chat/ask.js';
 import { toText } from '../components/crm/api.js';
 import {
   Suspense,
@@ -131,6 +132,7 @@ export default function DashboardPage(): ReactElement {
   const [drawerLoaded, setDrawerLoaded] = useState(false);
   if (drawer.opened && !drawerLoaded) setDrawerLoaded(true);
   const { text } = useCrmText();
+  const switchedOff = useAssistantSwitchedOff();
   const { data: meta } = useMetadata();
   const navigate = useNavigate();
   // The team's, as far as the reader may read: the attention counts are
@@ -193,9 +195,14 @@ export default function DashboardPage(): ReactElement {
         {/* Outside the sections, so the sticky section row and the section
             ids are untouched; above the loading state and the error, so it
             keeps its place. */}
-        <AssistantAskBox questions={questions} />
-        {/* The latest conversations, under the box they start from. */}
-        <RecentConversations />
+        {/* Neither while the assistant is switched off. */}
+        {switchedOff ? null : (
+          <>
+            <AssistantAskBox questions={questions} />
+            {/* The latest conversations, under the box they start from. */}
+            <RecentConversations />
+          </>
+        )}
         <ErrorNotice error={query.error} />
         {query.isLoading || !data ? (
           <Loading />

@@ -112,6 +112,10 @@ export const Workspace = z
       description:
         "Whether the CRM's AI can answer: the Agents plugin has a model to ask.",
     }),
+    chat: z.boolean().meta({
+      description:
+        'Whether the pages offer the assistant: the AI can answer and an administrator has not switched the assistant off.',
+    }),
     agents: AgentSwitchesSchema,
     workAgentNames: z
       .record(
@@ -484,6 +488,13 @@ export const AgentOverview = z
     ),
   })
   .meta({ ref: 'CrmAgentOverview' });
+export const AssistantSwitch = z
+  .strictObject({
+    enabled: z.boolean().meta({
+      description: 'Whether people may talk to the assistant.',
+    }),
+  })
+  .meta({ ref: 'CrmAssistantSwitch' });
 export const AgentSwitchInput = z.strictObject({
   enabled: z.boolean().optional(),
   triggers: z

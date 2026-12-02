@@ -363,9 +363,8 @@ export const crmZhTW: CrmWording = {
         '隨時和 Agent 對話；也讓 Agent 在背景自動工作、提出建議，由你決定是否採納。',
       chatTitle: '對話',
       workTitle: '自動工作',
+      allowChat: '允許對話',
       ready: '可用',
-      chatModel: '新對話預設使用 {{model}}',
-      startChat: '開始對話',
       manualOnly: '僅手動',
       lastRun: '上次執行：{{time}}',
       neverRun: '尚未執行',
@@ -1401,6 +1400,8 @@ export const crmZhTW: CrmWording = {
     tooManyFiles: '一則訊息最多附 {{count}} 個檔案。',
   },
   agentChat: {
+    // The conversations page while the assistant is switched off.
+    switchedOff: '管理員已關閉{{name}}。',
     new: '新增對話',
     collapse: '收合',
     collapseHint: '回到之前的頁面，在右側面板裡繼續這段對話',

@@ -33,6 +33,8 @@ import { Conversation } from '../../components/crm/agent-chat/conversation.js';
 import { ConversationList } from '../../components/crm/agent-chat/conversation-list.js';
 import {
   listedConversations,
+  useAssistantName,
+  useAssistantSwitchedOff,
   useCrmChatAgents,
 } from '../../components/crm/agent-chat/ask.js';
 
@@ -53,7 +55,24 @@ const RecordDrawer = lazy(() =>
 
 // Under the application's ChatProvider (agent-chat/panel.tsx), whose panel
 // this page is the full-page view of.
+// Switched off by an administrator (useAssistantSwitchedOff), the page says
+// so in place of the conversations.
 export default function AgentChatPage(): ReactElement {
+  const { text } = useCrmText();
+  const name = useAssistantName();
+  if (useAssistantSwitchedOff())
+    return (
+      <div className='space-y-4 px-6 py-5 md:px-8'>
+        <PageHeader title={text('navigation.conversations')} />
+        <p className='text-sm text-muted-foreground'>
+          {text('agentChat.switchedOff', { name })}
+        </p>
+      </div>
+    );
+  return <Conversations />;
+}
+
+function Conversations(): ReactElement {
   const { text } = useCrmText();
   const navigate = useNavigate();
   const params = useParams<{ conversationId?: string }>();
