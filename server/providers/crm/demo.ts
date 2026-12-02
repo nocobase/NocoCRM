@@ -2072,6 +2072,138 @@ async function populate(
     ...decided(-5, 15),
   });
 
+  // The team's AI work over the weeks before (demo-content/ai-runs-*.ts):
+  // what the agents answered when run on these records, recorded as their
+  // cards keep them, so the Agents page, the records' timelines and their
+  // owners' inboxes show the AI at work. The dates the answers name are
+  // days from today; a decided card was decided by its record's owner a
+  // couple of hours later, and a waiting one (a task prepared this morning)
+  // waits on its owner, never on the importer. Each is its owner's, as a
+  // trigger runs for the record's owner.
+  const runs = text.aiRuns;
+  const dayIn = (day: number): Date =>
+    new Date(Date.parse(`${calendarDay}T00:00:00Z`) + day * 86400000);
+  const dated = <T>(value: T): T =>
+    JSON.parse(
+      JSON.stringify(value).replace(
+        /\{\{(date|iso):(-?\d+)\}\}/gu,
+        (_match, kind: string, offset: string) => {
+          const day = dayIn(Number(offset));
+          return kind === 'iso'
+            ? day.toISOString().slice(0, 10)
+            : runs.formatDay(day.getUTCMonth() + 1, day.getUTCDate());
+        },
+      ),
+    ) as T;
+  const ownerOf = async (
+    table: 'crmLeads' | 'crmOpportunities' | 'crmTasks',
+    id: string,
+  ): Promise<string> =>
+    toText(
+      (
+        await query
+          .selectFrom(table)
+          .select('ownerId')
+          .where('id', '=', id)
+          .executeTakeFirst()
+      )?.ownerId,
+    );
+  const teamRun = async (
+    entity: 'leads' | 'opportunities' | 'tasks',
+    recordId: string,
+    ownerId: string,
+    run: {
+      day: number;
+      hour: number;
+      minute: number;
+      status: 'pending' | 'accepted' | 'dismissed' | 'failed';
+    },
+    entry: Row,
+  ): Promise<void> => {
+    const createdAt = at(run.day, run.hour, run.minute);
+    // Decided two hours on, or the next morning after a late run.
+    const decidedAt =
+      run.hour + 2 < 20 ? at(run.day, run.hour + 2) : at(run.day + 1, 9, 20);
+    await query
+      .insertInto('crmHistory')
+      .values({
+        id: randomUUID(),
+        entity,
+        recordId,
+        actorId: ownerId,
+        action: 'ai',
+        source: 'ai',
+        aiStatus: run.status,
+        ai: JSON.stringify({
+          kind: EVALUATION,
+          startedAt: createdAt,
+          ...entry,
+          ...(run.status === 'accepted' || run.status === 'dismissed'
+            ? { decidedById: ownerId, decidedAt }
+            : {}),
+        }),
+        changes: JSON.stringify({}),
+        createdAt,
+      })
+      .execute();
+  };
+  for (const run of runs.leads) {
+    const id = toText(leads[run.index].id);
+    await teamRun('leads', id, await ownerOf('crmLeads', id), run, {
+      trigger: run.trigger,
+      result: dated(run.result),
+    });
+  }
+  for (const run of runs.opportunities) {
+    const id = toText(opportunities[run.index].id);
+    await teamRun(
+      'opportunities',
+      id,
+      await ownerOf('crmOpportunities', id),
+      run,
+      { trigger: run.trigger, result: dated(run.result) },
+    );
+  }
+  for (const run of runs.tasks) {
+    const record =
+      run.record === 'leads' ? leads[run.index] : opportunities[run.index];
+    const task = (
+      await query
+        .selectFrom('crmTasks')
+        .select('id')
+        .where(
+          run.record === 'leads' ? 'leadId' : 'opportunityId',
+          '=',
+          toText(record.id),
+        )
+        .orderBy('dueAt', 'asc')
+        .orderBy('id', 'asc')
+        .execute()
+    )[run.nth];
+    if (!task) continue;
+    const id = toText(task.id);
+    await teamRun('tasks', id, await ownerOf('crmTasks', id), run, {
+      result: dated(run.result),
+    });
+  }
+  // A few runs the model did not answer in time, as a run that timed out
+  // is kept: a lead's when its company changed, a deal's after a task.
+  for (const [entity, index, day, trigger] of [
+    ['leads', 9, -15, 'companyChanged'],
+    ['opportunities', 28, -10, 'taskDone'],
+  ] as const) {
+    const id = toText(
+      entity === 'leads' ? leads[index].id : opportunities[index].id,
+    );
+    await teamRun(
+      entity,
+      id,
+      await ownerOf(entity === 'leads' ? 'crmLeads' : 'crmOpportunities', id),
+      { day, hour: 14, minute: 10, status: 'failed' },
+      { trigger, error: 'timedOut' },
+    );
+  }
+
   // The companies' signals (company-signals.ts), with their timeline lines,
   // as a check would have left them: real, neutral events a search found
   // on them, with their real sources and dates. Each company's signals of
@@ -2168,6 +2300,77 @@ async function populate(
         createdAt,
       })
       .execute();
+  }
+
+  // The other checks of the past month, as the daily pass makes them: each
+  // company it watches (one with an open deal, or switched on) looked at
+  // once a week, on a day of its own, most finding nothing new and two
+  // whose search timed out. None falls within a week after a check that
+  // found something, the weekly round that check took, and each
+  // company's last check is remembered, so the pass picks up from there.
+  const dealCompanies = new Set(
+    (
+      await query
+        .selectFrom('crmOpportunities')
+        .select('companyId')
+        .where('stage', 'not in', ['won', 'lost'])
+        .where('companyId', 'is not', null)
+        .execute()
+    ).map((row) => toText(row.companyId)),
+  );
+  const watchedCompanies = (
+    await query
+      .selectFrom('crmCompanies')
+      .select(['id', 'signalsWatched', 'signalsCheckedAt'])
+      .orderBy('createdAt', 'asc')
+      .orderBy('id', 'asc')
+      .execute()
+  ).filter((row) => row.signalsWatched || dealCompanies.has(toText(row.id)));
+  const foundOn = new Map<string, number[]>();
+  for (const signal of project.signals) {
+    const companyId = toText(
+      typeof signal.company === 'number'
+        ? companies_[signal.company]?.id
+        : projects[signal.company].id,
+    );
+    foundOn.set(companyId, [
+      ...(foundOn.get(companyId) ?? []),
+      -signal.foundDaysAgo,
+    ]);
+  }
+  let weekly = 0;
+  for (const [place, company] of watchedCompanies.entries()) {
+    const companyId = toText(company.id);
+    const found = foundOn.get(companyId) ?? [];
+    let last = company.signalsCheckedAt ? toText(company.signalsCheckedAt) : '';
+    for (let day = -1 - (place % 7); day >= -30; day -= 7) {
+      if (found.some((other) => Math.abs(day - other) < 7)) continue;
+      weekly += 1;
+      // The 5th and the 17th timed out, as a slow search does.
+      const failed = weekly === 5 || weekly === 17;
+      const createdAt = at(day, 8, 5 + (place % 50));
+      await query
+        .insertInto('crmSignalChecks')
+        .values({
+          id: randomUUID(),
+          companyId,
+          trigger: 'daily',
+          actorId: null,
+          status: failed ? 'failed' : 'nothing',
+          found: 0,
+          followUps: 0,
+          error: failed ? 'The operation was aborted due to timeout' : null,
+          createdAt,
+        })
+        .execute();
+      if (!last || Date.parse(last) < Date.parse(createdAt)) last = createdAt;
+    }
+    if (last)
+      await query
+        .updateTable('crmCompanies')
+        .set({ signalsCheckedAt: last })
+        .where('id', '=', companyId)
+        .execute();
   }
 
   // The company's WhatsApp numbers, with conversations as the webhook would

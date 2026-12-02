@@ -7461,7 +7461,9 @@ describe('demo dataset', () => {
     expect(await ownedByImporter('approvals')).toBe(3);
     // The AI's work waits on the importer, written by the import with no
     // model run: a new lead's follow-up, a deal's, a task's preparation and
-    // two approvals' reviews; four more are handled.
+    // two approvals' reviews; four more on the projects are handled, and
+    // eight of the team's month of runs (ai-runs-*.ts) fell on the
+    // importer's own leads and deals, all accepted.
     const suggestions = await pendingDecisions(service, actor('admin'), {
       state: 'all',
     });
@@ -7481,6 +7483,8 @@ describe('demo dataset', () => {
         'opportunities:dismissed',
         'opportunities:pending',
         'tasks:pending',
+        ...Array<string>(4).fill('leads:accepted'),
+        ...Array<string>(4).fill('opportunities:accepted'),
       ].sort(),
     );
     // Every demo company and lead carries its whole region: the province

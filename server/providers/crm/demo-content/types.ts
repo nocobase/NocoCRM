@@ -221,6 +221,9 @@ export interface DemoContent {
   };
   // The importing administrator's own projects (projects-*.ts).
   readonly projects: DemoProjects;
+  // The team's AI work over the weeks before the import, on the records
+  // above (ai-runs-<language>.ts).
+  readonly aiRuns: DemoAiRuns;
   // The company's WhatsApp numbers and their conversations (whatsapp-*.ts).
   readonly whatsapp: DemoWhatsApp;
 }
@@ -392,4 +395,33 @@ export interface DemoSignal {
   // As found: nobody has dismissed it.
   readonly status: 'new';
   readonly sources: readonly { title: string; url: string; site: string }[];
+}
+
+// A run of one of the CRM's agents on a demo record, as its card keeps it:
+// the record by its index in the language's list (`leads`, `deals`), what
+// started it, when (days before the import's day, and the time of day in
+// the business time zone), how it was decided, and what it answered. A
+// waiting one waits on the record's owner, never on the importer.
+export interface DemoAiRun<R> {
+  readonly index: number;
+  readonly trigger: string;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly status: 'pending' | 'accepted' | 'dismissed';
+  readonly result: R;
+}
+
+// The team's AI work: follow-ups of leads and deals, and preparations of
+// tasks, each task by its record and its place among that record's tasks
+// by due time. The dates in the results are written `{{date:N}}` and
+// `{{iso:N}}`, N days from the import's day; `formatDay` writes the first.
+export interface DemoAiRuns {
+  readonly formatDay: (month: number, day: number) => string;
+  readonly leads: readonly DemoAiRun<Verdict>[];
+  readonly opportunities: readonly DemoAiRun<OpportunityVerdict>[];
+  readonly tasks: readonly (Omit<DemoAiRun<TaskPreparation>, 'trigger'> & {
+    readonly record: 'leads' | 'opportunities';
+    readonly nth: number;
+  })[];
 }

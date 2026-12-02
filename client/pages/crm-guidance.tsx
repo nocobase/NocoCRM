@@ -72,15 +72,7 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
   // text reads well.
   return (
     <PageContainer className='mx-auto max-w-5xl'>
-      <PageHeader
-        title={text('guidance')}
-        description={text('guidanceHint')}
-        actions={
-          <Button disabled={busy} onClick={() => void save()}>
-            {busy ? text('saving') : text('save')}
-          </Button>
-        }
-      />
+      <PageHeader title={text('guidance')} description={text('guidanceHint')} />
       <ErrorNotice error={error} />
       {saved && (
         <p role='status' className='rounded-lg bg-primary/10 p-3 text-sm'>
@@ -104,14 +96,20 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
           <p className='text-xs text-muted-foreground'>
             {text(custom ? 'guidanceCustom' : 'guidanceShipped')}
           </p>
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={busy || (!custom && draft === null)}
-            onClick={() => setRestoring(true)}
-          >
-            {text('guidanceRestore')}
-          </Button>
+          {/* Restore the default, then Save, under the text it keeps (Save
+              in the heading until 2026-12-02). */}
+          <div className='flex items-center gap-2'>
+            <Button
+              variant='outline'
+              disabled={busy || (!custom && draft === null)}
+              onClick={() => setRestoring(true)}
+            >
+              {text('guidanceRestore')}
+            </Button>
+            <Button disabled={busy} onClick={() => void save()}>
+              {busy ? text('saving') : text('save')}
+            </Button>
+          </div>
         </div>
       </div>
       {restoring && (

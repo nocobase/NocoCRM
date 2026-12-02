@@ -1,5 +1,6 @@
 import type { DemoContent } from './types.js';
 import { zhMail, zhMailSenders } from './mail-zh-CN.js';
+import { zhAiRuns } from './ai-runs-zh-CN.js';
 import { zhProjects } from './projects-zh-CN.js';
 import { zhWhatsApp } from './whatsapp-zh-CN.js';
 
@@ -570,5 +571,6 @@ export const zhCN: DemoContent = {
     },
   },
   projects: zhProjects,
+  aiRuns: zhAiRuns,
   whatsapp: zhWhatsApp,
 };
