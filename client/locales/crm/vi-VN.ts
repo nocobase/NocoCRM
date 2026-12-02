@@ -317,7 +317,7 @@ export const crmViVN: CrmWording = {
       skill: 'Kỹ năng: Xem xét phê duyệt',
     },
     tasks: {
-      title: 'Trợ lý công việc',
+      title: 'Chuẩn bị công việc',
       skill: 'Kỹ năng: Chuẩn bị công việc',
     },
     signals: {
@@ -1106,8 +1106,8 @@ export const crmViVN: CrmWording = {
     names: {
       leads: 'Theo dõi khách hàng tiềm năng',
       opportunities: 'Theo dõi cơ hội',
-      approvals: 'Đánh giá phê duyệt',
-      tasks: 'Trợ lý công việc',
+      approvals: 'Xem xét phê duyệt',
+      tasks: 'Chuẩn bị công việc',
       signals: 'Nghiên cứu công ty',
     },
     followUp: {

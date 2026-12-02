@@ -315,7 +315,7 @@ export const crmJaJP: CrmWording = {
       skill: 'スキル：承認をレビュー',
     },
     tasks: {
-      title: 'タスクアシスタント',
+      title: 'タスク準備',
       skill: 'スキル：タスクを準備',
     },
     signals: {
@@ -1103,7 +1103,7 @@ export const crmJaJP: CrmWording = {
       leads: 'リードのフォローアップ',
       opportunities: '商談のフォローアップ',
       approvals: '承認レビュー',
-      tasks: 'タスクアシスタント',
+      tasks: 'タスク準備',
       signals: '会社リサーチ',
     },
     followUp: {

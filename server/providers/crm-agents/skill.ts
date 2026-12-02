@@ -34,7 +34,7 @@ The CRM's own agents do their work in the background, as their cards' buttons ha
 | \`crm leads request-follow-up <id>\` | Lead follow-up: a new follow-up card |
 | \`crm opportunities request-follow-up <id>\` | Opportunity follow-up |
 | \`crm approvals request-review <id>\` | Approval review (the person must be its approver) |
-| \`crm tasks request-preparation <id>\` | Task assistant (the person must own the open task) |
+| \`crm tasks request-preparation <id>\` | Task preparation (the person must own the open task) |
 | \`crm companies check-signals <id>\` | Company research: searches the web for the company's news |
 
 - \`crm suggestions show <entryId>\` puts an existing card (the record's latest) into this conversation, where the person decides it as in the inbox.

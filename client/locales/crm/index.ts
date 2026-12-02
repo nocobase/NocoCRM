@@ -478,11 +478,11 @@ const wording = {
       skill: ['Skill: Follow up an opportunity', '技能：跟进商机'],
     },
     approvals: {
-      title: ['Approval review', '审批助手'],
+      title: ['Approval review', '审批辅助'],
       skill: ['Skill: Review an approval', '技能：审批辅助'],
     },
     tasks: {
-      title: ['Task assistant', '任务助手'],
+      title: ['Task preparation', '任务准备'],
       skill: ['Skill: Prepare a task', '技能：任务准备'],
     },
     // The company signals' check (company-signals.ts), its runs the checks.
@@ -1731,8 +1731,8 @@ const wording = {
     names: {
       leads: ['Lead follow-up', '线索跟进'],
       opportunities: ['Opportunity follow-up', '商机跟进'],
-      approvals: ['Approval review', '审批助手'],
-      tasks: ['Task assistant', '任务助手'],
+      approvals: ['Approval review', '审批辅助'],
+      tasks: ['Task preparation', '任务准备'],
       signals: ['Company research', '公司情报'],
     },
     // The agent doing a dialog's AI work, named in it

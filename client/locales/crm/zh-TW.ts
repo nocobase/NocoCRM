@@ -301,11 +301,11 @@ export const crmZhTW: CrmWording = {
       skill: '技能：跟進商機',
     },
     approvals: {
-      title: '審批助理',
+      title: '審批輔助',
       skill: '技能：審批輔助',
     },
     tasks: {
-      title: '任務助理',
+      title: '任務準備',
       skill: '技能：任務準備',
     },
     signals: {
@@ -1067,8 +1067,8 @@ export const crmZhTW: CrmWording = {
     names: {
       leads: '線索跟進',
       opportunities: '商機跟進',
-      approvals: '審批助理',
-      tasks: '任務助理',
+      approvals: '審批輔助',
+      tasks: '任務準備',
       signals: '公司情報',
     },
     followUp: {

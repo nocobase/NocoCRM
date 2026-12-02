@@ -70,9 +70,10 @@ export const WORK_AGENTS: Record<
     task: 'reviewing approval requests for their approvers',
   },
   tasks: {
-    // Named for both of its works, the preparation and the outcome's
-    // write-up, unlike the Agent work tab, which shows the first.
-    name: 'Task assistant',
+    // Named for its first work, as the others are (Task assistant until
+    // 2026-12-02, for both of its works, the name the usage page keeps for
+    // its use until then); it also writes up a task's outcome.
+    name: 'Task preparation',
     skill: 'task-preparation',
     task: 'preparing tasks for their owners and writing up what came of a task',
   },

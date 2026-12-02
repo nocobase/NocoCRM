@@ -26,7 +26,7 @@ const WORK: Record<string, { agent: string; read: string }> = {
     read: 'crm opportunities follow-up',
   },
   approvals: { agent: 'Approval review', read: 'crm approvals review' },
-  tasks: { agent: 'Task assistant', read: 'crm tasks preparation' },
+  tasks: { agent: 'Task preparation', read: 'crm tasks preparation' },
 };
 
 // What the agent reads of the result, inline, so it need not look it up.

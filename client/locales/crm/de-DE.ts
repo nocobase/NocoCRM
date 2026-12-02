@@ -324,7 +324,7 @@ export const crmDeDE: CrmWording = {
       skill: 'Skill: Eine Genehmigung prüfen',
     },
     tasks: {
-      title: 'Aufgabenassistent',
+      title: 'Aufgabenvorbereitung',
       skill: 'Skill: Eine Aufgabe vorbereiten',
     },
     signals: {
@@ -1133,7 +1133,7 @@ export const crmDeDE: CrmWording = {
       leads: 'Lead-Nachfassen',
       opportunities: 'Verkaufschancen-Nachfassen',
       approvals: 'Genehmigungsprüfung',
-      tasks: 'Aufgabenassistent',
+      tasks: 'Aufgabenvorbereitung',
       signals: 'Unternehmensrecherche',
     },
     followUp: {

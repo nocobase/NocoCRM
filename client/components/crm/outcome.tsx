@@ -84,7 +84,7 @@ export function OutcomeBox({
     text('evaluation.followUpAfter')
   );
   // The AI's organising, as the captures' is: its button, and beside it
-  // the agent writing it up (the task assistant).
+  // the agent writing it up (the task preparation).
   const organiseLabel = (
     <>
       {organising ? <Spinner /> : <Sparkles />}

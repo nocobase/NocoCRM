@@ -508,7 +508,7 @@ const ruRU: AppResource = {
     participants: {
       rep: 'Sophie Bennett',
       leadAgent: 'ИИ-сопровождение лидов',
-      prepAgent: 'ИИ-помощник по задачам',
+      prepAgent: 'ИИ-подготовка к задачам',
       dealAgent: 'ИИ-сопровождение сделок',
       approvalAgent: 'ИИ-проверка согласований',
       manager: 'Daniel Brooks',

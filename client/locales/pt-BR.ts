@@ -510,9 +510,9 @@ const ptBR: AppResource = {
     participants: {
       rep: 'Sophie Bennett',
       leadAgent: 'Acompanhamento de leads com IA',
-      prepAgent: 'Assistente de tarefas com IA',
+      prepAgent: 'Preparação de tarefas com IA',
       dealAgent: 'Acompanhamento de oportunidades com IA',
-      approvalAgent: 'Análise de aprovação com IA',
+      approvalAgent: 'Revisão de aprovações com IA',
       manager: 'Daniel Brooks',
       customer: 'Emma Walsh',
     },

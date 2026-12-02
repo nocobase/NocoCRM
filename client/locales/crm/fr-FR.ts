@@ -320,7 +320,7 @@ export const crmFrFR: CrmWording = {
       skill: 'Compétence : examiner une approbation',
     },
     tasks: {
-      title: 'Assistant de tâches',
+      title: 'Préparation des tâches',
       skill: 'Compétence : préparer une tâche',
     },
     signals: {
@@ -1120,8 +1120,8 @@ export const crmFrFR: CrmWording = {
     names: {
       leads: 'Suivi des prospects',
       opportunities: 'Suivi des opportunités',
-      approvals: 'Analyse des approbations',
-      tasks: 'Assistant de tâches',
+      approvals: 'Revue des approbations',
+      tasks: 'Préparation des tâches',
       signals: "Recherche d'entreprises",
     },
     followUp: {

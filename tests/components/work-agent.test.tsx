@@ -34,7 +34,7 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', () => ({
   useAgentText: () => ({
     name: (agent: { name: string; nameText: { key: string } | null }) =>
       agent.nameText?.key === 'crm.agentWork.names.tasks'
-        ? '任务助手'
+        ? '任务准备'
         : agent.name,
   }),
 }));
@@ -48,15 +48,15 @@ const { FollowUpOption } =
 it("names the agent doing the dialog's work, translated while it keeps its name", () => {
   names = {
     tasks: {
-      name: 'Task assistant',
+      name: 'Task preparation',
       nameText: { key: 'crm.agentWork.names.tasks', ns: 'crm' },
     },
     // Renamed by an administrator: shown as they wrote it.
     leads: { name: 'Our leads', nameText: null },
   };
   const { container, unmount } = render(<WorkAgentLabel work='tasks' />);
-  expect(screen.getByText('任务助手')).toBeTruthy();
-  expect(container.textContent).toBe('Organised by任务助手');
+  expect(screen.getByText('任务准备')).toBeTruthy();
+  expect(container.textContent).toBe('Organised by任务准备');
   unmount();
   const merge = render(<WorkAgentLabel work='leads' does='propose' />);
   expect(screen.getByText('Our leads')).toBeTruthy();
@@ -71,9 +71,9 @@ it('names nothing while the work has no agent of its own', () => {
 
 it('sets the agent among the words around it', () => {
   const { container } = render(
-    <AgentSentence textKey='agentWork.by.organise' name='Task assistant' />,
+    <AgentSentence textKey='agentWork.by.organise' name='Task preparation' />,
   );
-  expect(container.textContent).toBe('Organised byTask assistant');
+  expect(container.textContent).toBe('Organised byTask preparation');
 });
 
 it('names the agent a follow-up option runs, and keeps the AI words without it', () => {
@@ -102,7 +102,7 @@ it('names the agent a follow-up option runs, and keeps the AI words without it',
 it("words a record's AI button by its agent, and by the AI without one", () => {
   names = {
     tasks: {
-      name: 'Task assistant',
+      name: 'Task preparation',
       nameText: { key: 'crm.agentWork.names.tasks', ns: 'crm' },
     },
   };
@@ -118,7 +118,7 @@ it("words a record's AI button by its agent, and by the AI without one", () => {
   }
   const { container } = render(<Words />);
   expect(container.textContent).toBe(
-    'Run 任务助手|任务助手 is preparing this task…|AI review',
+    'Run 任务准备|任务准备 is preparing this task…|AI review',
   );
 });
 

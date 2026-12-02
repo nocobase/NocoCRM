@@ -319,7 +319,7 @@ export const crmPtBR: CrmWording = {
       skill: 'Habilidade: revisar uma aprovação',
     },
     tasks: {
-      title: 'Assistente de tarefas',
+      title: 'Preparação de tarefas',
       skill: 'Habilidade: preparar uma tarefa',
     },
     signals: {
@@ -1119,7 +1119,7 @@ export const crmPtBR: CrmWording = {
       leads: 'Acompanhamento de leads',
       opportunities: 'Acompanhamento de oportunidades',
       approvals: 'Revisão de aprovações',
-      tasks: 'Assistente de tarefas',
+      tasks: 'Preparação de tarefas',
       signals: 'Pesquisa de empresas',
     },
     followUp: {

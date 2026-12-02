@@ -509,9 +509,9 @@ const idID: AppResource = {
     participants: {
       rep: 'Sophie Bennett',
       leadAgent: 'Tindak lanjut prospek AI',
-      prepAgent: 'Asisten tugas AI',
+      prepAgent: 'Persiapan tugas AI',
       dealAgent: 'Tindak lanjut peluang AI',
-      approvalAgent: 'Tinjauan persetujuan AI',
+      approvalAgent: 'Peninjauan persetujuan AI',
       manager: 'Daniel Brooks',
       customer: 'Emma Walsh',
     },

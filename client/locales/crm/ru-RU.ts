@@ -317,7 +317,7 @@ export const crmRuRU: CrmWording = {
       skill: 'Навык: проверка согласования',
     },
     tasks: {
-      title: 'Помощник по задачам',
+      title: 'Подготовка к задачам',
       skill: 'Навык: подготовка к задаче',
     },
     signals: {
@@ -1116,7 +1116,7 @@ export const crmRuRU: CrmWording = {
       leads: 'Сопровождение лидов',
       opportunities: 'Сопровождение сделок',
       approvals: 'Проверка согласований',
-      tasks: 'Помощник по задачам',
+      tasks: 'Подготовка к задачам',
       signals: 'Исследование компаний',
     },
     followUp: {

@@ -313,7 +313,7 @@ export const crmKoKR: CrmWording = {
       skill: '스킬: 승인 검토',
     },
     tasks: {
-      title: '작업 어시스턴트',
+      title: '작업 준비',
       skill: '스킬: 작업 준비',
     },
     signals: {
@@ -1096,7 +1096,7 @@ export const crmKoKR: CrmWording = {
       leads: '리드 후속 조치',
       opportunities: '영업 기회 후속 조치',
       approvals: '승인 검토',
-      tasks: '작업 어시스턴트',
+      tasks: '작업 준비',
       signals: '회사 리서치',
     },
     followUp: {

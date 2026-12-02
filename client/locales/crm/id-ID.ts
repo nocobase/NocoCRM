@@ -318,7 +318,7 @@ export const crmIdID: CrmWording = {
       skill: 'Skill: Meninjau persetujuan',
     },
     tasks: {
-      title: 'Asisten tugas',
+      title: 'Persiapan tugas',
       skill: 'Skill: Mempersiapkan tugas',
     },
     signals: {
@@ -1117,8 +1117,8 @@ export const crmIdID: CrmWording = {
     names: {
       leads: 'Tindak lanjut prospek',
       opportunities: 'Tindak lanjut peluang',
-      approvals: 'Tinjauan persetujuan',
-      tasks: 'Asisten tugas',
+      approvals: 'Peninjauan persetujuan',
+      tasks: 'Persiapan tugas',
       signals: 'Riset perusahaan',
     },
     followUp: {

@@ -514,7 +514,7 @@ const deDE: AppResource = {
     participants: {
       rep: 'Sophie Bennett',
       leadAgent: 'KI-Nachfassen (Lead)',
-      prepAgent: 'KI-Aufgabenassistent',
+      prepAgent: 'KI-Aufgabenvorbereitung',
       dealAgent: 'KI-Nachfassen (Verkaufschance)',
       approvalAgent: 'KI-Genehmigungsprüfung',
       manager: 'Daniel Brooks',
