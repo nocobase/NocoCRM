@@ -4,6 +4,7 @@ import {
 } from '@nocobase/app-client/plugins';
 import type { AppClientRoutePageDefinition } from '@nocobase/app-client/plugins';
 import {
+  Bot,
   Building2,
   ChartLine,
   UserRound,
@@ -13,7 +14,6 @@ import {
   ListChecks,
   Mail,
   Radar,
-  Workflow,
   ScrollText,
   SquareCheckBig,
 } from 'lucide-react';
@@ -257,7 +257,7 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
         path: '/agents',
         auth: 'required',
         authz: page('crm-agents'),
-        navigation: { title: 'crm.navigation.agentWork', icon: Workflow },
+        navigation: { title: 'crm.navigation.agentWork', icon: Bot },
         componentLoader: () => import('./pages/crm-agents.js'),
         children: [
           {
