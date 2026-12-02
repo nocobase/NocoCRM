@@ -7604,10 +7604,37 @@ describe('demo dataset', () => {
       await database
         .query()
         .selectFrom('crmSignals')
-        .select(['id', 'companyId', 'status', 'runId'])
+        .select(['id', 'companyId', 'status', 'runId', 'checkId'])
         .execute()
     ).filter((row) => !signalsBefore.has(toText(row.id)));
     expect(demoSignals).toHaveLength(9);
+    // Each came from a daily check, logged as a check logs it, so the
+    // Agents page's Company research counts its runs; the company
+    // remembers it as its last check.
+    const demoChecks = await database
+      .query()
+      .selectFrom('crmSignalChecks')
+      .selectAll()
+      .where('id', 'in', [
+        ...new Set(demoSignals.map((row) => toText(row.checkId))),
+      ])
+      .execute();
+    expect(demoChecks.length).toBeGreaterThanOrEqual(7);
+    for (const check of demoChecks) {
+      expect(check).toMatchObject({ trigger: 'daily', status: 'found' });
+      expect(Number(check.found)).toBe(
+        demoSignals.filter((row) => row.checkId === check.id).length,
+      );
+    }
+    const checkedAt = await database
+      .query()
+      .selectFrom('crmCompanies')
+      .select(['id', 'signalsCheckedAt'])
+      .where('id', 'in', [
+        ...new Set(demoChecks.map((c) => toText(c.companyId))),
+      ])
+      .execute();
+    expect(checkedAt.every((row) => row.signalsCheckedAt)).toBe(true);
     const perCompany = new Map<string, number>();
     for (const row of demoSignals)
       perCompany.set(

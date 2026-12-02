@@ -2074,7 +2074,11 @@ async function populate(
 
   // The companies' signals (company-signals.ts), with their timeline lines,
   // as a check would have left them: real, neutral events a search found
-  // on them, with their real sources and dates.
+  // on them, with their real sources and dates. Each company's signals of
+  // one day came from one daily check, logged as the check logs it
+  // (crmSignalChecks, which the Agents page's Company research counts as
+  // its runs) and remembered as the company's last check.
+  const checks = new Map<string, string>();
   for (const signal of project.signals) {
     const companyId = toText(
       typeof signal.company === 'number'
@@ -2085,6 +2089,45 @@ async function populate(
     const occurredOn = signal.occurredOn;
     const id = randomUUID();
     const runId = randomUUID();
+    const checkKey = `${companyId} ${createdAt}`;
+    let checkId = checks.get(checkKey);
+    if (!checkId) {
+      checkId = randomUUID();
+      checks.set(checkKey, checkId);
+      const found = project.signals.filter(
+        (other) =>
+          other.company === signal.company &&
+          other.foundDaysAgo === signal.foundDaysAgo,
+      ).length;
+      await query
+        .insertInto('crmSignalChecks')
+        .values({
+          id: checkId,
+          companyId,
+          trigger: 'daily',
+          actorId: null,
+          status: 'found',
+          found,
+          followUps: 0,
+          error: null,
+          createdAt,
+        })
+        .execute();
+      const company = await query
+        .selectFrom('crmCompanies')
+        .select('signalsCheckedAt')
+        .where('id', '=', companyId)
+        .executeTakeFirst();
+      const last = company?.signalsCheckedAt
+        ? toText(company.signalsCheckedAt)
+        : '';
+      if (!last || Date.parse(last) < Date.parse(createdAt))
+        await query
+          .updateTable('crmCompanies')
+          .set({ signalsCheckedAt: createdAt })
+          .where('id', '=', companyId)
+          .execute();
+    }
     await query
       .insertInto('crmSignals')
       .values({
@@ -2098,6 +2141,7 @@ async function populate(
         eventKey: eventKey(signal.type, occurredOn, signal.title),
         status: signal.status,
         runId,
+        checkId,
         decidedById: null,
         decidedAt: null,
         createdAt,
