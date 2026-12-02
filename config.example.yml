@@ -232,8 +232,8 @@ notification:
 # The Mail plugin's Personal settings › Mail accounts and System settings › Mail are offered too; its own Mail and
 # Team mail pages give way to the CRM's mailbox (client/plugins.ts). Finished sync and send logs are kept 90 days
 # (logRetentionDays, 0 keeps them). The common international and Chinese services by IMAP/SMTP are offered without
-# any configuration (gmail-imap, yahoo-mail, icloud-mail, zoho-mail, fastmail, tencent-exmail, aliyun-qiye, qq-mail,
-# netease-163 in server/config/mail.ts); add others here, or name one of those to change it (enabled: false turns it
+# any configuration (gmail-imap, yahoo-mail, icloud-mail, zoho-mail, fastmail, tencent-exmail, aliyun-qiye, qq-mail in
+# server/config/mail.ts); add others here, or name one of those to change it (enabled: false turns it
 # off). Outlook.com connects through OAuth alone, as microsoft-365 below.
 # mail:
 #   providers:

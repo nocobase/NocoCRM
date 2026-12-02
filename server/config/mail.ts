@@ -59,7 +59,6 @@ const mail: AppConfigFactory<MailConfig> = defineAppConfig({
       'tencent-exmail': imapSmtp('imap.exmail.qq.com', 'smtp.exmail.qq.com'),
       'aliyun-qiye': imapSmtp('imap.qiye.aliyun.com', 'smtp.qiye.aliyun.com'),
       'qq-mail': imapSmtp('imap.qq.com', 'smtp.qq.com'),
-      'netease-163': imapSmtp('imap.163.com', 'smtp.163.com'),
       'crm-demo': { type: 'crm-demo' },
     },
   },

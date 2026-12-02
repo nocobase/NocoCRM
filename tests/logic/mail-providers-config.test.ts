@@ -41,7 +41,6 @@ it('offers the common international and Chinese mailbox servers without configur
     'fastmail',
     'gmail-imap',
     'icloud-mail',
-    'netease-163',
     'qq-mail',
     'tencent-exmail',
     'yahoo-mail',
