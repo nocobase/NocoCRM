@@ -379,7 +379,7 @@ export const crmFrFR: CrmWording = {
       description:
         'Parlez à un agent à tout moment, ou laissez les agents travailler en arrière-plan et vous proposer des suggestions que vous acceptez ou non.',
       chatTitle: 'Demander',
-      workTitle: 'Travaille seul',
+      workTitle: 'En arrière-plan',
       allowChat: 'Autoriser les conversations',
       ready: 'Prêt',
       manualOnly: 'Manuel uniquement',
@@ -471,14 +471,11 @@ export const crmFrFR: CrmWording = {
     outcome: 'Suggestion',
     status: 'Statut',
     noRuns: "Aucune exécution pour l'instant.",
-    runsScope:
-      'Exécutions sur les fiches que vous pouvez consulter, sur les 90 derniers jours',
-    runsScopeApprovals:
-      'Revues des approbations qui vous sont soumises, sur les 90 derniers jours',
-    runsScopeSignals:
-      'Contrôles des entreprises que vous pouvez consulter, sur les 90 derniers jours',
+    runsScope: 'Exécutions sur les fiches que vous pouvez consulter',
+    runsScopeApprovals: 'Revues des approbations qui vous sont soumises',
+    runsScopeSignals: 'Contrôles des entreprises que vous pouvez consulter',
     runsScopeTasks:
-      'Préparations des tâches dont vous êtes responsable ou participant, sur les 90 derniers jours',
+      'Préparations des tâches dont vous êtes responsable ou participant',
   },
   emailStep: {
     from: 'De',

@@ -44,14 +44,17 @@ export const ICONS: Record<AgentName, LucideIcon> = {
 };
 
 // What GET /api/aiAgents/:agent answers: its switches, the triggers it has,
-// how its runs fared over the last week and month, and its runs, newest
-// first.
+// how its runs fared over the last week and month and over all of them
+// (whose `pending` is what waits now), and its runs, newest first.
 export interface Overview {
   agent: AgentName;
   switches: { enabled: boolean; triggers: Record<string, boolean> };
   triggers: string[];
   week: Data;
   month: Data;
+  all: Data;
   total: number;
+  page: number;
+  pageSize: number;
   runs: Data[];
 }

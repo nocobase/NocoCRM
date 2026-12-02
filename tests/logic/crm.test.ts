@@ -10991,9 +10991,11 @@ describe('agents', () => {
         chat: boolean;
       };
       expect(meta).toMatchObject({ assistant: true, chat: false });
-      // A work agent's switch saved meanwhile keeps the assistant's.
+      // A work agent's switch saved meanwhile keeps the assistant's; saved
+      // as it was, so the task preparation's daily pass runs on as before.
+      const daily = (await agentSwitches(service)).tasks.triggers.daily;
       await saveAgentSwitch(service, actor('admin'), 'tasks', {
-        triggers: { daily: false },
+        triggers: { daily },
       });
       expect(await assistantSwitchedOn(service)).toBe(false);
       expect(await agentOn(service, 'approvals', 'submitted')).toBe(true);
@@ -11011,7 +11013,12 @@ describe('agents', () => {
       name: 'Agent run lead',
       source: 'website',
     });
-    const entry = (id: string, status: string, ai: Record<string, unknown>) =>
+    const entry = (
+      id: string,
+      status: string,
+      ai: Record<string, unknown>,
+      daysAgo = 0,
+    ) =>
       database
         .query()
         .insertInto('crmHistory')
@@ -11029,7 +11036,7 @@ describe('agents', () => {
             result: { recommendation: 'follow', grade: 'B', summary: 'Go' },
             ...ai,
           }),
-          createdAt: new Date().toISOString(),
+          createdAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
         })
         .execute();
     await entry('agent-run-1', 'accepted', { trigger: 'silent' });
@@ -11067,6 +11074,101 @@ describe('agents', () => {
     expect(
       (outsider.runs as { id: string }[]).some((r) => r.id === 'agent-run-1'),
     ).toBe(false);
+    // Counted over all of it too: a suggestion of half a year ago still
+    // waits, a run queued two days ago and never started lapsed, one
+    // revised in a sentence, and a card superseded unseen is no run.
+    await entry('agent-run-old', 'pending', { trigger: 'created' }, 200);
+    await entry('agent-run-lapsed', 'running', {}, 2);
+    await entry('agent-run-revised', 'pending', { instruction: 'Shorter' });
+    await entry('agent-run-superseded', 'superseded', {});
+    const all = await agentOverview(service, actor('rep'), 'leads', {
+      pageSize: 100,
+    });
+    const ids = (all.runs as { id: string }[]).map((r) => r.id);
+    expect(ids).toContain('agent-run-old');
+    expect(ids).not.toContain('agent-run-superseded');
+    const figures = all as Record<string, Record<string, number>>;
+    expect(figures.all.pending - figures.month.pending).toBe(1);
+    expect(figures.all.runs - figures.month.runs).toBe(1);
+    expect(
+      (all.runs as { id: string; status: string; trigger: string }[]).find(
+        (r) => r.id === 'agent-run-lapsed',
+      ),
+    ).toMatchObject({ status: 'failed', trigger: 'asked' });
+    expect(figures.month.running).toBe(0);
+    expect(figures.month.failed).toBeGreaterThanOrEqual(1);
+    // Filtered and paged by the database.
+    const listed = async (filter: { trigger?: string; status?: string }) =>
+      (
+        (
+          await agentOverview(service, actor('rep'), 'leads', {
+            ...filter,
+            pageSize: 100,
+          })
+        ).runs as { id: string }[]
+      ).map((r) => r.id);
+    expect(await listed({ trigger: 'daily' })).toContain('agent-run-1');
+    expect(await listed({ trigger: 'daily' })).not.toContain('agent-run-2');
+    expect(await listed({ trigger: 'created' })).toContain('agent-run-old');
+    const revised = await listed({ trigger: 'revised' });
+    expect(revised).toContain('agent-run-revised');
+    expect(revised).not.toContain('agent-run-1');
+    expect(revised).not.toContain('agent-run-2');
+    const asked = await listed({ trigger: 'asked' });
+    expect(asked).toEqual(
+      expect.arrayContaining(['agent-run-2', 'agent-run-lapsed']),
+    );
+    expect(asked).not.toContain('agent-run-revised');
+    expect(await listed({ trigger: 'nonsense' })).toEqual([]);
+    expect(await listed({ status: 'failed' })).toContain('agent-run-lapsed');
+    expect(await listed({ status: 'running' })).not.toContain(
+      'agent-run-lapsed',
+    );
+    const second = await agentOverview(service, actor('rep'), 'leads', {
+      page: 2,
+      pageSize: 1,
+    });
+    expect(second.total).toBe(all.total);
+    expect((second.runs as { id: string }[])[0]?.id).toBe(ids[1]);
+  });
+
+  it("counts a task's preparations for whoever does the task alone", async () => {
+    const task = await service.save(actor('rep'), 'tasks', {
+      name: 'Agent counted meeting',
+      dueAt: '2026-12-03T02:00:00.000Z',
+      internalParticipants: ['other'],
+    });
+    await database
+      .query()
+      .insertInto('crmHistory')
+      .values({
+        id: 'agent-prep-1',
+        entity: 'tasks',
+        recordId: task.id,
+        actorId: 'rep',
+        action: 'ai',
+        changes: '{}',
+        source: 'ai',
+        aiStatus: 'pending',
+        ai: JSON.stringify({ kind: 'preparation', trigger: 'daily' }),
+        createdAt: new Date().toISOString(),
+      })
+      .execute();
+    const seen = async (who: string) => {
+      const overview = await agentOverview(service, actor(who), 'tasks', {
+        pageSize: 100,
+      }).catch(() => ({ runs: [] }));
+      return (overview.runs as { id: string }[]).some(
+        (run) => run.id === 'agent-prep-1',
+      );
+    };
+    // Its owner and its participant; a manager who reads the task does not.
+    expect(
+      (await service.list(actor('manager'), 'tasks', { ids: task.id })).data,
+    ).toHaveLength(1);
+    expect(await seen('rep')).toBe(true);
+    expect(await seen('other')).toBe(true);
+    expect(await seen('manager')).toBe(false);
   });
 });
 

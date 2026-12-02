@@ -29,10 +29,10 @@ import { useWorkAgentNames } from './work-agent-name.js';
 
 // The Agents page without an agent chosen (/agents): every AI of the CRM on
 // one page, a card each, the same size: under Ask, the assistant; under
-// Works on its own, the work agents, who start on their own: whether each runs, which of
-// its triggers are on, how it fared over the last 30 days and when it last
-// ran. A work agent's card opens its page (/agents/<agent>), where it is
-// set up and its runs are listed.
+// Works in the background, the work agents, which start on their own or
+// when asked: whether each runs, how it fared over the last 30 days and
+// when it last ran. A work agent's card opens its page (/agents/<agent>),
+// where its triggers are set up and its runs are listed.
 
 const FRAME = 'border border-border shadow-xs ring-0';
 // Both groups' cards in the same columns, the assistant's as wide as one.
@@ -143,10 +143,12 @@ function AssistantCard(): ReactElement {
 }
 
 // A work agent's card: on, on but started by hand only (every trigger
-// switched off), or off; its triggers, those switched off struck through;
-// three figures of the last 30 days; when it last ran, and its runs under
-// way. The daily trigger reads as its switch here, whether or not its
-// scheduler task is paused, which its page shows to whoever may see it.
+// switched off), or off; its suggestions waiting on a decision, however
+// old; its figures of the last 30 days (the company research's three, the
+// others' runs and acceptance); when it last ran, and its runs under way.
+// Its triggers are listed on its page alone; the daily trigger reads as its
+// switch here, whether or not its scheduler task is paused, which its page
+// shows to whoever may see it.
 function AgentCard({ agent }: { agent: AgentName }): ReactElement {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
@@ -171,6 +173,8 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
     data?.switches.triggers[trigger] !== false;
   const automatic = Boolean(enabled && data?.triggers.some(on));
   const month = data?.month ?? {};
+  // The company research's checks wait on nobody.
+  const waiting = signals ? 0 : Number(data?.all.pending ?? 0);
   const last = data?.runs[0]?.createdAt;
   const figures: [string, string, boolean][] = signals
     ? [
@@ -187,11 +191,6 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
         ],
       ]
     : [
-        [
-          text('agents.statuses.pending'),
-          toText(month.pending ?? 0),
-          Number(month.pending ?? 0) > 0,
-        ],
         [text('agents.runs'), toText(month.runs ?? 0), false],
         [
           text('agents.acceptance'),
@@ -240,30 +239,34 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
         </CardHeader>
         <CardContent className='flex h-full flex-col gap-3 text-sm'>
           <p className='line-clamp-2 text-muted-foreground'>{description}</p>
-          {data ? (
-            <ul className='flex flex-wrap gap-1.5'>
-              {data.triggers.map((trigger) => (
-                <li key={trigger}>
-                  <Badge
-                    variant='outline'
-                    className={
-                      enabled && on(trigger)
-                        ? ''
-                        : 'text-muted-foreground line-through'
-                    }
-                  >
-                    {text(`agents.triggers.${trigger}.label`, {
-                      defaultValue: trigger,
-                    })}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
+          {/* What waits on a decision now, however long ago it ran. */}
+          {waiting > 0 ? (
+            <p className='flex items-center gap-1.5 text-xs font-medium text-primary'>
+              <span className='size-1.5 rounded-full bg-primary' />
+              {text('agents.statuses.pending')}
+              <span className='tabular-nums'>{waiting}</span>
+            </p>
           ) : null}
           <div className='mt-auto space-y-2 border-t border-border pt-3'>
-            <p className='text-xs text-muted-foreground'>
-              {text('agents.lastMonth')}
-            </p>
+            {/* The figures' period and when it last ran, on one line. */}
+            <div className='flex items-center justify-between gap-2 text-xs text-muted-foreground'>
+              <span className='shrink-0'>{text('agents.lastMonth')}</span>
+              <span className='flex min-w-0 items-center gap-1'>
+                <Clock3 className='size-3 shrink-0' aria-hidden />
+                <span className='truncate'>
+                  {last
+                    ? text('agents.overview.lastRun', {
+                        time: relativeTime(
+                          last,
+                          language,
+                          now,
+                          text('justNow'),
+                        ),
+                      })
+                    : text('agents.overview.neverRun')}
+                </span>
+              </span>
+            </div>
             <dl className='grid grid-cols-3 gap-2'>
               {figures.map(([label, value, attention]) => (
                 <div key={label} className='min-w-0'>
@@ -280,14 +283,6 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
                 </div>
               ))}
             </dl>
-            <p className='flex items-center gap-1 text-xs text-muted-foreground'>
-              <Clock3 className='size-3' aria-hidden />
-              {last
-                ? text('agents.overview.lastRun', {
-                    time: relativeTime(last, language, now, text('justNow')),
-                  })
-                : text('agents.overview.neverRun')}
-            </p>
           </div>
         </CardContent>
       </Card>

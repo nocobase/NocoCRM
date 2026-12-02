@@ -377,7 +377,7 @@ export const crmIdID: CrmWording = {
       description:
         'Bicara dengan agen kapan saja, atau biarkan agen bekerja di latar belakang dan memberi saran yang Anda putuskan.',
       chatTitle: 'Tanya',
-      workTitle: 'Bekerja sendiri',
+      workTitle: 'Bekerja di latar belakang',
       allowChat: 'Izinkan percakapan',
       ready: 'Siap',
       manualOnly: 'Hanya manual',
@@ -468,14 +468,10 @@ export const crmIdID: CrmWording = {
     outcome: 'Saran',
     status: 'Status',
     noRuns: 'Belum ada riwayat jalan.',
-    runsScope:
-      'Riwayat jalan pada data yang dapat Anda baca, dalam 90 hari terakhir',
-    runsScopeApprovals:
-      'Tinjauan persetujuan yang diajukan kepada Anda, dalam 90 hari terakhir',
-    runsScopeSignals:
-      'Pemeriksaan perusahaan yang dapat Anda baca, dalam 90 hari terakhir',
-    runsScopeTasks:
-      'Persiapan tugas yang Anda tangani atau ikuti, dalam 90 hari terakhir',
+    runsScope: 'Riwayat jalan pada data yang dapat Anda baca',
+    runsScopeApprovals: 'Tinjauan persetujuan yang diajukan kepada Anda',
+    runsScopeSignals: 'Pemeriksaan perusahaan yang dapat Anda baca',
+    runsScopeTasks: 'Persiapan tugas yang Anda tangani atau ikuti',
   },
   emailStep: {
     from: 'Dari',

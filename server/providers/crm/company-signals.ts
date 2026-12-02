@@ -726,12 +726,12 @@ export class CompanySignals {
     return { found };
   }
 
-  // The Auto follow-up page's tab (agents.ts's agentOverview, for this
-  // agent): the switches, the last 7 and 30 days, and the checks of the
-  // last 90 days on companies the reader may read, newest first. A check's
-  // runs count as an agent's runs; in a card's slots, its signals found as
+  // The agent's page (agents.ts's agentOverview, in its shape): the
+  // switches, the last 7 and 30 days and all of it, and every check on
+  // companies the reader may read, newest first, a page at a time. A check
+  // counts as an agent's run; in a card's slots, its signals found as
   // accepted, those dismissed, those worth acting on as pending, and the
-  // acceptance the share dismissed.
+  // acceptance the share dismissed. Counted and paged by the database.
   async overview(
     actor: Actor,
     options: {
@@ -743,80 +743,108 @@ export class CompanySignals {
   ): Promise<Row> {
     const query = this.service.database.query();
     const now = Date.now();
-    const since = new Date(now - 90 * DAY).toISOString();
-    const checks = await query
-      .selectFrom('crmSignalChecks')
-      .selectAll()
-      .where('createdAt', '>=', since)
-      .orderBy('createdAt', 'desc')
-      .execute();
-    const signals = await query
-      .selectFrom('crmSignals')
-      .select(['companyId', 'status', 'type', 'createdAt', 'title', 'checkId'])
-      .where('createdAt', '>=', since)
-      .execute();
-    const ids = [
-      ...new Set([...checks, ...signals].map((r) => toText(r.companyId))),
-    ];
-    const readable = new Map<string, Row>();
-    for (let i = 0; i < ids.length; i += 500) {
-      const { data } = await this.service.list(actor, 'companies', {
-        ids: ids.slice(i, i + 500).join(','),
-        pageSize: 1000,
-      });
-      for (const record of data) readable.set(toText(record.id), record);
-    }
-    const mine = checks.filter((c) => readable.has(toText(c.companyId)));
-    const theirs = signals.filter((s) => readable.has(toText(s.companyId)));
-    const stats = (days: number): Row => {
-      const from = now - days * DAY;
-      const within = <T extends Row>(rows: T[]) =>
-        rows.filter((r) => Date.parse(toText(r.createdAt)) >= from);
-      const runs = within(mine);
-      const found = within(theirs);
-      const dismissed = found.filter((s) => s.status === 'dismissed').length;
+    const readable = await this.service.readableIds(actor, 'companies');
+    const checksOf = () =>
+      query
+        .selectFrom('crmSignalChecks')
+        .where((eb) => eb('companyId', 'in', readable(eb)));
+    const stats = async (days?: number): Promise<Row> => {
+      const since = days ? new Date(now - days * DAY).toISOString() : '';
+      let checks = checksOf();
+      let signals = query
+        .selectFrom('crmSignals')
+        .where((eb) => eb('companyId', 'in', readable(eb)));
+      if (since) {
+        checks = checks.where('createdAt', '>=', since);
+        signals = signals.where('createdAt', '>=', since);
+      }
+      const byStatus = await checks
+        .select((eb) => ['status', eb.fn.countAll().as('n')])
+        .groupBy('status')
+        .execute();
+      const found = await signals
+        .select((eb) => ['status', 'type', eb.fn.countAll().as('n')])
+        .groupBy(['status', 'type'])
+        .execute();
+      const sum = (rows: Row[], keep: (row: Row) => boolean): number =>
+        rows.filter(keep).reduce((total, row) => total + Number(row.n ?? 0), 0);
+      const runs = sum(byStatus, () => true);
+      const all = sum(found, () => true);
+      const dismissed = sum(found, (row) => row.status === 'dismissed');
       // Worth acting on: what the deals' daily pass follows up.
-      const acting = found.filter((s) =>
-        ACTING_TYPES.includes(toText(s.type)),
-      ).length;
+      const acting = sum(found, (row) =>
+        ACTING_TYPES.includes(toText(row.type)),
+      );
       // In the page's slots: the checks, the signals found, those
       // dismissed, those worth acting on, the failed checks, and the share
       // dismissed (how often it found the wrong thing).
       return {
-        runs: runs.length,
-        accepted: found.length,
+        runs,
+        accepted: all,
         dismissed,
         pending: acting,
-        failed: runs.filter((r) => r.status === 'failed').length,
-        found: found.length,
+        failed: sum(byStatus, (row) => row.status === 'failed'),
+        found: all,
         acting,
-        acceptance: found.length ? dismissed / found.length : null,
+        acceptance: all ? dismissed / all : null,
       };
     };
-    const listed = mine.filter(
-      (c) =>
-        (!options.trigger || c.trigger === options.trigger) &&
-        (!options.status || c.status === options.status),
+    let listed = checksOf();
+    if (options.trigger) listed = listed.where('trigger', '=', options.trigger);
+    if (options.status) listed = listed.where('status', '=', options.status);
+    const total = Number(
+      (
+        await listed
+          .select((eb) => [eb.fn.countAll().as('total')])
+          .executeTakeFirst()
+      )?.total ?? 0,
     );
     const page = Math.max(1, options.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
-    const titlesOf = new Map<string, string[]>();
-    for (const signal of theirs) {
-      const key = toText(signal.checkId ?? '');
-      if (key)
-        titlesOf.set(key, [...(titlesOf.get(key) ?? []), toText(signal.title)]);
+    const shown = await listed
+      .selectAll()
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'desc')
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .execute();
+    // The page's companies and what its checks found.
+    const ids = [...new Set(shown.map((c) => toText(c.companyId)))];
+    const companies = new Map<string, Row>();
+    if (ids.length) {
+      const { data } = await this.service.list(actor, 'companies', {
+        ids: ids.join(','),
+        pageSize: 1000,
+      });
+      for (const record of data) companies.set(toText(record.id), record);
     }
+    const titlesOf = new Map<string, string[]>();
+    if (shown.length)
+      for (const signal of await query
+        .selectFrom('crmSignals')
+        .select(['checkId', 'title'])
+        .where(
+          'checkId',
+          'in',
+          shown.map((c) => toText(c.id)),
+        )
+        .orderBy('createdAt', 'asc')
+        .execute()) {
+        const key = toText(signal.checkId ?? '');
+        titlesOf.set(key, [...(titlesOf.get(key) ?? []), toText(signal.title)]);
+      }
     return {
       agent: 'signals',
       switches: (await agentSwitches(this.service)).signals,
       triggers: AGENT_TRIGGERS.signals,
-      week: stats(7),
-      month: stats(30),
-      total: listed.length,
+      week: await stats(7),
+      month: await stats(30),
+      all: await stats(),
+      total,
       page,
       pageSize,
-      runs: listed.slice((page - 1) * pageSize, page * pageSize).map((c) => {
-        const company = readable.get(toText(c.companyId));
+      runs: shown.map((c) => {
+        const company = companies.get(toText(c.companyId));
         return {
           id: toText(c.id),
           recordId: toText(c.companyId),

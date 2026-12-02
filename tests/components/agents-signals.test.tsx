@@ -42,6 +42,14 @@ const overview = {
     failed: 0,
     acceptance: 0.5,
   },
+  all: {
+    runs: 9,
+    accepted: 3,
+    dismissed: 1,
+    pending: 5,
+    failed: 0,
+    acceptance: 0.75,
+  },
   total: 1,
   page: 1,
   pageSize: 20,
@@ -66,6 +74,7 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
   >()),
   useCrmText: () => ({ text: english, language: 'en-US' }),
   useCrmQuery: () => ({ data: overview, isFetching: false }),
+  useCrmScopeKey: () => ['crm', 'rep'],
   useCrmApi: () => api,
   useRefresh: () => async () => {},
   useMetadata: () => ({
@@ -189,6 +198,10 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
   ])
     expect(screen.getByText(label)).toBeTruthy();
   expect(screen.getByText('50%')).toBeTruthy();
+  // Over all of it too: the period's third choice, beside the status
+  // filter's own All.
+  fireEvent.click(screen.getAllByRole('button', { name: 'All' })[0]);
+  expect(screen.getByText('75%')).toBeTruthy();
   // A check's outcomes to filter by, and the check opening its company.
   for (const label of ['Found news', 'Nothing new'])
     expect(screen.getAllByText(label).length).toBeGreaterThan(0);
@@ -202,6 +215,61 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     { label: 'Agents', to: '/agents' },
     { label: 'Market watch' },
   ]);
+});
+
+it("counts what waits now apart from a period's figures on a work agent's page", () => {
+  render(
+    <MemoryRouter initialEntries={['/agents/leads']}>
+      <AgentsPage />
+    </MemoryRouter>,
+    { wrapper },
+  );
+  // The period's figures name no waiting; the run list's Waiting carries
+  // all of it, whichever period is chosen.
+  const waiting = screen.getAllByText('Waiting');
+  expect(waiting).toHaveLength(1);
+  expect(waiting[0].closest('button')?.textContent).toBe('Waiting5');
+  fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+  expect(screen.getAllByText('Waiting')).toHaveLength(1);
+});
+
+it('reads the runs a page at a time, each after the last, with no end but the last run', async () => {
+  const total = overview.total;
+  overview.total = 21;
+  api.mockResolvedValueOnce({
+    data: {
+      ...overview,
+      page: 2,
+      runs: [
+        {
+          ...overview.runs[0],
+          id: 'k2',
+          recordId: 'c2',
+          name: 'Ningbo Port',
+          summary: null,
+        },
+      ],
+    },
+  });
+  try {
+    render(
+      <MemoryRouter initialEntries={['/agents/companies']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    // Each run beside its record's kind.
+    const first = screen.getByText('Shanghai Electric').closest('li');
+    expect(first?.querySelector('svg')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Ningbo Port')).toBeTruthy();
+    expect(api).toHaveBeenLastCalledWith('aiAgents/signals?pageSize=20&page=2');
+    expect(screen.getByText('Shanghai Electric')).toBeTruthy();
+    // Every run read, nothing more to load.
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  } finally {
+    overview.total = total;
+  }
 });
 
 it('draws every agent as a card at /agents, each opening its page', () => {
@@ -228,6 +296,10 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   expect(screen.getAllByText('Last 30 days')).toHaveLength(5);
   expect(screen.getByText('Signals found')).toBeTruthy();
   expect(screen.getAllByText(/^Last run /u)).toHaveLength(5);
+  // What waits now, however old, on the four agents whose suggestions wait
+  // on a decision; the figures are the last 30 days'.
+  expect(screen.getAllByText('Waiting')).toHaveLength(4);
+  expect(screen.getAllByText('5')).toHaveLength(4);
   // No assistant while the AI cannot run.
   expect(screen.queryByText('Sales Expert')).toBeNull();
 });

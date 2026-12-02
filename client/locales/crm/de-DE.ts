@@ -383,7 +383,7 @@ export const crmDeDE: CrmWording = {
       description:
         'Sprechen Sie jederzeit mit einem Agent oder lassen Sie Agents im Hintergrund arbeiten und Vorschläge machen, über die Sie entscheiden.',
       chatTitle: 'Fragen',
-      workTitle: 'Arbeitet selbstständig',
+      workTitle: 'Im Hintergrund',
       allowChat: 'Unterhaltungen erlauben',
       ready: 'Bereit',
       manualOnly: 'Nur manuell',
@@ -474,14 +474,11 @@ export const crmDeDE: CrmWording = {
     outcome: 'Vorschlag',
     status: 'Status',
     noRuns: 'Noch keine Ausführungen.',
-    runsScope:
-      'Ausführungen für die Datensätze, die Sie lesen dürfen, in den letzten 90 Tagen',
-    runsScopeApprovals:
-      'Prüfungen der Ihnen vorgelegten Genehmigungen in den letzten 90 Tagen',
-    runsScopeSignals:
-      'Prüfungen der Unternehmen, die Sie lesen dürfen, in den letzten 90 Tagen',
+    runsScope: 'Ausführungen für die Datensätze, die Sie lesen dürfen',
+    runsScopeApprovals: 'Prüfungen der Ihnen vorgelegten Genehmigungen',
+    runsScopeSignals: 'Prüfungen der Unternehmen, die Sie lesen dürfen',
     runsScopeTasks:
-      'Vorbereitungen der Aufgaben, die Ihnen gehören oder an denen Sie beteiligt sind, in den letzten 90 Tagen',
+      'Vorbereitungen der Aufgaben, die Ihnen gehören oder an denen Sie beteiligt sind',
   },
   emailStep: {
     from: 'Von',

@@ -372,7 +372,7 @@ export const crmKoKR: CrmWording = {
       description:
         '언제든 에이전트와 대화하거나, 에이전트가 백그라운드에서 일하며 제안하게 하세요. 채택 여부는 직접 결정합니다.',
       chatTitle: '대화',
-      workTitle: '자동으로 작동',
+      workTitle: '백그라운드 작업',
       allowChat: '대화 허용',
       ready: '사용 가능',
       manualOnly: '수동만',
@@ -463,10 +463,10 @@ export const crmKoKR: CrmWording = {
     outcome: '제안',
     status: '상태',
     noRuns: '아직 실행 기록이 없습니다.',
-    runsScope: '최근 90일 동안 내가 읽을 수 있는 레코드에 대한 실행',
-    runsScopeApprovals: '최근 90일 동안 나에게 제출된 승인에 대한 검토',
-    runsScopeSignals: '최근 90일 동안 내가 읽을 수 있는 회사에 대한 확인',
-    runsScopeTasks: '최근 90일 동안 내가 담당하거나 참여한 작업에 대한 준비',
+    runsScope: '내가 읽을 수 있는 레코드에 대한 실행',
+    runsScopeApprovals: '나에게 제출된 승인에 대한 검토',
+    runsScopeSignals: '내가 읽을 수 있는 회사에 대한 확인',
+    runsScopeTasks: '내가 담당하거나 참여한 작업에 대한 준비',
   },
   emailStep: {
     from: '보낸 사람',

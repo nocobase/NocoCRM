@@ -362,7 +362,7 @@ export const crmZhTW: CrmWording = {
       description:
         '隨時和 Agent 對話；也讓 Agent 在背景自動工作、提出建議，由你決定是否採納。',
       chatTitle: '對話',
-      workTitle: '自動工作',
+      workTitle: '背景工作',
       allowChat: '允許對話',
       ready: '可用',
       manualOnly: '僅手動',
@@ -452,10 +452,10 @@ export const crmZhTW: CrmWording = {
     outcome: '建議',
     status: '狀態',
     noRuns: '還沒有執行記錄。',
-    runsScope: '近 90 天、你有權查看的記錄上的執行',
-    runsScopeApprovals: '近 90 天提交給你的審批的分析',
-    runsScopeSignals: '近 90 天、你有權查看的公司的檢查',
-    runsScopeTasks: '近 90 天你負責或參與的任務的準備',
+    runsScope: '你有權查看的記錄上的執行',
+    runsScopeApprovals: '提交給你的審批的分析',
+    runsScopeSignals: '你有權查看的公司的檢查',
+    runsScopeTasks: '你負責或參與的任務的準備',
   },
   emailStep: {
     from: '寄件者',

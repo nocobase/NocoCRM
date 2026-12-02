@@ -1,7 +1,11 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { usePageBreadcrumb, useApiClient } from '@nocobase/app-client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { AgentAvatar } from '@nocobase/app-plugin-agents/client/chat';
 import { Link, Navigate, useLocation } from 'react-router';
 import {
@@ -31,12 +35,14 @@ import {
   RecordLink,
 } from '../components/crm/common.js';
 import { VerdictBadge } from '../components/crm/lead-evaluation.js';
+import { ENTITY_ICONS } from '../components/crm/entity-icons.js';
 import { useRunningAgents } from '../components/crm/waiting-count.js';
 import {
   relativeTime,
   toText,
   useCrmApi,
   useCrmQuery,
+  useCrmScopeKey,
   useCrmText,
   useMetadata,
   useRefresh,
@@ -65,10 +71,10 @@ import { AgentsOverview } from '../components/crm/agents-overview.js';
 // the work's title while it has none), the header's trail leading back to
 // the cards: what it does and the model it asks, when it runs (each trigger
 // switched on or off by an administrator), how its runs fared over the last
-// week or month, and its runs, newest first, each opening its record,
-// automatic or asked for. Its tabs gave the agents until 2026-12-02;
-// /agent-work/<agent> before leads nowhere now, /crm/agents/<agent> leads
-// here.
+// week or month or over all of them, and all its runs, newest first, each
+// opening its record, automatic or asked for. Its tabs gave the agents until
+// 2026-12-02; /agent-work/<agent> before leads nowhere now,
+// /crm/agents/<agent> leads here.
 
 // The scheduler task that starts each agent's daily trigger
 // (server/providers/crm/index.ts). Its switch on the scheduled tasks page
@@ -92,6 +98,8 @@ const SKILLS: Record<AgentName, string> = {
   signals: 'company-signals',
 };
 const FRAME = 'border border-border shadow-xs ring-0';
+// The runs a page of the list holds.
+const RUNS_PAGE = 20;
 const STATUSES = ['pending', 'accepted', 'dismissed', 'running', 'failed'];
 // A company signals' check found news, found nothing new, or failed.
 const CHECK_STATUSES = ['found', 'nothing', 'failed'];
@@ -162,16 +170,46 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   const { data: meta } = useMetadata();
   const api = useCrmApi();
   const refresh = useRefresh();
-  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const [period, setPeriod] = useState<'week' | 'month' | 'all'>('week');
   const [status, setStatus] = useState('');
-  const [size, setSize] = useState(20);
+  // Whether the list reached its end once, from when the pages after the
+  // first are read.
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<unknown>();
   const [saving, setSaving] = useState(false);
   // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
-  const path = `aiAgents/${agent}?pageSize=${String(size)}${status ? `&status=${status}` : ''}`;
+  // The first page, with the switches and the figures; the pages after it,
+  // RUNS_PAGE runs each, read one at a time as the list reaches its end and
+  // put after it, however many there are.
+  const path = `aiAgents/${agent}?pageSize=${String(RUNS_PAGE)}${status ? `&status=${status}` : ''}`;
   const query = useCrmQuery<Overview>(path);
   const data = query.data;
+  const scopeKey = useCrmScopeKey();
+  const later = useInfiniteQuery({
+    queryKey: [...scopeKey, path, 'later'],
+    queryFn: ({ pageParam }) =>
+      api<{ data: Overview }>(`${path}&page=${String(pageParam)}`).then(
+        (answer) => answer.data,
+      ),
+    initialPageParam: 2,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    enabled: more && Boolean(data),
+  });
+  // A run that moved to a later page while the list was read shows once.
+  const runs = useMemo(() => {
+    const seen = new Set<string>();
+    return [
+      ...(data?.runs ?? []),
+      ...(later.data?.pages.flatMap((page) => page.runs) ?? []),
+    ].filter((run) => {
+      const id = toText(run.id);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }, [data, later.data]);
   const admin = meta?.settingsAccess === true;
   // The skill it works by, opened on the Agents plugin's Skills page
   // (System settings › AI since template 2.0.0-beta.7), for whoever may read
@@ -269,6 +307,11 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   const percent = (value: unknown): string =>
     value == null ? '—' : `${toText(Math.round(Number(value) * 100))}%`;
   const signals = agent === 'signals';
+  // The kind of record its runs are on: the company research's, companies.
+  const recordEntity = signals ? 'companies' : agent;
+  const RecordIcon = ENTITY_ICONS[recordEntity];
+  // What waits on a decision now, however long ago it ran.
+  const waiting = signals ? 0 : Number(data.all.pending ?? 0);
   // A metric's name: the signals' own (checks, seen, dismissed, new), else
   // the runs' and cards'.
   const statLabel = (key: string, fallback: string): string =>
@@ -445,7 +488,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
             {text('agents.statsTitle')}
           </h2>
           <div className='flex rounded-lg border p-0.5'>
-            {(['week', 'month'] as const).map((value) => (
+            {(['week', 'month', 'all'] as const).map((value) => (
               <Button
                 key={value}
                 size='xs'
@@ -453,15 +496,26 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                 onClick={() => setPeriod(value)}
               >
                 {text(
-                  value === 'week' ? 'agents.lastWeek' : 'agents.lastMonth',
+                  value === 'week'
+                    ? 'agents.lastWeek'
+                    : value === 'month'
+                      ? 'agents.lastMonth'
+                      : 'agents.all',
                 )}
               </Button>
             ))}
           </div>
         </div>
-        {/* Six across once the page has the room, by its own width. */}
+        {/* All across once the page has the room, by its own width: the
+            company research's six, the others' five, what waits on a
+            decision now being no figure of a period but the run list's
+            Waiting, with its count. */}
         <div className='@container'>
-          <div className='grid grid-cols-2 gap-4 @xl:grid-cols-3 @3xl:grid-cols-6'>
+          <div
+            className={`grid grid-cols-2 gap-4 @xl:grid-cols-3 ${
+              signals ? '@3xl:grid-cols-6' : '@3xl:grid-cols-5'
+            }`}
+          >
             <Metric
               title={statLabel('runs', 'agents.runs')}
               icon={Play}
@@ -477,12 +531,14 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
               icon={CircleX}
               value={Number(stats.dismissed ?? 0)}
             />
-            <Metric
-              title={statLabel('pending', 'agents.statuses.pending')}
-              icon={Hourglass}
-              value={Number(stats.pending ?? 0)}
-              tone={Number(stats.pending ?? 0) > 0 ? 'attention' : 'neutral'}
-            />
+            {signals ? (
+              <Metric
+                title={statLabel('pending', 'agents.statuses.pending')}
+                icon={Hourglass}
+                value={Number(stats.pending ?? 0)}
+                tone={Number(stats.pending ?? 0) > 0 ? 'attention' : 'neutral'}
+              />
+            ) : null}
             <Metric
               title={statLabel('failed', 'agents.statuses.failed')}
               icon={Ban}
@@ -523,26 +579,37 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                 variant={status === value ? 'secondary' : 'ghost'}
                 onClick={() => {
                   setStatus(value);
-                  setSize(20);
+                  setMore(false);
                 }}
               >
                 {text(value ? `agents.statuses.${value}` : 'agents.all')}
+                {value === 'pending' && waiting > 0 ? (
+                  <span className='font-semibold text-primary tabular-nums'>
+                    {waiting}
+                  </span>
+                ) : null}
               </Button>
             ))}
           </div>
         </div>
-        {data.runs.length ? (
+        {runs.length ? (
           <ul className='divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs'>
-            {data.runs.map((run) => (
+            {runs.map((run) => (
               <li
                 key={toText(run.id)}
                 className='grid gap-1 px-4 py-3 text-sm @container md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4'
               >
                 <div className='min-w-0 space-y-1'>
                   <div className='flex min-w-0 items-center gap-2'>
+                    {/* The kind of record it ran on, as the inbox and the
+                        search draw it. */}
+                    <RecordIcon
+                      aria-hidden
+                      className='size-4 shrink-0 text-muted-foreground'
+                    />
                     <span className='min-w-0 truncate font-medium'>
                       <RecordLink
-                        entity={signals ? 'companies' : agent}
+                        entity={recordEntity}
                         record={
                           {
                             id: run.recordId,
@@ -617,9 +684,14 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
           </p>
         )}
         <AutoLoadMore
-          hasMore={data.runs.length < data.total && size < 100}
-          loading={query.isFetching}
-          onLoad={() => setSize((current) => Math.min(100, current + 20))}
+          hasMore={
+            runs.length < data.total && (!more || later.hasNextPage !== false)
+          }
+          loading={query.isFetching || later.isFetching}
+          onLoad={() => {
+            if (!more) setMore(true);
+            else void later.fetchNextPage();
+          }}
         />
       </section>
     </>

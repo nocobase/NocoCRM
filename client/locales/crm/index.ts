@@ -584,7 +584,7 @@ const wording = {
         '随时和 Agent 对话；也让 Agent 在后台自动工作、提出建议，由你决定是否采纳。',
       ],
       chatTitle: ['Ask', '对话'],
-      workTitle: ['Works on its own', '自动工作'],
+      workTitle: ['Works in the background', '后台工作'],
       allowChat: ['Allow conversations', '允许对话'],
       ready: ['Ready', '可用'],
       manualOnly: ['Manual only', '仅手动'],
@@ -718,21 +718,18 @@ const wording = {
     outcome: ['Suggestion', '建议'],
     status: ['Status', '状态'],
     noRuns: ['No runs yet.', '还没有运行记录。'],
-    runsScope: [
-      'Runs on the records you may read, over the last 90 days',
-      '近 90 天、你有权查看的记录上的运行',
-    ],
+    runsScope: ['Runs on the records you may read', '你有权查看的记录上的运行'],
     runsScopeApprovals: [
-      'Reviews of the approvals submitted to you, over the last 90 days',
-      '近 90 天提交给你的审批的分析',
+      'Reviews of the approvals submitted to you',
+      '提交给你的审批的分析',
     ],
     runsScopeSignals: [
-      'Checks of the companies you may read, over the last 90 days',
-      '近 90 天、你有权查看的公司的检查',
+      'Checks of the companies you may read',
+      '你有权查看的公司的检查',
     ],
     runsScopeTasks: [
-      'Preparations of the tasks you own or take part in, over the last 90 days',
-      '近 90 天你负责或参与的任务的准备',
+      'Preparations of the tasks you own or take part in',
+      '你负责或参与的任务的准备',
     ],
   },
   // An email follow-up step, changed and sent on its card (email-step.tsx).

@@ -375,7 +375,7 @@ export const crmViVN: CrmWording = {
       description:
         'Trò chuyện với agent bất cứ lúc nào, hoặc để các agent làm việc ở chế độ nền và đưa ra gợi ý để bạn quyết định.',
       chatTitle: 'Hỏi',
-      workTitle: 'Tự hoạt động',
+      workTitle: 'Chạy nền',
       allowChat: 'Cho phép trò chuyện',
       ready: 'Sẵn sàng',
       manualOnly: 'Chỉ thủ công',
@@ -466,13 +466,10 @@ export const crmViVN: CrmWording = {
     outcome: 'Đề xuất',
     status: 'Trạng thái',
     noRuns: 'Chưa có lượt chạy nào.',
-    runsScope: 'Các lượt chạy trên bản ghi bạn được xem, trong 90 ngày qua',
-    runsScopeApprovals:
-      'Các lượt xem xét phê duyệt gửi cho bạn, trong 90 ngày qua',
-    runsScopeSignals:
-      'Các lượt kiểm tra công ty bạn được xem, trong 90 ngày qua',
-    runsScopeTasks:
-      'Các lượt chuẩn bị công việc bạn phụ trách hoặc tham gia, trong 90 ngày qua',
+    runsScope: 'Các lượt chạy trên bản ghi bạn được xem',
+    runsScopeApprovals: 'Các lượt xem xét phê duyệt gửi cho bạn',
+    runsScopeSignals: 'Các lượt kiểm tra công ty bạn được xem',
+    runsScopeTasks: 'Các lượt chuẩn bị công việc bạn phụ trách hoặc tham gia',
   },
   emailStep: {
     from: 'Từ',

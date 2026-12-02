@@ -755,7 +755,7 @@ export function registerWorkspaceRoutes(
       summary: 'Get an AI agent',
       operationId: 'getAiAgent',
       description:
-        'Its switches, how its runs fared over the last 7 and 30 days, and its runs of the last 90 days on the records the reader may read.',
+        'Its switches, how its runs fared over the last 7 and 30 days and over all of them, and all its runs on the records the reader may read, newest first, a page at a time.',
       responses: { '200': dataResponse(AgentOverview), ...apiErrorResponses },
     }),
     apiValidator('param', AgentParams),

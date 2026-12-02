@@ -137,6 +137,20 @@ export interface ListOptions {
   page?: number;
   pageSize?: number;
 }
+
+// Participants are a JSON array of ids, which the column keeps as JSON
+// text in a JSON string (`"[\"id\"]"`, as every JSON column here), so an
+// id reads `\"id\"`; plain JSON (`["id"]`) is matched too. The quote
+// before the id and the one after it mark membership; past the
+// backslash, which `_` stands for, since a LIKE pattern has no escape
+// every database reads alike. So no shorter id that begins another
+// matches; in plain JSON one a character longer could, but the users'
+// ids are of one length.
+function participantLikes(id: string): string[] {
+  const bare = id.replace(/[%_"\\]/g, '');
+  return [`%"${bare}"%`, `%"${bare}_"%`];
+}
+
 // The fields a search looks in, where the kind of record has them.
 const SEARCH_FIELDS = [
   'name',
@@ -714,6 +728,46 @@ export class CrmService {
         .values({ id: actor.id, locale: actor.locale })
         .execute();
   }
+  // The ids of the records of one object this actor may read, as a
+  // subquery for a condition on another table (the Agents page's runs,
+  // agents.ts): how a count there keeps to what the reader may read without
+  // reading the records. Narrowed to those someone decides (an approval's
+  // approver) or does (a task's owner or participants), as the lists'
+  // `approverId` and `involvedId` narrow them.
+  async readableIds(
+    actor: Actor,
+    entity: Entity,
+    narrow: { approverId?: string; involvedId?: string } = {},
+  ): Promise<
+    (eb: ExpressionBuilder) => ReturnType<ExpressionBuilder['selectFrom']>
+  > {
+    const access = await conditions(actor, entity, 'read');
+    if (!outputFields(entity, access).length)
+      throw new CrmError('forbidden', 403);
+    const involved = entity === 'tasks' ? narrow.involvedId : undefined;
+    const participant = involved
+      ? await jsonTextLike(
+          this.database.connection(),
+          'crmTasks',
+          'internalParticipants',
+          participantLikes(involved),
+        )
+      : null;
+    return (eb) => {
+      let ids = eb
+        .selectFrom(definitions[entity].table)
+        .select('id')
+        .where((inner) => compileFilter(inner, access.scope));
+      if (narrow.approverId && entity === 'approvals')
+        ids = ids.where('approverId', '=', narrow.approverId);
+      if (involved && participant)
+        ids = ids.where((inner) =>
+          inner.or([inner('ownerId', '=', involved), participant(inner)]),
+        );
+      return ids;
+    };
+  }
+
   // The records of one object this actor may read that match the list
   // filters, as a query still to be ordered and paged: the list and the
   // summary read the same rows.
@@ -762,18 +816,6 @@ export class CrmService {
       fieldsFor(entity).includes('employed')
     )
       select = select.where('employed', '=', options.employed === 'true');
-    // Participants are a JSON array of ids, which the column keeps as JSON
-    // text in a JSON string (`"[\"id\"]"`, as every JSON column here), so an
-    // id reads `\"id\"`; plain JSON (`["id"]`) is matched too. The quote
-    // before the id and the one after it mark membership; past the
-    // backslash, which `_` stands for, since a LIKE pattern has no escape
-    // every database reads alike. So no shorter id that begins another
-    // matches; in plain JSON one a character longer could, but the users'
-    // ids are of one length.
-    const participantLikes = (id: string): string[] => {
-      const bare = id.replace(/[%_"\\]/g, '');
-      return [`%"${bare}"%`, `%"${bare}_"%`];
-    };
     // The text match runs per database (json-text.ts).
     const takingPart = (id: string) =>
       jsonTextLike(

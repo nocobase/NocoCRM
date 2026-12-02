@@ -469,6 +469,9 @@ export const AgentOverview = z
     triggers: z.array(z.string()),
     week: RunStats,
     month: RunStats,
+    all: RunStats.meta({
+      description: 'All its runs; `pending` is what waits on a decision now.',
+    }),
     total: z.number().int(),
     page: z.number().int(),
     pageSize: z.number().int(),

@@ -374,7 +374,7 @@ export const crmJaJP: CrmWording = {
       description:
         'いつでも Agent と対話できます。Agent はバックグラウンドでも自動で動き、提案を出します。採用するかはあなたが決めます。',
       chatTitle: '対話',
-      workTitle: '自動で動く',
+      workTitle: 'バックグラウンドで動く',
       allowChat: '会話を許可',
       ready: '利用可能',
       manualOnly: '手動のみ',
@@ -465,10 +465,10 @@ export const crmJaJP: CrmWording = {
     outcome: '提案',
     status: 'ステータス',
     noRuns: '実行履歴はまだありません。',
-    runsScope: '閲覧できるレコードでの過去 90 日間の実行',
-    runsScopeApprovals: '自分に申請された承認の過去 90 日間のレビュー',
-    runsScopeSignals: '閲覧できる会社の過去 90 日間のチェック',
-    runsScopeTasks: '自分が担当または参加するタスクの過去 90 日間の準備',
+    runsScope: '閲覧できるレコードでの実行',
+    runsScopeApprovals: '自分に申請された承認のレビュー',
+    runsScopeSignals: '閲覧できる会社のチェック',
+    runsScopeTasks: '自分が担当または参加するタスクの準備',
   },
   emailStep: {
     from: '差出人',
