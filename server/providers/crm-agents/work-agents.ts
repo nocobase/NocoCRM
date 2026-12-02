@@ -1,4 +1,5 @@
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
+import type { Skill } from '@nocobase/app-plugin-agents/shared/skills';
 import type { DatabaseManager } from '@nocobase/db';
 import { BACKGROUND_INSTRUCTIONS } from './background.js';
 
@@ -91,11 +92,13 @@ export function workInstructions(work: Work): string {
   return `You do one part of the CRM's work: ${WORK_AGENTS[work].task}. Nobody reads your answer as a chat: the CRM reads it and shows the result to the people who decide.\n${rules}`;
 }
 
-// What an administrator set for a work: its model (null: the default) and
-// its instructions (null: the shipped ones).
+// What an administrator set for a work: its model (null: the default), its
+// instructions (null: the shipped ones) and the skills of the library its
+// runs follow, by id (null: its method skill, the one the CRM ships).
 interface WorkAgentSetting {
   model: ModelRef | null;
   instructions: string | null;
+  skills: string[] | null;
 }
 
 type Stored = {
@@ -130,6 +133,7 @@ function storedOf(value: unknown): Stored {
     const entry = parsed?.works?.[work] as {
       model?: unknown;
       instructions?: unknown;
+      skills?: unknown;
     } | null;
     if (!entry) continue;
     works[work] = {
@@ -138,6 +142,9 @@ function storedOf(value: unknown): Stored {
         typeof entry.instructions === 'string' && entry.instructions.trim()
           ? entry.instructions
           : null,
+      skills: Array.isArray(entry.skills)
+        ? entry.skills.filter((id): id is string => typeof id === 'string')
+        : null,
     };
   }
   return { version: 1, works };
@@ -181,12 +188,12 @@ export async function workAgentSettings(
   return (await readStored(database))?.works ?? {};
 }
 
-// Sets a work's model and instructions; null for either goes back to the
-// default.
+// Sets a work's model, instructions and skills; null for any goes back to
+// the default, and skills left out stay as they were.
 export async function saveWorkAgent(
   database: DatabaseManager,
   work: Work,
-  setting: WorkAgentSetting,
+  setting: Omit<WorkAgentSetting, 'skills'> & { skills?: string[] | null },
 ): Promise<void> {
   const stored = await readStored(database);
   const instructions = setting.instructions?.trim()
@@ -203,6 +210,10 @@ export async function saveWorkAgent(
           // The shipped text kept as such, so a later release's applies.
           instructions:
             instructions === workInstructions(work) ? null : instructions,
+          skills:
+            setting.skills === undefined
+              ? (stored?.works[work]?.skills ?? null)
+              : setting.skills,
         },
       },
     },
@@ -285,6 +296,37 @@ export async function workAgentRun(
   };
 }
 
+// The skills a work's runs follow, as the library has them: the ones an
+// administrator chose, in their order, any deleted since left out; while
+// they chose none, its method skill (`defaults`, empty when the library
+// lacks it). `library` is every skill there, to choose from.
+export async function workSkills(
+  agents: Agents,
+  database: DatabaseManager | null,
+  work: Work,
+  library?: readonly Skill[],
+): Promise<{
+  chosen: Skill[];
+  defaults: string[];
+  custom: boolean;
+  library: readonly Skill[];
+}> {
+  const all = library ?? (await agents.skills.list());
+  const setting = database
+    ? (await workAgentSettings(database))[work]
+    : undefined;
+  const defaults = all
+    .filter((skill) => skill.slug === WORK_AGENTS[work].skill)
+    .map((skill) => skill.id);
+  const ids = setting?.skills ?? defaults;
+  return {
+    chosen: ids.flatMap((id) => all.filter((skill) => skill.id === id)),
+    defaults,
+    custom: Boolean(setting?.skills),
+    library: all,
+  };
+}
+
 // The work agents as the CRM names the one doing their work: the name and
 // description as references the client translates (the English name is the
 // usage page's source), the model each asks now and whether an
@@ -295,22 +337,40 @@ interface WorkAgentName {
   description: string | null;
   descriptionText: { key: string; ns: string } | null;
   model: ModelRef | null;
+  // The skills its runs follow, by id and name.
+  skills: { id: string; name: string }[];
 }
 export async function workAgentNames(
   agents: Agents | null,
   database: DatabaseManager,
 ): Promise<Partial<Record<Work, WorkAgentName>>> {
   const names: Partial<Record<Work, WorkAgentName>> = {};
+  const library = agents
+    ? await Promise.resolve()
+        .then(() => agents.skills.list())
+        .catch(() => [])
+    : [];
   for (const work of WORKS) {
     const run = agents
       ? await workAgentRun(agents, database, work).catch(() => null)
       : null;
+    const chosen = agents
+      ? await workSkills(agents, database, work, library).catch(() => null)
+      : null;
+    // Unless others were chosen, its method skill, by name alone (no id)
+    // where the library lacks it: the run reads the shipped file then
+    // (ai-model.ts, readWorkSkills).
+    const skills =
+      chosen && (chosen.custom || chosen.chosen.length)
+        ? chosen.chosen.map((skill) => ({ id: skill.id, name: skill.name }))
+        : [{ id: '', name: WORK_AGENTS[work].skill }];
     names[work] = {
       name: WORK_AGENTS[work].name,
       nameText: { key: `crm.agentWork.names.${work}`, ns: 'crm' },
       description: null,
       descriptionText: { key: `crm.agentWork.${work}`, ns: 'crm' },
       model: run?.model ?? null,
+      skills,
     };
   }
   return names;

@@ -329,31 +329,31 @@ export const crmDeDE: CrmWording = {
         runs: 'Prüfungen',
         accepted: 'Gefundene Signale',
         dismissed: 'Verworfen',
-        pending: 'Handlungsrelevant',
         failed: 'Fehlgeschlagene Prüfungen',
         acceptance: 'Verwerfungsrate',
       },
     },
-    description: 'Beschreibung',
-    skill: 'Skill: {{skill}}',
+    skill: 'Skills: {{skill}}',
+    noSkill: 'Skills: keine',
     skillTitle: 'Skill',
     model: 'Modell: {{model}}',
     defaultModel: 'Modell: Standard',
-    setUpAgent: 'Modell und Anweisungen festlegen',
     setup: {
-      title: '{{name}} einrichten',
-      description:
-        'Das Modell, das dieser Agent fragt, und die Anweisungen, mit denen jeder Lauf beginnt.',
+      title: 'Einstellungen',
       model: 'Modell',
       defaultModel: 'Standard ({{model}})',
-      modelHint:
-        'Ein Modell, das lange nachdenkt, macht jeden Lauf langsam; ein schnelles genügt.',
       modelHintSignals:
         'Mit diesem Modell sucht er im Web: Wählen Sie eines, dessen Anbieter suchen kann (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Anweisungen',
-      instructionsHint:
-        'Auf Englisch, wie die übrigen Prompts des CRM; der Agent schreibt in der KI-Arbeitssprache.',
       restore: 'Standard wiederherstellen',
+      skills: 'Skills',
+      skillsHint:
+        'Die Skills aus der Bibliothek, denen jeder Lauf nach den Anweisungen folgt. Sein eigener Skill ist ausgewählt, bis Sie es ändern; ohne Skill folgt er nur den Anweisungen.',
+      isDefault: 'Standard',
+      customized: 'Angepasst',
+      noSkills: 'Die Skill-Bibliothek enthält noch keine Skills.',
+      chooseSkills: 'Skills auswählen',
+      noMatchingSkills: 'Keine passenden Skills',
     },
     manualNoteAgent:
       'Eine Person kann {{agent}} jederzeit für einen Datensatz ausführen, unabhängig davon, was ausgeschaltet ist.',
@@ -364,7 +364,7 @@ export const crmDeDE: CrmWording = {
     decidesTasks:
       'Ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
     decidesSignals:
-      'Ändert nichts am Unternehmen: Wer das Unternehmen bearbeiten darf, verwirft ein falsches oder irrelevantes Signal, und ein verworfenes Ereignis wird nicht erneut angezeigt.',
+      'Ändert nichts am Unternehmen; ein falsches oder irrelevantes Signal lässt sich verwerfen.',
     manualNoteSignals:
       'Wer ein Unternehmen bearbeiten darf, kann es jederzeit mit „Jetzt prüfen“ unter seinem Namen prüfen, unabhängig davon, was ausgeschaltet ist.',
     manualNoteTasks:
@@ -383,7 +383,7 @@ export const crmDeDE: CrmWording = {
     },
     enabledTag: 'An',
     off: 'Aus',
-    triggersTitle: 'Wann es läuft',
+    triggersTitle: 'Automatisch auslösen',
     adminOnly: 'Nur ein Administrator darf diese umschalten.',
     manualNote:
       'Eine Person kann jederzeit ein Nachfassen für einen Datensatz anfordern, unabhängig davon, was ausgeschaltet ist.',
@@ -465,11 +465,6 @@ export const crmDeDE: CrmWording = {
     outcome: 'Vorschlag',
     status: 'Status',
     noRuns: 'Noch keine Ausführungen.',
-    runsScope: 'Ausführungen für die Datensätze, die Sie lesen dürfen',
-    runsScopeApprovals: 'Prüfungen der Ihnen vorgelegten Genehmigungen',
-    runsScopeSignals: 'Prüfungen der Unternehmen, die Sie lesen dürfen',
-    runsScopeTasks:
-      'Vorbereitungen der Aufgaben, die Ihnen gehören oder an denen Sie beteiligt sind',
   },
   emailStep: {
     from: 'Von',
@@ -1104,7 +1099,7 @@ export const crmDeDE: CrmWording = {
   agentPreset: {
     agentName: 'Vertriebsexperte',
     description:
-      'Eine KI mit Vertriebswissen: Sie schlägt Ihre Leads, Verkaufschancen und Kunden nach, erkennt, wo sie stehen, und bereitet den nächsten Schritt vor; jede vorgeschlagene Änderung wartet auf Ihre Bestätigung.',
+      'Eine KI mit Vertriebswissen: Sie schlägt Ihre Leads, Verkaufschancen und Kunden nach, erkennt, wo sie stehen, und bereitet den nächsten Schritt vor; jede vorgeschlagene Änderung wartet auf Ihre Bestätigung. Das Modell wählen Sie im Gespräch.',
   },
   aiWork: {
     news: {
@@ -1154,7 +1149,7 @@ export const crmDeDE: CrmWording = {
     tasks:
       'Bereitet eine Aufgabe am Morgen ihres Tages für den Verantwortlichen vor: was sie erreichen soll, wo die Dinge laut den Aufgaben, Kommentaren und E-Mails des Datensatzes stehen, wer auf der anderen Seite beteiligt ist, die zu stellenden Fragen, was mitzubringen ist, die Risiken und die zu besprechenden Punkte. Nur der Verantwortliche und die Teilnehmer der Aufgabe sehen sie. Außerdem hält er das Ergebnis einer Aufgabe fest, wenn sie erledigt ist.',
     signals:
-      'Recherchiert Unternehmen im Web. Bei einem neuen Unternehmen füllt er das Formular mit dessen öffentlichen Angaben aus. Vor dem fälligen Nachfassen eines Leads recherchiert er dessen Unternehmen: wer es ist, was sich dort zuletzt geändert hat und ob es unsere Produkte nutzt oder sich angesehen hat. Jeden Morgen prüft er, was zuletzt bei den Unternehmen mit einer offenen Verkaufschance oder einer Beobachtungsmarkierung passiert ist: Finanzierungen, Einstellungen in großem Umfang, neue Führungskräfte, wichtige Neuigkeiten und Risiken. Jedes Ergebnis hält er mit seinen Quellen auf der Seite des Unternehmens fest und informiert die Personen, die an das Unternehmen verkaufen; der tägliche Durchlauf für Verkaufschancen fasst anschließend bei den offenen Verkaufschancen des Unternehmens nach, wenn sich daraus Handlungsbedarf ergibt.',
+      'Recherchiert Unternehmen im Web: ergänzt ein neues Unternehmen um öffentliche Angaben, recherchiert vor der Nachverfolgung eines Leads dessen Unternehmen und prüft jeden Morgen beobachtete Unternehmen und solche mit offener Verkaufschance (Finanzierung, Einstellungen, Führungswechsel, wichtige Meldungen, Risiken), hält jedes Signal auf der Unternehmensseite fest und informiert die Verantwortlichen.',
   },
   agentBackground: {
     description:

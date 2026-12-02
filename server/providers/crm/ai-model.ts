@@ -8,6 +8,7 @@ import type { ServiceResolver } from '@nocobase/service-provider';
 import {
   WORK_AGENTS,
   workAgentRun,
+  workSkills,
   type Work,
 } from '../crm-agents/work-agents.js';
 import { generateText, type LanguageModelUsage } from 'ai';
@@ -352,6 +353,38 @@ export async function readSkill(
     () => '',
   );
   return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim();
+}
+
+// What a work's runs follow: the skills an administrator chose for its
+// agent on its page, each without its frontmatter, one after another; while
+// they chose none, its method skill as readSkill reads it (the library's,
+// else the file shipped). Choosing no skill at all leaves it the
+// instructions and the run's own prompt.
+export async function readWorkSkills(
+  container: ServiceResolver,
+  work: Work,
+): Promise<string> {
+  if (container.has(agentsToken))
+    try {
+      const agents = container.resolve(agentsToken);
+      const database = container.has(databaseManagerToken)
+        ? container.resolve(databaseManagerToken)
+        : null;
+      const { chosen, custom } = await workSkills(agents, database, work);
+      if (custom) {
+        const texts: string[] = [];
+        for (const skill of chosen)
+          texts.push(
+            (await agents.skills.get(skill.id)).content
+              .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '')
+              .trim(),
+          );
+        return texts.filter(Boolean).join('\n\n---\n\n');
+      }
+    } catch {
+      // The library cannot be read: the method skill below.
+    }
+  return readSkill(container, WORK_AGENTS[work].skill);
 }
 
 // The JSON a reply wrote, alone, in a ```json fence or among other text.

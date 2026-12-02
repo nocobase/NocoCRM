@@ -18,7 +18,7 @@ import { pick } from '../../locales/crm-ai/index.js';
 import {
   jsonIn,
   openSession,
-  readSkill,
+  readWorkSkills,
   RUN_TURN_MS,
   runFailure,
 } from './ai-model.js';
@@ -584,7 +584,7 @@ export class ApprovalReviewer {
         asked?.instruction && before
           ? { instruction: asked.instruction, review: before }
           : null;
-      const skill = await readSkill(this.container, 'approval-review');
+      const skill = await readWorkSkills(this.container, 'approvals');
       const session = await openSession(this.container, {
         timeZone: settings.timeZone,
         guidance: settingsGuidance(settings),

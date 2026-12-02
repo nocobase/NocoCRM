@@ -322,30 +322,31 @@ export const crmViVN: CrmWording = {
         runs: 'Lượt kiểm tra',
         accepted: 'Tín hiệu tìm thấy',
         dismissed: 'Đã bỏ qua',
-        pending: 'Đáng hành động',
         failed: 'Lượt kiểm tra thất bại',
         acceptance: 'Tỷ lệ bỏ qua',
       },
     },
-    description: 'Mô tả',
     skill: 'Kỹ năng: {{skill}}',
+    noSkill: 'Kỹ năng: không có',
     skillTitle: 'Kỹ năng',
     model: 'Mô hình: {{model}}',
     defaultModel: 'Mô hình: mặc định',
-    setUpAgent: 'Đặt mô hình và hướng dẫn',
     setup: {
-      title: 'Thiết lập {{name}}',
-      description: 'Mô hình mà agent này dùng và chỉ dẫn mở đầu mỗi lần chạy.',
+      title: 'Cài đặt',
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
-      modelHint:
-        'Mô hình suy luận dài khiến mỗi lần chạy chậm; mô hình nhanh là đủ.',
       modelHintSignals:
         'Nó tìm kiếm trên web bằng mô hình này: hãy chọn mô hình của nhà cung cấp có thể tìm kiếm (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Chỉ dẫn',
-      instructionsHint:
-        'Viết bằng tiếng Anh như các prompt khác của CRM; agent viết bằng ngôn ngữ làm việc của AI.',
       restore: 'Khôi phục mặc định',
+      skills: 'Kỹ năng',
+      skillsHint:
+        'Các kỹ năng trong thư viện mà mỗi lần chạy làm theo, sau phần hướng dẫn. Kỹ năng riêng của nó được chọn cho đến khi bạn thay đổi; không chọn kỹ năng nào thì nó chỉ làm theo hướng dẫn.',
+      isDefault: 'Mặc định',
+      customized: 'Đã tùy chỉnh',
+      noSkills: 'Thư viện kỹ năng chưa có kỹ năng nào.',
+      chooseSkills: 'Chọn kỹ năng',
+      noMatchingSkills: 'Không có kỹ năng phù hợp',
     },
     manualNoteAgent:
       'Người dùng luôn có thể chạy {{agent}} trên một bản ghi, dù đã tắt mục nào.',
@@ -356,7 +357,7 @@ export const crmViVN: CrmWording = {
     decidesTasks:
       'Không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
     decidesSignals:
-      'Không thay đổi gì ở công ty: ai có quyền sửa công ty sẽ bỏ qua tín hiệu sai hoặc không liên quan, và sự kiện đã bỏ qua sẽ không hiện lại.',
+      'Không thay đổi gì ở công ty; tín hiệu sai hoặc không liên quan có thể bỏ qua.',
     manualNoteSignals:
       'Ai có quyền sửa công ty luôn có thể kiểm tra bằng nút Kiểm tra ngay dưới tên công ty, dù đã tắt mục nào.',
     manualNoteTasks:
@@ -375,7 +376,7 @@ export const crmViVN: CrmWording = {
     },
     enabledTag: 'Bật',
     off: 'Tắt',
-    triggersTitle: 'Khi nào chạy',
+    triggersTitle: 'Tự động kích hoạt',
     adminOnly: 'Chỉ quản trị viên mới được bật/tắt các mục này.',
     manualNote:
       'Người dùng luôn có thể yêu cầu theo dõi trên một bản ghi, dù đã tắt mục nào.',
@@ -457,10 +458,6 @@ export const crmViVN: CrmWording = {
     outcome: 'Đề xuất',
     status: 'Trạng thái',
     noRuns: 'Chưa có lượt chạy nào.',
-    runsScope: 'Các lượt chạy trên bản ghi bạn được xem',
-    runsScopeApprovals: 'Các lượt xem xét phê duyệt gửi cho bạn',
-    runsScopeSignals: 'Các lượt kiểm tra công ty bạn được xem',
-    runsScopeTasks: 'Các lượt chuẩn bị công việc bạn phụ trách hoặc tham gia',
   },
   emailStep: {
     from: 'Từ',
@@ -1078,7 +1075,7 @@ export const crmViVN: CrmWording = {
   agentPreset: {
     agentName: 'Chuyên gia bán hàng',
     description:
-      'Một AI am hiểu bán hàng: tra cứu khách hàng tiềm năng, cơ hội và khách hàng của bạn, nắm rõ tình hình và chuẩn bị bước tiếp theo; mọi thay đổi nó đề xuất đều chờ bạn xác nhận.',
+      'Một AI am hiểu bán hàng: tra cứu khách hàng tiềm năng, cơ hội và khách hàng của bạn, nắm rõ tình hình và chuẩn bị bước tiếp theo; mọi thay đổi nó đề xuất đều chờ bạn xác nhận. Có thể chọn mô hình ngay trong cuộc trò chuyện.',
   },
   aiWork: {
     news: {
@@ -1127,7 +1124,7 @@ export const crmViVN: CrmWording = {
     tasks:
       'Chuẩn bị công việc cho người phụ trách vào sáng ngày thực hiện: công việc cần đạt được gì, tình hình hiện tại dựa trên các công việc, bình luận và email của bản ghi, ai ở phía đối tác, các câu hỏi cần hỏi, những gì cần mang theo, các rủi ro và các điểm cần trao đổi. Chỉ người phụ trách và người tham gia công việc nhìn thấy. Nó cũng ghi lại kết quả của công việc khi công việc hoàn thành.',
     signals:
-      'Tra cứu các công ty trên web. Với một công ty mới, nó điền biểu mẫu bằng thông tin công khai của công ty. Trước khi theo dõi một khách hàng tiềm năng, khi đến hạn, nó tra cứu công ty của khách hàng tiềm năng đó: đó là ai, gần đây có gì thay đổi và đã từng dùng hoặc tìm hiểu sản phẩm của chúng ta chưa. Mỗi sáng, nó xem những gì mới diễn ra tại các công ty có cơ hội đang mở hoặc được đánh dấu quan tâm: gọi vốn, tuyển dụng quy mô lớn, thay đổi lãnh đạo, tin tức lớn và rủi ro. Nó lưu từng mục kèm nguồn trên trang của công ty và báo cho những người đang bán hàng cho công ty đó; sau đó lượt rà soát hằng ngày của các cơ hội sẽ theo dõi các cơ hội đang mở của công ty khi có tin đáng hành động.',
+      'Tra cứu công ty trên web: bổ sung thông tin công khai cho công ty mới, tra cứu công ty của khách hàng tiềm năng trước khi theo dõi, và mỗi sáng kiểm tra các công ty đang theo dõi hoặc có cơ hội đang mở (gọi vốn, tuyển dụng, thay đổi lãnh đạo, tin quan trọng, rủi ro), ghi từng tín hiệu lên trang công ty và báo cho người phụ trách.',
   },
   agentBackground: {
     description:

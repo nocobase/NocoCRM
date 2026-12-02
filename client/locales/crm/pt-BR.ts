@@ -324,31 +324,31 @@ export const crmPtBR: CrmWording = {
         runs: 'Verificações',
         accepted: 'Sinais encontrados',
         dismissed: 'Descartados',
-        pending: 'Merecem ação',
         failed: 'Verificações com falha',
         acceptance: 'Taxa de descarte',
       },
     },
-    description: 'Descrição',
-    skill: 'Habilidade: {{skill}}',
+    skill: 'Habilidades: {{skill}}',
+    noSkill: 'Habilidades: nenhuma',
     skillTitle: 'Habilidade',
     model: 'Modelo: {{model}}',
     defaultModel: 'Modelo: o padrão',
-    setUpAgent: 'Definir o modelo e as instruções',
     setup: {
-      title: 'Configurar {{name}}',
-      description:
-        'O modelo que este agente consulta e as instruções com que cada execução começa.',
+      title: 'Configurações',
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
-      modelHint:
-        'Um modelo que raciocina demais deixa cada execução lenta; um rápido é suficiente.',
       modelHintSignals:
         'Ele pesquisa na web com este modelo: escolha um cujo provedor saiba pesquisar (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Instruções',
-      instructionsHint:
-        'Em inglês, como os demais prompts do CRM; o agente escreve no idioma de trabalho da IA.',
       restore: 'Restaurar o padrão',
+      skills: 'Habilidades',
+      skillsHint:
+        'As habilidades da biblioteca que cada execução segue, depois das instruções. A própria habilidade fica marcada até você mudar; sem nenhuma, segue apenas as instruções.',
+      isDefault: 'Padrão',
+      customized: 'Personalizadas',
+      noSkills: 'A biblioteca de habilidades ainda não tem habilidades.',
+      chooseSkills: 'Escolha habilidades',
+      noMatchingSkills: 'Nenhuma habilidade corresponde',
     },
     manualNoteAgent:
       'Uma pessoa sempre pode executar {{agent}} em um registro, independentemente do que estiver desativado.',
@@ -359,7 +359,7 @@ export const crmPtBR: CrmWording = {
     decidesTasks:
       'Não altera nada: o responsável e os participantes da tarefa o leem na tarefa e podem incluí-lo na descrição.',
     decidesSignals:
-      'Não altera nada na empresa: quem pode editar a empresa descarta um sinal incorreto ou irrelevante, e um evento descartado não volta a aparecer.',
+      'Não altera nada na empresa; um sinal impreciso ou irrelevante pode ser descartado.',
     manualNoteSignals:
       'Quem pode editar uma empresa sempre pode verificá-la com Verificar agora, abaixo do nome dela, independentemente do que estiver desativado.',
     manualNoteTasks:
@@ -378,7 +378,7 @@ export const crmPtBR: CrmWording = {
     },
     enabledTag: 'Ativado',
     off: 'Desativado',
-    triggersTitle: 'Quando é executado',
+    triggersTitle: 'Acionamento automático',
     adminOnly: 'Somente um administrador pode alterar estas opções.',
     manualNote:
       'Uma pessoa sempre pode solicitar um acompanhamento em um registro, independentemente do que estiver desativado.',
@@ -460,11 +460,6 @@ export const crmPtBR: CrmWording = {
     outcome: 'Sugestão',
     status: 'Status',
     noRuns: 'Nenhuma execução ainda.',
-    runsScope: 'Execuções nos registros que você pode ver',
-    runsScopeApprovals: 'Revisões das aprovações enviadas a você',
-    runsScopeSignals: 'Verificações das empresas que você pode ver',
-    runsScopeTasks:
-      'Preparações das tarefas pelas quais você é responsável ou das quais participa',
   },
   emailStep: {
     from: 'De',
@@ -1091,7 +1086,7 @@ export const crmPtBR: CrmWording = {
   agentPreset: {
     agentName: 'Especialista em vendas',
     description:
-      'Uma IA que entende de vendas: consulta seus leads, negócios e clientes, analisa a situação de cada um e prepara o próximo passo; qualquer alteração que ela sugira aguarda sua confirmação.',
+      'Uma IA que entende de vendas: consulta seus leads, negócios e clientes, analisa a situação de cada um e prepara o próximo passo; qualquer alteração que ela sugira aguarda sua confirmação. O modelo pode ser escolhido na conversa.',
   },
   aiWork: {
     news: {
@@ -1140,7 +1135,7 @@ export const crmPtBR: CrmWording = {
     tasks:
       'Prepara uma tarefa para o responsável na manhã do dia dela: o que ela deve alcançar, em que pé estão as coisas segundo as tarefas, comentários e e-mails do registro, quem está do outro lado, as perguntas a fazer, o que levar, os riscos e os pontos a abordar. Só o responsável e os participantes da tarefa veem. Também redige o resultado de uma tarefa quando ela é concluída.',
     signals:
-      'Pesquisa empresas na web. Para uma nova empresa, preenche o formulário com os dados públicos dela. Antes do acompanhamento de um lead, quando chega a hora, pesquisa a empresa do lead: quem ela é, o que mudou lá recentemente e se já usou ou conheceu nossos produtos. Toda manhã, verifica o que aconteceu recentemente nas empresas com um negócio em aberto ou marcadas para observação: captação de recursos, contratações em grande escala, novos executivos, notícias importantes e riscos. Registra cada item com suas fontes na página da empresa e avisa quem vende para ela; em seguida, a verificação diária dos negócios acompanha os negócios em aberto da empresa em busca de algum em que valha a pena agir.',
+      'Pesquisa empresas na web: completa uma nova empresa com seus dados públicos, pesquisa a empresa de um lead antes do acompanhamento e, toda manhã, verifica as empresas acompanhadas ou com oportunidade aberta (captação, contratações, executivos, notícias importantes, riscos), registra cada sinal na página da empresa e avisa os responsáveis.',
   },
   agentBackground: {
     description:

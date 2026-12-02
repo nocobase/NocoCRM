@@ -310,29 +310,31 @@ export const crmZhTW: CrmWording = {
         runs: '檢查次數',
         accepted: '發現訊號',
         dismissed: '已忽略',
-        pending: '值得跟進',
         failed: '檢查失敗',
         acceptance: '忽略率',
       },
     },
-    description: '描述',
     skill: '技能：{{skill}}',
+    noSkill: '技能：無',
     skillTitle: '技能',
     model: '模型：{{model}}',
     defaultModel: '模型：系統預設模型',
-    setUpAgent: '設定模型和指令',
     setup: {
-      title: '設定 {{name}}',
-      description: '這個 Agent 使用的模型，以及它每次執行開頭的指令。',
+      title: '設定',
       model: '模型',
       defaultModel: '預設（{{model}}）',
-      modelHint: '推理很長的模型會讓每次執行變慢，用快速模型即可。',
       modelHintSignals:
         '它用這個模型上網搜尋：請選擇能搜尋的服務商的模型（DeepSeek、通義千問、OpenAI、Anthropic、Google）。',
       instructions: '指令',
-      instructionsHint:
-        '用英文書寫，與 CRM 的其他提示詞一致；Agent 以 AI 工作語言輸出。',
       restore: '恢復預設',
+      skills: '技能',
+      skillsHint:
+        '每次執行在指令之後遵循的技能庫技能。預設選中它自帶的技能；都不選時只按指令工作。',
+      isDefault: '預設',
+      customized: '已自訂',
+      noSkills: '技能庫中還沒有技能。',
+      chooseSkills: '選擇技能',
+      noMatchingSkills: '沒有符合的技能',
     },
     manualNoteAgent:
       '在記錄上點「執行 {{agent}}」隨時可以手動發起，不受這些開關影響。',
@@ -341,8 +343,7 @@ export const crmZhTW: CrmWording = {
     decides: '它只提出建議，由負責人在收件匣裡決定是否採納。',
     decidesTasks:
       '它不改動任何記錄，任務負責人和參與人在任務上查看，可以寫入任務描述。',
-    decidesSignals:
-      '它不改動公司的任何資料，能編輯公司的人可以忽略不準確或不相關的訊號，忽略的事件不再出現。',
+    decidesSignals: '它不改動公司資料，不準確或不相關的信號可以忽略。',
     manualNoteSignals:
       '能編輯公司的人在公司名稱下點「立即檢查」隨時可以手動發起，不受這些開關影響。',
     manualNoteTasks:
@@ -361,7 +362,7 @@ export const crmZhTW: CrmWording = {
     },
     enabledTag: '已啟用',
     off: '已停用',
-    triggersTitle: '觸發方式',
+    triggersTitle: '自動觸發',
     adminOnly: '只有管理員可以修改開關。',
     manualNote: '在記錄上點「AI 跟進」隨時可以手動發起，不受這些開關影響。',
     triggers: {
@@ -442,10 +443,6 @@ export const crmZhTW: CrmWording = {
     outcome: '建議',
     status: '狀態',
     noRuns: '還沒有執行記錄。',
-    runsScope: '你有權查看的記錄上的執行',
-    runsScopeApprovals: '提交給你的審批的分析',
-    runsScopeSignals: '你有權查看的公司的檢查',
-    runsScopeTasks: '你負責或參與的任務的準備',
   },
   emailStep: {
     from: '寄件者',
@@ -1041,7 +1038,7 @@ export const crmZhTW: CrmWording = {
   agentPreset: {
     agentName: '銷售專家',
     description:
-      '懂銷售的 AI 助理：查詢線索、商機和客戶，分析進展、準備跟進；要改的內容先列出來，由你確認。',
+      '懂銷售的 AI 助理：查詢線索、商機和客戶，分析進展、準備跟進；要改的內容先列出來，由你確認。模型可在對話中選擇。',
   },
   aiWork: {
     news: {
@@ -1090,7 +1087,7 @@ export const crmZhTW: CrmWording = {
     tasks:
       '在任務當天早上為負責人做準備：任務要達成什麼、從記錄的任務、評論和郵件看進展到哪一步、對方有哪些人、要問的問題、要帶的資料、風險和要點。只有任務負責人和參與人能看到。也負責完成任務時整理任務結果。',
     signals:
-      '上網了解客戶公司。新增公司時，查詢公司的公開資料填好表單；跟進線索前，需要時查詢線索的公司：是誰、最近有什麼變化、是否用過或了解過我們的產品；每天早上，查看有進行中商機或被標記關注的公司最近發生了什麼：融資、擴張徵才、高階主管異動、重大動態和風險。每則附出處記在公司頁上，並通知公司和商機的負責人；值得跟進的，由隨後的商機每日巡檢跟進這家公司進行中的商機。',
+      '上網了解客戶公司：新增公司時補全公開資料；跟進線索前查線索的公司；每天早上查看有進行中商機或被關注公司的最新動態（融資、招聘、高管變動、重大動態、風險），記在公司頁上並通知負責人。',
   },
   agentBackground: {
     description:

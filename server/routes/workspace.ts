@@ -43,6 +43,7 @@ import {
   workAgentNames,
   workAgentRun,
   workAgentSettings,
+  workSkills,
   workInstructions,
   type Work,
 } from '../providers/crm-agents/work-agents.js';
@@ -832,6 +833,14 @@ export function registerWorkspaceRoutes(
   // A work agent's setup on the Agent work page: the model it asks and the
   // instructions its runs open with (work-agents.ts), for whoever manages
   // the settings.
+  const skillsOf = async (agent: Work) =>
+    app.container.has(agentsToken)
+      ? await workSkills(
+          app.container.resolve(agentsToken),
+          service.database,
+          agent,
+        ).catch(() => null)
+      : null;
   const setupOf = async (agent: Work) => {
     const settings = (await workAgentSettings(service.database))[agent];
     const run = app.container.has(agentsToken)
@@ -841,6 +850,7 @@ export function registerWorkspaceRoutes(
           agent,
         ).catch(() => null)
       : null;
+    const skills = await skillsOf(agent);
     const defaultInstructions = workInstructions(agent);
     return {
       model: settings?.model ?? null,
@@ -848,6 +858,13 @@ export function registerWorkspaceRoutes(
       instructions: settings?.instructions ?? defaultInstructions,
       defaultInstructions,
       custom: Boolean(settings?.instructions),
+      skills: skills?.chosen.map((skill) => skill.id) ?? [],
+      defaultSkills: skills?.defaults ?? [],
+      library: (skills?.library ?? []).map((skill) => ({
+        id: skill.id,
+        name: skill.name,
+        description: skill.description,
+      })),
     };
   };
   router.get(
@@ -872,9 +889,9 @@ export function registerWorkspaceRoutes(
     '/aiAgents/:agent/setup',
     describeRoute({
       tags: ['Ai'],
-      summary: "Set up an AI agent's model and instructions",
+      summary: "Set up an AI agent's model, skills and instructions",
       operationId: 'updateAiAgentSetup',
-      description: `${settingsOnly} A model no enabled service offers is refused (\`invalidInput\`, field \`model\`).`,
+      description: `${settingsOnly} A model no enabled service offers is refused (\`invalidInput\`, field \`model\`), and a skill the library lacks (\`invalidInput\`, field \`skills\`). Skills that are its method skill alone are kept as the default.`,
       responses: {
         '200': dataResponse(WorkAgentSetup),
         ...apiErrorResponses,
@@ -900,7 +917,23 @@ export function registerWorkspaceRoutes(
         )
           throw new CrmError('invalidInput', 400, 'model');
       }
-      await saveWorkAgent(service.database, agent, input);
+      // The skills as chosen, unless they are its method skill alone, kept
+      // as the default.
+      let skills = input.skills;
+      if (skills) {
+        const known = await skillsOf(agent);
+        const ids = new Set(known?.library.map((skill) => skill.id));
+        if (skills.some((id) => !ids.has(id)))
+          throw new CrmError('invalidInput', 400, 'skills');
+        skills = [...new Set(skills)];
+        if (
+          known &&
+          skills.length === known.defaults.length &&
+          skills.every((id, index) => id === known.defaults[index])
+        )
+          skills = null;
+      }
+      await saveWorkAgent(service.database, agent, { ...input, skills });
       return c.json({ data: await setupOf(agent) });
     },
   );

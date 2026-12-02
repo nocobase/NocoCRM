@@ -12,7 +12,7 @@ import {
   daysWithin,
   jsonIn,
   openSession,
-  readSkill,
+  readWorkSkills,
   RUN_TURN_MS,
   runFailure,
 } from './ai-model.js';
@@ -1387,7 +1387,7 @@ export class OpportunityEvaluator {
         lost: settings.options.lostReason ?? [],
       };
       const shape = verdictShape(options);
-      const skill = await readSkill(this.container, 'opportunity-follow-up');
+      const skill = await readWorkSkills(this.container, 'opportunities');
       const session = await openSession(this.container, {
         timeZone: settings.timeZone,
         guidance: settingsGuidance(settings),

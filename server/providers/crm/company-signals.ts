@@ -5,7 +5,13 @@ import {
   type ServiceResolver,
   type ServiceToken,
 } from '@nocobase/service-provider';
-import { openSession, readSkill, recordUse, sourceOf } from './ai-model.js';
+import {
+  openSession,
+  readSkill,
+  readWorkSkills,
+  recordUse,
+  sourceOf,
+} from './ai-model.js';
 import { agentOn, agentSwitches, AGENT_TRIGGERS } from './agents.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
 import {
@@ -686,7 +692,7 @@ export class CompanySignals {
     // The method an administrator may edit on the Skills page, as the
     // system message.
     const method = this.options.container
-      ? await readSkill(this.options.container, SIGNALS_SKILL)
+      ? await readWorkSkills(this.options.container, 'signals')
       : '';
     const question = signalQuestion(
       {

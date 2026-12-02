@@ -19,7 +19,7 @@ import { agentOn } from './agents.js';
 import {
   jsonIn,
   openSession,
-  readSkill,
+  readWorkSkills,
   RUN_TURN_MS,
   runFailure,
 } from './ai-model.js';
@@ -676,7 +676,7 @@ export class TaskPreparer {
         asked?.instruction && before
           ? { instruction: asked.instruction, preparation: before }
           : null;
-      const skill = await readSkill(this.container, 'task-preparation');
+      const skill = await readWorkSkills(this.container, 'tasks');
       const session = await openSession(this.container, {
         timeZone: settings.timeZone,
         guidance: settingsGuidance(settings),

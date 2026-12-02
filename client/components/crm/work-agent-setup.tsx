@@ -1,13 +1,17 @@
 import { useState, type ReactElement } from 'react';
 import { Button } from '../ui/button.js';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog.js';
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
+} from '../ui/combobox.js';
 import { Field, FieldDescription, FieldLabel } from '../ui/field.js';
 import {
   Select,
@@ -28,10 +32,13 @@ import { ErrorNotice, Loading } from './common.js';
 import { modelKey, useChatModelChoices } from './agent-chat/ask.js';
 
 // How a work agent is set up (server/providers/crm-agents/work-agents.ts),
-// changed by whoever manages the settings on the Agent work page: the model
-// its work asks (the default, DeepSeek's fast one, until one is chosen) and
-// the instructions every run opens with (the shipped ones until written
-// over, Restore the default going back to them).
+// at the top of the Settings card on its page for whoever manages the
+// settings (a dialog until 2026-12-02): the model its work asks (the default, DeepSeek's fast one,
+// until one is chosen), the skills of the library its runs follow (its
+// method skill, the one the CRM ships, until others are chosen in a
+// multiple-choice dropdown; none leaves the instructions alone) and the instructions every run opens with
+// (the shipped ones until written over). Restore the default goes back to
+// the shipped skills or instructions; nothing is kept until Save.
 
 type ModelRef = { modelService: string; model: string };
 interface Setup {
@@ -40,19 +47,24 @@ interface Setup {
   instructions: string;
   defaultInstructions: string;
   custom: boolean;
+  skills: string[];
+  defaultSkills: string[];
+  library: { id: string; name: string; description: string }[];
 }
 
 // The default model's value in the select.
 const DEFAULT = '';
 
+const same = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
 export function WorkAgentSetup({
   agent,
-  name,
-  onClose,
+  onOpenSkill,
 }: {
   agent: string;
-  name: string;
-  onClose: () => void;
+  // Opens a skill in its drawer, for whoever may read the library.
+  onOpenSkill?: (skillId: string) => void;
 }): ReactElement {
   const { text } = useCrmText();
   const api = useCrmApi();
@@ -60,12 +72,30 @@ export function WorkAgentSetup({
   const query = useCrmQuery<Setup>(`aiAgents/${agent}/setup`);
   const models = useChatModelChoices();
   const [model, setModel] = useState<string | null>(null);
+  const [skills, setSkills] = useState<string[] | null>(null);
   const [instructions, setInstructions] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
   const setup = query.data;
-  const chosen = model ?? (setup?.model ? modelKey(setup.model) : DEFAULT);
+  const savedModel = setup?.model ? modelKey(setup.model) : DEFAULT;
+  const chosen = model ?? savedModel;
+  const checked = skills ?? setup?.skills ?? [];
   const written = instructions ?? setup?.instructions ?? '';
+  const dirty = Boolean(
+    setup &&
+    (chosen !== savedModel ||
+      !same(checked, setup.skills) ||
+      written !== setup.instructions),
+  );
+  const edit = (): void => setSaved(false);
+  const ownInstructions = Boolean(
+    setup && written.trim() !== setup.defaultInstructions.trim(),
+  );
+  // The chosen skills' field, which the dropdown opens under.
+  const anchor = useComboboxAnchor();
+  const nameOf = (id: string): string =>
+    setup?.library.find((skill) => skill.id === id)?.name ?? id;
   const save = async (): Promise<void> => {
     if (!setup) return;
     setSaving(true);
@@ -76,11 +106,18 @@ export function WorkAgentSetup({
         model: picked
           ? { modelService: picked.modelService, model: picked.model }
           : null,
+        // In the library's order.
+        skills: setup.library
+          .map((skill) => skill.id)
+          .filter((id) => checked.includes(id)),
         instructions:
           written.trim() === setup.defaultInstructions.trim() ? null : written,
       });
       await refresh();
-      onClose();
+      setModel(null);
+      setSkills(null);
+      setInstructions(null);
+      setSaved(true);
     } catch (cause) {
       setError(cause);
     } finally {
@@ -92,111 +129,201 @@ export function WorkAgentSetup({
         (choice) => modelKey(choice) === modelKey(setup.effectiveModel!),
       )
     : undefined;
+  // Save keeps the model, skills and instructions; the triggers under them
+  // switch at once.
+  const saveRow = (
+    <div className='flex items-center justify-end gap-3'>
+      {saved && !dirty ? (
+        <span role='status' className='text-xs text-muted-foreground'>
+          {text('settingsSaved')}
+        </span>
+      ) : null}
+      <Button size='sm' disabled={!dirty || saving} onClick={() => void save()}>
+        {saving ? text('saving') : text('save')}
+      </Button>
+    </div>
+  );
+  if (!setup)
+    return query.error ? <ErrorNotice error={query.error} /> : <Loading />;
   return (
-    <Dialog
-      open
-      onOpenChange={(next) => {
-        if (!next && !saving) onClose();
-      }}
-    >
-      <DialogContent className='sm:max-w-2xl'>
-        <DialogHeader>
-          <DialogTitle>{text('agents.setup.title', { name })}</DialogTitle>
-          <DialogDescription>
-            {text('agents.setup.description')}
-          </DialogDescription>
-        </DialogHeader>
-        {!setup ? (
-          query.error ? (
-            <ErrorNotice error={query.error} />
-          ) : (
-            <Loading />
-          )
-        ) : (
-          <div className='grid gap-5'>
-            <ErrorNotice error={error} />
-            <Field>
-              <FieldLabel>{text('agents.setup.model')}</FieldLabel>
-              <Select
-                value={chosen}
-                onValueChange={(next) => {
-                  if (typeof next === 'string') setModel(next);
-                }}
-              >
-                <SelectTrigger aria-label={toText(text('agents.setup.model'))}>
-                  <SelectValue>
-                    {chosen === DEFAULT
-                      ? text('agents.setup.defaultModel', {
-                          model: effective
-                            ? `${effective.serviceTitle} · ${effective.modelLabel}`
-                            : '—',
-                        })
-                      : (() => {
-                          const picked = models.find(
-                            (choice) => modelKey(choice) === chosen,
-                          );
-                          return picked
-                            ? `${picked.serviceTitle} · ${picked.modelLabel}`
-                            : chosen;
-                        })()}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT}>
-                    {text('agents.setup.defaultModel', {
-                      model:
-                        effective && !setup.model
-                          ? `${effective.serviceTitle} · ${effective.modelLabel}`
-                          : '—',
-                    })}
-                  </SelectItem>
-                  {models.map((choice) => (
-                    <SelectItem key={modelKey(choice)} value={modelKey(choice)}>
-                      {choice.serviceTitle} · {choice.modelLabel}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldDescription>
-                {text(
-                  agent === 'signals'
-                    ? 'agents.setup.modelHintSignals'
-                    : 'agents.setup.modelHint',
+    <div className='grid gap-5'>
+      <ErrorNotice error={error} />
+      <Field>
+        <FieldLabel>{text('agents.setup.model')}</FieldLabel>
+        <Select
+          value={chosen}
+          onValueChange={(next) => {
+            if (typeof next !== 'string') return;
+            setModel(next);
+            edit();
+          }}
+        >
+          <SelectTrigger aria-label={toText(text('agents.setup.model'))}>
+            <SelectValue>
+              {chosen === DEFAULT
+                ? text('agents.setup.defaultModel', {
+                    model: effective
+                      ? `${effective.serviceTitle} · ${effective.modelLabel}`
+                      : '—',
+                  })
+                : (() => {
+                    const picked = models.find(
+                      (choice) => modelKey(choice) === chosen,
+                    );
+                    return picked
+                      ? `${picked.serviceTitle} · ${picked.modelLabel}`
+                      : chosen;
+                  })()}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={DEFAULT}>
+              {text('agents.setup.defaultModel', {
+                model:
+                  effective && !setup.model
+                    ? `${effective.serviceTitle} · ${effective.modelLabel}`
+                    : '—',
+              })}
+            </SelectItem>
+            {models.map((choice) => (
+              <SelectItem key={modelKey(choice)} value={modelKey(choice)}>
+                {choice.serviceTitle} · {choice.modelLabel}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {/* The company research searches the web with its model, so the
+            provider must offer search; the others need no word. */}
+        {agent === 'signals' ? (
+          <FieldDescription>
+            {text('agents.setup.modelHintSignals')}
+          </FieldDescription>
+        ) : null}
+      </Field>
+      <Field>
+        <div className='flex items-center justify-between gap-2'>
+          <FieldLabel>{text('agents.setup.skills')}</FieldLabel>
+          <Button
+            variant='ghost'
+            size='xs'
+            disabled={same(checked, setup.defaultSkills)}
+            onClick={() => {
+              setSkills(setup.defaultSkills);
+              edit();
+            }}
+          >
+            {text('agents.setup.restore')}
+          </Button>
+        </div>
+        {setup.library.length ? (
+          <Combobox
+            multiple
+            items={setup.library.map((skill) => skill.id)}
+            value={checked}
+            itemToStringLabel={(id: string) => nameOf(id)}
+            onValueChange={(next: string[]) => {
+              setSkills(next);
+              edit();
+            }}
+          >
+            <ComboboxChips ref={anchor}>
+              <ComboboxValue>
+                {(values: string[]) => (
+                  <>
+                    {values.map((id) => (
+                      <ComboboxChip key={id}>
+                        {/* Its name opens it in the drawer for a
+                                      reader of the library. */}
+                        {onOpenSkill ? (
+                          <button
+                            type='button'
+                            className='font-mono underline-offset-4 hover:underline'
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onMouseDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onOpenSkill(id);
+                            }}
+                          >
+                            {nameOf(id)}
+                          </button>
+                        ) : (
+                          <span className='font-mono'>{nameOf(id)}</span>
+                        )}
+                      </ComboboxChip>
+                    ))}
+                    <ComboboxChipsInput
+                      aria-label={toText(text('agents.setup.skills'))}
+                      placeholder={
+                        values.length
+                          ? undefined
+                          : toText(text('agents.setup.chooseSkills'))
+                      }
+                    />
+                  </>
                 )}
-              </FieldDescription>
-            </Field>
-            <Field>
-              <div className='flex items-center justify-between gap-2'>
-                <FieldLabel>{text('agents.setup.instructions')}</FieldLabel>
-                <Button
-                  variant='ghost'
-                  size='xs'
-                  disabled={written.trim() === setup.defaultInstructions.trim()}
-                  onClick={() => setInstructions(setup.defaultInstructions)}
-                >
-                  {text('agents.setup.restore')}
-                </Button>
-              </div>
-              <Textarea
-                value={written}
-                onChange={(event) => setInstructions(event.target.value)}
-                className='max-h-[40svh] min-h-48 font-mono text-xs'
-              />
-              <FieldDescription>
-                {text('agents.setup.instructionsHint')}
-              </FieldDescription>
-            </Field>
-          </div>
+              </ComboboxValue>
+            </ComboboxChips>
+            <ComboboxContent anchor={anchor}>
+              <ComboboxEmpty>
+                {text('agents.setup.noMatchingSkills')}
+              </ComboboxEmpty>
+              <ComboboxList>
+                {(id: string) => (
+                  <ComboboxItem key={id} value={id}>
+                    <span className='truncate font-mono'>{nameOf(id)}</span>
+                    {setup.defaultSkills.includes(id) ? (
+                      <span className='shrink-0 rounded bg-muted px-1.5 text-xs text-muted-foreground'>
+                        {text('agents.setup.isDefault')}
+                      </span>
+                    ) : null}
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxContent>
+          </Combobox>
+        ) : (
+          <p className='text-sm text-muted-foreground'>
+            {text('agents.setup.noSkills')}
+          </p>
         )}
-        <DialogFooter>
-          <Button variant='outline' disabled={saving} onClick={onClose}>
-            {text('cancel')}
+        <FieldDescription>{text('agents.setup.skillsHint')}</FieldDescription>
+      </Field>
+      {/* The instructions, the shipped ones or written over. */}
+      <Field>
+        <div className='flex items-center justify-between gap-2'>
+          <span className='flex items-center gap-2'>
+            <FieldLabel>{text('agents.setup.instructions')}</FieldLabel>
+            {/* Tagged once written over; the shipped ones need no word. */}
+            {ownInstructions ? (
+              <span className='rounded bg-muted px-1.5 text-xs text-muted-foreground'>
+                {text('agents.setup.customized')}
+              </span>
+            ) : null}
+          </span>
+          <Button
+            variant='ghost'
+            size='xs'
+            disabled={!ownInstructions}
+            onClick={() => {
+              setInstructions(setup.defaultInstructions);
+              edit();
+            }}
+          >
+            {text('agents.setup.restore')}
           </Button>
-          <Button disabled={!setup || saving} onClick={() => void save()}>
-            {saving ? text('saving') : text('save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+        <Textarea
+          aria-label={toText(text('agents.setup.instructions'))}
+          value={written}
+          onChange={(event) => {
+            setInstructions(event.target.value);
+            edit();
+          }}
+          className='max-h-[60svh] min-h-64 font-mono text-xs'
+        />
+      </Field>
+      {saveRow}
+    </div>
   );
 }

@@ -323,31 +323,31 @@ export const crmIdID: CrmWording = {
         runs: 'Pemeriksaan',
         accepted: 'Sinyal ditemukan',
         dismissed: 'Diabaikan',
-        pending: 'Layak ditindaklanjuti',
         failed: 'Pemeriksaan gagal',
         acceptance: 'Tingkat pengabaian',
       },
     },
-    description: 'Deskripsi',
     skill: 'Skill: {{skill}}',
+    noSkill: 'Skill: tidak ada',
     skillTitle: 'Skill',
     model: 'Model: {{model}}',
     defaultModel: 'Model: default',
-    setUpAgent: 'Atur model dan instruksinya',
     setup: {
-      title: 'Siapkan {{name}}',
-      description:
-        'Model yang ditanyai agen ini dan instruksi pembuka setiap prosesnya.',
+      title: 'Pengaturan',
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
-      modelHint:
-        'Model yang bernalar panjang membuat setiap proses lambat; model cepat sudah cukup.',
       modelHintSignals:
         'Ia mencari di web dengan model ini: pilih model dari penyedia yang bisa mencari (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Instruksi',
-      instructionsHint:
-        'Dalam bahasa Inggris, seperti prompt CRM lainnya; agen menulis dalam bahasa kerja AI.',
       restore: 'Pulihkan bawaan',
+      skills: 'Skill',
+      skillsHint:
+        'Skill dari pustaka yang diikuti setiap proses, setelah instruksi. Skill bawaannya dipilih sampai Anda mengubahnya; tanpa skill, ia hanya mengikuti instruksi.',
+      isDefault: 'Bawaan',
+      customized: 'Disesuaikan',
+      noSkills: 'Pustaka skill belum berisi skill.',
+      chooseSkills: 'Pilih skill',
+      noMatchingSkills: 'Tidak ada skill yang cocok',
     },
     manualNoteAgent:
       'Seseorang selalu dapat menjalankan {{agent}} pada sebuah data, apa pun yang dinonaktifkan.',
@@ -358,7 +358,7 @@ export const crmIdID: CrmWording = {
     decidesTasks:
       'Tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
     decidesSignals:
-      'Tidak mengubah apa pun pada perusahaan: siapa pun yang dapat mengedit perusahaan dapat mengabaikan sinyal yang salah atau tidak relevan, dan peristiwa yang diabaikan tidak ditampilkan lagi.',
+      'Tidak mengubah apa pun pada perusahaan; sinyal yang keliru atau tidak relevan bisa diabaikan.',
     manualNoteSignals:
       'Siapa pun yang dapat mengedit perusahaan selalu dapat memeriksanya dengan Periksa sekarang di bawah namanya, apa pun yang dinonaktifkan.',
     manualNoteTasks:
@@ -377,7 +377,7 @@ export const crmIdID: CrmWording = {
     },
     enabledTag: 'Aktif',
     off: 'Nonaktif',
-    triggersTitle: 'Kapan dijalankan',
+    triggersTitle: 'Pemicu otomatis',
     adminOnly: 'Hanya administrator yang dapat mengubah pengaturan ini.',
     manualNote:
       'Seseorang selalu dapat meminta tindak lanjut pada sebuah data, apa pun yang dinonaktifkan.',
@@ -459,10 +459,6 @@ export const crmIdID: CrmWording = {
     outcome: 'Saran',
     status: 'Status',
     noRuns: 'Belum ada riwayat jalan.',
-    runsScope: 'Riwayat jalan pada data yang dapat Anda baca',
-    runsScopeApprovals: 'Tinjauan persetujuan yang diajukan kepada Anda',
-    runsScopeSignals: 'Pemeriksaan perusahaan yang dapat Anda baca',
-    runsScopeTasks: 'Persiapan tugas yang Anda tangani atau ikuti',
   },
   emailStep: {
     from: 'Dari',
@@ -1088,7 +1084,7 @@ export const crmIdID: CrmWording = {
   agentPreset: {
     agentName: 'Pakar Penjualan',
     description:
-      'AI yang memahami penjualan: mencari prospek, kesepakatan, dan pelanggan Anda, membaca posisi masing-masing, dan menyiapkan langkah berikutnya; setiap perubahan yang disarankannya menunggu konfirmasi Anda.',
+      'AI yang memahami penjualan: mencari prospek, kesepakatan, dan pelanggan Anda, membaca posisi masing-masing, dan menyiapkan langkah berikutnya; setiap perubahan yang disarankannya menunggu konfirmasi Anda. Model dapat dipilih di percakapan.',
   },
   aiWork: {
     news: {
@@ -1137,7 +1133,7 @@ export const crmIdID: CrmWording = {
     tasks:
       'Menyiapkan tugas untuk penanggung jawabnya pada pagi hari tugas: apa yang ingin dicapai, sejauh mana perkembangannya menurut tugas, komentar, dan email pada data, siapa saja di pihak lain, pertanyaan yang perlu diajukan, apa yang perlu dibawa, risiko, dan poin yang dibahas. Hanya penanggung jawab dan peserta tugas yang dapat melihatnya. Agent ini juga menuliskan hasil tugas setelah tugas selesai.',
     signals:
-      'Mencari informasi perusahaan di web. Untuk perusahaan baru, Agent ini mengisi formulir dengan data publik perusahaan. Sebelum tindak lanjut prospek, bila diperlukan, Agent ini mencari perusahaan prospek tersebut: siapa mereka, apa yang berubah belakangan ini, dan apakah mereka pernah menggunakan atau melihat produk kami. Setiap pagi, Agent ini melihat apa yang terjadi belakangan ini di perusahaan yang memiliki kesepakatan terbuka atau ditandai untuk dipantau: pendanaan, perekrutan besar-besaran, eksekutif baru, berita penting, dan risiko. Setiap temuan disimpan beserta sumbernya di halaman perusahaan dan diberitahukan kepada orang yang menjual ke perusahaan itu; pemeriksaan harian kesepakatan kemudian menindaklanjuti kesepakatan terbuka perusahaan tersebut bila ada yang layak ditindaklanjuti.',
+      'Mencari informasi perusahaan di web: melengkapi data publik perusahaan baru, mencari perusahaan prospek sebelum tindak lanjutnya, dan setiap pagi memeriksa perusahaan yang dipantau atau memiliki peluang terbuka (pendanaan, perekrutan, pergantian eksekutif, berita penting, risiko), mencatat tiap sinyal di halaman perusahaan dan memberi tahu penanggung jawabnya.',
   },
   agentBackground: {
     description:

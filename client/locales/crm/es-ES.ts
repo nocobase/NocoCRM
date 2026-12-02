@@ -324,31 +324,31 @@ export const crmEsES: CrmWording = {
         runs: 'Revisiones',
         accepted: 'Señales encontradas',
         dismissed: 'Descartadas',
-        pending: 'Merecen acción',
         failed: 'Revisiones fallidas',
         acceptance: 'Tasa de descarte',
       },
     },
-    description: 'Descripción',
-    skill: 'Habilidad: {{skill}}',
+    skill: 'Habilidades: {{skill}}',
+    noSkill: 'Habilidades: ninguna',
     skillTitle: 'Habilidad',
     model: 'Modelo: {{model}}',
     defaultModel: 'Modelo: el predeterminado',
-    setUpAgent: 'Configurar su modelo e instrucciones',
     setup: {
-      title: 'Configurar {{name}}',
-      description:
-        'El modelo que consulta este agente y las instrucciones con las que empieza cada ejecución.',
+      title: 'Configuración',
       model: 'Modelo',
       defaultModel: 'Predeterminado ({{model}})',
-      modelHint:
-        'Un modelo que razona mucho hace lenta cada ejecución; basta con uno rápido.',
       modelHintSignals:
         'Busca en la web con este modelo: elija uno cuyo proveedor pueda buscar (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Instrucciones',
-      instructionsHint:
-        'En inglés, como los demás prompts del CRM; el agente escribe en el idioma de trabajo de la IA.',
       restore: 'Restaurar el predeterminado',
+      skills: 'Habilidades',
+      skillsHint:
+        'Las habilidades de la biblioteca que sigue cada ejecución, después de las instrucciones. Su propia habilidad está elegida hasta que la cambies; sin ninguna, sigue solo las instrucciones.',
+      isDefault: 'Predeterminada',
+      customized: 'Personalizadas',
+      noSkills: 'La biblioteca de habilidades aún no tiene habilidades.',
+      chooseSkills: 'Elige habilidades',
+      noMatchingSkills: 'No hay habilidades que coincidan',
     },
     manualNoteAgent:
       'Una persona siempre puede ejecutar {{agent}} en un registro, independientemente de lo que esté desactivado.',
@@ -359,7 +359,7 @@ export const crmEsES: CrmWording = {
     decidesTasks:
       'No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
     decidesSignals:
-      'No cambia nada en la empresa: quien puede editar la empresa descarta una señal errónea o irrelevante, y un evento descartado no vuelve a mostrarse.',
+      'No cambia nada en la empresa; una señal inexacta o irrelevante se puede descartar.',
     manualNoteSignals:
       'Quien puede editar una empresa siempre puede revisarla con «Revisar ahora», bajo su nombre, independientemente de lo que esté desactivado.',
     manualNoteTasks:
@@ -378,7 +378,7 @@ export const crmEsES: CrmWording = {
     },
     enabledTag: 'Activado',
     off: 'Desactivado',
-    triggersTitle: 'Cuándo se ejecuta',
+    triggersTitle: 'Activación automática',
     adminOnly: 'Solo un administrador puede cambiar estos ajustes.',
     manualNote:
       'Una persona siempre puede pedir un seguimiento en un registro, independientemente de lo que esté desactivado.',
@@ -461,11 +461,6 @@ export const crmEsES: CrmWording = {
     outcome: 'Sugerencia',
     status: 'Estado',
     noRuns: 'Aún no hay ejecuciones.',
-    runsScope: 'Ejecuciones en los registros que puedes ver',
-    runsScopeApprovals: 'Revisiones de las aprobaciones que se te han enviado',
-    runsScopeSignals: 'Revisiones de las empresas que puedes ver',
-    runsScopeTasks:
-      'Preparaciones de las tareas de las que eres responsable o participante',
   },
   emailStep: {
     from: 'De',
@@ -1099,7 +1094,7 @@ export const crmEsES: CrmWording = {
   agentPreset: {
     agentName: 'Experto en ventas',
     description:
-      'Una IA que entiende de ventas: consulta tus leads, oportunidades y clientes, analiza en qué punto están y prepara el siguiente paso; cualquier cambio que sugiera espera a que lo confirmes.',
+      'Una IA que entiende de ventas: consulta tus leads, oportunidades y clientes, analiza en qué punto están y prepara el siguiente paso; cualquier cambio que sugiera espera a que lo confirmes. El modelo se elige en la conversación.',
   },
   aiWork: {
     news: {
@@ -1148,7 +1143,7 @@ export const crmEsES: CrmWording = {
     tasks:
       'Prepara una tarea para su responsable la mañana del día de la tarea: qué debe conseguir, en qué punto está según las tareas, comentarios y correos del registro, quién está al otro lado, las preguntas que hacer, qué llevar, los riesgos y los puntos a tratar. Solo lo ven el responsable y los participantes de la tarea. También redacta el resultado de una tarea cuando se completa.',
     signals:
-      'Busca empresas en la web. Para una empresa nueva, rellena el formulario con los datos públicos de la empresa. Antes del seguimiento de un lead, cuando corresponde, busca la empresa del lead: quién es, qué ha cambiado últimamente y si ha usado o conocido nuestros productos. Cada mañana revisa lo ocurrido recientemente en las empresas con una oportunidad abierta o marcadas como vigiladas: financiación, contrataciones a gran escala, nuevos directivos, noticias importantes y riesgos. Guarda cada una con sus fuentes en la página de la empresa y avisa a quienes le venden; después, la revisión diaria de oportunidades hace seguimiento de las oportunidades abiertas de la empresa si alguna merece actuar.',
+      'Busca empresas en la web: completa una empresa nueva con sus datos públicos, busca la empresa de un lead antes de su seguimiento y cada mañana revisa las empresas vigiladas o con una oportunidad abierta (financiación, contrataciones, directivos, noticias importantes, riesgos), anota cada señal en su página y avisa a los responsables.',
   },
   agentBackground: {
     description:

@@ -9,6 +9,7 @@ import {
   modelFailure,
   openSession,
   readSkill,
+  readWorkSkills,
   runFailure,
 } from '../../server/providers/crm/ai-model.js';
 import { languageModelOf, type ModelCall } from '../setup/model-fake.js';
@@ -241,6 +242,39 @@ describe("the CRM's model", () => {
       }),
     };
     expect(await readSkill(container, 'lead-follow-up')).toBe('# Edited');
+  });
+
+  it('reads the library skills a work agent was given, in order, else its method skill; none chosen, none', async () => {
+    const { container } = gatewayWith();
+    const agents = container.resolve(agentsToken) as unknown as Record<
+      string,
+      unknown
+    >;
+    const contents: Record<string, string> = {
+      s1: '---\nname: lead-follow-up\ndescription: x\n---\n# Method',
+      s2: '---\nname: house-style\ndescription: y\n---\n# House style',
+    };
+    agents.skills = {
+      list: async () => [
+        { id: 's1', slug: 'lead-follow-up', name: 'lead-follow-up' },
+        { id: 's2', slug: 'house-style', name: 'house-style' },
+      ],
+      get: async (id: string) => ({ content: contents[id] }),
+    };
+    // Nothing chosen: its method skill, the library's version.
+    expect(await readWorkSkills(container, 'leads')).toBe('# Method');
+    storedSettings(container, {
+      leads: { model: null, instructions: null, skills: ['s2', 's1'] },
+      opportunities: { model: null, instructions: null, skills: [] },
+      tasks: { model: null, instructions: null, skills: ['gone'] },
+    });
+    expect(await readWorkSkills(container, 'leads')).toBe(
+      '# House style\n\n---\n\n# Method',
+    );
+    // Every skill taken away: the instructions alone.
+    expect(await readWorkSkills(container, 'opportunities')).toBe('');
+    // A chosen skill since deleted from the library is left out.
+    expect(await readWorkSkills(container, 'tasks')).toBe('');
   });
 });
 

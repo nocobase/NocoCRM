@@ -69,6 +69,8 @@ export interface Metadata {
       descriptionText?: { key: string; ns: string } | null;
       // The model it asks; null while there is no chat model.
       model?: { modelService: string; model: string } | null;
+      // The library skills its runs follow, by id and name.
+      skills?: { id: string; name: string }[];
     }
   >;
   // The library ids of the CRM's method skills, by name, which the agents'

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -73,14 +74,17 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
     typeof import('../../client/components/crm/api.js')
   >()),
   useCrmText: () => ({ text: english, language: 'en-US' }),
-  useCrmQuery: () => ({ data: overview, isFetching: false }),
+  useCrmQuery: (path: string) => ({
+    data: path.endsWith('/setup') ? setup : overview,
+    isFetching: false,
+  }),
   useCrmScopeKey: () => ['crm', 'rep'],
   useCrmApi: () => api,
   useRefresh: () => async () => {},
   useMetadata: () => ({
     data: {
       ...assistantMeta,
-      settingsAccess: true,
+      settingsAccess,
       settings: { timeZone: 'Asia/Shanghai' },
       methodSkills,
       agents: { signals: { enabled: true, triggers: { daily: true } } },
@@ -100,6 +104,27 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
 // switch is `chat`.
 let assistantMeta: Record<string, unknown> = {};
 const api = vi.fn();
+// Whoever manages the settings, unless a test reads as someone else.
+let settingsAccess = true;
+// Its agent's setup (work-agent-setup.tsx): its own skill chosen, a second
+// one in the library.
+const setup = {
+  model: null,
+  effectiveModel: { modelService: 'deepseek', model: 'deepseek-v4.1-flash' },
+  instructions: 'Check the company.',
+  defaultInstructions: 'Check the company.',
+  custom: false,
+  skills: ['skill-1'],
+  defaultSkills: ['skill-1'],
+  library: [
+    {
+      id: 'skill-1',
+      name: 'company-signals',
+      description: 'Checks a company for news.',
+    },
+    { id: 'skill-2', name: 'house-style', description: 'How we write.' },
+  ],
+};
 vi.mock(
   '../../client/components/crm/agent-chat/ask.js',
   async (importOriginal) => ({
@@ -150,13 +175,16 @@ vi.mock('../../client/components/crm/common.js', async (importOriginal) => ({
   >()),
   CrmFrame: ({
     actions,
+    description,
     children,
   }: {
     actions?: ReactNode;
+    description?: ReactNode;
     children: ReactNode;
   }) => (
     <div>
       {actions}
+      <p>{description}</p>
       {children}
     </div>
   ),
@@ -180,6 +208,8 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 it('shows the company signals as an agent: its checks, the signals read, and each check opening its company', () => {
+  // A reader of the page who manages no settings.
+  settingsAccess = false;
   render(
     <MemoryRouter initialEntries={['/agents/companies']}>
       <AgentsPage />
@@ -191,21 +221,23 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
   expect(screen.getByText('Model: qwen · qwen3.8-flash')).toBeTruthy();
   // Who decides, the page being its agent's without naming it again; its
   // skill by its name in the library, plain for a reader of no skills.
-  expect(document.body.textContent).toContain(
-    'It changes nothing on the company',
-  );
+  // What it does and who decides, one paragraph under its name.
+  expect(
+    screen.getByText(/It changes nothing on the company/).textContent,
+  ).toMatch(new RegExp(`^${english('agentWork.signals').slice(0, 20)}`));
   expect(document.body.textContent).not.toContain('Run by');
-  expect(screen.getByText('Description')).toBeTruthy();
+  // No card setting it up for a reader who manages no settings.
+  // Its settings show its triggers alone to a reader who manages no
+  // settings.
+  expect(screen.getByText('Settings')).toBeTruthy();
+  expect(screen.queryByRole('combobox', { name: 'Model' })).toBeNull();
   expect(screen.getByText('company-signals').tagName).toBe('SPAN');
   expect(screen.getByText(/08:00 in the business time zone/)).toBeTruthy();
   // The signals' own names for the figures.
-  for (const label of [
-    'Checks',
-    'Signals found',
-    'Worth acting on',
-    'Dismiss rate',
-  ])
+  for (const label of ['Checks', 'Signals found', 'Dismiss rate'])
     expect(screen.getByText(label)).toBeTruthy();
+  // Worth acting on went, counting nearly what Signals found does.
+  expect(screen.queryByText('Worth acting on')).toBeNull();
   expect(screen.getByText('50%')).toBeTruthy();
   // Over all of it too: the period's third choice, beside the status
   // filter's own All.
@@ -224,9 +256,98 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     { label: 'Agents', to: '/agents' },
     { label: 'Market watch' },
   ]);
+  settingsAccess = true;
+});
+
+it('sets its model, skills and instructions in a card on its page, its own skill chosen until changed', async () => {
+  api.mockResolvedValue({ data: setup });
+  try {
+    render(
+      <MemoryRouter initialEntries={['/agents/companies']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    // On the page, no dialog; the description card leaves the model and
+    // skills to it.
+    // One Settings card: its model, skills and instructions, then its
+    // triggers.
+    const settings = screen
+      .getByText('Settings')
+      .closest('[data-slot="card"]') as HTMLElement;
+    expect(
+      within(settings).getByRole('combobox', { name: 'Model' }),
+    ).toBeTruthy();
+    expect(within(settings).getByText('Runs automatically')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Model: qwen · qwen3.8-flash')).toBeNull();
+    // Its own skill chosen, as a chip in the skills' dropdown.
+    const field = screen.getByRole('combobox', { name: 'Skills' });
+    const chips = () =>
+      Array.from(
+        document.querySelectorAll('[data-slot="combobox-chip"]'),
+        (chip) => chip.textContent,
+      );
+    expect(chips()).toEqual(['company-signals']);
+    expect(screen.getByLabelText('Instructions')).toHaveProperty(
+      'value',
+      'Check the company.',
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toHaveProperty('disabled', true);
+    // The library to choose from, its own skill marked the default; a
+    // second one chosen, then saved in the library's order.
+    await userEvent.click(field);
+    const other = await screen.findByRole('option', { name: /house-style/ });
+    expect(
+      screen.getByRole('option', { name: /company-signals/ }).textContent,
+    ).toContain('Default');
+    await userEvent.click(other);
+    expect(chips()).toEqual(['company-signals', 'house-style']);
+    expect(save).toHaveProperty('disabled', false);
+    fireEvent.click(save);
+    expect(await screen.findByText('Settings saved')).toBeTruthy();
+    expect(api).toHaveBeenCalledWith('aiAgents/signals/setup', 'PUT', {
+      model: null,
+      skills: ['skill-1', 'skill-2'],
+      instructions: null,
+    });
+  } finally {
+    api.mockReset();
+  }
+});
+
+it('opens a chosen skill in the drawer from its chip, for a reader of the library who sets it up', async () => {
+  canSkills = true;
+  api.mockResolvedValue({
+    data: {
+      id: 'skill-1',
+      name: 'company-signals',
+      content: '# Company signals\n\nSearch the web.',
+    },
+  });
+  try {
+    render(
+      <MemoryRouter initialEntries={['/agents/companies']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'company-signals' }),
+    );
+    expect(await screen.findByText('Search the web.')).toBeTruthy();
+    expect(api).toHaveBeenCalledWith('agents/skills/skill-1');
+    // The dropdown stays closed.
+    expect(screen.queryByRole('option')).toBeNull();
+  } finally {
+    canSkills = false;
+    api.mockReset();
+  }
 });
 
 it('opens its skill in a drawer for a reader of the skill library', async () => {
+  settingsAccess = false;
   canSkills = true;
   methodSkills = { 'company-signals': 'skill-1' };
   api.mockImplementation(async (path: string) =>
@@ -261,6 +382,7 @@ it('opens its skill in a drawer for a reader of the skill library', async () => 
   } finally {
     canSkills = false;
     methodSkills = {};
+    settingsAccess = true;
     api.mockReset();
   }
 });
@@ -330,7 +452,10 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   const cards = [...document.querySelectorAll('a')].map((link) =>
     link.getAttribute('href'),
   );
+  // The business guidance first, a button of the page's for whoever
+  // manages the settings, then the agents' cards.
   expect(cards).toEqual([
+    '/agents/guidance',
     '/agents/leads',
     '/agents/opportunities',
     '/agents/approvals',
@@ -365,7 +490,7 @@ it("opens the company work's tab from its former address", () => {
     </MemoryRouter>,
     { wrapper },
   );
-  expect(screen.getByText('Model: qwen · qwen3.8-flash')).toBeTruthy();
+  expect(screen.getByText('Settings')).toBeTruthy();
 });
 
 it('switches the assistant from its card, which names no model and starts no conversation', () => {
@@ -412,4 +537,23 @@ it('switches the assistant from its card, which names no model and starts no con
   } finally {
     assistantMeta = {};
   }
+});
+
+it('keeps the business guidance to whoever manages the settings', () => {
+  // A reader who manages no settings sees no button for it, and its
+  // address leads them to the cards.
+  settingsAccess = false;
+  render(
+    <MemoryRouter initialEntries={['/agents']}>
+      <AgentsPage />
+    </MemoryRouter>,
+    { wrapper },
+  );
+  expect(
+    [...document.querySelectorAll('a')].some(
+      (link) => link.getAttribute('href') === '/agents/guidance',
+    ),
+  ).toBe(false);
+  expect(screen.queryByText('Business guidance')).toBeNull();
+  settingsAccess = true;
 });

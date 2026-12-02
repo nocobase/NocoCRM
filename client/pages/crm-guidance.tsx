@@ -17,7 +17,7 @@ import {
 } from '../components/crm/api.js';
 
 // The business guidance the AI works from (server/providers/crm/guidance.ts),
-// in the Agent team section: the shipped one, which follows the reminders'
+// under the Agents page (/agents/guidance, crm-agents.tsx): the shipped one, which follows the reminders'
 // days and the AI language, until an administrator writes over it. It is a
 // setting (`businessGuidance`), saved on its own; writing it back to the
 // shipped text, or leaving it blank, returns to the shipped one.
@@ -68,8 +68,10 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
       setBusy(false);
     }
   };
+  // The heading and the text together in a centred column, as wide as the
+  // text reads well.
   return (
-    <PageContainer>
+    <PageContainer className='mx-auto max-w-5xl'>
       <PageHeader
         title={text('guidance')}
         description={text('guidanceHint')}
@@ -85,7 +87,7 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
           {text('settingsSaved')}
         </p>
       )}
-      <div className='max-w-4xl space-y-3'>
+      <div className='space-y-3'>
         <Textarea
           aria-label={toText(text('guidance'))}
           value={draft ?? (custom ? value : shipped)}

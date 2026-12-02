@@ -130,11 +130,12 @@ export const Workspace = z
           model: z
             .object({ modelService: z.string(), model: z.string() })
             .nullable(),
+          skills: z.array(z.object({ id: z.string(), name: z.string() })),
         }),
       )
       .meta({
         description:
-          "The CRM's work agents, by work: the name and description as written and the references translating them, and the model it asks (null while there is no chat model), which the CRM names wherever that work is done.",
+          "The CRM's work agents, by work: the name and description as written and the references translating them, the model it asks (null while there is no chat model) and the library skills its runs follow (its method skill with an empty id where the library lacks it), which the CRM names wherever that work is done.",
       }),
     methodSkills: z.record(z.string(), z.string()).meta({
       description:
@@ -431,6 +432,20 @@ export const WorkAgentSetupInput = z.object({
     description:
       'The instructions every run opens with; null or blank for the shipped ones.',
   }),
+  skills: z
+    .array(z.string().min(1).max(64))
+    .max(50)
+    .nullable()
+    .optional()
+    .meta({
+      description:
+        'The library skills its runs follow, by id, in order; null for its method skill, left out to keep them.',
+    }),
+});
+const SkillChoice = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
 });
 export const WorkAgentSetup = z
   .object({
@@ -447,6 +462,17 @@ export const WorkAgentSetup = z
     defaultInstructions: z.string(),
     custom: z.boolean().meta({
       description: "Whether the instructions are an administrator's own.",
+    }),
+    skills: z.array(z.string()).meta({
+      description:
+        'The library skills its runs follow now, by id: the chosen ones, else its method skill.',
+    }),
+    defaultSkills: z.array(z.string()).meta({
+      description:
+        'Its method skill, the one the CRM ships, by id; empty while the library lacks it.',
+    }),
+    library: z.array(SkillChoice).meta({
+      description: 'Every skill of the library, to choose from.',
     }),
   })
   .meta({ ref: 'CrmWorkAgentSetup' });

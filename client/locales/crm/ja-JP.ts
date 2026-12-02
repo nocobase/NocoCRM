@@ -320,31 +320,31 @@ export const crmJaJP: CrmWording = {
         runs: 'チェック回数',
         accepted: '検出したシグナル',
         dismissed: '無視済み',
-        pending: '対応すべきもの',
         failed: '失敗したチェック',
         acceptance: '無視率',
       },
     },
-    description: '説明',
     skill: 'スキル：{{skill}}',
+    noSkill: 'スキル：なし',
     skillTitle: 'スキル',
     model: 'モデル：{{model}}',
     defaultModel: 'モデル：デフォルト',
-    setUpAgent: 'モデルと指示を設定',
     setup: {
-      title: '{{name}} の設定',
-      description:
-        'このエージェントが使うモデルと、毎回の実行の冒頭に置く指示です。',
+      title: '設定',
       model: 'モデル',
       defaultModel: '既定（{{model}}）',
-      modelHint:
-        '長く推論するモデルは毎回の実行が遅くなります。高速なモデルで十分です。',
       modelHintSignals:
         'このモデルでウェブを検索します。検索できるプロバイダーのモデルを選んでください（DeepSeek、Qwen、OpenAI、Anthropic、Google）。',
       instructions: '指示',
-      instructionsHint:
-        'CRM のほかのプロンプトと同じく英語で書きます。エージェントは AI の作業言語で出力します。',
       restore: '既定に戻す',
+      skills: 'スキル',
+      skillsHint:
+        '毎回の実行が指示の後に従う、スキルライブラリのスキルです。変更するまでは専用のスキルが選ばれています。何も選ばないと指示だけで動きます。',
+      isDefault: '既定',
+      customized: 'カスタマイズ済み',
+      noSkills: 'スキルライブラリにまだスキルがありません。',
+      chooseSkills: 'スキルを選択',
+      noMatchingSkills: '一致するスキルがありません',
     },
     manualNoteAgent:
       'スイッチがオフでも、レコード上でいつでも {{agent}} を手動で実行できます。',
@@ -355,7 +355,7 @@ export const crmJaJP: CrmWording = {
     decidesTasks:
       '何も変更しません。タスクの担当者と参加者がタスク上で内容を確認し、説明に書き込むことができます。',
     decidesSignals:
-      '会社の情報は何も変更しません。会社を編集できるユーザーは、誤っているシグナルや関係のないシグナルを無視でき、無視したイベントは再表示されません。',
+      '会社の情報は変更しません。不正確・無関係なシグナルは無視できます。',
     manualNoteSignals:
       'スイッチがオフでも、会社を編集できるユーザーは会社名の下の「今すぐチェック」でいつでもチェックできます。',
     manualNoteTasks:
@@ -374,7 +374,7 @@ export const crmJaJP: CrmWording = {
     },
     enabledTag: 'オン',
     off: 'オフ',
-    triggersTitle: '実行タイミング',
+    triggersTitle: '自動実行',
     adminOnly: 'これらを切り替えられるのは管理者のみです。',
     manualNote:
       'スイッチがオフでも、レコード上でいつでもフォローアップを依頼できます。',
@@ -456,10 +456,6 @@ export const crmJaJP: CrmWording = {
     outcome: '提案',
     status: 'ステータス',
     noRuns: '実行履歴はまだありません。',
-    runsScope: '閲覧できるレコードでの実行',
-    runsScopeApprovals: '自分に申請された承認のレビュー',
-    runsScopeSignals: '閲覧できる会社のチェック',
-    runsScopeTasks: '自分が担当または参加するタスクの準備',
   },
   emailStep: {
     from: '差出人',
@@ -1077,7 +1073,7 @@ export const crmJaJP: CrmWording = {
   agentPreset: {
     agentName: '営業エキスパート',
     description:
-      '営業を熟知した AI です。リード、商談、顧客を調べ、状況を把握して次のステップを準備します。提案する変更はすべて、あなたの確認を待ちます。',
+      '営業を熟知した AI です。リード、商談、顧客を調べ、状況を把握して次のステップを準備します。提案する変更はすべて、あなたの確認を待ちます。モデルは会話の中で選べます。',
   },
   aiWork: {
     news: {
@@ -1126,7 +1122,7 @@ export const crmJaJP: CrmWording = {
     tasks:
       'タスク当日の朝に担当者のために準備します。達成すべきこと、レコードのタスク・コメント・メールから見た現状、先方の関係者、質問事項、持参するもの、リスク、確認するポイントをまとめます。タスクの担当者と参加者だけが閲覧できます。タスク完了時には結果のまとめも行います。',
     signals:
-      'Web で会社を調べます。新しい会社を作成するときは、その会社の公開情報でフォームを入力します。リードのフォローアップ前には、必要に応じてリードの会社を調べます：どんな会社か、最近何が変わったか、当社の製品を使ったり検討したりしたことがあるか。毎朝、進行中の商談がある会社やウォッチ対象の会社で最近起きたこと（資金調達、大規模な採用、新しい役員、重要なニュースやリスク）を確認します。それぞれを出典とともに会社のページに記録し、その会社を担当する営業に通知します。続いて商談の毎日の巡回が、対応する価値のあるものがあれば、その会社の進行中の商談をフォローアップします。',
+      'Web で会社を調べます。新しい会社の公開情報を補い、リードのフォロー前にその会社を調べ、毎朝、進行中の商談がある会社やウォッチ中の会社の最新動向（資金調達、採用、経営陣の交代、重要ニュース、リスク）を確認して会社ページに記録し、担当者に知らせます。',
   },
   agentBackground: {
     description:

@@ -489,44 +489,48 @@ const wording = {
         runs: ['Checks', '检查次数'],
         accepted: ['Signals found', '发现信号'],
         dismissed: ['Dismissed', '已忽略'],
-        pending: ['Worth acting on', '值得跟进'],
         failed: ['Failed checks', '检查失败'],
         acceptance: ['Dismiss rate', '忽略率'],
       },
     },
-    description: ['Description', '描述'],
-    // Its method skill, by its name in the library, which opens it in a
-    // drawer (skill-drawer.tsx), headed by skillTitle.
-    skill: ['Skill: {{skill}}', '技能：{{skill}}'],
+    // The skills its runs follow, by their names in the library, each
+    // opening in a drawer (skill-drawer.tsx), headed by skillTitle; none
+    // chosen, noSkill.
+    skill: ['Skills: {{skill}}', '技能：{{skill}}'],
+    noSkill: ['Skills: none', '技能：无'],
     skillTitle: ['Skill', '技能'],
     // The work's agent (crm-agents/work-agents.ts) on its card: the model it
     // asks first, and the way to its page.
     model: ['Model: {{model}}', '模型：{{model}}'],
     defaultModel: ['Model: the default', '模型：系统默认模型'],
-    setUpAgent: ['Set its model and instructions', '设置模型和指令'],
-    // Setting up a work agent's model and instructions (work-agent-setup.tsx).
+    // A work agent's settings, one card on its page: its model, skills and
+    // instructions (work-agent-setup.tsx), then its triggers.
     setup: {
-      title: ['Set up {{name}}', '设置 {{name}}'],
-      description: [
-        'The model this agent asks and the instructions every run opens with.',
-        '这个 Agent 使用的模型，以及它每次运行开头的指令。',
-      ],
+      title: ['Settings', '设置'],
       model: ['Model', '模型'],
       defaultModel: ['Default ({{model}})', '默认（{{model}}）'],
-      modelHint: [
-        'A model that reasons at length makes every run slow; a fast one is enough.',
-        '推理很长的模型会让每次运行变慢，用快速模型即可。',
-      ],
       modelHintSignals: [
         'It searches the web with this model: choose one whose provider can search (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
         '它用这个模型联网搜索：请选择能搜索的服务商的模型（DeepSeek、通义千问、OpenAI、Anthropic、Google）。',
       ],
       instructions: ['Instructions', '指令'],
-      instructionsHint: [
-        'In English, as the CRM’s other prompts are; the agent writes in the AI working language.',
-        '用英文书写，与 CRM 的其他提示词一致；Agent 用 AI 工作语言输出。',
-      ],
       restore: ['Restore the default', '恢复默认'],
+      skills: ['Skills', '技能'],
+      skillsHint: [
+        'The skills of the library each run follows, after the instructions. Its own skill is chosen until you change it; with none, it follows the instructions alone.',
+        '每次运行在指令之后遵循的技能库技能。默认选中它自带的技能；都不选时只按指令工作。',
+      ],
+      // Beside its own skill, the one chosen until another choice is saved,
+      // and beside the instructions while they are the shipped ones, else
+      // customized.
+      isDefault: ['Default', '默认'],
+      customized: ['Customized', '已自定义'],
+      noSkills: [
+        'The skill library has no skills yet.',
+        '技能库中还没有技能。',
+      ],
+      chooseSkills: ['Choose skills', '选择技能'],
+      noMatchingSkills: ['No matching skills', '没有匹配的技能'],
     },
     // Running it by hand, its button named for it.
     manualNoteAgent: [
@@ -549,8 +553,8 @@ const wording = {
     ],
     // The company signals': nothing to accept, its signals are read.
     decidesSignals: [
-      'It changes nothing on the company: whoever may edit the company dismisses a signal that is wrong or of no concern, and a dismissed event is not shown again.',
-      '它不改动公司的任何资料，能编辑公司的人可以忽略不准确或不相关的信号，忽略的事件不再出现。',
+      'It changes nothing on the company; a signal that is wrong or of no concern can be dismissed.',
+      '它不改动公司资料，不准确或不相关的信号可以忽略。',
     ],
     manualNoteSignals: [
       'Whoever may edit a company can always check it with Check now under its name, whatever is switched off.',
@@ -578,7 +582,8 @@ const wording = {
     },
     enabledTag: ['On', '已启用'],
     off: ['Off', '已停用'],
-    triggersTitle: ['When it runs', '触发方式'],
+    // 触发方式, When it runs, until 2026-12-02.
+    triggersTitle: ['Runs automatically', '自动触发'],
     adminOnly: [
       'Only an administrator may switch these.',
       '只有管理员可以修改开关。',
@@ -703,19 +708,6 @@ const wording = {
     outcome: ['Suggestion', '建议'],
     status: ['Status', '状态'],
     noRuns: ['No runs yet.', '还没有运行记录。'],
-    runsScope: ['Runs on the records you may read', '你有权查看的记录上的运行'],
-    runsScopeApprovals: [
-      'Reviews of the approvals submitted to you',
-      '提交给你的审批的分析',
-    ],
-    runsScopeSignals: [
-      'Checks of the companies you may read',
-      '你有权查看的公司的检查',
-    ],
-    runsScopeTasks: [
-      'Preparations of the tasks you own or take part in',
-      '你负责或参与的任务的准备',
-    ],
   },
   // An email follow-up step, changed and sent on its card (email-step.tsx).
   emailStep: {
@@ -1675,8 +1667,8 @@ const wording = {
     // The assistant agent's own name (server/providers/crm-agents/assistant.ts).
     agentName: ['Sales Expert', '销售专家'],
     description: [
-      'An AI that knows sales: it looks up your leads, deals and customers, reads where they stand and prepares the next step; any change it suggests waits for you to confirm.',
-      '懂销售的 AI 助手：查线索、商机和客户，分析进展、准备跟进；要改的内容先列出来，由你确认。',
+      'An AI that knows sales: it looks up your leads, deals and customers, reads where they stand and prepares the next step; any change it suggests waits for you to confirm. Choose its model in the conversation.',
+      '懂销售的 AI 助手：查线索、商机和客户，分析进展、准备跟进；要改的内容先列出来，由你确认。模型可在对话中选择。',
     ],
   },
   // The CRM's work agents' descriptions, the same on the Agents page and on
@@ -1766,8 +1758,8 @@ const wording = {
       '在任务当天早上为负责人做准备：任务要达成什么、从记录的任务、评论和邮件看进展到哪一步、对方都有谁、要问的问题、要带的材料、风险和要点。只有任务负责人和参与人能看到。也负责完成任务时整理任务结果。',
     ],
     signals: [
-      "Looks companies up on the web. For a new company, it fills the form with the company's public particulars. Before a lead's follow-up, when it is due, it looks the lead's company up: who it is, what changed there lately and whether it has used or looked at our products. Each morning, it looks at what happened lately at the companies with an open deal or marked as watched: funding, hiring at scale, new executives, major news and risks. It keeps each with its sources on the company's page and tells the people selling to it; the deals' daily pass then follows up the company's open deals for one worth acting on.",
-      '联网了解客户公司。新建公司时，查找公司的公开资料填好表单；跟进线索前，需要时查线索的公司：是谁、最近有什么变化、是否用过或了解过我们的产品；每天早上，查看有进行中商机或被标记关注的公司最近发生了什么：融资、扩张招聘、高管变动、重大动态和风险。每条带出处记在公司页上，并通知公司和商机的负责人；值得跟进的，由随后的商机每日巡检跟进这家公司进行中的商机。',
+      "Looks companies up on the web: fills in a new company's public particulars, looks up a lead's company before its follow-up, and each morning checks the companies with an open deal or marked as watched for funding, hiring, new executives, major news and risks, noting each on the company's page and telling the people selling to it.",
+      '联网了解客户公司：新建公司时补全公开资料；跟进线索前查线索的公司；每天早上查看有进行中商机或被关注公司的最新动态（融资、招聘、高管变动、重大动态、风险），记在公司页上并通知负责人。',
     ],
   },
   // The agent whose model and instructions the CRM's background work

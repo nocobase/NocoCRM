@@ -35,6 +35,7 @@ import {
 export function CrmFrame({
   title,
   description,
+  wideDescription = false,
   titleAside,
   editableTitle = false,
   actions,
@@ -46,6 +47,10 @@ export function CrmFrame({
   // actions itself (a lead's, in its columns).
   title?: ReactNode;
   description?: ReactNode;
+  // The description runs as wide as the page rather than a readable
+  // column: a longer one that would otherwise wrap into a narrow block
+  // beside empty space (an agent's page).
+  wideDescription?: boolean;
   // A control that sits beside the title on a phone, where the actions wrap
   // onto rows of their own below it, and leads the actions on wider screens.
   titleAside?: ReactNode;
@@ -105,22 +110,31 @@ export function CrmFrame({
               {titleAside && <div className='md:hidden'>{titleAside}</div>}
             </div>
             {description && (
-              <p className='mt-2 max-w-2xl text-sm text-muted-foreground'>
+              <p
+                className={`mt-2 text-sm text-muted-foreground ${
+                  wideDescription ? '' : 'max-w-2xl'
+                }`}
+              >
                 {description}
               </p>
             )}
           </div>
           {/* Beside the title, the actions are centred on its first line: a
             line of the title's type size (1lh at text-2xl), plus the padding
-            an editable title carries. */}
-          <div
-            className={`flex flex-wrap items-center gap-2 md:font-heading md:text-2xl ${editableTitle ? 'md:min-h-[calc(1lh+--spacing(3))]' : 'md:min-h-lh'}`}
-          >
-            {titleAside && <div className='hidden md:block'>{titleAside}</div>}
-            {/* The assistant opens from the header's AI button, and about a
+            an editable title carries. Without any, nothing: an empty line's
+            height would wrap under a description as wide as the page. */}
+          {actions || titleAside ? (
+            <div
+              className={`flex flex-wrap items-center gap-2 md:font-heading md:text-2xl ${editableTitle ? 'md:min-h-[calc(1lh+--spacing(3))]' : 'md:min-h-lh'}`}
+            >
+              {titleAside && (
+                <div className='hidden md:block'>{titleAside}</div>
+              )}
+              {/* The assistant opens from the header's AI button, and about a
                 record from its "Ask AI": no generic entry here. */}
-            {actions}
-          </div>
+              {actions}
+            </div>
+          ) : null}
         </header>
       )}
       {children}

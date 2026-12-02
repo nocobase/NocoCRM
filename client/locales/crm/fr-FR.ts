@@ -325,31 +325,31 @@ export const crmFrFR: CrmWording = {
         runs: 'Contrôles',
         accepted: 'Signaux trouvés',
         dismissed: 'Ignorés',
-        pending: 'À exploiter',
         failed: 'Contrôles échoués',
         acceptance: 'Taux de signaux ignorés',
       },
     },
-    description: 'Description',
-    skill: 'Compétence : {{skill}}',
+    skill: 'Compétences : {{skill}}',
+    noSkill: 'Compétences : aucune',
     skillTitle: 'Compétence',
     model: 'Modèle : {{model}}',
     defaultModel: 'Modèle : par défaut',
-    setUpAgent: 'Définir son modèle et ses instructions',
     setup: {
-      title: 'Configurer {{name}}',
-      description:
-        'Le modèle qu’interroge cet agent et les instructions par lesquelles commence chaque exécution.',
+      title: 'Paramètres',
       model: 'Modèle',
       defaultModel: 'Par défaut ({{model}})',
-      modelHint:
-        'Un modèle qui raisonne longuement ralentit chaque exécution ; un modèle rapide suffit.',
       modelHintSignals:
         'Il cherche sur le web avec ce modèle : choisissez-en un dont le fournisseur sait chercher (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
       instructions: 'Instructions',
-      instructionsHint:
-        'En anglais, comme les autres prompts du CRM ; l’agent écrit dans la langue de travail de l’IA.',
       restore: 'Rétablir la valeur par défaut',
+      skills: 'Compétences',
+      skillsHint:
+        'Les compétences de la bibliothèque que suit chaque exécution, après les instructions. Sa propre compétence est cochée tant que vous ne la changez pas ; sans aucune, il suit les seules instructions.',
+      isDefault: 'Par défaut',
+      customized: 'Personnalisées',
+      noSkills: 'La bibliothèque ne contient encore aucune compétence.',
+      chooseSkills: 'Choisir des compétences',
+      noMatchingSkills: 'Aucune compétence correspondante',
     },
     manualNoteAgent:
       'Une personne peut toujours lancer {{agent}} sur une fiche, même si ces déclencheurs sont désactivés.',
@@ -360,7 +360,7 @@ export const crmFrFR: CrmWording = {
     decidesTasks:
       "Ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
     decidesSignals:
-      "Ne modifie rien sur l'entreprise : toute personne autorisée à modifier l'entreprise peut ignorer un signal erroné ou sans intérêt, et un événement ignoré ne réapparaît pas.",
+      "Ne modifie rien sur l'entreprise ; un signal inexact ou sans intérêt peut être ignoré.",
     manualNoteSignals:
       'Toute personne autorisée à modifier une entreprise peut toujours la contrôler avec « Contrôler maintenant » sous son nom, même si ces déclencheurs sont désactivés.',
     manualNoteTasks:
@@ -379,7 +379,7 @@ export const crmFrFR: CrmWording = {
     },
     enabledTag: 'Activé',
     off: 'Désactivé',
-    triggersTitle: "Quand il s'exécute",
+    triggersTitle: 'Déclenchement automatique',
     adminOnly: 'Seul un administrateur peut modifier ces réglages.',
     manualNote:
       'Une personne peut toujours demander un suivi sur une fiche, même si ces déclencheurs sont désactivés.',
@@ -462,11 +462,6 @@ export const crmFrFR: CrmWording = {
     outcome: 'Suggestion',
     status: 'Statut',
     noRuns: "Aucune exécution pour l'instant.",
-    runsScope: 'Exécutions sur les fiches que vous pouvez consulter',
-    runsScopeApprovals: 'Revues des approbations qui vous sont soumises',
-    runsScopeSignals: 'Contrôles des entreprises que vous pouvez consulter',
-    runsScopeTasks:
-      'Préparations des tâches dont vous êtes responsable ou participant',
   },
   emailStep: {
     from: 'De',
@@ -1092,7 +1087,7 @@ export const crmFrFR: CrmWording = {
   agentPreset: {
     agentName: 'Expert commercial',
     description:
-      "Une IA qui connaît la vente : elle consulte vos prospects, affaires et clients, analyse où ils en sont et prépare l'étape suivante ; toute modification qu'elle suggère attend votre confirmation.",
+      "Une IA qui connaît la vente : elle consulte vos prospects, affaires et clients, analyse où ils en sont et prépare l'étape suivante ; toute modification qu'elle suggère attend votre confirmation. Le modèle se choisit dans la conversation.",
   },
   aiWork: {
     news: {
@@ -1141,7 +1136,7 @@ export const crmFrFR: CrmWording = {
     tasks:
       "Prépare une tâche pour son responsable le matin du jour prévu : ce qu'elle doit permettre d'obtenir, où en sont les choses d'après les tâches, commentaires et e-mails de la fiche, qui sont les interlocuteurs, les questions à poser, ce qu'il faut apporter, les risques et les points à aborder. Seuls le responsable et les participants de la tâche la voient. Il rédige aussi le résultat d'une tâche lorsqu'elle est terminée.",
     signals:
-      "Recherche des entreprises sur le web. Pour une nouvelle entreprise, il remplit le formulaire avec ses informations publiques. Avant le suivi d'un prospect, lorsqu'il est dû, il recherche l'entreprise du prospect : qui elle est, ce qui y a changé récemment et si elle a utilisé ou étudié nos produits. Chaque matin, il examine ce qui s'est passé récemment dans les entreprises ayant une affaire en cours ou marquées comme suivies : levées de fonds, recrutements massifs, nouveaux dirigeants, actualités majeures et risques. Il conserve chaque élément avec ses sources sur la page de l'entreprise et prévient les personnes qui lui vendent ; le passage quotidien des affaires suit ensuite les affaires en cours de l'entreprise si l'une mérite d'agir.",
+      "Recherche les entreprises sur le web : complète une nouvelle entreprise avec ses informations publiques, recherche l'entreprise d'un prospect avant son suivi et, chaque matin, vérifie les entreprises suivies ou ayant une affaire en cours (levées de fonds, recrutements, dirigeants, actualités majeures, risques), note chaque signal sur sa page et prévient les responsables.",
   },
   agentBackground: {
     description:

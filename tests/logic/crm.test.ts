@@ -133,7 +133,10 @@ import {
 } from '../../server/providers/crm-agents/assistant.js';
 import { namePlaceholderModel } from '../../server/providers/crm-agents/placeholder-model.js';
 import { provisionSkills } from '../../server/providers/crm-agents/library.js';
-import { workAgentNames } from '../../server/providers/crm-agents/work-agents.js';
+import {
+  workAgentNames,
+  workAgentSettings,
+} from '../../server/providers/crm-agents/work-agents.js';
 import {
   findApiDocumentSchemaProblems,
   findUndeclaredApiRoutes,
@@ -10951,6 +10954,106 @@ describe('agents', () => {
     expect(await agentOn(service, 'leads', 'taskDone')).toBe(true);
   });
 
+  it("sets a work agent's skills from the library for whoever manages the settings, its method skill until changed", async () => {
+    const agents = fakeAgents as unknown as Record<string, unknown>;
+    agents.skills = {
+      list: () =>
+        Promise.resolve([
+          {
+            id: 's1',
+            slug: 'lead-follow-up',
+            name: 'lead-follow-up',
+            description: 'Follow a lead up.',
+          },
+          {
+            id: 's2',
+            slug: 'house-style',
+            name: 'house-style',
+            description: 'How we write.',
+          },
+        ]),
+    };
+    type Setup = {
+      skills: string[];
+      defaultSkills: string[];
+      library: { id: string }[];
+    };
+    const setupOf = async (response: Response) =>
+      ((await response.json()) as { data: Setup }).data;
+    const put = (body: unknown) =>
+      request('/aiAgents/leads/setup', 'admin', 'PUT', body);
+    try {
+      expect((await request('/aiAgents/leads/setup')).status).toBe(401);
+      expect((await request('/aiAgents/leads/setup', 'rep')).status).toBe(403);
+      expect(
+        (
+          await request('/aiAgents/leads/setup', 'rep', 'PUT', {
+            model: null,
+            instructions: null,
+            skills: [],
+          })
+        ).status,
+      ).toBe(403);
+      // Its method skill chosen, the library to choose from.
+      const first = await setupOf(
+        await request('/aiAgents/leads/setup', 'admin'),
+      );
+      expect(first.skills).toEqual(['s1']);
+      expect(first.defaultSkills).toEqual(['s1']);
+      expect(first.library.map((skill) => skill.id)).toEqual(['s1', 's2']);
+      // A skill the library lacks is refused.
+      const unknown = await put({
+        model: null,
+        instructions: null,
+        skills: ['gone'],
+      });
+      expect(unknown.status).toBe(400);
+      // Another beside it, in the order given; then none at all.
+      expect(
+        (
+          await setupOf(
+            await put({
+              model: null,
+              instructions: null,
+              skills: ['s2', 's1'],
+            }),
+          )
+        ).skills,
+      ).toEqual(['s2', 's1']);
+      expect(
+        (await workAgentNames(fakeAgents, database)).leads?.skills,
+      ).toEqual([
+        { id: 's2', name: 'house-style' },
+        { id: 's1', name: 'lead-follow-up' },
+      ]);
+      expect(
+        (
+          await setupOf(
+            await put({ model: null, instructions: null, skills: [] }),
+          )
+        ).skills,
+      ).toEqual([]);
+      // Left out, the skills are kept; its method skill alone is the default
+      // again.
+      expect(
+        (await setupOf(await put({ model: null, instructions: null }))).skills,
+      ).toEqual([]);
+      expect(
+        (
+          await setupOf(
+            await put({ model: null, instructions: null, skills: ['s1'] }),
+          )
+        ).skills,
+      ).toEqual(['s1']);
+      expect(
+        (await workAgentSettings(database)).leads?.skills ?? null,
+      ).toBeNull();
+    } finally {
+      delete agents.skills;
+      await put({ model: null, instructions: null, skills: null });
+    }
+  });
+
   it('switches the assistant off and on for whoever manages the settings, the work agents apart', async () => {
     const aiCheck = service.aiCheck;
     // A model to ask, which the tests otherwise lack.
@@ -12769,6 +12872,8 @@ describe("The assistant's conversations on the Agents plugin", () => {
       description: null,
       descriptionText: { key: 'crm.agentWork.leads', ns: 'crm' },
       model: { modelService: 'qwen', model: 'max' },
+      // Its method skill by name, the library holding none here.
+      skills: [{ id: '', name: 'lead-follow-up' }],
     });
     expect(names.signals?.name).toBe('Company research');
   });

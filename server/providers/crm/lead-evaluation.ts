@@ -11,7 +11,7 @@ import {
   daysWithin,
   jsonIn,
   openSession,
-  readSkill,
+  readWorkSkills,
   RUN_TURN_MS,
   runFailure,
 } from './ai-model.js';
@@ -1330,7 +1330,7 @@ export class LeadEvaluator {
               ) as Row,
             }
           : null;
-      const skill = await readSkill(this.container, 'lead-follow-up');
+      const skill = await readWorkSkills(this.container, 'leads');
       const settings = await this.service.settings();
       const session = await openSession(this.container, {
         timeZone: settings.timeZone,

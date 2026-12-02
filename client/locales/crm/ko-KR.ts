@@ -318,31 +318,31 @@ export const crmKoKR: CrmWording = {
         runs: '확인 횟수',
         accepted: '발견된 시그널',
         dismissed: '무시됨',
-        pending: '조치할 만한 항목',
         failed: '실패한 확인',
         acceptance: '무시 비율',
       },
     },
-    description: '설명',
     skill: '스킬: {{skill}}',
+    noSkill: '스킬: 없음',
     skillTitle: '스킬',
     model: '모델: {{model}}',
     defaultModel: '모델: 기본값',
-    setUpAgent: '모델과 지침 설정',
     setup: {
-      title: '{{name}} 설정',
-      description:
-        '이 Agent가 사용하는 모델과 매 실행 시작 시 전달되는 지침입니다.',
+      title: '설정',
       model: '모델',
       defaultModel: '기본값 ({{model}})',
-      modelHint:
-        '오래 추론하는 모델은 모든 실행을 느리게 만듭니다. 빠른 모델로 충분합니다.',
       modelHintSignals:
         '이 모델로 웹을 검색합니다. 검색을 지원하는 제공업체(DeepSeek, Qwen, OpenAI, Anthropic, Google)의 모델을 선택하세요.',
       instructions: '지침',
-      instructionsHint:
-        'CRM의 다른 프롬프트와 마찬가지로 영어로 작성합니다. Agent는 AI 작업 언어로 작성합니다.',
       restore: '기본값으로 복원',
+      skills: '스킬',
+      skillsHint:
+        '매 실행이 지침 다음에 따르는 스킬 라이브러리의 스킬입니다. 변경하기 전까지는 전용 스킬이 선택되어 있으며, 하나도 선택하지 않으면 지침만 따릅니다.',
+      isDefault: '기본',
+      customized: '사용자 지정됨',
+      noSkills: '스킬 라이브러리에 아직 스킬이 없습니다.',
+      chooseSkills: '스킬 선택',
+      noMatchingSkills: '일치하는 스킬이 없습니다',
     },
     manualNoteAgent:
       '무엇이 꺼져 있든 사람은 언제든지 레코드에서 {{agent}}을(를) 실행할 수 있습니다.',
@@ -352,7 +352,7 @@ export const crmKoKR: CrmWording = {
     decidesTasks:
       '아무것도 변경하지 않으며, 작업의 담당자와 참여자가 작업에서 읽고 설명에 반영할 수 있습니다.',
     decidesSignals:
-      '회사 정보는 변경하지 않습니다. 회사를 편집할 수 있는 사람이 잘못되었거나 관련 없는 시그널을 무시할 수 있으며, 무시한 이벤트는 다시 표시되지 않습니다.',
+      '회사 정보는 변경하지 않으며, 부정확하거나 관련 없는 신호는 무시할 수 있습니다.',
     manualNoteSignals:
       '무엇이 꺼져 있든 회사를 편집할 수 있는 사람은 언제든지 회사 이름 아래의 지금 확인으로 확인할 수 있습니다.',
     manualNoteTasks:
@@ -371,7 +371,7 @@ export const crmKoKR: CrmWording = {
     },
     enabledTag: '켜짐',
     off: '꺼짐',
-    triggersTitle: '실행 시점',
+    triggersTitle: '자동 실행',
     adminOnly: '관리자만 전환할 수 있습니다.',
     manualNote:
       '무엇이 꺼져 있든 사람은 언제든지 레코드에서 후속 조치를 요청할 수 있습니다.',
@@ -453,10 +453,6 @@ export const crmKoKR: CrmWording = {
     outcome: '제안',
     status: '상태',
     noRuns: '아직 실행 기록이 없습니다.',
-    runsScope: '내가 읽을 수 있는 레코드에 대한 실행',
-    runsScopeApprovals: '나에게 제출된 승인에 대한 검토',
-    runsScopeSignals: '내가 읽을 수 있는 회사에 대한 확인',
-    runsScopeTasks: '내가 담당하거나 참여한 작업에 대한 준비',
   },
   emailStep: {
     from: '보낸 사람',
@@ -1069,7 +1065,7 @@ export const crmKoKR: CrmWording = {
   agentPreset: {
     agentName: '영업 전문가',
     description:
-      '영업을 잘 아는 AI입니다. 리드, 영업 기회, 고객을 조회하고 현재 상황을 파악해 다음 단계를 준비합니다. 제안하는 변경 사항은 모두 사용자의 확인을 기다립니다.',
+      '영업을 잘 아는 AI입니다. 리드, 영업 기회, 고객을 조회하고 현재 상황을 파악해 다음 단계를 준비합니다. 제안하는 변경 사항은 모두 사용자의 확인을 기다립니다. 모델은 대화에서 선택할 수 있습니다.',
   },
   aiWork: {
     news: {
@@ -1118,7 +1114,7 @@ export const crmKoKR: CrmWording = {
     tasks:
       '작업 당일 아침에 담당자를 위해 작업을 준비합니다. 작업의 목표, 레코드의 작업·댓글·메일로 본 현재 상황, 상대방이 누구인지, 질문할 내용, 가져갈 것, 위험 요소, 다룰 내용을 정리합니다. 작업의 담당자와 참여자만 볼 수 있습니다. 작업이 완료되면 결과를 정리하기도 합니다.',
     signals:
-      '웹에서 회사를 조사합니다. 새 회사는 공개된 회사 정보로 양식을 채웁니다. 리드 후속 조치 전, 필요한 시점에는 리드의 회사를 조사합니다. 어떤 회사인지, 최근 무엇이 바뀌었는지, 우리 제품을 사용하거나 검토한 적이 있는지 확인합니다. 매일 아침에는 진행 중인 영업 기회가 있거나 관심 등록된 회사의 최근 소식을 살펴봅니다. 투자 유치, 대규모 채용, 새 임원, 주요 뉴스와 위험 요소입니다. 각 소식을 출처와 함께 회사 페이지에 보관하고 해당 회사를 담당하는 영업 사원에게 알립니다. 이후 영업 기회의 일일 확인에서 조치할 만한 소식이 있는 회사의 진행 중인 영업 기회를 후속 조치합니다.',
+      '웹에서 회사를 조사합니다. 새 회사의 공개 정보를 채우고, 리드를 후속 조치하기 전에 리드의 회사를 조사하며, 매일 아침 진행 중인 영업 기회가 있거나 관심 표시된 회사의 최근 소식(투자 유치, 채용, 경영진 변동, 주요 소식, 리스크)을 확인해 회사 페이지에 기록하고 담당자에게 알립니다.',
   },
   agentBackground: {
     description:

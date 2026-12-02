@@ -137,7 +137,8 @@ function AssistantCard(): ReactElement {
         </CardTitle>
       </CardHeader>
       <CardContent className='flex h-full flex-col gap-3 text-sm'>
-        <p className='line-clamp-2 text-muted-foreground'>{description}</p>
+        {/* In full, with where its model is chosen at its end. */}
+        <p className='text-muted-foreground'>{description}</p>
         <ErrorNotice error={error} />
       </CardContent>
     </Card>
@@ -186,11 +187,6 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
           text('agents.signals.stats.accepted'),
           toText(month.accepted ?? 0),
           false,
-        ],
-        [
-          text('agents.signals.stats.pending'),
-          toText(month.pending ?? 0),
-          Number(month.pending ?? 0) > 0,
         ],
       ]
     : [

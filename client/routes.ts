@@ -14,7 +14,6 @@ import {
   ListChecks,
   Mail,
   Radar,
-  ScrollText,
   SquareCheckBig,
 } from 'lucide-react';
 
@@ -217,7 +216,8 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     ],
   },
   // AI (the Agent team until 2026-12-02), after Integrations: the person's
-  // conversations, the work agents (Agents) and the business guidance. The
+  // conversations and the agents (Agents, the business guidance among them
+  // since 2026-12-02). The
   // Agents plugin's own pages are System settings › AI.
   // Conversations leads them: the person's own talks with the CRM's agent,
   // the assistant panel's full-page view, in place of the list the sidebar
@@ -267,9 +267,12 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
           },
         ],
       },
-      // The business guidance the AI works from, which the settings page
-      // once kept as a tab (pages/crm-guidance.tsx); saved with the
-      // settings, so it checks what they check.
+      // The business guidance the AI works from (pages/crm-guidance.tsx),
+      // which the settings page once kept as a tab, then this menu entry
+      // until 2026-12-02; the Agents page draws it now, at
+      // /agents/guidance, and its card leads there. Its former address
+      // leads there too, still checking what the settings it is saved with
+      // check.
       {
         name: 'crm-guidance',
         path: '/guidance',
@@ -278,8 +281,7 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
           resource: { type: 'settings', id: 'crm' },
           action: 'manage',
         },
-        navigation: { title: 'crm.navigation.guidance', icon: ScrollText },
-        componentLoader: () => import('./pages/crm-guidance.js'),
+        componentLoader: () => import('./pages/crm-guidance-moved.js'),
       },
     ],
   },
