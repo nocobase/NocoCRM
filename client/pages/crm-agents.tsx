@@ -58,15 +58,17 @@ import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
 import { useSchedulesKey, type Schedule } from '../components/crm/schedules.js';
 
 // The CRM's work agents (server/providers/crm/agents.ts, each its own agent
-// of the Agents plugin, crm-agents/work-agents.ts) on one page, Agent work
-// in the menu (once Auto follow-up), a tab each, named and drawn as the
+// of the Agents plugin, crm-agents/work-agents.ts) on one page, Agents in
+// the menu (Agent work until 2026-12-02, Auto follow-up once), a tab each,
+// named and drawn as the
 // agent (its avatar and its name, the work's title while it has none): the
 // agent,
 // what it does and the model it asks, when it runs (each
 // trigger switched on or off by an administrator), how its runs fared over
 // the last week or month, and its runs, newest first, each opening its
 // record, automatic or asked for. The tab is the path's last segment
-// (/agent-work/<agent>; /crm/agents/<agent> before, which leads here),
+// (/agents/<agent>; /agent-work/<agent> until 2026-12-02, which leads
+// nowhere now; /crm/agents/<agent> before, which leads here),
 // the first when there is none.
 
 // The company signals' check (company-signals.ts) last: its runs are checks
@@ -140,10 +142,10 @@ export default function AgentsPage(): ReactElement {
   const running = useRunningAgents();
   const nameOf = useWorkAgentNames();
   const agent =
-    AGENTS.find((name) => pathname.endsWith(`/agent-work/${SLUGS[name]}`)) ??
+    AGENTS.find((name) => pathname.endsWith(`/agents/${SLUGS[name]}`)) ??
     'leads';
-  if (pathname.endsWith('/agent-work/signals'))
-    return <Navigate replace to='/agent-work/companies' />;
+  if (pathname.endsWith('/agents/signals'))
+    return <Navigate replace to='/agents/companies' />;
   return (
     <CrmFrame title={text('navigation.agentWork')}>
       {/* An agent with runs under way shows the AI's pulsing dot and their
@@ -157,7 +159,7 @@ export default function AgentsPage(): ReactElement {
           const off = meta?.agents?.[name]?.enabled === false;
           const agentName = nameOf(name);
           return {
-            to: `/agent-work/${SLUGS[name]}`,
+            to: `/agents/${SLUGS[name]}`,
             label: agentName ?? text(`agents.${name}.title`),
             icon: ICONS[name],
             ...(agentName

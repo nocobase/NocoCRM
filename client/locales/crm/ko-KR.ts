@@ -591,7 +591,7 @@ export const crmKoKR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      '모델이 8분 안에 응답하지 않았습니다. Agent 작업의 "모델과 지침 설정"에서 이 작업에 더 빠른 모델을 고른 후 다시 실행하세요.',
+      '모델이 8분 안에 응답하지 않았습니다. Agents의 "모델과 지침 설정"에서 이 작업에 더 빠른 모델을 고른 후 다시 실행하세요.',
   },
   aiChip: {
     status: {
@@ -1148,7 +1148,7 @@ export const crmKoKR: CrmWording = {
       home: '개요',
       record: '레코드 페이지',
       decisions: '수신함의 AI 제안',
-      agents: 'Agent 작업',
+      agents: 'Agents',
       runnerAgents: 'Agent (러너 제공)',
       reports: '보고서',
       agentChat: 'AI 대화',
@@ -1871,9 +1871,9 @@ export const crmKoKR: CrmWording = {
     roles: '역할',
     apiKeys: 'API 키',
     scheduledTasks: '예약 작업',
-    agentsGroup: 'Agent 팀',
+    agentsGroup: 'AI',
     demoData: '데모 데이터',
-    agentWork: 'Agent 작업',
+    agentWork: 'Agents',
     guidance: '비즈니스 가이드',
     general: '일반',
     approvalFlow: '승인 프로세스',

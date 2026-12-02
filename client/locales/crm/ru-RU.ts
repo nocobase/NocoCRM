@@ -603,7 +603,7 @@ export const crmRuRU: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Модель не ответила за 8 минут. Выберите для этой работы более быструю модель через «Задать модель и инструкции» в разделе Работа Agent и запустите её снова.',
+      'Модель не ответила за 8 минут. Выберите для этой работы более быструю модель через «Задать модель и инструкции» в разделе Agents и запустите её снова.',
   },
   aiChip: {
     status: {
@@ -1168,7 +1168,7 @@ export const crmRuRU: CrmWording = {
       home: 'Обзор',
       record: 'Страницы записей',
       decisions: 'Предложения ИИ во «Входящих»',
-      agents: 'Работа Agent',
+      agents: 'Agents',
       runnerAgents: 'Agents (из раннеров)',
       reports: 'Отчёты',
       agentChat: 'Диалоги с ИИ',
@@ -1900,9 +1900,9 @@ export const crmRuRU: CrmWording = {
     roles: 'Роли',
     apiKeys: 'API-ключи',
     scheduledTasks: 'Запланированные задачи',
-    agentsGroup: 'Команда Agent',
+    agentsGroup: 'AI',
     demoData: 'Демо-данные',
-    agentWork: 'Работа Agent',
+    agentWork: 'Agents',
     guidance: 'Бизнес-инструкции',
     general: 'Общие',
     approvalFlow: 'Процесс согласования',

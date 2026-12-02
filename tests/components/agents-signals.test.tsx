@@ -129,7 +129,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 it('shows the company signals as an agent: its checks, the signals read, and each check opening its company', () => {
   render(
-    <MemoryRouter initialEntries={['/agent-work/companies']}>
+    <MemoryRouter initialEntries={['/agents/companies']}>
       <AgentsPage />
     </MemoryRouter>,
     { wrapper },
@@ -163,7 +163,7 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
 
 it("opens the company work's tab from its former address", () => {
   render(
-    <MemoryRouter initialEntries={['/agent-work/signals']}>
+    <MemoryRouter initialEntries={['/agents/signals']}>
       <AgentsPage />
     </MemoryRouter>,
     { wrapper },

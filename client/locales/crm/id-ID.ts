@@ -604,7 +604,7 @@ export const crmIdID: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Model tidak menjawab dalam 8 menit. Pilih model yang lebih cepat untuk pekerjaan ini lewat “Atur model dan instruksinya” di Pekerjaan Agent, lalu jalankan lagi.',
+      'Model tidak menjawab dalam 8 menit. Pilih model yang lebih cepat untuk pekerjaan ini lewat “Atur model dan instruksinya” di Agents, lalu jalankan lagi.',
   },
   aiChip: {
     status: {
@@ -1170,7 +1170,7 @@ export const crmIdID: CrmWording = {
       home: 'Beranda',
       record: 'Halaman data',
       decisions: 'Saran AI di kotak masuk',
-      agents: 'Pekerjaan Agent',
+      agents: 'Agents',
       runnerAgents: 'Agen (dari runner)',
       reports: 'Laporan',
       agentChat: 'Percakapan AI',
@@ -1904,9 +1904,9 @@ export const crmIdID: CrmWording = {
     roles: 'Peran',
     apiKeys: 'Kunci API',
     scheduledTasks: 'Tugas terjadwal',
-    agentsGroup: 'Tim Agent',
+    agentsGroup: 'AI',
     demoData: 'Data demo',
-    agentWork: 'Pekerjaan Agent',
+    agentWork: 'Agents',
     guidance: 'Panduan bisnis',
     general: 'Umum',
     approvalFlow: 'Proses persetujuan',

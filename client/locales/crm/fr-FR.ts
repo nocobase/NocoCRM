@@ -606,7 +606,7 @@ export const crmFrFR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      "Le modèle n'a pas répondu dans les 8 minutes. Choisissez un modèle plus rapide pour ce travail avec « Définir son modèle et ses instructions » dans Travail des Agents, puis relancez-le.",
+      "Le modèle n'a pas répondu dans les 8 minutes. Choisissez un modèle plus rapide pour ce travail avec « Définir son modèle et ses instructions » dans Agents, puis relancez-le.",
   },
   aiChip: {
     status: {
@@ -1173,7 +1173,7 @@ export const crmFrFR: CrmWording = {
       home: 'Accueil',
       record: 'Pages de fiche',
       decisions: "Suggestions de l'IA dans la boîte de réception",
-      agents: 'Travail des Agents',
+      agents: 'Agents',
       runnerAgents: 'Agents (des exécuteurs)',
       reports: 'Rapports',
       agentChat: 'Conversations IA',
@@ -1921,9 +1921,9 @@ export const crmFrFR: CrmWording = {
     roles: 'Rôles',
     apiKeys: 'Clés API',
     scheduledTasks: 'Tâches planifiées',
-    agentsGroup: "Équipe d'Agents",
+    agentsGroup: 'AI',
     demoData: 'Données de démonstration',
-    agentWork: 'Travail des Agents',
+    agentWork: 'Agents',
     guidance: 'Consignes métier',
     general: 'Général',
     approvalFlow: "Processus d'approbation",

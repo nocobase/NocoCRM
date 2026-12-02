@@ -594,7 +594,7 @@ export const crmJaJP: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'モデルが 8 分以内に応答しませんでした。Agent 作業の「モデルと指示を設定」で、この作業により高速なモデルを選んでから再実行してください。',
+      'モデルが 8 分以内に応答しませんでした。Agents の「モデルと指示を設定」で、この作業により高速なモデルを選んでから再実行してください。',
   },
   aiChip: {
     status: {
@@ -1155,7 +1155,7 @@ export const crmJaJP: CrmWording = {
       home: 'ホーム',
       record: 'レコードページ',
       decisions: '受信トレイの AI 提案',
-      agents: 'Agent 作業',
+      agents: 'Agents',
       runnerAgents: 'エージェント（ランナーから）',
       reports: 'レポート',
       agentChat: 'AI 会話',
@@ -1887,9 +1887,9 @@ export const crmJaJP: CrmWording = {
     roles: 'ロール',
     apiKeys: 'API キー',
     scheduledTasks: 'スケジュールタスク',
-    agentsGroup: 'Agent チーム',
+    agentsGroup: 'AI',
     demoData: 'デモデータ',
-    agentWork: 'Agent 作業',
+    agentWork: 'Agents',
     guidance: '業務ガイダンス',
     general: '一般',
     approvalFlow: '承認プロセス',

@@ -606,7 +606,7 @@ export const crmEsES: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'El modelo no ha respondido en 8 minutos. Elige un modelo más rápido para este trabajo con «Configurar su modelo e instrucciones» en Trabajo de Agents y vuelve a ejecutarlo.',
+      'El modelo no ha respondido en 8 minutos. Elige un modelo más rápido para este trabajo con «Configurar su modelo e instrucciones» en Agents y vuelve a ejecutarlo.',
   },
   aiChip: {
     status: {
@@ -1180,7 +1180,7 @@ export const crmEsES: CrmWording = {
       home: 'Inicio',
       record: 'Páginas de registro',
       decisions: 'Sugerencias de IA en la bandeja de entrada',
-      agents: 'Trabajo de Agents',
+      agents: 'Agents',
       runnerAgents: 'Agentes (de ejecutores)',
       reports: 'Informes',
       agentChat: 'Conversaciones con IA',
@@ -1922,9 +1922,9 @@ export const crmEsES: CrmWording = {
     roles: 'Roles',
     apiKeys: 'Claves de API',
     scheduledTasks: 'Tareas programadas',
-    agentsGroup: 'Equipo de Agents',
+    agentsGroup: 'AI',
     demoData: 'Datos de demostración',
-    agentWork: 'Trabajo de Agents',
+    agentWork: 'Agents',
     guidance: 'Directrices de negocio',
     general: 'General',
     approvalFlow: 'Proceso de aprobación',

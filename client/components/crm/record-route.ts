@@ -29,10 +29,8 @@ export function recordOf(
 
 // Where an address from before leads now (pages/crm-legacy-redirect.tsx):
 // /crm/<page> to /<page>, older names too, accounts having become
-// companies and Auto follow-up (/crm/agents) Agent work.
+// companies; Auto follow-up (/crm/agents) is Agents at /agents.
 export function currentAddress(pathname: string): string {
   const rest = pathname.replace(/^\/crm(?=\/|$)/u, '') || '/';
-  return rest
-    .replace(/^\/accounts(?=\/|$)/u, '/companies')
-    .replace(/^\/agents(?=\/|$)/u, '/agent-work');
+  return rest.replace(/^\/accounts(?=\/|$)/u, '/companies');
 }

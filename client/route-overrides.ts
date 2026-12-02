@@ -4,9 +4,7 @@ import {
   type AppClientRouteComponentOverrideDefinition,
 } from '@nocobase/app-client/plugins';
 import {
-  agentsRoute,
   modelsRoute,
-  runtimesRoute,
   skillsRoute,
   usageRoute,
 } from '@nocobase/app-plugin-agents/client/routes';
@@ -31,10 +29,9 @@ const crmStyled =
     return { default: withCrmStyle(Page) };
   };
 
+// The Agent and Runtimes pages are left out (excludedRouteIds in runtime.ts).
 const agentPages = [
-  ['agents', agentsRoute],
   ['models', modelsRoute],
-  ['runtimes', runtimesRoute],
   ['skills', skillsRoute],
   ['usage', usageRoute],
 ] as const;

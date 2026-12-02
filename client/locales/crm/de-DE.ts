@@ -611,7 +611,7 @@ export const crmDeDE: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Das Modell hat nicht innerhalb von 8 Minuten geantwortet. Wählen Sie unter Agent-Arbeit mit „Modell und Anweisungen festlegen“ ein schnelleres Modell für diese Arbeit und führen Sie sie dann erneut aus.',
+      'Das Modell hat nicht innerhalb von 8 Minuten geantwortet. Wählen Sie unter Agents mit „Modell und Anweisungen festlegen“ ein schnelleres Modell für diese Arbeit und führen Sie sie dann erneut aus.',
   },
   aiChip: {
     status: {
@@ -1186,7 +1186,7 @@ export const crmDeDE: CrmWording = {
       home: 'Übersicht',
       record: 'Datensatzseiten',
       decisions: 'KI-Vorschläge im Posteingang',
-      agents: 'Agent-Arbeit',
+      agents: 'Agents',
       runnerAgents: 'Agents (von Runnern)',
       reports: 'Berichte',
       agentChat: 'KI-Unterhaltungen',
@@ -1932,9 +1932,9 @@ export const crmDeDE: CrmWording = {
     roles: 'Rollen',
     apiKeys: 'API-Schlüssel',
     scheduledTasks: 'Geplante Aufgaben',
-    agentsGroup: 'Agent-Team',
+    agentsGroup: 'AI',
     demoData: 'Demodaten',
-    agentWork: 'Agent-Arbeit',
+    agentWork: 'Agents',
     guidance: 'Geschäftsrichtlinien',
     general: 'Allgemein',
     approvalFlow: 'Genehmigungsprozess',

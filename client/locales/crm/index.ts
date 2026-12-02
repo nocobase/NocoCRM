@@ -922,8 +922,8 @@ const wording = {
   // Why a failed AI card did not finish, after the card's own words.
   aiFailure: {
     timedOut: [
-      'The model did not answer within 8 minutes. Pick a faster model for this work with Set its model and instructions on Agent work, then run it again.',
-      '模型 8 分钟内没有答完。可在 Agent 工作 里用「设置模型和指令」为这项工作换一个更快的模型，再重新运行。',
+      'The model did not answer within 8 minutes. Pick a faster model for this work with Set its model and instructions on Agents, then run it again.',
+      '模型 8 分钟内没有答完。可在 Agents 里用「设置模型和指令」为这项工作换一个更快的模型，再重新运行。',
     ],
   },
   aiChip: {
@@ -1810,7 +1810,7 @@ const wording = {
       home: ['Overview', '工作台'],
       record: ['Record pages', '记录详情页'],
       decisions: ['AI suggestions in the inbox', '收件箱的 AI 建议'],
-      agents: ['Agent work', 'Agent 工作'],
+      agents: ['Agents', 'Agents'],
       runnerAgents: ['Agents (from runners)', 'Agent（来自运行器）'],
       reports: ['Reports', '报表'],
       agentChat: ['AI conversations', 'AI 对话'],
@@ -2927,10 +2927,10 @@ const wording = {
     apiKeys: ['API keys', 'API 密钥'],
     scheduledTasks: ['Scheduled tasks', '定时任务'],
     // The Agents plugin's pages, in Settings (migration step 2).
-    agentsGroup: ['Agent team', 'Agent 团队'],
+    agentsGroup: ['AI', 'AI'],
     // The CRM's four agents on one page (pages/crm-agents.tsx).
     demoData: ['Demo data', '演示数据'],
-    agentWork: ['Agent work', 'Agent 工作'],
+    agentWork: ['Agents', 'Agents'],
     guidance: ['Business guidance', '业务指导'],
     // The CRM's general settings (pages/crm-settings.tsx).
     general: ['General', '通用'],

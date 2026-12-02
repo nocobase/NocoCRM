@@ -216,14 +216,9 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
       },
     ],
   },
-  // The Agent team, after Integrations: the AI's work the system starts on
-  // its own, its four agents on one page with a tab each (Auto follow-up,
-  // pages/crm-agents.tsx), then the Agents plugin's own pages, which it leaves to the
-  // application to route (migration step 2): the agents, the skill library,
-  // their model services and what runs used. Each of those keeps the page
-  // grant or settings item its definition declares, so it shows only to
-  // whoever may open it; the coding-tool runtimes page is left out, the
-  // CRM's agents being online ones.
+  // AI (the Agent team until 2026-12-02), after Integrations: the person's
+  // conversations, the work agents (Agents) and the business guidance. The
+  // Agents plugin's own pages are System settings › AI.
   // Conversations leads them: the person's own talks with the CRM's agent,
   // the assistant panel's full-page view, in place of the list the sidebar
   // once kept under the menu. The open conversation, or "new", is the
@@ -250,15 +245,16 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
           },
         ],
       },
-      // Agent work: the work agents on one page, a tab each, their switches
-      // and their runs, /agent-work/<agent> naming the tab (the page
-      // draws it, as a record page draws its own; pages/crm-record-tab.tsx
-      // renders nothing), and /agent-work opening on the first. Once
-      // Auto follow-up at /crm/agents, which still leads here; its route
-      // and page grant keep the name `crm-agents`, which stored grants name.
+      // Agents: the work agents on one page, a tab each, their switches and
+      // their runs, /agents/<agent> naming the tab (the page draws it, as a
+      // record page draws its own; pages/crm-record-tab.tsx renders
+      // nothing), and /agents opening on the first. Agent work at
+      // /agent-work until 2026-12-02 (nothing leads from there), Auto
+      // follow-up at /crm/agents before, which leads here; its route and page
+      // grant keep the name `crm-agents`, which stored grants name.
       {
         name: 'crm-agents',
-        path: '/agent-work',
+        path: '/agents',
         auth: 'required',
         authz: page('crm-agents'),
         navigation: { title: 'crm.navigation.agentWork', icon: Workflow },

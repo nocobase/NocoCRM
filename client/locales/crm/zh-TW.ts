@@ -580,7 +580,7 @@ export const crmZhTW: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      '模型 8 分鐘內沒有答完。可在 Agent 工作 裡用「設定模型和指令」為這項工作換一個更快的模型，再重新執行。',
+      '模型 8 分鐘內沒有答完。可在 Agents 裡用「設定模型和指令」為這項工作換一個更快的模型，再重新執行。',
   },
   aiChip: {
     status: {
@@ -1120,7 +1120,7 @@ export const crmZhTW: CrmWording = {
       home: '工作台',
       record: '記錄詳情頁',
       decisions: '收件匣的 AI 建議',
-      agents: 'Agent 工作',
+      agents: 'Agents',
       runnerAgents: 'Agent（來自執行器）',
       reports: '報表',
       agentChat: 'AI 對話',
@@ -1806,9 +1806,9 @@ export const crmZhTW: CrmWording = {
     roles: '角色',
     apiKeys: 'API 金鑰',
     scheduledTasks: '排程任務',
-    agentsGroup: 'Agent 團隊',
+    agentsGroup: 'AI',
     demoData: '示範資料',
-    agentWork: 'Agent 工作',
+    agentWork: 'Agents',
     guidance: '業務指導',
     general: '一般',
     approvalFlow: '審批流程',

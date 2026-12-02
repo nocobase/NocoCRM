@@ -46,9 +46,7 @@ describe('an address from before', () => {
     expect(currentAddress('/crm/accounts/a1/contacts')).toBe(
       '/companies/a1/contacts',
     );
-    expect(currentAddress('/crm/agents/companies')).toBe(
-      '/agent-work/companies',
-    );
+    expect(currentAddress('/crm/agents/companies')).toBe('/agents/companies');
   });
 
   it('opens the page with its query, from a notice sent before', async () => {

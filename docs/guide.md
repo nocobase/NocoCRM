@@ -6,7 +6,7 @@ What comes after the [quick start](../README.MD#quick-start): the next steps, th
 
 1. **Add your team.** There is no self-registration: create accounts or send invitations on **Settings → Users**, and give each person a role (see [Roles](#roles) below). What each role may do is set on **Settings → Roles**. Change the administrator's password there too; the administrator can also sign in with the email `admin@nocobase.com`.
 2. **Connect mail and WhatsApp** when you need them (see [Configuration](#configuration)).
-3. **Teach the agents your business.** Describe what you sell, your editions and prices and your rules on **Agent team → Business guidance**, and switch the background agents on or off on **Agent team → Agent work**. Talk to the assistant in the box on the overview.
+3. **Teach the agents your business.** Describe what you sell, your editions and prices and your rules on **AI → Business guidance**, and switch the background agents on or off on **AI → Agents**. Talk to the assistant in the box on the overview.
 4. **Choose the language.** The interface starts in English; switch it from the avatar menu at the top right.
 
 ## Demo data
@@ -49,7 +49,7 @@ All of the CRM's AI is built on the Agents plugin, and runs on the model service
 
 **Sales Expert.** A conversation box floats at the bottom of every page, the overview opens with one, and past conversations are on the Conversations page. Sales Expert answers from the records the person may read, reads attached files, and knows the record the person is looking at. When something should change, it proposes a plan (create a task, update a deal, move a lead on) that the person confirms step by step. It writes as that person and never beyond their permissions.
 
-**Agent work.** Five agents work in the background, each started by events and switched on or off by an administrator:
+**Agents.** Five agents work in the background, each started by events and switched on or off by an administrator:
 
 | Agent                 | Started by                                                                                                       | What it produces                                                                                                                |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +63,7 @@ The follow-ups, reviews and briefs land in the owner's **Inbox → AI suggestion
 
 **Records from any text.** Paste an email, a chat or a business card, and **Organise with AI** checks it against existing records, then turns it into new leads or an opportunity for you to review and save.
 
-**Making it yours.** The method each agent follows is a skill, edited in **Settings → AI → Skills**; the company's own facts (what it sells, its editions and prices, when to follow up, what needs approval) are the **business guidance** on **Agent team → Business guidance**. The agents, the model services and the token usage are in **Settings → AI → Agents**, **Model services** and **Usage**; the model and instructions of each background agent are set on **Agent team → Agent work**, with **Set its model and instructions**. What the agents write on their own follows the **AI working language** setting (English or Chinese); the assistant answers in the language it is asked in.
+**Making it yours.** The method each agent follows is a skill, edited in **Settings → AI → Skills**; the company's own facts (what it sells, its editions and prices, when to follow up, what needs approval) are the **business guidance** on **AI → Business guidance**. The agents, the model services and the token usage are in **Settings → AI → Agents**, **Model services** and **Usage**; the model and instructions of each background agent are set on **AI → Agents**, with **Set its model and instructions**. What the agents write on their own follows the **AI working language** setting (English or Chinese); the assistant answers in the language it is asked in.
 
 ## Other features
 
@@ -84,7 +84,7 @@ The follow-ups, reviews and briefs land in the owner's **Inbox → AI suggestion
 
 `config.yml` holds the secrets and is not committed; `config.example.yml` documents every option. Change a value with `pnpm nocobase config set key=value`.
 
-**AI.** Give DeepSeek, the default model service, its key through the environment: `DEEPSEEK_API_KEY`. The service is declared in `server/config/ai.ts`; without its key it is left out, and with no service the AI is off. On start, a service not yet in **Settings → AI → Model services** is created there, and the page manages it afterwards. Other providers, such as OpenAI, Anthropic (Claude), Google (Gemini) and Qwen, are added on that page with their key (or declared under `ai.llmServices` in `config.yml`); then choose the model each agent uses with **Set its model and instructions** on **Agent team → Agent work**. The assistant and the follow-up agents use DeepSeek first. Company research searches the web with its model, which must be one that can search: DeepSeek, OpenAI, Anthropic (Claude), Google (Gemini) or Qwen.
+**AI.** Give DeepSeek, the default model service, its key through the environment: `DEEPSEEK_API_KEY`. The service is declared in `server/config/ai.ts`; without its key it is left out, and with no service the AI is off. On start, a service not yet in **Settings → AI → Model services** is created there, and the page manages it afterwards. Other providers, such as OpenAI, Anthropic (Claude), Google (Gemini) and Qwen, are added on that page with their key (or declared under `ai.llmServices` in `config.yml`); then choose the model each agent uses with **Set its model and instructions** on **AI → Agents**. The assistant and the follow-up agents use DeepSeek first. Company research searches the web with its model, which must be one that can search: DeepSeek, OpenAI, Anthropic (Claude), Google (Gemini) or Qwen.
 
 **Notifications.** The in-app inbox needs the channel `inbox` (`notification.channels.inbox: { type: in-app }`, already in `config.example.yml`). Each kind can be switched off on **Settings → General → Reminders**.
 

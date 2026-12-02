@@ -603,7 +603,7 @@ export const crmPtBR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'O modelo não respondeu em 8 minutos. Escolha um modelo mais rápido para este trabalho em “Definir o modelo e as instruções”, em Trabalho dos Agents, e execute-o novamente.',
+      'O modelo não respondeu em 8 minutos. Escolha um modelo mais rápido para este trabalho em “Definir o modelo e as instruções”, em Agents, e execute-o novamente.',
   },
   aiChip: {
     status: {
@@ -1171,7 +1171,7 @@ export const crmPtBR: CrmWording = {
       home: 'Início',
       record: 'Páginas de registro',
       decisions: 'Sugestões da IA na caixa de entrada',
-      agents: 'Trabalho dos Agents',
+      agents: 'Agents',
       runnerAgents: 'Agentes (de executores)',
       reports: 'Relatórios',
       agentChat: 'Conversas com IA',
@@ -1905,9 +1905,9 @@ export const crmPtBR: CrmWording = {
     roles: 'Funções',
     apiKeys: 'Chaves de API',
     scheduledTasks: 'Tarefas agendadas',
-    agentsGroup: 'Equipe de Agents',
+    agentsGroup: 'AI',
     demoData: 'Dados de demonstração',
-    agentWork: 'Trabalho dos Agents',
+    agentWork: 'Agents',
     guidance: 'Orientações de negócio',
     general: 'Geral',
     approvalFlow: 'Processo de aprovação',

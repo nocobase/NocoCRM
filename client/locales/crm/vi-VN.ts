@@ -599,7 +599,7 @@ export const crmViVN: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Mô hình không trả lời trong vòng 8 phút. Hãy chọn một mô hình nhanh hơn cho công việc này bằng “Đặt mô hình và hướng dẫn” trong Công việc của Agent, rồi chạy lại.',
+      'Mô hình không trả lời trong vòng 8 phút. Hãy chọn một mô hình nhanh hơn cho công việc này bằng “Đặt mô hình và hướng dẫn” trong Agents, rồi chạy lại.',
   },
   aiChip: {
     status: {
@@ -1159,7 +1159,7 @@ export const crmViVN: CrmWording = {
       home: 'Tổng quan',
       record: 'Trang bản ghi',
       decisions: 'Đề xuất AI trong hộp thư đến',
-      agents: 'Công việc của Agent',
+      agents: 'Agents',
       runnerAgents: 'Agent (từ runner)',
       reports: 'Báo cáo',
       agentChat: 'Hội thoại AI',
@@ -1896,9 +1896,9 @@ export const crmViVN: CrmWording = {
     roles: 'Vai trò',
     apiKeys: 'Khóa API',
     scheduledTasks: 'Tác vụ định kỳ',
-    agentsGroup: 'Đội ngũ Agent',
+    agentsGroup: 'AI',
     demoData: 'Dữ liệu mẫu',
-    agentWork: 'Công việc của Agent',
+    agentWork: 'Agents',
     guidance: 'Hướng dẫn nghiệp vụ',
     general: 'Chung',
     approvalFlow: 'Quy trình phê duyệt',

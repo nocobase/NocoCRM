@@ -76,6 +76,16 @@ describe('System settings', () => {
       '/settings/mail',
       '/me/mail',
     ]);
+    // The Agents plugin's Agent and Runtimes pages, for agents that runners
+    // report, are left out (client/runtime.ts).
+    const ids = routes.map((route) => route.id);
+    expect(ids).not.toContain('@nocobase/app-plugin-agents:agents');
+    expect(ids).not.toContain('@nocobase/app-plugin-agents:runtimes');
+    expect(
+      routes
+        .map((route) => route.path)
+        .filter((path) => /^\/settings\/(agents|runtimes)(\/|$)/u.test(path)),
+    ).toEqual([]);
     // Each address is one page's.
     const paths = routes
       .filter((route) => route.componentLoader)
