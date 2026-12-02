@@ -245,7 +245,16 @@ export function AppLayout({
                     <Background>
                       <RememberSettingsReturn inSettings={inSettings} />
                       <RouteLeaveBoundary hidden={loading}>
-                        <Outlet />
+                        {/* Application change (2026-12-02): every page at most 1440px wide, centred, one width
+                            for the CRM's pages and the plugins' alike (CrmFrame held its own 1600px before). The
+                            template's pages take the column's whole width, and each
+                            plugin ships its own PageContainer, so a limit there or on one page wrapper would leave
+                            the plugins' settings pages full width on a wide screen; this is the one place every page
+                            passes. Full height, so a page that fills the column (a board) still can. A covering child
+                            page's layer is placed against <main>, outside this, and keeps the column's width. */}
+                        <div className='mx-auto h-full w-full max-w-[1440px]'>
+                          <Outlet />
+                        </div>
                       </RouteLeaveBoundary>
                     </Background>
                   </div>

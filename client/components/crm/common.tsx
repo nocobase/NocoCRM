@@ -72,8 +72,9 @@ export function CrmFrame({
           ? 'space-y-6 p-4'
           : // A record's page sits tighter at the top than a list's, so its
             // particulars and timeline start higher; one without a header
-            // starts at the top, where its own columns begin.
-            `mx-auto w-full ${narrow ? 'max-w-5xl' : 'max-w-[1600px]'} p-4 md:p-8 ${title === undefined ? 'space-y-4 pt-0 md:pt-0' : editableTitle ? 'space-y-4 md:pt-6' : 'space-y-6'} ${toText(
+            // starts at the top, where its own columns begin. Its width is
+            // the layout's (app-layout.tsx), but the overview's narrower one.
+            `mx-auto w-full ${narrow ? 'max-w-5xl' : ''} p-4 md:p-8 ${title === undefined ? 'space-y-4 pt-0 md:pt-0' : editableTitle ? 'space-y-4 md:pt-6' : 'space-y-6'} ${toText(
               fill ? 'flex h-full flex-col pb-0 md:pb-0' : 'pb-24 md:pb-24',
             )}`
       }
