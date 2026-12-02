@@ -370,6 +370,18 @@ export const crmJaJP: CrmWording = {
       'スイッチがオフでも、タスクの担当者または参加者はタスク上でいつでも準備を依頼できます。',
     runsOnItsOwn: '自動実行',
     runningHint: '{{count}} 件実行中',
+    overview: {
+      description:
+        'いつでも Agent と対話できます。Agent はバックグラウンドでも自動で動き、提案を出します。採用するかはあなたが決めます。',
+      chatTitle: '対話',
+      workTitle: '自動で動く',
+      ready: '利用可能',
+      chatModel: '新しい会話は {{model}} を使用',
+      startChat: '会話を始める',
+      manualOnly: '手動のみ',
+      lastRun: '前回の実行：{{time}}',
+      neverRun: 'まだ実行されていません',
+    },
     enabledTag: 'オン',
     off: 'オフ',
     triggersTitle: '実行タイミング',

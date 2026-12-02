@@ -374,6 +374,18 @@ export const crmEsES: CrmWording = {
       'El responsable o un participante de una tarea siempre puede pedir una preparación en la tarea, independientemente de lo que esté desactivado.',
     runsOnItsOwn: 'Se ejecuta automáticamente',
     runningHint: '{{count}} en curso',
+    overview: {
+      description:
+        'Habla con un agente cuando quieras, o deja que los agentes trabajen en segundo plano y te propongan sugerencias que tú decides.',
+      chatTitle: 'Preguntar',
+      workTitle: 'Trabaja por su cuenta',
+      ready: 'Listo',
+      chatModel: 'Las conversaciones nuevas usan {{model}}',
+      startChat: 'Iniciar una conversación',
+      manualOnly: 'Solo manual',
+      lastRun: 'Última ejecución {{time}}',
+      neverRun: 'Aún no se ha ejecutado',
+    },
     enabledTag: 'Activado',
     off: 'Desactivado',
     triggersTitle: 'Cuándo se ejecuta',

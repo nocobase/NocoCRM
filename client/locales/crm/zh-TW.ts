@@ -358,6 +358,18 @@ export const crmZhTW: CrmWording = {
       '任務負責人和參與人在任務上點「AI 準備」隨時可以手動發起，不受這些開關影響。',
     runsOnItsOwn: '自動執行',
     runningHint: '{{count}} 個正在執行',
+    overview: {
+      description:
+        '隨時和 Agent 對話；也讓 Agent 在背景自動工作、提出建議，由你決定是否採納。',
+      chatTitle: '對話',
+      workTitle: '自動工作',
+      ready: '可用',
+      chatModel: '新對話預設使用 {{model}}',
+      startChat: '開始對話',
+      manualOnly: '僅手動',
+      lastRun: '上次執行：{{time}}',
+      neverRun: '尚未執行',
+    },
     enabledTag: '已啟用',
     off: '已停用',
     triggersTitle: '觸發方式',

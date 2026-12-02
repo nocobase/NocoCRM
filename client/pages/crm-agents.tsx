@@ -1,6 +1,6 @@
-import { useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
+import { usePageBreadcrumb, useApiClient } from '@nocobase/app-client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
-import { useApiClient } from '@nocobase/app-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AgentAvatar } from '@nocobase/app-plugin-agents/client/chat';
 import { Link, Navigate, useLocation } from 'react-router';
@@ -8,16 +8,10 @@ import {
   Ban,
   CircleCheck,
   CircleX,
-  Activity,
-  ClipboardList,
   Clock3,
   Hourglass,
   Percent,
   Play,
-  ScanSearch,
-  ShieldCheck,
-  TrendingUp,
-  type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
@@ -38,7 +32,6 @@ import {
 } from '../components/crm/common.js';
 import { VerdictBadge } from '../components/crm/lead-evaluation.js';
 import { useRunningAgents } from '../components/crm/waiting-count.js';
-import { LinkTabs } from '../components/crm/link-tabs.js';
 import {
   relativeTime,
   toText,
@@ -56,24 +49,26 @@ import { useWorkAgentNames } from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
 import { useSchedulesKey, type Schedule } from '../components/crm/schedules.js';
+import {
+  AGENTS,
+  SLUGS,
+  type AgentName,
+  type Overview,
+} from '../components/crm/agent-kinds.js';
+import { AgentsOverview } from '../components/crm/agents-overview.js';
 
-// The CRM's work agents (server/providers/crm/agents.ts, each its own agent
-// of the Agents plugin, crm-agents/work-agents.ts) on one page, Agents in
-// the menu (Agent work until 2026-12-02, Auto follow-up once), a tab each,
-// named and drawn as the
-// agent (its avatar and its name, the work's title while it has none): the
-// agent,
-// what it does and the model it asks, when it runs (each
-// trigger switched on or off by an administrator), how its runs fared over
-// the last week or month, and its runs, newest first, each opening its
-// record, automatic or asked for. The tab is the path's last segment
-// (/agents/<agent>; /agent-work/<agent> until 2026-12-02, which leads
-// nowhere now; /crm/agents/<agent> before, which leads here),
-// the first when there is none.
-
-// The company signals' check (company-signals.ts) last: its runs are checks
-// of companies, its outcomes signals seen or dismissed.
-type AgentName = 'leads' | 'opportunities' | 'approvals' | 'tasks' | 'signals';
+// The CRM's AI on one page, Agents in the menu (Agent work until
+// 2026-12-02, Auto follow-up once). At /agents, a card each
+// (components/crm/agents-overview.tsx): the assistant and the work agents
+// (components/crm/agent-kinds.ts). A work agent's card opens its own page,
+// /agents/<agent>, named and drawn as the agent (its avatar and its name,
+// the work's title while it has none), the header's trail leading back to
+// the cards: what it does and the model it asks, when it runs (each trigger
+// switched on or off by an administrator), how its runs fared over the last
+// week or month, and its runs, newest first, each opening its record,
+// automatic or asked for. Its tabs gave the agents until 2026-12-02;
+// /agent-work/<agent> before leads nowhere now, /crm/agents/<agent> leads
+// here.
 
 // The scheduler task that starts each agent's daily trigger
 // (server/providers/crm/index.ts). Its switch on the scheduled tasks page
@@ -96,95 +91,68 @@ const SKILLS: Record<AgentName, string> = {
   tasks: 'task-preparation',
   signals: 'company-signals',
 };
-const AGENTS: readonly AgentName[] = [
-  'leads',
-  'opportunities',
-  'approvals',
-  'tasks',
-  'signals',
-];
-// Each tab's address: the kind of record its agent works on, the company
-// work's `companies` (its address was `signals` until 2026-10-16, when the
-// agent became Company research; that address leads here).
-const SLUGS: Record<AgentName, string> = {
-  leads: 'leads',
-  opportunities: 'opportunities',
-  approvals: 'approvals',
-  tasks: 'tasks',
-  signals: 'companies',
-};
-const ICONS: Record<AgentName, LucideIcon> = {
-  leads: ScanSearch,
-  opportunities: TrendingUp,
-  approvals: ShieldCheck,
-  tasks: ClipboardList,
-  signals: Activity,
-};
 const FRAME = 'border border-border shadow-xs ring-0';
 const STATUSES = ['pending', 'accepted', 'dismissed', 'running', 'failed'];
 // A company signals' check found news, found nothing new, or failed.
 const CHECK_STATUSES = ['found', 'nothing', 'failed'];
 
-interface Overview {
-  agent: AgentName;
-  switches: { enabled: boolean; triggers: Record<string, boolean> };
-  triggers: string[];
-  week: Data;
-  month: Data;
-  total: number;
-  runs: Data[];
-}
-
 export default function AgentsPage(): ReactElement {
   const { pathname } = useLocation();
   const { text } = useCrmText();
+  const slug = /\/agents\/([^/]+)\/?$/u.exec(pathname)?.[1];
+  if (slug === 'signals') return <Navigate replace to='/agents/companies' />;
+  if (!slug)
+    return (
+      <CrmFrame
+        title={text('navigation.agentWork')}
+        description={text('agents.overview.description')}
+      >
+        <AgentsOverview />
+      </CrmFrame>
+    );
+  const agent = AGENTS.find((name) => SLUGS[name] === slug);
+  // An address naming no agent leads to the cards.
+  if (!agent) return <Navigate replace to='/agents' />;
+  // A new agent starts from the top, its own filters.
+  return <AgentPage key={agent} agent={agent} />;
+}
+
+// An agent's own page: its name heading it, on or off and its runs under
+// way beside it, and the trail back to the cards, kept while it loads.
+function AgentPage({ agent }: { agent: AgentName }): ReactElement {
+  const { text } = useCrmText();
   const { data: meta } = useMetadata();
-  const running = useRunningAgents();
-  const nameOf = useWorkAgentNames();
-  const agent =
-    AGENTS.find((name) => pathname.endsWith(`/agents/${SLUGS[name]}`)) ??
-    'leads';
-  if (pathname.endsWith('/agents/signals'))
-    return <Navigate replace to='/agents/companies' />;
+  const running = useRunningAgents()[agent] ?? 0;
+  const agentName = useWorkAgentNames()(agent);
+  const name = agentName ?? text(`agents.${agent}.title`);
+  const parent = text('navigation.agentWork');
+  const levels = useMemo(
+    () => [{ label: parent, to: '/agents' }, { label: name }],
+    [parent, name],
+  );
+  usePageBreadcrumb(levels);
+  const enabled = meta?.agents?.[agent]?.enabled;
   return (
-    <CrmFrame title={text('navigation.agentWork')}>
-      {/* An agent with runs under way shows the AI's pulsing dot and their
-          count, one switched off says so. */}
-      <LinkTabs
-        // Close under the heading, past the frame's spacing.
-        className='-mt-4'
-        label={text('navigation.agentWork')}
-        tabs={AGENTS.map((name) => {
-          const count = running[name] ?? 0;
-          const off = meta?.agents?.[name]?.enabled === false;
-          const agentName = nameOf(name);
-          return {
-            to: `/agents/${SLUGS[name]}`,
-            label: agentName ?? text(`agents.${name}.title`),
-            icon: ICONS[name],
-            ...(agentName
-              ? { lead: <AgentAvatar name={agentName} size='xs' /> }
-              : {}),
-            selected: name === agent,
-            extra:
-              count > 0 ? (
-                <span
-                  className='inline-flex items-center gap-1 text-xs text-primary tabular-nums'
-                  title={text('agents.runningHint', { count })}
-                >
-                  <span className='size-1.5 animate-pulse rounded-full bg-primary' />
-                  {count}
-                </span>
-              ) : off ? (
-                <span className='text-xs font-normal text-muted-foreground'>
-                  {text('agents.off')}
-                </span>
-              ) : null,
-          };
-        })}
-      />
-      {/* A new agent starts from the top, its own filters. */}
-      <AgentView key={agent} agent={agent} />
+    <CrmFrame
+      title={
+        <span className='flex flex-wrap items-center gap-2'>
+          {agentName ? <AgentAvatar name={agentName} size='sm' /> : null}
+          {name}
+          {enabled === undefined ? null : (
+            <Badge variant={enabled ? 'success' : 'muted'}>
+              {text(enabled ? 'agents.enabledTag' : 'agents.off')}
+            </Badge>
+          )}
+          {running > 0 ? (
+            <span className='inline-flex items-center gap-1 text-xs text-primary tabular-nums'>
+              <span className='size-1.5 animate-pulse rounded-full bg-primary' />
+              {text('agents.runningHint', { count: running })}
+            </span>
+          ) : null}
+        </span>
+      }
+    >
+      <AgentView agent={agent} />
     </CrmFrame>
   );
 }
@@ -315,23 +283,8 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
       <div className='grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
         <Card className={FRAME}>
           <CardHeader>
-            {/* Whether it runs on its own: on or off. "Running" is a run
-                under way, which the tab counts. */}
-            <CardTitle className='flex items-center gap-2 text-base'>
-              {/* The agent doing it, as the Agents page draws it; the work's
-                  duty while it has no agent of its own. */}
-              {agentName ? (
-                <>
-                  <AgentAvatar name={agentName} size='sm' />
-                  {agentName}
-                </>
-              ) : (
-                text('agents.duty')
-              )}
-              <Badge variant={enabled ? 'success' : 'muted'}>
-                {text(enabled ? 'agents.enabledTag' : 'agents.off')}
-              </Badge>
-            </CardTitle>
+            {/* Its name, on or off, heads the page. */}
+            <CardTitle className='text-base'>{text('agents.duty')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-3 text-sm'>
             <p className='leading-relaxed'>{description}</p>

@@ -379,6 +379,18 @@ export const crmDeDE: CrmWording = {
       'Verantwortliche oder Beteiligte einer Aufgabe können jederzeit eine Vorbereitung für die Aufgabe anfordern, unabhängig davon, was ausgeschaltet ist.',
     runsOnItsOwn: 'Läuft automatisch',
     runningHint: '{{count}} laufen',
+    overview: {
+      description:
+        'Sprechen Sie jederzeit mit einem Agent oder lassen Sie Agents im Hintergrund arbeiten und Vorschläge machen, über die Sie entscheiden.',
+      chatTitle: 'Fragen',
+      workTitle: 'Arbeitet selbstständig',
+      ready: 'Bereit',
+      chatModel: 'Neue Unterhaltungen nutzen {{model}}',
+      startChat: 'Unterhaltung beginnen',
+      manualOnly: 'Nur manuell',
+      lastRun: 'Zuletzt ausgeführt {{time}}',
+      neverRun: 'Noch nicht ausgeführt',
+    },
     enabledTag: 'An',
     off: 'Aus',
     triggersTitle: 'Wann es läuft',

@@ -5,9 +5,11 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { crmEn } from '../../client/locales/crm/index.js';
 
-// The Auto follow-up page's Company signals tab (client/pages/crm-agents.tsx):
-// its checks as its runs, the signals' seen, dismissed and new as its
-// outcomes, and each check opening its company.
+// The Agents page (client/pages/crm-agents.tsx): a card each at /agents
+// (components/crm/agents-overview.tsx), each opening its agent's page; and
+// the Company signals agent's page: its checks as its runs, the signals'
+// seen, dismissed and new as its outcomes, and each check opening its
+// company.
 function english(key: string, options?: Record<string, unknown>): string {
   let value: unknown = crmEn;
   for (const part of key.split('.'))
@@ -102,7 +104,9 @@ vi.mock('../../client/components/crm/schedules.js', async (importOriginal) => ({
 vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useApiClient: () => ({ request: vi.fn() }),
+  usePageBreadcrumb: (levels: unknown) => breadcrumb(levels),
 }));
+const breadcrumb = vi.fn();
 vi.mock('../../client/components/crm/common.js', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('../../client/components/crm/common.js')
@@ -134,8 +138,9 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     </MemoryRouter>,
     { wrapper },
   );
-  // Named as its agent, on its tab and its card, with the model it asks.
-  expect(screen.getAllByText('Market watch').length).toBeGreaterThan(1);
+  // Named as its agent on its card, with the model it asks (the page's
+  // heading, the frame's, is left out here; the header's trail names it).
+  expect(screen.getByText('Market watch')).toBeTruthy();
   expect(screen.getByText('Model: qwen · qwen3.8-flash')).toBeTruthy();
   expect(document.body.textContent).toContain(
     'Run by Market watch. It changes nothing on the company',
@@ -159,6 +164,38 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     ).getAttribute('href'),
   ).toBe('/companies/c1');
   expect(screen.getByText('Shanghai Electric names a new CIO.')).toBeTruthy();
+  expect(breadcrumb).toHaveBeenLastCalledWith([
+    { label: 'Agents', to: '/agents' },
+    { label: 'Market watch' },
+  ]);
+});
+
+it('draws every agent as a card at /agents, each opening its page', () => {
+  render(
+    <MemoryRouter initialEntries={['/agents']}>
+      <AgentsPage />
+    </MemoryRouter>,
+    { wrapper },
+  );
+  const cards = [...document.querySelectorAll('a')].map((link) =>
+    link.getAttribute('href'),
+  );
+  expect(cards).toEqual([
+    '/agents/leads',
+    '/agents/opportunities',
+    '/agents/approvals',
+    '/agents/tasks',
+    '/agents/companies',
+  ]);
+  // The renamed agent by its name, the others by their work's.
+  expect(screen.getByText('Market watch')).toBeTruthy();
+  expect(screen.getByText('Lead follow-up')).toBeTruthy();
+  // The last 30 days, the signals' by their own names, and when it ran.
+  expect(screen.getAllByText('Last 30 days')).toHaveLength(5);
+  expect(screen.getByText('Signals found')).toBeTruthy();
+  expect(screen.getAllByText(/^Last run /u)).toHaveLength(5);
+  // No assistant while it is off.
+  expect(screen.queryByText('Start a conversation')).toBeNull();
 });
 
 it("opens the company work's tab from its former address", () => {

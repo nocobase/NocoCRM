@@ -6,7 +6,7 @@ What comes after the [quick start](../README.MD#quick-start): the next steps, th
 
 1. **Add your team.** There is no self-registration: create accounts or send invitations on **Settings → Users**, and give each person a role (see [Roles](#roles) below). What each role may do is set on **Settings → Roles**. Change the administrator's password there too; the administrator can also sign in with the email `admin@nocobase.com`.
 2. **Connect mail and WhatsApp** when you need them (see [Configuration](#configuration)).
-3. **Teach the agents your business.** Describe what you sell, your editions and prices and your rules on **AI → Business guidance**, and switch the background agents on or off on **AI → Agents**. Talk to the assistant in the box on the overview.
+3. **Teach the agents your business.** Describe what you sell, your editions and prices and your rules on **AI → Business guidance**, and see every agent, and switch the background ones on or off, on **AI → Agents**. Talk to the assistant in the box on the overview.
 4. **Choose the language.** The interface starts in English; switch it from the avatar menu at the top right.
 
 ## Demo data
@@ -63,7 +63,7 @@ The follow-ups, reviews and briefs land in the owner's **Inbox → AI suggestion
 
 **Records from any text.** Paste an email, a chat or a business card, and **Organise with AI** checks it against existing records, then turns it into new leads or an opportunity for you to review and save.
 
-**Making it yours.** The method each agent follows is a skill, edited in **Settings → AI → Skills**; the company's own facts (what it sells, its editions and prices, when to follow up, what needs approval) are the **business guidance** on **AI → Business guidance**. The agents, the model services and the token usage are in **Settings → AI → Agents**, **Model services** and **Usage**; the model and instructions of each background agent are set on **AI → Agents**, with **Set its model and instructions**. What the agents write on their own follows the **AI working language** setting (English or Chinese); the assistant answers in the language it is asked in.
+**Making it yours.** The method each agent follows is a skill, edited in **Settings → AI → Skills**; the company's own facts (what it sells, its editions and prices, when to follow up, what needs approval) are the **business guidance** on **AI → Business guidance**. The model services and the token usage are in **Settings → AI → Model services** and **Usage**; the model and instructions of each background agent are set on **AI → Agents**, with **Set its model and instructions**. What the agents write on their own follows the **AI working language** setting (English or Chinese); the assistant answers in the language it is asked in.
 
 ## Other features
 

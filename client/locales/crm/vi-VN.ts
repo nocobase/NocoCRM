@@ -371,6 +371,18 @@ export const crmViVN: CrmWording = {
       'Người phụ trách hoặc người tham gia công việc luôn có thể yêu cầu chuẩn bị trên công việc, dù đã tắt mục nào.',
     runsOnItsOwn: 'Tự động chạy',
     runningHint: '{{count}} đang chạy',
+    overview: {
+      description:
+        'Trò chuyện với agent bất cứ lúc nào, hoặc để các agent làm việc ở chế độ nền và đưa ra gợi ý để bạn quyết định.',
+      chatTitle: 'Hỏi',
+      workTitle: 'Tự hoạt động',
+      ready: 'Sẵn sàng',
+      chatModel: 'Cuộc trò chuyện mới dùng {{model}}',
+      startChat: 'Bắt đầu trò chuyện',
+      manualOnly: 'Chỉ thủ công',
+      lastRun: 'Lần chạy gần nhất {{time}}',
+      neverRun: 'Chưa chạy lần nào',
+    },
     enabledTag: 'Bật',
     off: 'Tắt',
     triggersTitle: 'Khi nào chạy',

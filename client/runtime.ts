@@ -14,7 +14,7 @@ import serviceProviders from './service-provider.js';
  * Plugin pages the CRM leaves out (an application change, 2026-12-02). The Agents plugin's Agent and Runtimes pages
  * (System settings › AI) manage the agents that runners report, coding tools such as Claude Code on a machine of the
  * company's, and the runners themselves: the CRM's AI does not use them (its assistant and work agents are online
- * agents set up on the Agent work page and Model services), and nothing else of the plugin needs them. The plugin has
+ * agents set up on the Agents page and Model services), and nothing else of the plugin needs them. The plugin has
  * no option to turn them off, hence the runtime's exclusion; its API and data stay as they were, and taking an id out
  * of this list brings its page back.
  */

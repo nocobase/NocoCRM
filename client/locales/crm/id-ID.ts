@@ -373,6 +373,18 @@ export const crmIdID: CrmWording = {
       'Penanggung jawab atau peserta tugas selalu dapat meminta persiapan pada tugas, apa pun yang dinonaktifkan.',
     runsOnItsOwn: 'Berjalan otomatis',
     runningHint: '{{count}} berjalan',
+    overview: {
+      description:
+        'Bicara dengan agen kapan saja, atau biarkan agen bekerja di latar belakang dan memberi saran yang Anda putuskan.',
+      chatTitle: 'Tanya',
+      workTitle: 'Bekerja sendiri',
+      ready: 'Siap',
+      chatModel: 'Percakapan baru memakai {{model}}',
+      startChat: 'Mulai percakapan',
+      manualOnly: 'Hanya manual',
+      lastRun: 'Terakhir berjalan {{time}}',
+      neverRun: 'Belum pernah berjalan',
+    },
     enabledTag: 'Aktif',
     off: 'Nonaktif',
     triggersTitle: 'Kapan dijalankan',

@@ -368,6 +368,18 @@ export const crmKoKR: CrmWording = {
       '무엇이 꺼져 있든 작업의 담당자나 참여자는 언제든지 작업에서 준비를 요청할 수 있습니다.',
     runsOnItsOwn: '자동 실행',
     runningHint: '{{count}}건 실행 중',
+    overview: {
+      description:
+        '언제든 에이전트와 대화하거나, 에이전트가 백그라운드에서 일하며 제안하게 하세요. 채택 여부는 직접 결정합니다.',
+      chatTitle: '대화',
+      workTitle: '자동으로 작동',
+      ready: '사용 가능',
+      chatModel: '새 대화는 {{model}} 사용',
+      startChat: '대화 시작',
+      manualOnly: '수동만',
+      lastRun: '마지막 실행: {{time}}',
+      neverRun: '아직 실행되지 않음',
+    },
     enabledTag: '켜짐',
     off: '꺼짐',
     triggersTitle: '실행 시점',

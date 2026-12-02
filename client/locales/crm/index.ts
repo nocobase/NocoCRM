@@ -577,6 +577,24 @@ const wording = {
     runsOnItsOwn: ['Runs on its own', '自动运行'],
     // The menu's badge: runs under way.
     runningHint: ['{{count}} running', '{{count}} 个正在运行'],
+    // The overview's cards (components/crm/agents-overview.tsx).
+    overview: {
+      description: [
+        'Talk to an agent any time, or let agents work in the background and make suggestions for you to accept or dismiss.',
+        '随时和 Agent 对话；也让 Agent 在后台自动工作、提出建议，由你决定是否采纳。',
+      ],
+      chatTitle: ['Ask', '对话'],
+      workTitle: ['Works on its own', '自动工作'],
+      ready: ['Ready', '可用'],
+      chatModel: [
+        'A new conversation asks {{model}}',
+        '新对话默认使用 {{model}}',
+      ],
+      startChat: ['Start a conversation', '开始对话'],
+      manualOnly: ['Manual only', '仅手动'],
+      lastRun: ['Last run {{time}}', '上次运行：{{time}}'],
+      neverRun: ['Not run yet', '尚未运行'],
+    },
     enabledTag: ['On', '已启用'],
     off: ['Off', '已停用'],
     triggersTitle: ['When it runs', '触发方式'],

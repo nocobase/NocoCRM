@@ -374,6 +374,18 @@ export const crmPtBR: CrmWording = {
       'O responsável ou um participante da tarefa sempre pode solicitar uma preparação na tarefa, independentemente do que estiver desativado.',
     runsOnItsOwn: 'Executa sozinho',
     runningHint: '{{count}} em execução',
+    overview: {
+      description:
+        'Converse com um agente a qualquer momento, ou deixe os agentes trabalharem em segundo plano e sugerirem o que você decide aceitar.',
+      chatTitle: 'Perguntar',
+      workTitle: 'Trabalha sozinho',
+      ready: 'Pronto',
+      chatModel: 'Novas conversas usam {{model}}',
+      startChat: 'Iniciar uma conversa',
+      manualOnly: 'Somente manual',
+      lastRun: 'Última execução {{time}}',
+      neverRun: 'Ainda não executado',
+    },
     enabledTag: 'Ativado',
     off: 'Desativado',
     triggersTitle: 'Quando é executado',

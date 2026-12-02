@@ -375,6 +375,18 @@ export const crmFrFR: CrmWording = {
       "Le responsable ou un participant d'une tâche peut toujours demander une préparation sur la tâche, même si ces déclencheurs sont désactivés.",
     runsOnItsOwn: "S'exécute automatiquement",
     runningHint: '{{count}} en cours',
+    overview: {
+      description:
+        'Parlez à un agent à tout moment, ou laissez les agents travailler en arrière-plan et vous proposer des suggestions que vous acceptez ou non.',
+      chatTitle: 'Demander',
+      workTitle: 'Travaille seul',
+      ready: 'Prêt',
+      chatModel: 'Une nouvelle conversation utilise {{model}}',
+      startChat: 'Démarrer une conversation',
+      manualOnly: 'Manuel uniquement',
+      lastRun: 'Dernière exécution {{time}}',
+      neverRun: 'Pas encore exécuté',
+    },
     enabledTag: 'Activé',
     off: 'Désactivé',
     triggersTitle: "Quand il s'exécute",
