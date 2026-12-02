@@ -19,6 +19,15 @@ import {
  * environment file this template does not have, so the same variables are
  * declared here, relative to the section, as every other section does.
  */
+// A mailbox server reached over TLS: IMAP on 993, SMTP on 465.
+function imapSmtp(imapHost: string, smtpHost: string) {
+  return {
+    type: 'imap-smtp',
+    imap: { host: imapHost, port: 993, secure: true },
+    smtp: { host: smtpHost, port: 465, secure: true },
+  };
+}
+
 const mail: AppConfigFactory<MailConfig> = defineAppConfig({
   defaults: {
     ...DEFAULT_MAIL_CONFIG,
@@ -29,12 +38,21 @@ const mail: AppConfigFactory<MailConfig> = defineAppConfig({
     // customer's reply reaches the record's timeline, and starts the AI's
     // follow-up, within a minute or two (mail-timeline.ts).
     automaticSyncIntervalMs: 60_000,
-    // The demo dataset's mailboxes (server/providers/crm/demo-mail.ts): a
-    // provider of the CRM's own, configured here so a deployment needs
-    // nothing for it; config.yml's providers are merged beside it. Only the
-    // demo import can connect one.
+    // The mailbox servers a user may connect to without a deployment
+    // configuring any: the common Chinese services and Gmail by IMAP/SMTP
+    // (an authorization code or app password rather than OAuth), and the
+    // demo dataset's mailboxes (server/providers/crm/demo-mail.ts), a
+    // provider of the CRM's own that only the demo import can connect.
+    // config.yml's providers are merged beside them, one under the same name
+    // overriding the fields it sets (`enabled: false` turns it off). A name
+    // is what each connected account keeps, so a name here never changes.
     providers: {
       ...DEFAULT_MAIL_CONFIG.providers,
+      'gmail-imap': imapSmtp('imap.gmail.com', 'smtp.gmail.com'),
+      'tencent-exmail': imapSmtp('imap.exmail.qq.com', 'smtp.exmail.qq.com'),
+      'aliyun-qiye': imapSmtp('imap.qiye.aliyun.com', 'smtp.qiye.aliyun.com'),
+      'qq-mail': imapSmtp('imap.qq.com', 'smtp.qq.com'),
+      'netease-163': imapSmtp('imap.163.com', 'smtp.163.com'),
       'crm-demo': { type: 'crm-demo' },
     },
   },

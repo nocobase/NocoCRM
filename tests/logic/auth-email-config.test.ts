@@ -60,14 +60,16 @@ it('ships separate, valid SMTP and Resend authentication examples', async () => 
     new URL('../../config.example.yml', import.meta.url),
     'utf8',
   );
-  const blocks = [...example.matchAll(/^ {2}# email:\n(?: {2}# {3}.*\n)+/gm)];
+  const blocks = [
+    ...example.matchAll(/^# auth:\n# {3}email:\n(?:# {5}.*\n)+/gm),
+  ];
   expect(blocks).toHaveLength(2);
   const directory = await mkdtemp(
     path.join(os.tmpdir(), 'auth-email-example-'),
   );
   try {
     for (const block of blocks) {
-      const text = 'auth:\n' + block[0].replace(/^ {2}# /gm, '  ');
+      const text = block[0].replace(/^# ?/gm, '');
       const file = path.join(directory, 'config.yml');
       await writeFile(file, text);
       const config = new AppConfig().loadFile(file);
