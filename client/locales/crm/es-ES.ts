@@ -308,23 +308,18 @@ export const crmEsES: CrmWording = {
   agents: {
     leads: {
       title: 'Seguimiento de leads',
-      skill: 'Habilidad: hacer seguimiento de un lead',
     },
     opportunities: {
       title: 'Seguimiento de oportunidades',
-      skill: 'Habilidad: hacer seguimiento de una oportunidad',
     },
     approvals: {
       title: 'Revisión de aprobaciones',
-      skill: 'Habilidad: revisar una aprobación',
     },
     tasks: {
       title: 'Preparación de tareas',
-      skill: 'Habilidad: preparar una tarea',
     },
     signals: {
       title: 'Investigación de empresas',
-      skill: 'Habilidad: señales de empresas',
       stats: {
         runs: 'Revisiones',
         accepted: 'Señales encontradas',
@@ -334,7 +329,9 @@ export const crmEsES: CrmWording = {
         acceptance: 'Tasa de descarte',
       },
     },
-    duty: 'Qué hace',
+    description: 'Descripción',
+    skill: 'Habilidad: {{skill}}',
+    skillTitle: 'Habilidad',
     model: 'Modelo: {{model}}',
     defaultModel: 'Modelo: el predeterminado',
     setUpAgent: 'Configurar su modelo e instrucciones',
@@ -353,21 +350,16 @@ export const crmEsES: CrmWording = {
         'En inglés, como los demás prompts del CRM; el agente escribe en el idioma de trabajo de la IA.',
       restore: 'Restaurar el predeterminado',
     },
-    byAgent:
-      'Lo ejecuta {{agent}}. Solo sugiere: el responsable decide en la bandeja de entrada si lo acepta.',
-    byAgentTasks:
-      'Lo ejecuta {{agent}}. No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
-    byAgentSignals:
-      'Lo ejecuta {{agent}}. No cambia nada en la empresa: quien puede editar la empresa descarta una señal errónea o irrelevante, y un evento descartado no vuelve a mostrarse.',
     manualNoteAgent:
       'Una persona siempre puede ejecutar {{agent}} en un registro, independientemente de lo que esté desactivado.',
     manualNoteTasksAgent:
       'El responsable o un participante de una tarea siempre puede ejecutar {{agent}} en ella, independientemente de lo que esté desactivado.',
-    byAi: 'Lo ejecuta la IA. Solo sugiere: el responsable decide en la bandeja de entrada si lo acepta.',
-    byAiTasks:
-      'Lo ejecuta la IA. No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
-    byAiSignals:
-      'Lo ejecuta la IA. No cambia nada en la empresa: quien puede editar la empresa descarta una señal errónea o irrelevante, y un evento descartado no vuelve a mostrarse.',
+    decides:
+      'Solo sugiere: el responsable decide en la bandeja de entrada si lo acepta.',
+    decidesTasks:
+      'No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
+    decidesSignals:
+      'No cambia nada en la empresa: quien puede editar la empresa descarta una señal errónea o irrelevante, y un evento descartado no vuelve a mostrarse.',
     manualNoteSignals:
       'Quien puede editar una empresa siempre puede revisarla con «Revisar ahora», bajo su nombre, independientemente de lo que esté desactivado.',
     manualNoteTasks:

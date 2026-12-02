@@ -82,7 +82,7 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
       ...assistantMeta,
       settingsAccess: true,
       settings: { timeZone: 'Asia/Shanghai' },
-      methodSkills: {},
+      methodSkills,
       agents: { signals: { enabled: true, triggers: { daily: true } } },
       // Its agent, renamed by an administrator: the tab and the card follow.
       workAgents: { signals: 'agent-signals' },
@@ -121,8 +121,13 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => ({
 vi.mock('../../client/components/crm/waiting-count.js', () => ({
   useRunningAgents: () => ({}),
 }));
+// Only the skill library may be read, and only where a test grants it.
+let canSkills = false;
+let methodSkills: Record<string, string> = {};
 vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useCan: () => ({ can: false }),
+  useCan: ({ resource }: { resource: { id: string } }) => ({
+    can: canSkills && resource.id === 'agents.skills',
+  }),
 }));
 // The page asks for the scheduler's daily tasks only with the scheduler's
 // settings item, which the reader here lacks: the client is never called.
@@ -181,13 +186,17 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     </MemoryRouter>,
     { wrapper },
   );
-  // Named as its agent on its card, with the model it asks (the page's
-  // heading, the frame's, is left out here; the header's trail names it).
-  expect(screen.getByText('Market watch')).toBeTruthy();
+  // The model it asks (its name heads the page: the frame's heading, left
+  // out here, and the header's trail, below).
   expect(screen.getByText('Model: qwen · qwen3.8-flash')).toBeTruthy();
+  // Who decides, the page being its agent's without naming it again; its
+  // skill by its name in the library, plain for a reader of no skills.
   expect(document.body.textContent).toContain(
-    'Run by Market watch. It changes nothing on the company',
+    'It changes nothing on the company',
   );
+  expect(document.body.textContent).not.toContain('Run by');
+  expect(screen.getByText('Description')).toBeTruthy();
+  expect(screen.getByText('company-signals').tagName).toBe('SPAN');
   expect(screen.getByText(/08:00 in the business time zone/)).toBeTruthy();
   // The signals' own names for the figures.
   for (const label of [
@@ -215,6 +224,45 @@ it('shows the company signals as an agent: its checks, the signals read, and eac
     { label: 'Agents', to: '/agents' },
     { label: 'Market watch' },
   ]);
+});
+
+it('opens its skill in a drawer for a reader of the skill library', async () => {
+  canSkills = true;
+  methodSkills = { 'company-signals': 'skill-1' };
+  api.mockImplementation(async (path: string) =>
+    path === 'agents/skills/skill-1'
+      ? {
+          data: {
+            id: 'skill-1',
+            name: 'company-signals',
+            description: 'Checks a company for news.',
+            content:
+              '---\nname: company-signals\ndescription: Checks a company for news.\n---\n\n# Company signals\n\nSearch the web.',
+          },
+        }
+      : { data: overview },
+  );
+  try {
+    render(
+      <MemoryRouter initialEntries={['/agents/companies']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'company-signals' }));
+    // Its SKILL.md, its front matter left to the heading, and the way to
+    // the Skills page, where it is edited.
+    expect(await screen.findByText('Search the web.')).toBeTruthy();
+    expect(screen.getByText('Checks a company for news.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('name: company-signals');
+    expect(
+      screen.getByText('Open full page').closest('a')?.getAttribute('href'),
+    ).toBe('/settings/skills/skill-1');
+  } finally {
+    canSkills = false;
+    methodSkills = {};
+    api.mockReset();
+  }
 });
 
 it("counts what waits now apart from a period's figures on a work agent's page", () => {

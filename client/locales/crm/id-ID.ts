@@ -307,23 +307,18 @@ export const crmIdID: CrmWording = {
   agents: {
     leads: {
       title: 'Tindak lanjut prospek',
-      skill: 'Skill: Menindaklanjuti prospek',
     },
     opportunities: {
       title: 'Tindak lanjut peluang',
-      skill: 'Skill: Menindaklanjuti peluang',
     },
     approvals: {
       title: 'Peninjauan persetujuan',
-      skill: 'Skill: Meninjau persetujuan',
     },
     tasks: {
       title: 'Persiapan tugas',
-      skill: 'Skill: Mempersiapkan tugas',
     },
     signals: {
       title: 'Riset perusahaan',
-      skill: 'Skill: Sinyal perusahaan',
       stats: {
         runs: 'Pemeriksaan',
         accepted: 'Sinyal ditemukan',
@@ -333,7 +328,9 @@ export const crmIdID: CrmWording = {
         acceptance: 'Tingkat pengabaian',
       },
     },
-    duty: 'Fungsinya',
+    description: 'Deskripsi',
+    skill: 'Skill: {{skill}}',
+    skillTitle: 'Skill',
     model: 'Model: {{model}}',
     defaultModel: 'Model: default',
     setUpAgent: 'Atur model dan instruksinya',
@@ -352,21 +349,16 @@ export const crmIdID: CrmWording = {
         'Dalam bahasa Inggris, seperti prompt CRM lainnya; agen menulis dalam bahasa kerja AI.',
       restore: 'Pulihkan bawaan',
     },
-    byAgent:
-      'Dijalankan oleh {{agent}}. Ia hanya memberi saran: penanggung jawab memutuskan di kotak masuk apakah akan menerimanya.',
-    byAgentTasks:
-      'Dijalankan oleh {{agent}}. Ia tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
-    byAgentSignals:
-      'Dijalankan oleh {{agent}}. Ia tidak mengubah apa pun pada perusahaan: siapa pun yang dapat mengedit perusahaan dapat mengabaikan sinyal yang salah atau tidak relevan, dan peristiwa yang diabaikan tidak ditampilkan lagi.',
     manualNoteAgent:
       'Seseorang selalu dapat menjalankan {{agent}} pada sebuah data, apa pun yang dinonaktifkan.',
     manualNoteTasksAgent:
       'Penanggung jawab atau peserta tugas selalu dapat menjalankan {{agent}} pada tugas, apa pun yang dinonaktifkan.',
-    byAi: 'Dijalankan oleh AI. Ia hanya memberi saran: penanggung jawab memutuskan di kotak masuk apakah akan menerimanya.',
-    byAiTasks:
-      'Dijalankan oleh AI. Ia tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
-    byAiSignals:
-      'Dijalankan oleh AI. Ia tidak mengubah apa pun pada perusahaan: siapa pun yang dapat mengedit perusahaan dapat mengabaikan sinyal yang salah atau tidak relevan, dan peristiwa yang diabaikan tidak ditampilkan lagi.',
+    decides:
+      'Hanya memberi saran: penanggung jawab memutuskan di kotak masuk apakah akan menerimanya.',
+    decidesTasks:
+      'Tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
+    decidesSignals:
+      'Tidak mengubah apa pun pada perusahaan: siapa pun yang dapat mengedit perusahaan dapat mengabaikan sinyal yang salah atau tidak relevan, dan peristiwa yang diabaikan tidak ditampilkan lagi.',
     manualNoteSignals:
       'Siapa pun yang dapat mengedit perusahaan selalu dapat memeriksanya dengan Periksa sekarang di bawah namanya, apa pun yang dinonaktifkan.',
     manualNoteTasks:

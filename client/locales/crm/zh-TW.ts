@@ -294,23 +294,18 @@ export const crmZhTW: CrmWording = {
   agents: {
     leads: {
       title: '線索跟進',
-      skill: '技能：跟進線索',
     },
     opportunities: {
       title: '商機跟進',
-      skill: '技能：跟進商機',
     },
     approvals: {
       title: '審批輔助',
-      skill: '技能：審批輔助',
     },
     tasks: {
       title: '任務準備',
-      skill: '技能：任務準備',
     },
     signals: {
       title: '公司情報',
-      skill: '技能：公司訊號',
       stats: {
         runs: '檢查次數',
         accepted: '發現訊號',
@@ -320,7 +315,9 @@ export const crmZhTW: CrmWording = {
         acceptance: '忽略率',
       },
     },
-    duty: '職責',
+    description: '描述',
+    skill: '技能：{{skill}}',
+    skillTitle: '技能',
     model: '模型：{{model}}',
     defaultModel: '模型：系統預設模型',
     setUpAgent: '設定模型和指令',
@@ -337,21 +334,15 @@ export const crmZhTW: CrmWording = {
         '用英文書寫，與 CRM 的其他提示詞一致；Agent 以 AI 工作語言輸出。',
       restore: '恢復預設',
     },
-    byAgent:
-      '由 {{agent}} 執行；它只提出建議，由負責人在收件匣裡決定是否採納。',
-    byAgentTasks:
-      '由 {{agent}} 執行；它不改動任何記錄，任務負責人和參與人在任務上查看，可以寫入任務描述。',
-    byAgentSignals:
-      '由 {{agent}} 執行；它不改動公司的任何資料，能編輯公司的人可以忽略不準確或不相關的訊號，忽略的事件不再出現。',
     manualNoteAgent:
       '在記錄上點「執行 {{agent}}」隨時可以手動發起，不受這些開關影響。',
     manualNoteTasksAgent:
       '任務負責人和參與人在任務上點「執行 {{agent}}」隨時可以手動發起，不受這些開關影響。',
-    byAi: '由 AI 執行；它只提出建議，由負責人在收件匣裡決定是否採納。',
-    byAiTasks:
-      '由 AI 執行；它不改動任何記錄，任務負責人和參與人在任務上查看，可以寫入任務描述。',
-    byAiSignals:
-      '由 AI 執行；它不改動公司的任何資料，能編輯公司的人可以忽略不準確或不相關的訊號，忽略的事件不再出現。',
+    decides: '它只提出建議，由負責人在收件匣裡決定是否採納。',
+    decidesTasks:
+      '它不改動任何記錄，任務負責人和參與人在任務上查看，可以寫入任務描述。',
+    decidesSignals:
+      '它不改動公司的任何資料，能編輯公司的人可以忽略不準確或不相關的訊號，忽略的事件不再出現。',
     manualNoteSignals:
       '能編輯公司的人在公司名稱下點「立即檢查」隨時可以手動發起，不受這些開關影響。',
     manualNoteTasks:

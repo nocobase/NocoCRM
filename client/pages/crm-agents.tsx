@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { AgentAvatar } from '@nocobase/app-plugin-agents/client/chat';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import {
   Ban,
   CircleCheck,
@@ -49,7 +49,7 @@ import {
   type CrmRecord,
   type Data,
 } from '../components/crm/api.js';
-import { AgentSentence } from '../components/crm/work-agent.js';
+import { SkillDrawer } from '../components/crm/skill-drawer.js';
 import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { useWorkAgentNames } from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
@@ -211,9 +211,8 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
     });
   }, [data, later.data]);
   const admin = meta?.settingsAccess === true;
-  // The skill it works by, opened on the Agents plugin's Skills page
-  // (System settings › AI since template 2.0.0-beta.7), for whoever may read
-  // the skill library, which that page checks.
+  // The skill it works by, shown in a drawer over the page (skill-drawer.tsx)
+  // for whoever may read the skill library, which agentsGetSkill checks.
   const skillId = meta?.methodSkills?.[SKILLS[agent]];
   const { can: canSkills } = useCan({
     resource: { type: 'settings', id: 'agents.skills' },
@@ -222,6 +221,10 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   // Its agent's model and instructions, which the work follows, set up by
   // whoever manages the settings (work-agent-setup.tsx).
   const [settingUp, setSettingUp] = useState(false);
+  const [showSkill, setShowSkill] = useState(false);
+  const [skillBefore = '', skillAfter = ''] = String(
+    text('agents.skill', { skill: '\u0000' }),
+  ).split('\u0000');
   const agentName = useWorkAgentNames()(agent);
   const agentText = useAgentText();
   const own = meta?.workAgentNames?.[agent];
@@ -327,35 +330,25 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
         <Card className={FRAME}>
           <CardHeader>
             {/* Its name, on or off, heads the page. */}
-            <CardTitle className='text-base'>{text('agents.duty')}</CardTitle>
+            <CardTitle className='text-base'>
+              {text('agents.description')}
+            </CardTitle>
           </CardHeader>
           <CardContent className='space-y-3 text-sm'>
             <p className='leading-relaxed'>{description}</p>
+            {/* Who decides on what it finds: it only suggests. */}
             <p className='text-muted-foreground'>
-              {agentName ? (
-                <AgentSentence
-                  textKey={
-                    agent === 'tasks'
-                      ? 'agents.byAgentTasks'
-                      : signals
-                        ? 'agents.byAgentSignals'
-                        : 'agents.byAgent'
-                  }
-                  name={agentName}
-                  avatar={false}
-                />
-              ) : (
-                text(
-                  agent === 'tasks'
-                    ? 'agents.byAiTasks'
-                    : signals
-                      ? 'agents.byAiSignals'
-                      : 'agents.byAi',
-                )
+              {text(
+                agent === 'tasks'
+                  ? 'agents.decidesTasks'
+                  : signals
+                    ? 'agents.decidesSignals'
+                    : 'agents.decides',
               )}
             </p>
             {/* The model it asks first, as its Agents page lists it, and
-                its method skill, close together. */}
+                its method skill by its name in the library, opened in a
+                drawer for whoever may read the library. */}
             <div className='space-y-1 text-xs text-muted-foreground'>
               {agentName ? (
                 <p>
@@ -367,16 +360,19 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                 </p>
               ) : null}
               <p>
+                {skillBefore}
                 {skillId && canSkills ? (
-                  <Link
-                    to={`/settings/skills/${encodeURIComponent(skillId)}`}
-                    className='underline-offset-4 hover:text-foreground hover:underline'
+                  <button
+                    type='button'
+                    className='font-mono underline-offset-4 hover:text-foreground hover:underline'
+                    onClick={() => setShowSkill(true)}
                   >
-                    {text(`agents.${agent}.skill`)}
-                  </Link>
+                    {SKILLS[agent]}
+                  </button>
                 ) : (
-                  text(`agents.${agent}.skill`)
+                  <span className='font-mono'>{SKILLS[agent]}</span>
                 )}
+                {skillAfter}
               </p>
             </div>
             {agentName && admin ? (
@@ -388,6 +384,10 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                 {text('agents.setUpAgent')}
               </Button>
             ) : null}
+            <SkillDrawer
+              skillId={showSkill && skillId ? skillId : null}
+              onClose={() => setShowSkill(false)}
+            />
             {settingUp && agentName ? (
               <WorkAgentSetup
                 agent={agent}

@@ -302,23 +302,18 @@ export const crmKoKR: CrmWording = {
   agents: {
     leads: {
       title: '리드 후속 조치',
-      skill: '스킬: 리드 후속 조치',
     },
     opportunities: {
       title: '영업 기회 후속 조치',
-      skill: '스킬: 영업 기회 후속 조치',
     },
     approvals: {
       title: '승인 검토',
-      skill: '스킬: 승인 검토',
     },
     tasks: {
       title: '작업 준비',
-      skill: '스킬: 작업 준비',
     },
     signals: {
       title: '회사 리서치',
-      skill: '스킬: 회사 시그널',
       stats: {
         runs: '확인 횟수',
         accepted: '발견된 시그널',
@@ -328,7 +323,9 @@ export const crmKoKR: CrmWording = {
         acceptance: '무시 비율',
       },
     },
-    duty: '하는 일',
+    description: '설명',
+    skill: '스킬: {{skill}}',
+    skillTitle: '스킬',
     model: '모델: {{model}}',
     defaultModel: '모델: 기본값',
     setUpAgent: '모델과 지침 설정',
@@ -347,21 +344,15 @@ export const crmKoKR: CrmWording = {
         'CRM의 다른 프롬프트와 마찬가지로 영어로 작성합니다. Agent는 AI 작업 언어로 작성합니다.',
       restore: '기본값으로 복원',
     },
-    byAgent:
-      '{{agent}}이(가) 실행합니다. 제안만 할 뿐이며, 수락 여부는 담당자가 수신함에서 결정합니다.',
-    byAgentTasks:
-      '{{agent}}이(가) 실행합니다. 아무것도 변경하지 않으며, 작업의 담당자와 참여자가 작업에서 읽고 설명에 반영할 수 있습니다.',
-    byAgentSignals:
-      '{{agent}}이(가) 실행합니다. 회사 정보는 변경하지 않습니다. 회사를 편집할 수 있는 사람이 잘못되었거나 관련 없는 시그널을 무시할 수 있으며, 무시한 이벤트는 다시 표시되지 않습니다.',
     manualNoteAgent:
       '무엇이 꺼져 있든 사람은 언제든지 레코드에서 {{agent}}을(를) 실행할 수 있습니다.',
     manualNoteTasksAgent:
       '무엇이 꺼져 있든 작업의 담당자나 참여자는 언제든지 작업에서 {{agent}}을(를) 실행할 수 있습니다.',
-    byAi: 'AI가 실행합니다. 제안만 할 뿐이며, 수락 여부는 담당자가 수신함에서 결정합니다.',
-    byAiTasks:
-      'AI가 실행합니다. 아무것도 변경하지 않으며, 작업의 담당자와 참여자가 작업에서 읽고 설명에 반영할 수 있습니다.',
-    byAiSignals:
-      'AI가 실행합니다. 회사 정보는 변경하지 않습니다. 회사를 편집할 수 있는 사람이 잘못되었거나 관련 없는 시그널을 무시할 수 있으며, 무시한 이벤트는 다시 표시되지 않습니다.',
+    decides: '제안만 할 뿐이며, 수락 여부는 담당자가 수신함에서 결정합니다.',
+    decidesTasks:
+      '아무것도 변경하지 않으며, 작업의 담당자와 참여자가 작업에서 읽고 설명에 반영할 수 있습니다.',
+    decidesSignals:
+      '회사 정보는 변경하지 않습니다. 회사를 편집할 수 있는 사람이 잘못되었거나 관련 없는 시그널을 무시할 수 있으며, 무시한 이벤트는 다시 표시되지 않습니다.',
     manualNoteSignals:
       '무엇이 꺼져 있든 회사를 편집할 수 있는 사람은 언제든지 회사 이름 아래의 지금 확인으로 확인할 수 있습니다.',
     manualNoteTasks:

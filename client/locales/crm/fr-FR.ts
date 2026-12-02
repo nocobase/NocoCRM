@@ -309,23 +309,18 @@ export const crmFrFR: CrmWording = {
   agents: {
     leads: {
       title: 'Suivi des prospects',
-      skill: 'Compétence : suivre un prospect',
     },
     opportunities: {
       title: 'Suivi des opportunités',
-      skill: 'Compétence : suivre une opportunité',
     },
     approvals: {
       title: 'Revue des approbations',
-      skill: 'Compétence : examiner une approbation',
     },
     tasks: {
       title: 'Préparation des tâches',
-      skill: 'Compétence : préparer une tâche',
     },
     signals: {
       title: 'Veille des entreprises',
-      skill: "Compétence : signaux d'entreprise",
       stats: {
         runs: 'Contrôles',
         accepted: 'Signaux trouvés',
@@ -335,7 +330,9 @@ export const crmFrFR: CrmWording = {
         acceptance: 'Taux de signaux ignorés',
       },
     },
-    duty: "Ce qu'il fait",
+    description: 'Description',
+    skill: 'Compétence : {{skill}}',
+    skillTitle: 'Compétence',
     model: 'Modèle : {{model}}',
     defaultModel: 'Modèle : par défaut',
     setUpAgent: 'Définir son modèle et ses instructions',
@@ -354,21 +351,16 @@ export const crmFrFR: CrmWording = {
         'En anglais, comme les autres prompts du CRM ; l’agent écrit dans la langue de travail de l’IA.',
       restore: 'Rétablir la valeur par défaut',
     },
-    byAgent:
-      "Exécuté par {{agent}}. Il se contente de suggérer : le responsable décide dans la boîte de réception s'il accepte.",
-    byAgentTasks:
-      "Exécuté par {{agent}}. Il ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
-    byAgentSignals:
-      "Exécuté par {{agent}}. Il ne modifie rien sur l'entreprise : toute personne autorisée à modifier l'entreprise peut ignorer un signal erroné ou sans intérêt, et un événement ignoré ne réapparaît pas.",
     manualNoteAgent:
       'Une personne peut toujours lancer {{agent}} sur une fiche, même si ces déclencheurs sont désactivés.',
     manualNoteTasksAgent:
       "Le responsable ou un participant d'une tâche peut toujours lancer {{agent}} sur la tâche, même si ces déclencheurs sont désactivés.",
-    byAi: "Exécuté par l'IA. Elle se contente de suggérer : le responsable décide dans la boîte de réception s'il accepte.",
-    byAiTasks:
-      "Exécuté par l'IA. Elle ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
-    byAiSignals:
-      "Exécuté par l'IA. Elle ne modifie rien sur l'entreprise : toute personne autorisée à modifier l'entreprise peut ignorer un signal erroné ou sans intérêt, et un événement ignoré ne réapparaît pas.",
+    decides:
+      "Ne fait que suggérer : le responsable décide dans la boîte de réception s'il accepte.",
+    decidesTasks:
+      "Ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
+    decidesSignals:
+      "Ne modifie rien sur l'entreprise : toute personne autorisée à modifier l'entreprise peut ignorer un signal erroné ou sans intérêt, et un événement ignoré ne réapparaît pas.",
     manualNoteSignals:
       'Toute personne autorisée à modifier une entreprise peut toujours la contrôler avec « Contrôler maintenant » sous son nom, même si ces déclencheurs sont désactivés.',
     manualNoteTasks:

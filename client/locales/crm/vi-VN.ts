@@ -306,23 +306,18 @@ export const crmViVN: CrmWording = {
   agents: {
     leads: {
       title: 'Theo dõi khách hàng tiềm năng',
-      skill: 'Kỹ năng: Theo dõi khách hàng tiềm năng',
     },
     opportunities: {
       title: 'Theo dõi cơ hội',
-      skill: 'Kỹ năng: Theo dõi cơ hội',
     },
     approvals: {
       title: 'Xem xét phê duyệt',
-      skill: 'Kỹ năng: Xem xét phê duyệt',
     },
     tasks: {
       title: 'Chuẩn bị công việc',
-      skill: 'Kỹ năng: Chuẩn bị công việc',
     },
     signals: {
       title: 'Nghiên cứu công ty',
-      skill: 'Kỹ năng: Tín hiệu công ty',
       stats: {
         runs: 'Lượt kiểm tra',
         accepted: 'Tín hiệu tìm thấy',
@@ -332,7 +327,9 @@ export const crmViVN: CrmWording = {
         acceptance: 'Tỷ lệ bỏ qua',
       },
     },
-    duty: 'Nhiệm vụ',
+    description: 'Mô tả',
+    skill: 'Kỹ năng: {{skill}}',
+    skillTitle: 'Kỹ năng',
     model: 'Mô hình: {{model}}',
     defaultModel: 'Mô hình: mặc định',
     setUpAgent: 'Đặt mô hình và hướng dẫn',
@@ -350,21 +347,16 @@ export const crmViVN: CrmWording = {
         'Viết bằng tiếng Anh như các prompt khác của CRM; agent viết bằng ngôn ngữ làm việc của AI.',
       restore: 'Khôi phục mặc định',
     },
-    byAgent:
-      'Do {{agent}} thực hiện. Agent chỉ đề xuất: người phụ trách quyết định trong hộp thư đến có chấp nhận hay không.',
-    byAgentTasks:
-      'Do {{agent}} thực hiện. Agent không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
-    byAgentSignals:
-      'Do {{agent}} thực hiện. Agent không thay đổi gì ở công ty: ai có quyền sửa công ty sẽ bỏ qua tín hiệu sai hoặc không liên quan, và sự kiện đã bỏ qua sẽ không hiện lại.',
     manualNoteAgent:
       'Người dùng luôn có thể chạy {{agent}} trên một bản ghi, dù đã tắt mục nào.',
     manualNoteTasksAgent:
       'Người phụ trách hoặc người tham gia công việc luôn có thể chạy {{agent}} trên công việc, dù đã tắt mục nào.',
-    byAi: 'Do AI thực hiện. AI chỉ đề xuất: người phụ trách quyết định trong hộp thư đến có chấp nhận hay không.',
-    byAiTasks:
-      'Do AI thực hiện. AI không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
-    byAiSignals:
-      'Do AI thực hiện. AI không thay đổi gì ở công ty: ai có quyền sửa công ty sẽ bỏ qua tín hiệu sai hoặc không liên quan, và sự kiện đã bỏ qua sẽ không hiện lại.',
+    decides:
+      'Chỉ đề xuất: người phụ trách quyết định trong hộp thư đến có chấp nhận hay không.',
+    decidesTasks:
+      'Không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
+    decidesSignals:
+      'Không thay đổi gì ở công ty: ai có quyền sửa công ty sẽ bỏ qua tín hiệu sai hoặc không liên quan, và sự kiện đã bỏ qua sẽ không hiện lại.',
     manualNoteSignals:
       'Ai có quyền sửa công ty luôn có thể kiểm tra bằng nút Kiểm tra ngay dưới tên công ty, dù đã tắt mục nào.',
     manualNoteTasks:

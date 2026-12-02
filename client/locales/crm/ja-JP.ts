@@ -304,23 +304,18 @@ export const crmJaJP: CrmWording = {
   agents: {
     leads: {
       title: 'リードのフォローアップ',
-      skill: 'スキル：リードをフォローアップ',
     },
     opportunities: {
       title: '商談のフォローアップ',
-      skill: 'スキル：商談をフォローアップ',
     },
     approvals: {
       title: '承認レビュー',
-      skill: 'スキル：承認をレビュー',
     },
     tasks: {
       title: 'タスク準備',
-      skill: 'スキル：タスクを準備',
     },
     signals: {
       title: '会社リサーチ',
-      skill: 'スキル：会社のシグナル',
       stats: {
         runs: 'チェック回数',
         accepted: '検出したシグナル',
@@ -330,7 +325,9 @@ export const crmJaJP: CrmWording = {
         acceptance: '無視率',
       },
     },
-    duty: '役割',
+    description: '説明',
+    skill: 'スキル：{{skill}}',
+    skillTitle: 'スキル',
     model: 'モデル：{{model}}',
     defaultModel: 'モデル：デフォルト',
     setUpAgent: 'モデルと指示を設定',
@@ -349,21 +346,16 @@ export const crmJaJP: CrmWording = {
         'CRM のほかのプロンプトと同じく英語で書きます。エージェントは AI の作業言語で出力します。',
       restore: '既定に戻す',
     },
-    byAgent:
-      '{{agent}} が実行します。提案のみを行い、採用するかどうかは担当者が受信トレイで判断します。',
-    byAgentTasks:
-      '{{agent}} が実行します。何も変更しません。タスクの担当者と参加者がタスク上で内容を確認し、説明に書き込むことができます。',
-    byAgentSignals:
-      '{{agent}} が実行します。会社の情報は何も変更しません。会社を編集できるユーザーは、誤っているシグナルや関係のないシグナルを無視でき、無視したイベントは再表示されません。',
     manualNoteAgent:
       'スイッチがオフでも、レコード上でいつでも {{agent}} を手動で実行できます。',
     manualNoteTasksAgent:
       'スイッチがオフでも、タスクの担当者または参加者はタスク上でいつでも {{agent}} を実行できます。',
-    byAi: 'AI が実行します。提案のみを行い、採用するかどうかは担当者が受信トレイで判断します。',
-    byAiTasks:
-      'AI が実行します。何も変更しません。タスクの担当者と参加者がタスク上で内容を確認し、説明に書き込むことができます。',
-    byAiSignals:
-      'AI が実行します。会社の情報は何も変更しません。会社を編集できるユーザーは、誤っているシグナルや関係のないシグナルを無視でき、無視したイベントは再表示されません。',
+    decides:
+      '提案のみを行い、採用するかどうかは担当者が受信トレイで判断します。',
+    decidesTasks:
+      '何も変更しません。タスクの担当者と参加者がタスク上で内容を確認し、説明に書き込むことができます。',
+    decidesSignals:
+      '会社の情報は何も変更しません。会社を編集できるユーザーは、誤っているシグナルや関係のないシグナルを無視でき、無視したイベントは再表示されません。',
     manualNoteSignals:
       'スイッチがオフでも、会社を編集できるユーザーは会社名の下の「今すぐチェック」でいつでもチェックできます。',
     manualNoteTasks:

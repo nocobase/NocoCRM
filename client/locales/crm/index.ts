@@ -471,24 +471,19 @@ const wording = {
   agents: {
     leads: {
       title: ['Lead follow-up', '线索跟进'],
-      skill: ['Skill: Follow up a lead', '技能：跟进线索'],
     },
     opportunities: {
       title: ['Opportunity follow-up', '商机跟进'],
-      skill: ['Skill: Follow up an opportunity', '技能：跟进商机'],
     },
     approvals: {
       title: ['Approval review', '审批辅助'],
-      skill: ['Skill: Review an approval', '技能：审批辅助'],
     },
     tasks: {
       title: ['Task preparation', '任务准备'],
-      skill: ['Skill: Prepare a task', '技能：任务准备'],
     },
     // The company signals' check (company-signals.ts), its runs the checks.
     signals: {
       title: ['Company research', '公司情报'],
-      skill: ['Skill: Company signals', '技能：公司信号'],
       // In the agents' slots (company-signals.ts, overview).
       stats: {
         runs: ['Checks', '检查次数'],
@@ -499,7 +494,11 @@ const wording = {
         acceptance: ['Dismiss rate', '忽略率'],
       },
     },
-    duty: ['What it does', '职责'],
+    description: ['Description', '描述'],
+    // Its method skill, by its name in the library, which opens it in a
+    // drawer (skill-drawer.tsx), headed by skillTitle.
+    skill: ['Skill: {{skill}}', '技能：{{skill}}'],
+    skillTitle: ['Skill', '技能'],
     // The work's agent (crm-agents/work-agents.ts) on its card: the model it
     // asks first, and the way to its page.
     model: ['Model: {{model}}', '模型：{{model}}'],
@@ -529,19 +528,6 @@ const wording = {
       ],
       restore: ['Restore the default', '恢复默认'],
     },
-    // Who runs it and who decides, naming its agent.
-    byAgent: [
-      'Run by {{agent}}. It only suggests: the owner decides in the inbox whether to accept.',
-      '由 {{agent}} 执行；它只提出建议，由负责人在收件箱里决定是否采纳。',
-    ],
-    byAgentTasks: [
-      "Run by {{agent}}. It changes nothing: the task's owner and participants read it on the task and may write it into the description.",
-      '由 {{agent}} 执行；它不改动任何记录，任务负责人和参与人在任务上查看，可以写入任务描述。',
-    ],
-    byAgentSignals: [
-      'Run by {{agent}}. It changes nothing on the company: whoever may edit the company dismisses a signal that is wrong or of no concern, and a dismissed event is not shown again.',
-      '由 {{agent}} 执行；它不改动公司的任何资料，能编辑公司的人可以忽略不准确或不相关的信号，忽略的事件不再出现。',
-    ],
     // Running it by hand, its button named for it.
     manualNoteAgent: [
       'A person can always run {{agent}} on a record, whatever is switched off.',
@@ -551,20 +537,20 @@ const wording = {
       "A task's owner or participant can always run {{agent}} on the task, whatever is switched off.",
       '任务负责人和参与人在任务上点「运行 {{agent}}」随时可以手动发起，不受这些开关影响。',
     ],
-    // Who runs it and who decides, on every agent's page.
-    byAi: [
-      'Run by the AI. It only suggests: the owner decides in the inbox whether to accept.',
-      '由 AI 执行；它只提出建议，由负责人在收件箱里决定是否采纳。',
+    // Who decides on what it finds, on every agent's page.
+    decides: [
+      'It only suggests: the owner decides in the inbox whether to accept.',
+      '它只提出建议，由负责人在收件箱里决定是否采纳。',
     ],
     // The task agent's: it decides nothing, its card waits on the task.
-    byAiTasks: [
-      "Run by the AI. It changes nothing: the task's owner and participants read it on the task and may write it into the description.",
-      '由 AI 执行；它不改动任何记录，任务负责人和参与人在任务上查看，可以写入任务描述。',
+    decidesTasks: [
+      "It changes nothing: the task's owner and participants read it on the task and may write it into the description.",
+      '它不改动任何记录，任务负责人和参与人在任务上查看，可以写入任务描述。',
     ],
     // The company signals': nothing to accept, its signals are read.
-    byAiSignals: [
-      'Run by the AI. It changes nothing on the company: whoever may edit the company dismisses a signal that is wrong or of no concern, and a dismissed event is not shown again.',
-      '由 AI 执行；它不改动公司的任何资料，能编辑公司的人可以忽略不准确或不相关的信号，忽略的事件不再出现。',
+    decidesSignals: [
+      'It changes nothing on the company: whoever may edit the company dismisses a signal that is wrong or of no concern, and a dismissed event is not shown again.',
+      '它不改动公司的任何资料，能编辑公司的人可以忽略不准确或不相关的信号，忽略的事件不再出现。',
     ],
     manualNoteSignals: [
       'Whoever may edit a company can always check it with Check now under its name, whatever is switched off.',

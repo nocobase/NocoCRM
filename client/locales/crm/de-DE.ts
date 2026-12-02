@@ -313,23 +313,18 @@ export const crmDeDE: CrmWording = {
   agents: {
     leads: {
       title: 'Nachfassen bei Leads',
-      skill: 'Skill: Bei einem Lead nachfassen',
     },
     opportunities: {
       title: 'Nachfassen bei Verkaufschancen',
-      skill: 'Skill: Bei einer Verkaufschance nachfassen',
     },
     approvals: {
       title: 'Genehmigungsprüfung',
-      skill: 'Skill: Eine Genehmigung prüfen',
     },
     tasks: {
       title: 'Aufgabenvorbereitung',
-      skill: 'Skill: Eine Aufgabe vorbereiten',
     },
     signals: {
       title: 'Unternehmensrecherche',
-      skill: 'Skill: Unternehmenssignale',
       stats: {
         runs: 'Prüfungen',
         accepted: 'Gefundene Signale',
@@ -339,7 +334,9 @@ export const crmDeDE: CrmWording = {
         acceptance: 'Verwerfungsrate',
       },
     },
-    duty: 'Was es tut',
+    description: 'Beschreibung',
+    skill: 'Skill: {{skill}}',
+    skillTitle: 'Skill',
     model: 'Modell: {{model}}',
     defaultModel: 'Modell: Standard',
     setUpAgent: 'Modell und Anweisungen festlegen',
@@ -358,21 +355,16 @@ export const crmDeDE: CrmWording = {
         'Auf Englisch, wie die übrigen Prompts des CRM; der Agent schreibt in der KI-Arbeitssprache.',
       restore: 'Standard wiederherstellen',
     },
-    byAgent:
-      'Ausgeführt von {{agent}}. Es macht nur Vorschläge: Der Verantwortliche entscheidet im Posteingang, ob er sie annimmt.',
-    byAgentTasks:
-      'Ausgeführt von {{agent}}. Es ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
-    byAgentSignals:
-      'Ausgeführt von {{agent}}. Es ändert nichts am Unternehmen: Wer das Unternehmen bearbeiten darf, verwirft ein falsches oder irrelevantes Signal, und ein verworfenes Ereignis wird nicht erneut angezeigt.',
     manualNoteAgent:
       'Eine Person kann {{agent}} jederzeit für einen Datensatz ausführen, unabhängig davon, was ausgeschaltet ist.',
     manualNoteTasksAgent:
       'Verantwortliche oder Beteiligte einer Aufgabe können {{agent}} jederzeit für die Aufgabe ausführen, unabhängig davon, was ausgeschaltet ist.',
-    byAi: 'Ausgeführt von der KI. Sie macht nur Vorschläge: Der Verantwortliche entscheidet im Posteingang, ob er sie annimmt.',
-    byAiTasks:
-      'Ausgeführt von der KI. Sie ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
-    byAiSignals:
-      'Ausgeführt von der KI. Sie ändert nichts am Unternehmen: Wer das Unternehmen bearbeiten darf, verwirft ein falsches oder irrelevantes Signal, und ein verworfenes Ereignis wird nicht erneut angezeigt.',
+    decides:
+      'Macht nur Vorschläge: Der Verantwortliche entscheidet im Posteingang, ob er sie annimmt.',
+    decidesTasks:
+      'Ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
+    decidesSignals:
+      'Ändert nichts am Unternehmen: Wer das Unternehmen bearbeiten darf, verwirft ein falsches oder irrelevantes Signal, und ein verworfenes Ereignis wird nicht erneut angezeigt.',
     manualNoteSignals:
       'Wer ein Unternehmen bearbeiten darf, kann es jederzeit mit „Jetzt prüfen“ unter seinem Namen prüfen, unabhängig davon, was ausgeschaltet ist.',
     manualNoteTasks:
