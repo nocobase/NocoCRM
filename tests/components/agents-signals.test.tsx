@@ -175,14 +175,18 @@ vi.mock('../../client/components/crm/common.js', async (importOriginal) => ({
   >()),
   CrmFrame: ({
     actions,
+    back,
     description,
     children,
   }: {
     actions?: ReactNode;
+    back?: string;
     description?: ReactNode;
     children: ReactNode;
   }) => (
     <div>
+      {/* The way back the page asks the frame for (PageBack). */}
+      {back ? <a href={back}>Back</a> : null}
       {actions}
       <p>{description}</p>
       {children}
@@ -398,6 +402,10 @@ it("counts what waits now apart from a period's figures on a work agent's page",
   // all of it, whichever period is chosen.
   const waiting = screen.getAllByText('Waiting');
   expect(waiting).toHaveLength(1);
+  // An arrow ahead of its heading leads back to the agents.
+  expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe(
+    '/agents',
+  );
   expect(waiting[0].closest('button')?.textContent).toBe('Waiting5');
   fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
   expect(screen.getAllByText('Waiting')).toHaveLength(1);

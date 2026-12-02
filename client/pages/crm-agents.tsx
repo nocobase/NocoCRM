@@ -205,6 +205,7 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
   );
   return (
     <CrmFrame
+      back='/agents'
       description={`${description}${/^(zh|ja)/.test(language) ? '' : ' '}${decides}`}
       wideDescription
       title={

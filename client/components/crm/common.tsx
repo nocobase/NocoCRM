@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router';
 import { useRecordDrawer, useRecordLink } from './record-drawer.js';
 import { Markdown } from './markdown.js';
+import { PageBack } from './page-back.js';
 import { type LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '../ui/card.js';
 import { Badge } from '../ui/badge.js';
@@ -41,6 +42,7 @@ export function CrmFrame({
   actions,
   fill = false,
   narrow = false,
+  back,
   children,
 }: {
   // Without one the frame has no header: the page draws its heading and
@@ -64,6 +66,9 @@ export function CrmFrame({
   // A page read rather than worked through, the overview: centred in a
   // narrower column than the lists and boards take.
   narrow?: boolean;
+  // The parent page an inner page leads back to, by an arrow ahead of its
+  // heading (an agent's page and the business guidance lead to Agents).
+  back?: string;
   children: ReactNode;
 }): ReactElement {
   // Inside the record drawer the frame is a section of the drawer, not the
@@ -91,9 +96,14 @@ export function CrmFrame({
           <div
             className={`min-w-0 grow ${titleAside ? 'w-full md:w-auto' : ''}`}
           >
-            <div className='flex items-center justify-between gap-3'>
+            <div
+              className={`flex items-center justify-between ${back ? 'gap-2' : 'gap-3'}`}
+            >
+              {back ? <PageBack to={back} /> : null}
               {typeof title === 'string' ? (
-                <h1 className='font-heading text-2xl font-semibold tracking-tight'>
+                <h1
+                  className={`font-heading text-2xl font-semibold tracking-tight ${back ? 'min-w-0 flex-1' : ''}`}
+                >
                   {title}
                 </h1>
               ) : (

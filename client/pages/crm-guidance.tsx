@@ -1,9 +1,7 @@
 import { useState, type ReactElement } from 'react';
-import { PageContainer } from '../components/page-container.js';
-import { PageHeader } from '../components/page-header.js';
 import { Button } from '../components/ui/button.js';
 import { Textarea } from '../components/ui/textarea.js';
-import { Loading, ErrorNotice } from '../components/crm/common.js';
+import { CrmFrame, Loading, ErrorNotice } from '../components/crm/common.js';
 import { ConfirmDialog } from '../components/crm/confirm-dialog.js';
 import { settingsGuidance } from '../../server/providers/crm/guidance.js';
 import { LONG_TEXT_LIMIT } from '../../server/providers/crm/limits.js';
@@ -27,10 +25,9 @@ export default function GuidancePage(): ReactElement {
   if (settings.isLoading) return <Loading />;
   if (!settings.data)
     return (
-      <PageContainer>
-        <PageHeader title={text('guidance')} />
+      <CrmFrame back='/agents' title={text('guidance')}>
         <ErrorNotice error={settings.error} />
-      </PageContainer>
+      </CrmFrame>
     );
   return <GuidanceForm settings={settings.data} />;
 }
@@ -68,11 +65,15 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
       setBusy(false);
     }
   };
-  // The heading and the text together in a centred column, as wide as the
-  // text reads well.
+  // As wide as the Agents page's other pages (a narrower centred column
+  // until 2026-12-02), the arrow ahead of the heading leading back to Agents
+  // (the template's page header until then, which has no way back).
   return (
-    <PageContainer className='mx-auto max-w-5xl'>
-      <PageHeader title={text('guidance')} description={text('guidanceHint')} />
+    <CrmFrame
+      back='/agents'
+      title={text('guidance')}
+      description={text('guidanceHint')}
+    >
       <ErrorNotice error={error} />
       {saved && (
         <p role='status' className='rounded-lg bg-primary/10 p-3 text-sm'>
@@ -126,6 +127,6 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
           }}
         />
       )}
-    </PageContainer>
+    </CrmFrame>
   );
 }

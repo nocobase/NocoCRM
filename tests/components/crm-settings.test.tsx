@@ -130,6 +130,10 @@ describe('the settings page', () => {
       </MemoryRouter>,
     );
     const box = screen.getByRole('textbox', { name: crmEn.guidance });
+    // Under the Agents page, an arrow ahead of its heading leads back there.
+    expect(
+      screen.getByRole('button', { name: /back/iu }).getAttribute('href'),
+    ).toBe('/agents');
     // The shipped guidance, in the AI language (English by default).
     expect((box as HTMLTextAreaElement).value).toContain('Company: (fill in)');
     expect(screen.getByText(crmEn.guidanceShipped)).toBeTruthy();
