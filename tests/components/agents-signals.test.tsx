@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -340,14 +340,20 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   // The renamed agent by its name, the others by their work's.
   expect(screen.getByText('Market watch')).toBeTruthy();
   expect(screen.getByText('Lead follow-up')).toBeTruthy();
-  // The last 30 days, the signals' by their own names, and when it ran.
+  // The last 30 days, the signals' by their own names, and when it ran,
+  // named on hover; nothing of what waits, which the inbox counts.
   expect(screen.getAllByText('Last 30 days')).toHaveLength(5);
   expect(screen.getByText('Signals found')).toBeTruthy();
-  expect(screen.getAllByText(/^Last run /u)).toHaveLength(5);
-  // What waits now, however old, on the four agents whose suggestions wait
-  // on a decision; the figures are the last 30 days'.
-  expect(screen.getAllByText('Waiting')).toHaveLength(4);
-  expect(screen.getAllByText('5')).toHaveLength(4);
+  expect(screen.getAllByTitle(/^Last run /u)).toHaveLength(5);
+  expect(screen.queryByText('Waiting')).toBeNull();
+  // Each switched as a whole beside its tag, apart from its page's link.
+  const switches = screen.getAllByRole('switch', { name: 'Runs on its own' });
+  expect(switches).toHaveLength(5);
+  expect(switches[0].closest('a')).toBeNull();
+  fireEvent.click(switches[0]);
+  expect(api).toHaveBeenLastCalledWith('aiAgents/leads/switches', 'PUT', {
+    enabled: false,
+  });
   // No assistant while the AI cannot run.
   expect(screen.queryByText('Sales Expert')).toBeNull();
 });
@@ -371,8 +377,15 @@ it('switches the assistant from its card, which names no model and starts no con
       </MemoryRouter>,
       { wrapper },
     );
-    expect(screen.getByText('Sales Expert')).toBeTruthy();
-    expect(screen.queryByText('Ready')).toBeNull();
+    // Its card, on whose tag its state reads as the work agents' do.
+    const card = () =>
+      within(
+        screen
+          .getByText('Sales Expert')
+          .closest('[data-slot="card"]') as HTMLElement,
+      );
+    expect(card().getByText('Off')).toBeTruthy();
+    expect(card().queryByText('On')).toBeNull();
     const toggle = screen.getByRole('switch', { name: 'Allow conversations' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
@@ -387,7 +400,7 @@ it('switches the assistant from its card, which names no model and starts no con
       </MemoryRouter>,
       { wrapper },
     );
-    expect(screen.getByText('Ready')).toBeTruthy();
+    expect(card().getByText('On')).toBeTruthy();
     expect(
       screen
         .getByRole('switch', { name: 'Allow conversations' })

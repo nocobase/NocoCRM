@@ -373,7 +373,6 @@ export const crmFrFR: CrmWording = {
       chatTitle: 'Demander',
       workTitle: 'En arrière-plan',
       allowChat: 'Autoriser les conversations',
-      ready: 'Prêt',
       manualOnly: 'Manuel uniquement',
       lastRun: 'Dernière exécution {{time}}',
       neverRun: 'Pas encore exécuté',

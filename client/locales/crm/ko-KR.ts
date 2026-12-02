@@ -365,7 +365,6 @@ export const crmKoKR: CrmWording = {
       chatTitle: '대화',
       workTitle: '백그라운드 작업',
       allowChat: '대화 허용',
-      ready: '사용 가능',
       manualOnly: '수동만',
       lastRun: '마지막 실행: {{time}}',
       neverRun: '아직 실행되지 않음',

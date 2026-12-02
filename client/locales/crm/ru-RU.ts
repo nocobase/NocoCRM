@@ -370,7 +370,6 @@ export const crmRuRU: CrmWording = {
       chatTitle: 'Спросить',
       workTitle: 'Работают в фоне',
       allowChat: 'Разрешить разговоры',
-      ready: 'Готов',
       manualOnly: 'Только вручную',
       lastRun: 'Последний запуск {{time}}',
       neverRun: 'Ещё не запускался',

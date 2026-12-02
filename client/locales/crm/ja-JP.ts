@@ -368,7 +368,6 @@ export const crmJaJP: CrmWording = {
       chatTitle: '対話',
       workTitle: 'バックグラウンドで動く',
       allowChat: '会話を許可',
-      ready: '利用可能',
       manualOnly: '手動のみ',
       lastRun: '前回の実行：{{time}}',
       neverRun: 'まだ実行されていません',

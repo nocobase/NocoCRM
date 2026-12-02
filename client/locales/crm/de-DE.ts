@@ -377,7 +377,6 @@ export const crmDeDE: CrmWording = {
       chatTitle: 'Fragen',
       workTitle: 'Im Hintergrund',
       allowChat: 'Unterhaltungen erlauben',
-      ready: 'Bereit',
       manualOnly: 'Nur manuell',
       lastRun: 'Zuletzt ausgeführt {{time}}',
       neverRun: 'Noch nicht ausgeführt',

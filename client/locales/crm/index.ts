@@ -572,7 +572,6 @@ const wording = {
       chatTitle: ['Ask', '对话'],
       workTitle: ['Works in the background', '后台工作'],
       allowChat: ['Allow conversations', '允许对话'],
-      ready: ['Ready', '可用'],
       manualOnly: ['Manual only', '仅手动'],
       lastRun: ['Last run {{time}}', '上次运行：{{time}}'],
       neverRun: ['Not run yet', '尚未运行'],

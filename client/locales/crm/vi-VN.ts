@@ -369,7 +369,6 @@ export const crmViVN: CrmWording = {
       chatTitle: 'Hỏi',
       workTitle: 'Chạy nền',
       allowChat: 'Cho phép trò chuyện',
-      ready: 'Sẵn sàng',
       manualOnly: 'Chỉ thủ công',
       lastRun: 'Lần chạy gần nhất {{time}}',
       neverRun: 'Chưa chạy lần nào',

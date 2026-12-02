@@ -371,7 +371,6 @@ export const crmIdID: CrmWording = {
       chatTitle: 'Tanya',
       workTitle: 'Bekerja di latar belakang',
       allowChat: 'Izinkan percakapan',
-      ready: 'Siap',
       manualOnly: 'Hanya manual',
       lastRun: 'Terakhir berjalan {{time}}',
       neverRun: 'Belum pernah berjalan',

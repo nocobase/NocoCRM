@@ -372,7 +372,6 @@ export const crmEsES: CrmWording = {
       chatTitle: 'Preguntar',
       workTitle: 'En segundo plano',
       allowChat: 'Permitir conversaciones',
-      ready: 'Listo',
       manualOnly: 'Solo manual',
       lastRun: 'Última ejecución {{time}}',
       neverRun: 'Aún no se ha ejecutado',

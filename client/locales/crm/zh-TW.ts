@@ -355,7 +355,6 @@ export const crmZhTW: CrmWording = {
       chatTitle: '對話',
       workTitle: '背景工作',
       allowChat: '允許對話',
-      ready: '可用',
       manualOnly: '僅手動',
       lastRun: '上次執行：{{time}}',
       neverRun: '尚未執行',

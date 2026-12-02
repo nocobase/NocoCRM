@@ -372,7 +372,6 @@ export const crmPtBR: CrmWording = {
       chatTitle: 'Perguntar',
       workTitle: 'Em segundo plano',
       allowChat: 'Permitir conversas',
-      ready: 'Pronto',
       manualOnly: 'Somente manual',
       lastRun: 'Última execução {{time}}',
       neverRun: 'Ainda não executado',

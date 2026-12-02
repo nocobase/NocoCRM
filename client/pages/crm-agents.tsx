@@ -50,6 +50,7 @@ import {
   type Data,
 } from '../components/crm/api.js';
 import { SkillDrawer } from '../components/crm/skill-drawer.js';
+import { AgentSwitch } from '../components/crm/agent-switch.js';
 import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { useWorkAgentNames } from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
@@ -140,6 +141,8 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
   );
   usePageBreadcrumb(levels);
   const enabled = meta?.agents?.[agent]?.enabled;
+  // Its switch as a whole, left of its tag, as on its card.
+  const [switchError, setSwitchError] = useState<unknown>();
   return (
     <CrmFrame
       title={
@@ -147,9 +150,18 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
           {agentName ? <AgentAvatar name={agentName} size='sm' /> : null}
           {name}
           {enabled === undefined ? null : (
-            <Badge variant={enabled ? 'success' : 'muted'}>
-              {text(enabled ? 'agents.enabledTag' : 'agents.off')}
-            </Badge>
+            <>
+              {meta?.settingsAccess === true ? (
+                <AgentSwitch
+                  agent={agent}
+                  checked={enabled}
+                  onError={setSwitchError}
+                />
+              ) : null}
+              <Badge variant={enabled ? 'success' : 'muted'}>
+                {text(enabled ? 'agents.enabledTag' : 'agents.off')}
+              </Badge>
+            </>
           )}
           {running > 0 ? (
             <span className='inline-flex items-center gap-1 text-xs text-primary tabular-nums'>
@@ -160,6 +172,7 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
         </span>
       }
     >
+      <ErrorNotice error={switchError} />
       <AgentView agent={agent} />
     </CrmFrame>
   );
@@ -398,20 +411,12 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
           </CardContent>
         </Card>
         <Card className={FRAME}>
-          <CardHeader className='flex flex-row items-center justify-between gap-3'>
+          {/* The agent as a whole is switched in the page's heading: off,
+              none of these starts it and their switches wait. */}
+          <CardHeader>
             <CardTitle className='text-base'>
               {text('agents.triggersTitle')}
             </CardTitle>
-            {/* The agent as a whole: off, none of its triggers starts it. */}
-            <label className='flex items-center gap-2 text-sm'>
-              {text('agents.runsOnItsOwn')}
-              <Switch
-                checked={enabled}
-                disabled={!admin || saving}
-                onCheckedChange={(on) => void save({ enabled: on })}
-                aria-label={text('agents.runsOnItsOwn')}
-              />
-            </label>
           </CardHeader>
           <CardContent className='space-y-3'>
             <ul className='divide-y divide-border'>
