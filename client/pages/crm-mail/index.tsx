@@ -47,9 +47,13 @@ export default function CrmMailPage(): ReactElement {
     // they take the application's button size (h-8, an icon's side pl-2)
     // and its fill inside the border (bg-clip-padding), without which the
     // filled Compose reads taller than the outlined buttons beside it.
+    // The workspace is white (the card colour, as the CRM's lists and
+    // panels are), its folder column too, rather than the page's grey.
+    // The selected message stays purple under the pointer, as the selected
+    // folder does, instead of the grey the plugin gives every hovered row.
     <div
       ref={rootRef}
-      className='contents [&_[data-slot=mail-workspace]>div:first-child]:py-2! [&_[data-slot=mail-workspace]>div:first-child_[data-slot=field-description]]:sr-only! [&_[data-slot=mail-workspace]>div:first-child_[data-slot=field-label]]:sr-only! [&_[data-slot=mail-workspace]_.divide-y>button>p.line-clamp-2]:line-clamp-1! [&_[data-slot=mail-workspace]_section:has(>.divide-y)]:[scrollbar-gutter:stable_both-edges] [&_header>div:last-child_:is(button,a)]:h-8! [&_header>div:last-child_:is(button,a)]:gap-1.5! [&_header>div:last-child_:is(button,a)]:pr-2.5! [&_header>div:last-child_:is(button,a)]:pl-2! [&_header>div:last-child_:is(button,a)]:bg-clip-padding'
+      className='contents [&_[data-slot=mail-workspace]]:bg-card! [&_[data-slot=mail-workspace]_aside]:bg-transparent! [&_[data-slot=mail-workspace]_.divide-y>button[aria-current=true]:hover]:bg-primary/10! [&_[data-slot=mail-workspace]>div:first-child]:py-2! [&_[data-slot=mail-workspace]>div:first-child_[data-slot=field-description]]:sr-only! [&_[data-slot=mail-workspace]>div:first-child_[data-slot=field-label]]:sr-only! [&_[data-slot=mail-workspace]_.divide-y>button>p.line-clamp-2]:line-clamp-1! [&_[data-slot=mail-workspace]_section:has(>.divide-y)]:[scrollbar-gutter:stable_both-edges] [&_header>div:last-child_:is(button,a)]:h-8! [&_header>div:last-child_:is(button,a)]:gap-1.5! [&_header>div:last-child_:is(button,a)]:pr-2.5! [&_header>div:last-child_:is(button,a)]:pl-2! [&_header>div:last-child_:is(button,a)]:bg-clip-padding'
     >
       <MailWorkspacePage />
       {createPortal(
