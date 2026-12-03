@@ -397,6 +397,77 @@ export function demoServices(app: Application): {
                 action: 'delete',
               });
         },
+        // The plugin delivers a notification in the background, so each is
+        // waited for (a minute at most) by its notification's idempotency
+        // key (CrmProvider's deliver: `crm:` and the message's key), then
+        // its in-app item dated when it happened, read then or not, and its
+        // send dated alike, as its delivery log shows it. The store has no
+        // way to date an item, so these are written to the plugin's tables:
+        // timestamps alone, nothing it reads to deliver.
+        async backdate(entries) {
+          if (!entries.length) return;
+          const query = app.container.resolve(crmToken).database.query();
+          const byKey = new Map(
+            entries.map((entry) => [`crm:${entry.key}`, entry]),
+          );
+          const keys = [...byKey.keys()];
+          const delivered = new Map<
+            string,
+            { item: string; notification: string }
+          >();
+          const deadline = Date.now() + 60000;
+          while (delivered.size < keys.length && Date.now() < deadline) {
+            const waiting = keys.filter((key) => !delivered.has(key));
+            for (let at = 0; at < waiting.length; at += 400) {
+              const rows = await query
+                .selectFrom('notificationDispatches')
+                .innerJoin(
+                  'notificationInAppItems',
+                  'notificationInAppItems.notificationId',
+                  'notificationDispatches.id',
+                )
+                .select([
+                  'notificationDispatches.idempotencyKey as key',
+                  'notificationDispatches.id as notification',
+                  'notificationInAppItems.id as item',
+                ])
+                .where(
+                  'notificationDispatches.idempotencyKey',
+                  'in',
+                  waiting.slice(at, at + 400),
+                )
+                .execute();
+              for (const row of rows)
+                delivered.set(toText(row.key), {
+                  item: toText(row.item),
+                  notification: toText(row.notification),
+                });
+            }
+            if (delivered.size < keys.length)
+              await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+          for (const [key, { item, notification }] of delivered) {
+            const entry = byKey.get(key);
+            if (!entry) continue;
+            const when = new Date(entry.at);
+            const readAt = entry.readAt ? new Date(entry.readAt) : null;
+            await query
+              .updateTable('notificationInAppItems')
+              .set({ createdAt: when, updatedAt: readAt ?? when, readAt })
+              .where('id', '=', item)
+              .execute();
+            await query
+              .updateTable('notificationDispatches')
+              .set({ createdAt: when, updatedAt: when })
+              .where('id', '=', notification)
+              .execute();
+            await query
+              .updateTable('notificationDeliveries')
+              .set({ createdAt: when, updatedAt: when })
+              .where('notificationId', '=', notification)
+              .execute();
+          }
+        },
       }
     : undefined;
   return { demoAccounts, demoMailboxes, demoChats, demoInbox };

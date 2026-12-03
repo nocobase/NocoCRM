@@ -50,6 +50,7 @@ export async function generateDemo(
     {
       identitiesPrepared: true,
       strict: true,
+      inbox: services.demoInbox,
       progress: (fraction) => context.progress(0.05 + fraction * 0.9),
     },
   );

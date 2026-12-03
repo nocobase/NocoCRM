@@ -204,6 +204,7 @@ import {
   demoAccounts,
   demoAccountsIn,
   populateDemo,
+  type DemoImportOptions,
   type Manifest,
 } from '../../server/providers/crm/demo.js';
 import { demoServices } from '../../server/routes/demo-services.js';
@@ -7295,7 +7296,10 @@ describe('lead signals', () => {
 // Mode dataset shares, as the administrator, with the plugins' stand-ins.
 const demoPlugins = () =>
   demoServices({ container: appContainer } as unknown as Application);
-const importDemo = (language: 'zh-CN' | 'en-US' = 'zh-CN') => {
+const importDemo = (
+  language: 'zh-CN' | 'en-US' = 'zh-CN',
+  options?: DemoImportOptions,
+) => {
   const { demoAccounts: accounts, demoMailboxes, demoChats } = demoPlugins();
   return populateDemo(
     service,
@@ -7306,6 +7310,7 @@ const importDemo = (language: 'zh-CN' | 'en-US' = 'zh-CN') => {
     demoMailboxes,
     demoChats,
     whatsapp,
+    options,
   );
 };
 // The manifest the import recorded.
@@ -7933,7 +7938,9 @@ describe('demo dataset', () => {
     });
     expect(joined.total).toBeGreaterThan(0);
     // A task done reads as one a person kept: created, then completed
-    // with its result on the entry that closed it, later than its creation.
+    // with its result on the entry that closed it, later than its creation
+    // (an AI preparation the task may carry, demo-content/ai-runs-*.ts,
+    // aside).
     const doneTask = await database
       .query()
       .selectFrom('crmTasks')
@@ -7947,6 +7954,7 @@ describe('demo dataset', () => {
       .selectFrom('crmHistory')
       .select(['action', 'toValue', 'changes', 'createdAt'])
       .where('recordId', '=', toText(doneTask.id))
+      .where('action', '!=', 'ai')
       .orderBy('createdAt', 'asc')
       .execute();
     expect(steps.map((step) => toText(step.action))).toEqual([
@@ -8018,9 +8026,72 @@ describe('demo dataset', () => {
       currency: defaultSettings.currency,
       businessGuidance: '',
     });
-    await importDemo('en-US');
+    // The team's month of notifications, sent through the CRM's delivery
+    // and dated by the in-app plugin's stand-in.
+    const delivered: CrmMessage[] = [];
+    const dated: { key: string; at: string; readAt: string | null }[] = [];
+    const deliver = service.deliver;
+    service.deliver = async (message) => {
+      delivered.push(message);
+      return true;
+    };
+    try {
+      await importDemo('en-US', {
+        inbox: {
+          removeOrphans: async () => undefined,
+          backdate: async (entries) => {
+            dated.push(...entries);
+          },
+        },
+      });
+    } finally {
+      service.deliver = deliver;
+    }
     const status = await readDemoManifest();
     expect(status.language).toBe('en-US');
+    // Each of the kinds the dataset's past month holds, about its own
+    // records, dated within the month, oldest first, and read a few hours
+    // after but for those since yesterday; the importer is never told of a
+    // record given to them, and the three sent now are not redated.
+    const demoRecordIds = new Set(status.records.map((r) => r.id));
+    const month = delivered.filter((message) =>
+      dated.some((entry) => entry.key === message.key),
+    );
+    expect(dated.length).toBeGreaterThan(40);
+    expect(month).toHaveLength(dated.length);
+    expect(new Set(month.map((message) => message.event))).toEqual(
+      new Set([
+        'starting',
+        'replied',
+        'pending',
+        'approved',
+        'signal',
+        'assigned',
+      ]),
+    );
+    expect(month.every((message) => demoRecordIds.has(message.recordId))).toBe(
+      true,
+    );
+    expect(
+      month.some(
+        (message) =>
+          message.event === 'assigned' && message.recipientId === 'admin',
+      ),
+    ).toBe(false);
+    expect(delivered.length - month.length).toBe(3);
+    const now = Date.now();
+    for (const entry of dated) {
+      expect(Date.parse(entry.at)).toBeLessThan(now);
+      expect(Date.parse(entry.at)).toBeGreaterThan(now - 32 * 86400000);
+      if (entry.readAt)
+        expect(Date.parse(entry.readAt)).toBeGreaterThan(Date.parse(entry.at));
+    }
+    expect(dated.map((entry) => entry.at)).toEqual(
+      [...dated.map((entry) => entry.at)].sort(),
+    );
+    const unread = dated.filter((entry) => !entry.readAt).length;
+    expect(unread).toBeGreaterThan(0);
+    expect(unread).toBeLessThan(dated.length / 3);
     expect(status.settings).toEqual(['currency', 'businessGuidance']);
     expect((await service.settings()).businessGuidance).toContain(
       'Company: Loomstack',

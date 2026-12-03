@@ -13,7 +13,7 @@ import {
   type InboxNotice,
   type InboxSource,
 } from '@nocobase/app-plugin-notification-in-app/client';
-import { CrmNoticeDetail } from './inbox-notice-detail.js';
+import { CrmNoticeDetail, showsRecord } from './inbox-notice-detail.js';
 import { sentence, toText, useCrmText } from './api.js';
 
 // The inbox's knowledge of the notifications the CRM sends (the server's
@@ -48,7 +48,7 @@ const ICONS: Record<string, LucideIcon> = {
   approvals: ListChecks,
 };
 
-export const crmNoticeRenderer = defineInboxRenderer<unknown>({
+export const crmNoticeRenderer = defineInboxRenderer<boolean>({
   source: 'crm',
   icon: (entry) => ICONS[entry.notice?.subject?.type ?? ''] ?? Bell,
   useWording() {
@@ -57,11 +57,18 @@ export const crmNoticeRenderer = defineInboxRenderer<unknown>({
       // The record's kind, as the card and the detail name it.
       label: (entry) =>
         sentence(toText(text(`entity.${entry.notice?.subject?.type ?? ''}`))),
-      text: ({ item }) => ({
+      // The sentence is the record's name: on the card, and in the detail
+      // pane only when no record is shown under its header, whose heading
+      // names it (the model, true then; the card is given none).
+      text: ({ item }, recordShown) => ({
         title: item.title ?? '',
-        sentence: item.body && item.body !== item.title ? item.body : null,
+        sentence:
+          !recordShown && item.body && item.body !== item.title
+            ? item.body
+            : null,
       }),
     };
   },
+  useModel: showsRecord,
   Body: CrmNoticeDetail,
 });

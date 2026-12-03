@@ -14,7 +14,7 @@ import {
   toText,
 } from './schema.js';
 import { EVALUATION } from './ai-entries.js';
-import { CrmService } from './service.js';
+import { array, CrmService, type CrmMessage } from './service.js';
 import {
   demoContent,
   type DemoCity,
@@ -35,7 +35,7 @@ import {
   roleKey,
   type Actor,
 } from './authorization.js';
-import { DEFAULT_TIME_ZONE } from './zone-time.js';
+import { DEFAULT_TIME_ZONE, isEndOfDay } from './zone-time.js';
 import { demoGuidance } from './demo-content/guidance.js';
 import {
   populateDemoWhatsApp,
@@ -162,6 +162,12 @@ export interface DemoMailboxes {
 // without the plugin.
 export interface DemoInbox {
   removeOrphans(): Promise<void>;
+  // Dates the in-app notifications the import has just sent, each found by
+  // its message's key once the notification plugin has delivered it, to
+  // when it happened, and marks it read then, or leaves it unread.
+  backdate(
+    entries: readonly { key: string; at: string; readAt: string | null }[],
+  ): Promise<void>;
 }
 
 // How the import writes the importer's finished conversations with the
@@ -313,6 +319,8 @@ function zoneOffsetMinutes(timeZone: string, date: Date): number {
 export interface DemoImportOptions {
   /** Demo Mode has already reconciled credentials without revoking carried sessions. */
   identitiesPrepared?: boolean;
+  /** Dates the team's month of notifications; without it none is sent. */
+  inbox?: DemoInbox;
   progress?: (fraction: number) => Promise<void>;
   strict?: boolean;
 }
@@ -2699,7 +2707,8 @@ async function populate(
   await progress(90);
 
   // The import runs quietly (populateDemo): a demo inbox full of "assigned
-  // to you" would drown what the demo is meant to show. What the importer is
+  // to you" would drown what the demo is meant to show; the past month's
+  // notifications are sent and dated afterwards (tellTeam). What the importer is
   // told of, as it happens now, the manager writing: a comment on H World's
   // deal that @-mentions them, a reply to their own comment on GAC's, and a
   // task on New Hope given to them, each sent to their inbox at once.
@@ -2750,6 +2759,218 @@ async function populate(
         ),
       );
     });
+  }
+
+  // The team's month of notifications (since 2026-12-03): what the inbox
+  // told each of them over the past weeks, drawn from what the dataset
+  // holds, as the CRM sends it: a task about to start, a reply to a comment
+  // of theirs, an approval submitted to them or decided on theirs, a signal
+  // on a company they sell to, a new lead or deal given to them. Sent
+  // through the CRM's own delivery, with the live sends' kinds and keys (so
+  // the reminder pass sends none of them again), then dated when it
+  // happened: those since yesterday unread, the rest read a few hours
+  // after. Without the in-app plugin, or in tests, none is sent.
+  const deliver = service.deliver;
+  if (deliver && options.inbox) await tellTeam(deliver, options.inbox);
+  async function tellTeam(
+    send: (message: CrmMessage) => Promise<boolean>,
+    inbox: DemoInbox,
+  ): Promise<void> {
+    const iso = (value: unknown): string =>
+      value instanceof Date ? value.toISOString() : toText(value);
+    const later = (value: string, minutes: number): string =>
+      new Date(Date.parse(value) + minutes * 60000).toISOString();
+    const ids = (entity: string): string[] =>
+      manifest.records.filter((r) => r.entity === entity).map((r) => r.id);
+    const since = at(-30, 0);
+    // Before the import began: what tellImporter sends now is not of them.
+    const until = started;
+    const notices: { message: CrmMessage; at: string }[] = [];
+    const tell = (when: string, message: CrmMessage): void => {
+      if (message.recipientId && when >= since && when < until)
+        notices.push({ message, at: when });
+    };
+    const inList = async (
+      entity: string,
+      read: (chunk: string[]) => Promise<Row[]>,
+    ): Promise<Row[]> => {
+      const all = ids(entity);
+      const rows: Row[] = [];
+      for (let start = 0; start < all.length; start += 400)
+        rows.push(...(await read(all.slice(start, start + 400))));
+      return rows;
+    };
+
+    // A task with an hour, reminded of before it starts.
+    const reminder = (await service.settings()).taskReminderMinutes;
+    for (const task of await inList('tasks', (chunk) =>
+      query
+        .selectFrom('crmTasks')
+        .select(['id', 'ownerId', 'dueAt', 'internalParticipants'])
+        .where('id', 'in', chunk)
+        .execute(),
+    )) {
+      const dueAt = iso(task.dueAt);
+      if (!dueAt || isEndOfDay(new Date(dueAt), timeZone)) continue;
+      for (const user of new Set([
+        toText(task.ownerId),
+        ...array(task.internalParticipants).map(toText),
+      ]))
+        tell(later(dueAt, -reminder), {
+          entity: 'tasks',
+          recordId: toText(task.id),
+          recipientId: user,
+          event: 'starting',
+          key: `task:${toText(task.id)}:${dueAt}:${user}`,
+        });
+    }
+
+    // A reply, to whoever wrote the comment it answers.
+    const recordIds = manifest.records.map((r) => r.id);
+    const replies: Row[] = [];
+    for (let start = 0; start < recordIds.length; start += 400)
+      replies.push(
+        ...(await query
+          .selectFrom('crmHistory')
+          .select([
+            'id',
+            'entity',
+            'recordId',
+            'actorId',
+            'replyToId',
+            'createdAt',
+          ])
+          .where('action', '=', 'comment')
+          .where('replyToId', 'is not', null)
+          .where('recordId', 'in', recordIds.slice(start, start + 400))
+          .execute()),
+      );
+    for (const reply of replies) {
+      const answered = await query
+        .selectFrom('crmHistory')
+        .select('actorId')
+        .where('id', '=', toText(reply.replyToId))
+        .executeTakeFirst();
+      const recipientId = toText(answered?.actorId);
+      if (!recipientId || recipientId === toText(reply.actorId)) continue;
+      const entity = toText(reply.entity) as Entity;
+      tell(iso(reply.createdAt), {
+        entity,
+        recordId: toText(reply.recordId),
+        recipientId,
+        event: 'replied',
+        key: `record-notification:${entity}:${toText(reply.recordId)}:replied:${recipientId}:${toText(reply.id)}`,
+        commentId: toText(reply.id),
+      });
+    }
+
+    // An approval, submitted to its approver, then decided for its applicant.
+    for (const approval of await inList('approvals', (chunk) =>
+      query
+        .selectFrom('crmApprovals')
+        .select([
+          'id',
+          'ownerId',
+          'approverId',
+          'status',
+          'submittedAt',
+          'decidedAt',
+        ])
+        .where('id', 'in', chunk)
+        .execute(),
+    )) {
+      const id = toText(approval.id);
+      const submitted = iso(approval.submittedAt);
+      if (submitted && toText(approval.approverId) !== toText(approval.ownerId))
+        tell(submitted, {
+          entity: 'approvals',
+          recordId: id,
+          recipientId: toText(approval.approverId),
+          event: 'pending',
+          key: `approval-notification:${id}:pending:${submitted}`,
+        });
+      const decided = iso(approval.decidedAt);
+      const event = toText(approval.status);
+      if (decided && ['approved', 'rejected'].includes(event))
+        tell(decided, {
+          entity: 'approvals',
+          recordId: id,
+          recipientId: toText(approval.ownerId),
+          event,
+          key: `approval-notification:${id}:${event}:${decided}`,
+        });
+    }
+
+    // A signal, to the company's owner and its open deals' owners.
+    for (const signal of await inList('companies', (chunk) =>
+      query
+        .selectFrom('crmSignals')
+        .select(['id', 'companyId', 'createdAt'])
+        .where('companyId', 'in', chunk)
+        .execute(),
+    )) {
+      const companyId = toText(signal.companyId);
+      const people = new Set<string>();
+      const company = await query
+        .selectFrom('crmCompanies')
+        .select('ownerId')
+        .where('id', '=', companyId)
+        .executeTakeFirst();
+      if (company?.ownerId) people.add(toText(company.ownerId));
+      for (const deal of await query
+        .selectFrom('crmOpportunities')
+        .select('ownerId')
+        .where('companyId', '=', companyId)
+        .where('stage', 'not in', ['won', 'lost'])
+        .execute())
+        if (deal.ownerId) people.add(toText(deal.ownerId));
+      for (const recipientId of people)
+        tell(iso(signal.createdAt), {
+          entity: 'companies',
+          recordId: companyId,
+          recipientId,
+          event: 'signal',
+          key: `signal:${toText(signal.id)}:${recipientId}`,
+        });
+    }
+
+    // A new lead or deal the importer's team was given: the sellers' and
+    // the manager's, never the importer's own.
+    for (const entity of ['leads', 'opportunities'] as const)
+      for (const record of await inList(entity, (chunk) =>
+        query
+          .selectFrom(definitions[entity].table)
+          .select(['id', 'ownerId', 'createdAt'])
+          .where('id', 'in', chunk)
+          .execute(),
+      )) {
+        const recipientId = toText(record.ownerId);
+        if (recipientId === actor.id) continue;
+        const created = iso(record.createdAt);
+        tell(later(created, 5), {
+          entity,
+          recordId: toText(record.id),
+          recipientId,
+          event: 'assigned',
+          key: `record-notification:${entity}:${toText(record.id)}:assigned:${recipientId}:${created}`,
+        });
+      }
+
+    // Oldest first, as they came; read a few hours after, but for those
+    // since yesterday.
+    notices.sort((a, b) => a.at.localeCompare(b.at));
+    const fresh = at(-1, 0);
+    const sent: { key: string; at: string; readAt: string | null }[] = [];
+    for (const [index, { message, at: when }] of notices.entries())
+      if (await send(message)) {
+        const readAt = later(when, 60 + (index % 5) * 75);
+        sent.push({
+          key: message.key,
+          at: when,
+          readAt: when >= fresh || readAt >= until ? null : readAt,
+        });
+      }
+    await inbox.backdate(sent);
   }
 
   // The importer's conversations with the assistant about their projects,

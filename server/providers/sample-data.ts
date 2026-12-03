@@ -55,7 +55,8 @@ async function buildSampleData(app: Application): Promise<void> {
   ).startsWith('zh')
     ? 'zh-CN'
     : 'en-US';
-  const { demoAccounts, demoMailboxes, demoChats } = demoServices(app);
+  const { demoAccounts, demoMailboxes, demoChats, demoInbox } =
+    demoServices(app);
   await populateDemo(
     crm,
     authz,
@@ -65,7 +66,7 @@ async function buildSampleData(app: Application): Promise<void> {
     demoMailboxes,
     demoChats,
     app.container.resolve(whatsappToken),
-    { strict: true },
+    { strict: true, inbox: demoInbox },
   );
 }
 
