@@ -1882,7 +1882,8 @@ const wording = {
   },
   // The settings' General tab, named so in the permission catalog too
   // (server/providers/crm/authorization.ts).
-  settings: ['General settings', '通用设置'],
+  // The General settings page's title, as its menu entry reads.
+  settings: ['General', '通用'],
   leadCapture: {
     aiTab: ['Organise with AI', 'AI 整理'],
     formTab: ['Fill in a form', '表单录入'],

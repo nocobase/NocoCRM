@@ -1208,7 +1208,7 @@ export const crmJaJP: CrmWording = {
     empty: '対応待ちのものはありません。',
     handled: '対応済み',
   },
-  settings: '一般設定',
+  settings: '一般',
   leadCapture: {
     aiTab: 'AI で整理',
     formTab: 'フォームに入力',

@@ -1234,7 +1234,7 @@ export const crmDeDE: CrmWording = {
     empty: 'Nichts wartet auf Sie.',
     handled: 'Bearbeitet',
   },
-  settings: 'Allgemeine Einstellungen',
+  settings: 'Allgemein',
   leadCapture: {
     aiTab: 'Mit KI aufbereiten',
     formTab: 'Formular ausfüllen',

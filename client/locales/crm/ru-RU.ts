@@ -1214,7 +1214,7 @@ export const crmRuRU: CrmWording = {
     empty: 'Ничто не ждёт вашего решения.',
     handled: 'Обработано',
   },
-  settings: 'Общие настройки',
+  settings: 'Общие',
   leadCapture: {
     aiTab: 'Оформить с ИИ',
     formTab: 'Заполнить форму',

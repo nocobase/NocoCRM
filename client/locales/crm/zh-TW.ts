@@ -1168,7 +1168,7 @@ export const crmZhTW: CrmWording = {
     empty: '沒有等你處理的事。',
     handled: '已處理',
   },
-  settings: '一般設定',
+  settings: '一般',
   leadCapture: {
     aiTab: 'AI 整理',
     formTab: '表單填寫',

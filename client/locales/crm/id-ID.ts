@@ -1217,7 +1217,7 @@ export const crmIdID: CrmWording = {
     empty: 'Tidak ada yang menunggu Anda.',
     handled: 'Ditangani',
   },
-  settings: 'Pengaturan umum',
+  settings: 'Umum',
   leadCapture: {
     aiTab: 'Susun dengan AI',
     formTab: 'Isi formulir',

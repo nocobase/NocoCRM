@@ -1196,7 +1196,7 @@ export const crmKoKR: CrmWording = {
     empty: '기다리고 있는 항목이 없습니다.',
     handled: '처리됨',
   },
-  settings: '일반 설정',
+  settings: '일반',
   leadCapture: {
     aiTab: 'AI로 정리',
     formTab: '양식 작성',

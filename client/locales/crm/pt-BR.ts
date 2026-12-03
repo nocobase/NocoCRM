@@ -1219,7 +1219,7 @@ export const crmPtBR: CrmWording = {
     empty: 'Nada aguardando você.',
     handled: 'Tratadas',
   },
-  settings: 'Configurações gerais',
+  settings: 'Geral',
   leadCapture: {
     aiTab: 'Organizar com IA',
     formTab: 'Preencher formulário',

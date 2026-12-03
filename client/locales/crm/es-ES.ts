@@ -1226,7 +1226,7 @@ export const crmEsES: CrmWording = {
     empty: 'No tienes nada pendiente.',
     handled: 'Gestionadas',
   },
-  settings: 'Configuración general',
+  settings: 'General',
   leadCapture: {
     aiTab: 'Organizar con IA',
     formTab: 'Rellenar un formulario',

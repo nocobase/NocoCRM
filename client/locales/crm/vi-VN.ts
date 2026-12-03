@@ -1207,7 +1207,7 @@ export const crmViVN: CrmWording = {
     empty: 'Không có việc gì đang chờ bạn.',
     handled: 'Đã xử lý',
   },
-  settings: 'Cài đặt chung',
+  settings: 'Chung',
   leadCapture: {
     aiTab: 'Sắp xếp bằng AI',
     formTab: 'Điền biểu mẫu',

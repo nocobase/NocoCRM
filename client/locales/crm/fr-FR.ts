@@ -1221,7 +1221,7 @@ export const crmFrFR: CrmWording = {
     empty: 'Rien ne vous attend.',
     handled: 'Traitées',
   },
-  settings: 'Paramètres généraux',
+  settings: 'Général',
   leadCapture: {
     aiTab: "Organiser avec l'IA",
     formTab: 'Remplir un formulaire',
