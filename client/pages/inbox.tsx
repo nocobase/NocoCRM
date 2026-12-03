@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { useCrmText } from '../components/crm/api.js';
 import { useCrmInboxRegistry } from '../components/crm/inbox-decisions.js';
 import { CrmInboxTabs } from '../components/crm/inbox-tabs.js';
+import { NoticeOpenButton } from '../components/crm/inbox-notice-detail.js';
 import { crmInboxSource } from '../components/crm/inbox-notices.js';
 import { refocus } from '../components/crm/flash.js';
 import {
@@ -51,11 +52,16 @@ export default function InboxPage(): ReactElement {
           filter's bar; recheck after a plugin update. Over a CRM
           notification's record the detail's header scrolls away rather
           than sticking, since the record's own tabs stick to the top as on
-          its page. A card picked in
+          its page, its one kind line as tall and as white as the list's
+          tabs beside it so their rules meet, and its title, under the kind
+          line that says it, with who and when, in its place
+          (crmNoticeRenderer), is hidden: the
+          record's heading below is the pane's, its full page opened from
+          the header's tools (NoticeOpenButton). A card picked in
           either list, even the one already shown: the pane's timeline
           lights its entry up anew (refocus). */}
       <div
-        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static'
+        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0'
         onClickCapture={(event) => {
           const target = event.target as Element;
           if (
@@ -74,6 +80,7 @@ export default function InboxPage(): ReactElement {
           source={crmInboxSource}
           title={text('navigation.inbox')}
           description=''
+          detailToolbar={(input) => <NoticeOpenButton {...input} />}
           listFooter={
             suggestions ? <CrmInboxTabs registry={registry} /> : undefined
           }

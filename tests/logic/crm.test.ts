@@ -13346,6 +13346,48 @@ describe('the notifications the inbox describes', () => {
       },
     ]);
   });
+
+  it('names who caused a notification that is no comment, and nobody for a reminder', async () => {
+    // The manager hands a lead to the rep: the rep's notification names the
+    // manager; a reminder of the same record names nobody.
+    const lead = await service.save(actor('manager'), 'leads', {
+      name: 'Handed Person',
+      ownerId: 'rep',
+    });
+    const at = new Date();
+    for (const [id, kind] of [
+      ['notice-assigned', 'crm.record-assigned'],
+      ['notice-starting', 'crm.task-starting'],
+    ])
+      await database
+        .query()
+        .insertInto('notificationInAppItems')
+        .values({
+          id: `${id}-item`,
+          userId: 'rep',
+          deliveryId: `${id}-delivery`,
+          notificationId: id,
+          title: 'Assigned',
+          body: 'Handed Person',
+          target: JSON.stringify({
+            type: 'route',
+            path: `/leads/${toText(lead.id)}`,
+          }),
+          kind,
+          createdAt: at,
+          updatedAt: at,
+        })
+        .execute();
+    const notices = await noticesOf(service, actor('rep'), [
+      'notice-assigned',
+      'notice-starting',
+    ]);
+    expect(
+      Object.fromEntries(
+        notices.map((notice) => [notice.notificationId, notice.data.actorId]),
+      ),
+    ).toEqual({ 'notice-assigned': 'manager', 'notice-starting': null });
+  });
 });
 
 describe('the attachment cleanup', () => {

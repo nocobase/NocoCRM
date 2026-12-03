@@ -14,7 +14,13 @@ import {
   type InboxSource,
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { CrmNoticeDetail, showsRecord } from './inbox-notice-detail.js';
-import { sentence, toText, useCrmText } from './api.js';
+import {
+  relativeTime,
+  sentence,
+  toText,
+  useCrmText,
+  useMetadata,
+} from './api.js';
 
 // The inbox's knowledge of the notifications the CRM sends (the server's
 // notices.ts): the in-app plugin's InboxSource asks the CRM about each in-app
@@ -52,11 +58,30 @@ export const crmNoticeRenderer = defineInboxRenderer<boolean>({
   source: 'crm',
   icon: (entry) => ICONS[entry.notice?.subject?.type ?? ''] ?? Bell,
   useWording() {
-    const { text } = useCrmText();
+    const { text, language } = useCrmText();
+    const { data: meta } = useMetadata();
     return {
-      // The record's kind, as the card and the detail name it.
-      label: (entry) =>
-        sentence(toText(text(`entity.${entry.notice?.subject?.type ?? ''}`))),
+      // The record's kind, as the card names it. The detail's header, which
+      // shows the record below and leaves out its own title
+      // (client/pages/inbox.tsx), says in its place what happened, who
+      // caused it (notices.ts, none for a reminder or a signal) and when.
+      label: (entry, where) => {
+        if (where !== 'detail' || !showsRecord(entry))
+          return sentence(
+            toText(text(`entity.${entry.notice?.subject?.type ?? ''}`)),
+          );
+        const actorId = toText(entry.notice?.data?.actorId);
+        const who = actorId
+          ? meta?.users.find((user) => user.id === actorId)?.name
+          : undefined;
+        const when = relativeTime(
+          entry.item.createdAt,
+          language,
+          Date.now(),
+          text('justNow'),
+        );
+        return [entry.item.title, who, when].filter(Boolean).join(' · ');
+      },
       // The sentence is the record's name: on the card, and in the detail
       // pane only when no record is shown under its header, whose heading
       // names it (the model, true then; the card is given none).

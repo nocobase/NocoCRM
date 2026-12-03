@@ -80,7 +80,16 @@ export async function noticesOf(
       data: {
         entity,
         recordId,
-        actorId: comment?.authorId ?? null,
+        actorId:
+          comment?.authorId ??
+          (await causedBy(
+            service,
+            actor,
+            entity,
+            recordId,
+            crmNotificationEventOf(toText(item.kind)) ?? '',
+            toText(item.createdAt),
+          )),
         at: toText(item.createdAt),
         comment: comment && withoutAuthor(comment),
       },
@@ -90,6 +99,56 @@ export async function noticesOf(
     });
   }
   return notices;
+}
+
+// Who caused a notification that is not a comment's, for the inbox's detail
+// to name: an approval's applicant for a submission or a withdrawal, its
+// approver for a decision; for a change of hands or of a task's
+// participants, whoever last changed the record by then (a minute's grace,
+// the message being sent once the change committed), unless it was the
+// reader. None for a reminder or a signal, which nobody caused, nor for a
+// record the reader may no longer read.
+async function causedBy(
+  service: CrmService,
+  actor: Actor,
+  entity: string,
+  recordId: string,
+  event: string,
+  at: string,
+): Promise<string | null> {
+  if (!event || event === 'starting' || event === 'signal') return null;
+  let record: Row;
+  try {
+    record = await service.get(actor, asEntity(entity), recordId);
+  } catch {
+    return null;
+  }
+  if (entity === 'approvals') {
+    const id = ['approved', 'rejected'].includes(event)
+      ? record.approverId
+      : record.ownerId;
+    return id && toText(id) !== actor.id ? toText(id) : null;
+  }
+  const until = Date.parse(at);
+  if (!Number.isFinite(until)) return null;
+  const change = await service.database
+    .query()
+    .selectFrom('crmHistory')
+    .select('actorId')
+    .where('recordId', '=', recordId)
+    .where('action', 'in', [
+      'created',
+      'updated',
+      'status',
+      'stage',
+      'converted',
+    ])
+    .where('actorId', '!=', actor.id)
+    .where('createdAt', '<=', new Date(until + 60000).toISOString())
+    .orderBy('createdAt', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return change?.actorId ? toText(change.actorId) : null;
 }
 
 const CRM_ENTITIES = new Set([

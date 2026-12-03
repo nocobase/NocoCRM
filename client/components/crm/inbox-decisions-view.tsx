@@ -290,13 +290,14 @@ export function RecordPaneFrame({
   return (
     // Without the bar, inside the plugin's padded body, pulled out by the
     // record pane's own padding so the record's heading starts where the
-    // header's words above it do. There the pane grows with its record, so
+    // header's words above it do, and up by the body's, the pane's own
+    // padding alone under the header's rule. There the pane grows with its record, so
     // a wide one's tabs and comment box, sticky only in a pane of fixed
     // height, scroll with the rest: the entry it opens at is brought to the
     // top with no room kept for them.
     <div
       data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 @3xl:[&_.scroll-mt-24]:scroll-mt-5'}`}
+      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 @3xl:[&_.scroll-mt-24]:scroll-mt-5'}`}
     >
       {/* The way back to the list, narrow, as the inbox's own items have;
           the record's kind, as the record drawer's bar names it; and the
