@@ -1888,7 +1888,7 @@ export const crmRuRU: CrmWording = {
     inbox: 'Входящие',
     conversations: 'Все диалоги',
     records: 'Записи',
-    integrations: 'Интеграции',
+    communication: 'Коммуникации',
     mailbox: 'Почтовый ящик',
     whatsapp: 'WhatsApp',
     settings: 'Настройки',

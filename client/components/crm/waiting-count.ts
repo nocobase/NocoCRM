@@ -4,6 +4,10 @@ import {
   useInboxUnreadCount,
 } from '@nocobase/app-plugin-notification-in-app/client/inbox';
 import { useQuery } from '@tanstack/react-query';
+import {
+  DEFAULT_TIME_ZONE,
+  endOfDay,
+} from '../../../server/providers/crm/zone-time.js';
 import { inboxBadgeText, useDocumentTitleBadge } from '../inbox-badge.js';
 import {
   useCrmApi,
@@ -59,6 +63,35 @@ export function useApprovalsToDecide(): number {
     refetchInterval: 30000,
   });
   return decides ? (data?.meta.total ?? 0) : 0;
+}
+
+// How many of the reader's open tasks are due by the end of today in the
+// business time zone, those overdue included, for the count beside Tasks in
+// the menu: the tasks they own or take part in (as the task list opens on
+// them), timed or due on a day, an untimed task never counted. Only for
+// whoever sees the tasks page; read again every half minute and at once
+// whenever the CRM's data refreshes (a task completed, one added).
+export function useTasksDue(): number {
+  const { data: meta } = useMetadata();
+  const api = useCrmApi();
+  const scopeKey = useCrmScopeKey();
+  const { can } = useCan({
+    resource: { type: 'page', id: 'crm-tasks' },
+    action: 'access',
+  });
+  const shown = can && Boolean(meta?.userId);
+  const timeZone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
+  const { data } = useQuery({
+    queryKey: [...scopeKey, 'tasks-due', meta?.userId, timeZone],
+    // The day's end taken at each read, so the count moves on at midnight.
+    queryFn: () =>
+      api<ListData>(
+        `tasks?involvedId=${meta?.userId ?? ''}&status=open&dueTo=${encodeURIComponent(endOfDay(new Date(), timeZone).toISOString())}&pageSize=1`,
+      ),
+    enabled: shown,
+    refetchInterval: 30000,
+  });
+  return shown ? (data?.meta.total ?? 0) : 0;
 }
 
 // How many runs each agent has under way, for the Agents entries in the

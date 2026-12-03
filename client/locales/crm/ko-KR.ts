@@ -1862,7 +1862,7 @@ export const crmKoKR: CrmWording = {
     inbox: '수신함',
     conversations: '모든 대화',
     records: '레코드',
-    integrations: '통합',
+    communication: '커뮤니케이션',
     mailbox: '메일함',
     whatsapp: 'WhatsApp',
     settings: '설정',

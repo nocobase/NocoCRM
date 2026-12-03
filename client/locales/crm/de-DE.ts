@@ -1921,7 +1921,7 @@ export const crmDeDE: CrmWording = {
     inbox: 'Posteingang',
     conversations: 'Alle Unterhaltungen',
     records: 'Datensätze',
-    integrations: 'Integrationen',
+    communication: 'Kommunikation',
     mailbox: 'Postfach',
     whatsapp: 'WhatsApp',
     settings: 'Einstellungen',

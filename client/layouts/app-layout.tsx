@@ -27,11 +27,12 @@ import {
   NavigationMenu,
   type NavigationBadge,
 } from './components/navigation-menu.js';
-// Application changes: what the counts beside "Inbox", "Approvals",
+// Application changes: what the counts beside "Inbox", "Tasks", "Approvals",
 // "Mailbox" and "Auto follow-up" read (waiting-count.ts, mail-unread.ts),
 // passed to the template's menu in its `badges`.
 import {
   useApprovalsToDecide,
+  useTasksDue,
   useInboxCount,
   useRunningAgents,
 } from '../components/crm/waiting-count.js';
@@ -123,6 +124,8 @@ export function AppLayout({
   const inbox = useInboxCount();
   // And beside Approvals, those waiting on the reader's decision.
   const toDecide = useApprovalsToDecide();
+  // And beside Tasks, the reader's due by the end of today, overdue too.
+  const tasksDue = useTasksDue();
   // And beside Auto follow-up, the four agents' runs under way, as a live
   // badge.
   const running = useRunningAgents();
@@ -193,6 +196,7 @@ export function AppLayout({
                     ? undefined
                     : {
                         inbox,
+                        'crm-tasks': tasksDue,
                         'crm-approvals': toDecide,
                         ...runningBadges,
                         'crm-mail': unreadMail,

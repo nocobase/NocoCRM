@@ -1909,7 +1909,7 @@ export const crmFrFR: CrmWording = {
     inbox: 'Boîte de réception',
     conversations: 'Toutes les conversations',
     records: 'Fiches',
-    integrations: 'Intégrations',
+    communication: 'Communication',
     mailbox: 'Boîte mail',
     whatsapp: 'WhatsApp',
     settings: 'Paramètres',

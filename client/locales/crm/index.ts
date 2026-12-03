@@ -2907,7 +2907,7 @@ const wording = {
     records: ['Records', '记录'],
     // Where the user's connected services sit: mail now, other channels
     // (WhatsApp, LinkedIn) later.
-    integrations: ['Integrations', '集成'],
+    communication: ['Communication', '沟通'],
     mailbox: ['Mailbox', '邮箱'],
     whatsapp: ['WhatsApp', 'WhatsApp'],
     // The menu's Settings entry and its home page

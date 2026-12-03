@@ -1892,7 +1892,7 @@ export const crmIdID: CrmWording = {
     inbox: 'Kotak masuk',
     conversations: 'Semua percakapan',
     records: 'Data',
-    integrations: 'Integrasi',
+    communication: 'Komunikasi',
     mailbox: 'Kotak surat',
     whatsapp: 'WhatsApp',
     settings: 'Pengaturan',

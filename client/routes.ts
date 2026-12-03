@@ -126,15 +126,15 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
       },
     ],
   },
-  // Integrations: the services the user connects, the mailbox now (other
-  // channels later). The Mail plugin's workspace, and the page that connects
+  // Communication: the channels the team talks to customers through, the
+  // mailbox and WhatsApp (Integrations until 2026-12-03). The Mail plugin's workspace, and the page that connects
   // mailboxes, reached from its header with no entry of its own. Both check
   // the plugin's own page grant, `mail.workspace`, which its API checks too,
   // so the menu shows them to exactly those whose mail requests the server
   // answers.
   {
-    name: 'crm-integrations',
-    navigation: { title: 'crm.navigation.integrations' },
+    name: 'crm-communication',
+    navigation: { title: 'crm.navigation.communication' },
     children: [
       {
         name: 'crm-mail',
