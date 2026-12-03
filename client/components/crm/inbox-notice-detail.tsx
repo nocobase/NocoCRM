@@ -15,8 +15,10 @@ const ENTITIES = new Set<string>([
 // The body of the inbox's detail pane while one of the CRM's notifications is
 // picked, under the pane's header: the record it is about, as an AI
 // suggestion's pane draws its record (RecordPaneFrame), its timeline at the
-// comment or the reply a mention or a reply notification is about. The
-// header's own back button returns to the list on a narrow screen.
+// comment or the reply a mention or a reply notification is about, without
+// the bar that pane has: the header above already names the record's kind and
+// opens its page from its title. The header's own back button returns to the
+// list on a narrow screen.
 export function CrmNoticeDetail({
   entry,
 }: InboxPartProps<unknown>): ReactElement | null {
@@ -34,6 +36,7 @@ export function CrmNoticeDetail({
       recordId={data.recordId}
       focus={focus}
       paneKey={entry.item.id}
+      bar={false}
     />
   );
 }

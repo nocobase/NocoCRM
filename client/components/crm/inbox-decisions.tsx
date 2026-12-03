@@ -30,6 +30,8 @@ import { queryListState } from './list-state.js';
 export function useCrmInboxRegistry(): {
   registry: InboxRegistry;
   key: string;
+  // Whether the suggestions show, and with them the inbox's tabs.
+  suggestions: boolean;
 } {
   const { text } = useCrmText();
   const { can } = useCan({
@@ -54,6 +56,7 @@ export function useCrmInboxRegistry(): {
   return {
     registry,
     key: shown ? 'suggestions' : 'notifications',
+    suggestions: shown,
   };
 }
 

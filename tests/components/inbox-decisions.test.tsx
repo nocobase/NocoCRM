@@ -193,10 +193,14 @@ describe("The inbox's AI suggestions", () => {
   it('opens on its view and opens the first beside the list', async () => {
     await renderAt('/inbox?view=todo');
     expect(await screen.findByText('panel e1')).toBeTruthy();
-    // The plugin's view named for them (the CRM's locale overrides), open.
-    expect(
-      screen.getByRole('button', { name: /AI suggestions/u }),
-    ).toHaveAttribute('aria-current', 'true');
+    // The CRM's tab over the list, named as the plugin's view (the CRM's
+    // locale overrides), open, first, with the one waiting counted.
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'AI suggestions1',
+      'Notifications',
+    ]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     // The handled ones under those waiting, without asking; no type filter
     // to pick, no mine/team switch, no keyboard hints.
     expect(await screen.findByText('林悦')).toBeTruthy();
@@ -218,6 +222,25 @@ describe("The inbox's AI suggestions", () => {
       expect(screen.getByTestId('where').textContent).toContain('decision=e2'),
     );
     expect(screen.getByText('panel e2')).toBeTruthy();
+  });
+
+  // The two tabs stand for the plugin's views: Notifications is All, with
+  // nothing picked; AI suggestions is To do.
+  it('switches between its tabs by the address', async () => {
+    await renderAt('/inbox?view=todo');
+    expect(await screen.findByText('panel e1')).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: /Notifications/u }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/inbox'),
+    );
+    expect(screen.getByRole('tab', { name: /Notifications/u })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('tab', { name: /AI suggestions/u }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toContain('view=todo'),
+    );
   });
 
   it('opens nothing by itself on a narrow screen', async () => {
@@ -280,6 +303,8 @@ describe("The inbox's AI suggestions", () => {
       await screen.findByRole('button', { name: /Mark all as read/u }),
     ).toBeTruthy();
     expect(screen.queryByText('周晓')).toBeNull();
+    // Notifications alone, so no tabs.
+    expect(screen.queryByRole('tab')).toBeNull();
     // The suggestions are never asked for.
     expect(state.api.mock.calls).toEqual([]);
   });

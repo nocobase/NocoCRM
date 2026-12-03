@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, type ReactElement } from 'react';
 
 import { useCrmText } from '../components/crm/api.js';
 import { useCrmInboxRegistry } from '../components/crm/inbox-decisions.js';
+import { CrmInboxTabs } from '../components/crm/inbox-tabs.js';
 import { crmInboxSource } from '../components/crm/inbox-notices.js';
 import { refocus } from '../components/crm/flash.js';
 import {
@@ -28,7 +29,7 @@ const RecordDrawer = lazy(() =>
  * open in the drawer over the inbox.
  */
 export default function InboxPage(): ReactElement {
-  const { registry, key } = useCrmInboxRegistry();
+  const { registry, key, suggestions } = useCrmInboxRegistry();
   const { text } = useCrmText();
   const drawer = useRecordDrawerState();
   // Loaded on the first open and kept mounted after, so closing animates.
@@ -38,10 +39,23 @@ export default function InboxPage(): ReactElement {
     <RecordDrawerContext.Provider
       value={{ open: drawer.open, close: drawer.close, inDrawer: false }}
     >
-      {/* A card picked in either list, even the one already shown: the
-          pane's timeline lights its entry up anew (refocus). */}
+      {/* The views are the CRM's two tabs over the list (CrmInboxTabs, the
+          list's footer, which the plugin draws in the bar at the list's
+          top), so the plugin's rail (its views and categories) and the
+          list's kind filter, everything in that bar but the tabs, are
+          hidden, the bar losing its padding and rule to the tabs' own;
+          without the suggestions there are no tabs, and the bar, the list
+          column's first child, is hidden whole. Application change: the
+          plugin's InboxPage (2.0.0-beta.11) has no option for either, so
+          this rests on its rail's test id and on the footer sharing the
+          filter's bar; recheck after a plugin update. Over a CRM
+          notification's record the detail's header scrolls away rather
+          than sticking, since the record's own tabs stick to the top as on
+          its page. A card picked in
+          either list, even the one already shown: the pane's timeline
+          lights its entry up anew (refocus). */}
       <div
-        className='contents'
+        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static'
         onClickCapture={(event) => {
           const target = event.target as Element;
           if (
@@ -60,6 +74,9 @@ export default function InboxPage(): ReactElement {
           source={crmInboxSource}
           title={text('navigation.inbox')}
           description=''
+          listFooter={
+            suggestions ? <CrmInboxTabs registry={registry} /> : undefined
+          }
         />
       </div>
       {drawerLoaded && (

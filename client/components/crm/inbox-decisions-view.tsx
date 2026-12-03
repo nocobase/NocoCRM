@@ -272,6 +272,7 @@ export function RecordPaneFrame({
   focus,
   paneKey,
   onBack,
+  bar = true,
 }: {
   readonly entity: Entity;
   readonly recordId: string;
@@ -279,45 +280,59 @@ export function RecordPaneFrame({
   // A new pane for each item: its timeline, scrolled to it.
   readonly paneKey: string;
   readonly onBack?: () => void;
+  // Without its bar under the plugin's own header, which already names the
+  // record's kind and opens its page (a CRM notification's detail).
+  readonly bar?: boolean;
 }): ReactElement {
   const { text } = useCrmText();
   const { t } = useTranslation();
   const search = focus ? `?focus=${encodeURIComponent(focus)}` : '';
   return (
-    <div className='flex min-h-full flex-col'>
+    // Without the bar, inside the plugin's padded body, pulled out by the
+    // record pane's own padding so the record's heading starts where the
+    // header's words above it do. There the pane grows with its record, so
+    // a wide one's tabs and comment box, sticky only in a pane of fixed
+    // height, scroll with the rest: the entry it opens at is brought to the
+    // top with no room kept for them.
+    <div
+      data-crm-notice-pane={bar ? undefined : ''}
+      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 @3xl:[&_.scroll-mt-24]:scroll-mt-5'}`}
+    >
       {/* The way back to the list, narrow, as the inbox's own items have;
           the record's kind, as the record drawer's bar names it; and the
           record's full page, with its particulars. A bar over a rule, as
           the drawer's is, as tall as the list's tabs beside it, so the two
           rules meet in one line. It stays at the top while the pane
           scrolls. */}
-      <div className='sticky top-0 z-20 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-card px-4'>
-        {onBack ? (
-          <button
-            type='button'
-            onClick={onBack}
-            className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
+      {bar ? (
+        <div className='sticky top-0 z-20 flex h-11 shrink-0 items-center gap-2 border-b border-border bg-card px-4'>
+          {onBack ? (
+            <button
+              type='button'
+              onClick={onBack}
+              className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
+            >
+              <ArrowLeft className='size-4' />
+              {t('navigation.back')}
+            </button>
+          ) : null}
+          <p className='min-w-0 flex-1 truncate text-sm text-muted-foreground'>
+            {text(`entities.${entity}`)}
+          </p>
+          <Button
+            variant='ghost'
+            size='sm'
+            // Pulled out by its own padding, so its words end where the
+            // content's right edge does below.
+            className='-mr-2.5'
+            nativeButton={false}
+            render={<Link to={`/${entity}/${recordId}/history${search}`} />}
           >
-            <ArrowLeft className='size-4' />
-            {t('navigation.back')}
-          </button>
-        ) : null}
-        <p className='min-w-0 flex-1 truncate text-sm text-muted-foreground'>
-          {text(`entities.${entity}`)}
-        </p>
-        <Button
-          variant='ghost'
-          size='sm'
-          // Pulled out by its own padding, so its words end where the
-          // content's right edge does below.
-          className='-mr-2.5'
-          nativeButton={false}
-          render={<Link to={`/${entity}/${recordId}/history${search}`} />}
-        >
-          <Maximize2 />
-          {text('openFullPage')}
-        </Button>
-      </div>
+            <Maximize2 />
+            {text('openFullPage')}
+          </Button>
+        </div>
+      ) : null}
       <Suspense fallback={<Loading />}>
         <RecordPane key={paneKey} entity={entity} id={recordId} focus={focus} />
       </Suspense>
