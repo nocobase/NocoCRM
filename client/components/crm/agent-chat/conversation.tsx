@@ -40,6 +40,7 @@ import {
   Info,
 } from 'lucide-react';
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -71,6 +72,7 @@ import {
   useAssistantName,
   useChatModelChoices,
   useCrmSubmit,
+  type ModelChoice,
 } from './ask.js';
 import { Composer } from './composer.js';
 import { isNews } from './news.js';
@@ -599,7 +601,11 @@ export function Conversation({
 
 // The composer of a conversation under way, whose model picker switches
 // the model it answers with from its next reply, among those the
-// conversation was created with.
+// conversation was created with. A conversation whose model is gone (its
+// service removed or disabled) would fail every reply on it, and with one
+// model left the picker would not show to change it: the conversation is
+// moved to the first model still on offer, and the picker stays while it
+// is not, even with a single choice.
 function ConversationComposer({
   conversationId,
   disabled,
@@ -623,29 +629,47 @@ function ConversationComposer({
   const offered = new Set(config.data?.model ?? []);
   const models = choices.filter((choice) => offered.has(modelKey(choice)));
   const selected = config.data?.selectedModel;
-  const model =
-    (selected &&
-      models.find((choice) => modelKey(choice) === modelKey(selected))) ||
-    models[0];
+  const current = selected
+    ? models.find((choice) => modelKey(choice) === modelKey(selected))
+    : undefined;
+  const gone = Boolean(selected) && !current;
+  const model = current ?? models[0];
+  const pick = useCallback(
+    (picked: ModelChoice) =>
+      api
+        .configure(
+          conversationId,
+          {},
+          { modelService: picked.modelService, model: picked.model },
+        )
+        .then((snapshot) =>
+          queryClient.setQueryData(
+            ['crm', 'agent-chat', 'config', conversationId],
+            snapshot,
+          ),
+        ),
+    [api, conversationId, queryClient],
+  );
+  // Moved once a conversation, to the model the composer shows.
+  const moved = useRef<string | null>(null);
+  const fallback = gone ? models[0] : undefined;
+  useEffect(() => {
+    if (!fallback || moved.current === conversationId) return;
+    moved.current = conversationId;
+    void pick(fallback).catch(() => undefined);
+  }, [conversationId, fallback, pick]);
   return (
     <Composer
       disabled={disabled}
       reason={reason}
-      {...(models.length > 1 && model
+      {...((models.length > 1 || gone) && model
         ? {
             models,
             model,
             onModel: (next: string) => {
               const picked = models.find((choice) => modelKey(choice) === next);
               if (!picked) return;
-              void api
-                .configure(
-                  conversationId,
-                  {},
-                  { modelService: picked.modelService, model: picked.model },
-                )
-                .then((snapshot) => queryClient.setQueryData(key, snapshot))
-                .catch(() => undefined);
+              void pick(picked).catch(() => undefined);
             },
           }
         : {})}

@@ -334,7 +334,7 @@ export const crmJaJP: CrmWording = {
       model: 'モデル',
       defaultModel: '既定（{{model}}）',
       modelHintSignals:
-        'このモデルでウェブを検索します。検索できるプロバイダーのモデルを選んでください（DeepSeek、Qwen、OpenAI、Anthropic、Google）。',
+        'このモデルでウェブを検索します。検索できるプロバイダーのモデルを選んでください（DeepSeek、OpenAI、Anthropic、Google）。',
       instructions: '指示',
       restore: '既定に戻す',
       skills: 'スキル',

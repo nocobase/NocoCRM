@@ -343,7 +343,7 @@ export const crmDeDE: CrmWording = {
       model: 'Modell',
       defaultModel: 'Standard ({{model}})',
       modelHintSignals:
-        'Mit diesem Modell sucht er im Web: Wählen Sie eines, dessen Anbieter suchen kann (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
+        'Mit diesem Modell sucht er im Web: Wählen Sie eines, dessen Anbieter suchen kann (DeepSeek, OpenAI, Anthropic, Google).',
       instructions: 'Anweisungen',
       restore: 'Standard wiederherstellen',
       skills: 'Skills',

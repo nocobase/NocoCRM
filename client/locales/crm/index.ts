@@ -510,8 +510,8 @@ const wording = {
       model: ['Model', '模型'],
       defaultModel: ['Default ({{model}})', '默认（{{model}}）'],
       modelHintSignals: [
-        'It searches the web with this model: choose one whose provider can search (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
-        '它用这个模型联网搜索：请选择能搜索的服务商的模型（DeepSeek、通义千问、OpenAI、Anthropic、Google）。',
+        'It searches the web with this model: choose one whose provider can search (DeepSeek, OpenAI, Anthropic, Google).',
+        '它用这个模型联网搜索：请选择能搜索的服务商的模型（DeepSeek、OpenAI、Anthropic、Google）。',
       ],
       instructions: ['Instructions', '指令'],
       restore: ['Restore the default', '恢复默认'],

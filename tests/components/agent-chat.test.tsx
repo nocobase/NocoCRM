@@ -569,6 +569,47 @@ describe('the agent conversations', () => {
     expect(screen.getByText('还没有配置 AI 模型')).toBeTruthy();
   });
 
+  it('moves a conversation whose model is gone to the model still on offer', async () => {
+    // Created with Qwen and a model whose service was removed since, and
+    // answering with the removed one: every reply on it would fail.
+    chatFake.reset();
+    chatFake.config = {
+      model: ['qwen/qwen-max', 'ollama/deepseek-r1:8b'],
+      selectedModel: { modelService: 'ollama', model: 'deepseek-r1:8b' },
+    };
+    state.open = [conversation('c1', '华住评审会的折扣怎么谈')];
+    renderAt('/agent-chat/c1');
+    await waitFor(() =>
+      expect(chatFake.configured).toEqual([
+        {
+          conversationId: 'c1',
+          model: { modelService: 'qwen', model: 'qwen-max' },
+        },
+      ]),
+    );
+    // Moved once; with a single model left, no picker.
+    await waitFor(() =>
+      expect(screen.queryByRole('combobox', { name: '模型' })).toBeNull(),
+    );
+    expect(chatFake.configured).toHaveLength(1);
+    chatFake.reset();
+  });
+
+  it('offers the models a conversation was created with', async () => {
+    chatFake.reset();
+    chatFake.config = {
+      model: ['qwen/qwen-max', 'openai/gpt-5'],
+      selectedModel: { modelService: 'openai', model: 'gpt-5' },
+    };
+    state.open = [conversation('c1', '顺丰这条线索怎么跟')];
+    renderAt('/agent-chat/c1');
+    expect(
+      await screen.findByRole('combobox', { name: '模型' }),
+    ).toHaveTextContent('GPT 5');
+    expect(chatFake.configured).toEqual([]);
+    chatFake.reset();
+  });
+
   it('keeps Send off in a conversation under way while the assistant has no model', async () => {
     // The conversation reads as online; the assistant does not.
     state.agents = [

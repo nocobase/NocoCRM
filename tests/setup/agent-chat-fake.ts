@@ -76,6 +76,14 @@ export const chatFake = {
   // stopped.
   messages: [] as Row[],
   stopped: [] as string[],
+  // A conversation's configuration (its models, as "service/model", and the
+  // one picked), the default every model with none picked; and the models
+  // the CRM picked for a conversation since.
+  config: null as {
+    model: string[];
+    selectedModel: { modelService: string; model: string } | null;
+  } | null,
+  configured: [] as { conversationId: string; model: Row }[],
   reset(): void {
     this.loading = false;
     this.agents = [AI_AGENT];
@@ -95,6 +103,8 @@ export const chatFake = {
     this.archived = [];
     this.messages = [];
     this.stopped = [];
+    this.config = null;
+    this.configured = [];
     submissions.records = [];
     submissions.listeners.clear();
     submissions.updated.clear();
@@ -158,11 +168,25 @@ const controller = { submissions };
 
 const api = {
   configuration: () =>
-    Promise.resolve({
-      model: MODELS.map((model) => `${model.modelService}/${model.model}`),
-      selectedModel: null,
-    }),
-  configure: () => Promise.resolve({}),
+    Promise.resolve(
+      chatFake.config ?? {
+        model: MODELS.map((model) => `${model.modelService}/${model.model}`),
+        selectedModel: null,
+      },
+    ),
+  configure: (
+    conversationId: string,
+    _config: Row,
+    model: { modelService: string; model: string },
+  ) => {
+    chatFake.configured.push({ conversationId, model });
+    const config = {
+      model: (chatFake.config ?? { model: [] }).model,
+      selectedModel: model,
+    };
+    if (chatFake.config) chatFake.config = config;
+    return Promise.resolve(config);
+  },
 };
 
 const attachments = {

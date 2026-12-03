@@ -336,7 +336,7 @@ export const crmRuRU: CrmWording = {
       model: 'Модель',
       defaultModel: 'По умолчанию ({{model}})',
       modelHintSignals:
-        'Эта модель ищет в интернете: выберите модель, провайдер которой поддерживает поиск (DeepSeek, Qwen, OpenAI, Anthropic, Google).',
+        'Эта модель ищет в интернете: выберите модель, провайдер которой поддерживает поиск (DeepSeek, OpenAI, Anthropic, Google).',
       instructions: 'Инструкции',
       restore: 'Восстановить по умолчанию',
       skills: 'Навыки',
