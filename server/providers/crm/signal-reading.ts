@@ -120,6 +120,9 @@ export function signalJsonQuestion(prose: string): string {
     'Below is a report of events about a company, citing its sources as [ref_n].',
     'Put the events it reports into one JSON object and return nothing else: {"events":[{"type":"funding|hiring|leadership|business|risk","title":"...","summary":"...","date":"YYYY-MM-DD","refs":[1]}]}',
     "Keep the wording's language, take each event's refs from the [ref_n] marks beside it (the numbers only), and leave out an event with no date or no ref. Add nothing the report does not say.",
+    // The kind as the company-signals skill tells it, which this question,
+    // asked without it, does not carry.
+    'type is risk only for what threatens the company (layoffs, a lawsuit or penalty against it, financial trouble, a project cancelled); a risk that ends (a lawsuit settled or dropped, a penalty lifted, taken off a sanctions or restricted list) is business.',
     '',
     prose.slice(0, 12_000),
   ].join('\n');

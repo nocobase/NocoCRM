@@ -4,6 +4,7 @@ import {
   dayBefore,
   eventKey,
   readSignals,
+  signalJsonQuestion,
   signalQuestion,
 } from '../../server/providers/crm/signal-reading.js';
 import { MockLanguageModelV4 } from 'ai/test';
@@ -160,6 +161,17 @@ describe('reading company signals', () => {
     expect(guided).toContain('cite the pages that state it as [ref_n]');
     expect(guided).not.toContain('Leave out routine news');
     expect(question).toContain('Leave out routine news');
+  });
+
+  // An answer in prose is put into JSON without the skill: the question
+  // carries what makes an event a risk, a risk that ends being business.
+  it('reshapes a prose answer with a risk that ends as business', () => {
+    const question = signalJsonQuestion('Acme was taken off the list [ref_1]');
+    expect(question).toContain('type is risk only for what threatens');
+    expect(question).toContain(
+      'taken off a sanctions or restricted list) is business',
+    );
+    expect(question).toContain('Acme was taken off the list [ref_1]');
   });
 });
 
