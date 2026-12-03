@@ -224,14 +224,14 @@ describe("The inbox's AI suggestions", () => {
     expect(screen.getByText('panel e2')).toBeTruthy();
   });
 
-  // The two tabs stand for the plugin's views: Notifications is All, with
-  // nothing picked; AI suggestions is To do.
+  // The two tabs stand for the plugin's views: Notifications is All, named
+  // in the address, with nothing picked; AI suggestions is To do.
   it('switches between its tabs by the address', async () => {
     await renderAt('/inbox?view=todo');
     expect(await screen.findByText('panel e1')).toBeTruthy();
     await userEvent.click(screen.getByRole('tab', { name: /Notifications/u }));
     await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toBe('/inbox'),
+      expect(screen.getByTestId('where').textContent).toBe('/inbox?view=all'),
     );
     expect(screen.getByRole('tab', { name: /Notifications/u })).toHaveAttribute(
       'aria-selected',
@@ -241,6 +241,24 @@ describe("The inbox's AI suggestions", () => {
     await waitFor(() =>
       expect(screen.getByTestId('where').textContent).toContain('view=todo'),
     );
+  });
+
+  it('opens on the AI suggestions without a view', async () => {
+    await renderAt('/inbox');
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toContain('view=todo'),
+    );
+    expect(
+      screen.getByRole('tab', { name: /AI suggestions/u }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('stays on a notification an address picks', async () => {
+    await renderAt('/inbox?item=n1');
+    expect(
+      await screen.findByRole('tab', { name: /Notifications/u }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('where').textContent).toBe('/inbox?item=n1');
   });
 
   it('opens nothing by itself on a narrow screen', async () => {
@@ -307,6 +325,15 @@ describe("The inbox's AI suggestions", () => {
     expect(screen.queryByRole('tab')).toBeNull();
     // The suggestions are never asked for.
     expect(state.api.mock.calls).toEqual([]);
+  });
+
+  it('opens on the notifications without the page grant', async () => {
+    state.can = false;
+    await renderAt('/inbox');
+    expect(
+      await screen.findByRole('button', { name: /Mark all as read/u }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('where').textContent).toBe('/inbox');
   });
 
   it("opens Waiting on me's old address in the inbox", async () => {

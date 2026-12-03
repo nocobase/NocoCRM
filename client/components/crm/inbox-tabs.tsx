@@ -24,7 +24,8 @@ import { LinkTabs } from './link-tabs.js';
 // waiting on the reader. Named by the plugin's own view keys, which the CRM's
 // locale files override, so the names stay those of one place. Picking a tab
 // sets the address as the rail does: the view, no kind or category, nothing
-// selected. Shown only to whoever sees the suggestions (useCrmInboxRegistry):
+// selected, Notifications too as `view=all`, since the page opens on the
+// suggestions without one. Shown only to whoever sees the suggestions (useCrmInboxRegistry):
 // for anyone else the inbox is its notifications alone, with no tabs.
 export function CrmInboxTabs({
   registry,
@@ -46,11 +47,16 @@ export function CrmInboxTabs({
   const to = (next: InboxView): string => {
     const current = new URLSearchParams(params);
     current.delete('item');
-    const search = inboxFilterParams(
+    const nextParams = inboxFilterParams(
       current,
       { view: next, kind: 'all', category: null },
       categories,
-    ).toString();
+    );
+    // Notifications named in the address, which the plugin leaves out as
+    // its default: without a view the page opens on the suggestions
+    // (client/pages/inbox.tsx), and the plugin reads `all` as its own.
+    if (next === 'all') nextParams.set('view', 'all');
+    const search = nextParams.toString();
     return search ? `?${search}` : '?';
   };
   const tabs = [

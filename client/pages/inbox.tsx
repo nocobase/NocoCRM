@@ -1,5 +1,6 @@
 import { InboxPage as InboxBlock } from '@nocobase/app-plugin-notification-in-app/client';
 import { lazy, Suspense, useState, type ReactElement } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
 
 import { useCrmText } from '../components/crm/api.js';
 import { useCrmInboxRegistry } from '../components/crm/inbox-decisions.js';
@@ -36,6 +37,16 @@ export default function InboxPage(): ReactElement {
   // Loaded on the first open and kept mounted after, so closing animates.
   const [drawerLoaded, setDrawerLoaded] = useState(false);
   if (drawer.opened && !drawerLoaded) setDrawerLoaded(true);
+  const [params] = useSearchParams();
+  // Opened without a view, from the menu, on the AI's suggestions for
+  // whoever sees them (the plugin's default is All, the Notifications tab,
+  // which its tab names as `view=all`); an address picking a notification
+  // (`item`) stays on it.
+  if (suggestions && !params.has('view') && !params.has('item')) {
+    const next = new URLSearchParams(params);
+    next.set('view', 'todo');
+    return <Navigate replace to={{ search: `?${next.toString()}` }} />;
+  }
   return (
     <RecordDrawerContext.Provider
       value={{ open: drawer.open, close: drawer.close, inDrawer: false }}
