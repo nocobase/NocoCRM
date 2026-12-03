@@ -75,8 +75,9 @@ function HeaderButton({
             size='icon'
             variant='outline'
             disabled={Boolean(unavailable)}
-            // As the appearance button beside it (theme-settings.tsx).
-            className='size-10 rounded-xl border-border bg-background/60 hover:bg-accent/50'
+            // As the assistant's avatar (assistant-avatar.tsx): round,
+            // bordered, on a tint of the primary colour.
+            className='size-10 rounded-full border-border bg-primary/10 hover:bg-primary/15'
             onClick={() =>
               !panel.open && onOpen ? onOpen() : panel.toggleChat()
             }
