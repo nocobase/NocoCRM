@@ -106,8 +106,10 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
   await expect(page.getByText('已就绪', { exact: true })).toBeVisible({
     timeout: 90_000,
   });
-  const after = (await (await context.request.get(`${api}/leads`)).json()).data;
-  expect(after).toHaveLength(18);
+  const after = (
+    await (await context.request.get(`${api}/leads?pageSize=100`)).json()
+  ).data;
+  expect(after).toHaveLength(40);
   expect(after.every((row: { id: string }) => !before.includes(row.id))).toBe(
     true,
   );
@@ -153,10 +155,10 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
     .toBe('ready');
   expect((await status()).counts).toEqual(firstCounts);
   expect((await status()).counts).toMatchObject({
-    crmLeads: 18,
-    crmCompanies: 11,
-    crmContacts: 22,
-    crmOpportunities: 34,
+    crmLeads: 40,
+    crmCompanies: 27,
+    crmContacts: 54,
+    crmOpportunities: 64,
     crmApprovals: 6,
   });
   expect((await sales.get(`${api}/leads`)).status()).toBe(200);

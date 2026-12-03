@@ -424,6 +424,80 @@ export const demoWhatsAppSchedule: {
       ['in', -1, 15, 0],
       ['out', -1, 15, 20],
     ],
+  }, // The second round's companies and leads (demo.ts), each answered.
+  {
+    customer: { contact: [12, 0] },
+    number: 0,
+    messages: [
+      ['in', -6, 10, 15],
+      ['out', -6, 10, 40],
+      ['in', -6, 11, 5],
+      ['out', -6, 11, 20],
+      ['out', -5, 16, 30],
+      ['out', -3, 15, 10],
+    ],
+  },
+  {
+    customer: { contact: [15, 1] },
+    number: 0,
+    messages: [
+      ['in', -9, 14, 0],
+      ['out', -9, 14, 25],
+      ['in', -9, 14, 40],
+      ['out', -9, 16, 5],
+      ['in', -8, 10, 30],
+      ['out', -8, 10, 45],
+    ],
+  },
+  {
+    customer: { contact: [17, 0] },
+    number: 0,
+    messages: [
+      ['out', -7, 11, 0],
+      ['in', -7, 15, 20],
+      ['out', -7, 15, 45],
+      ['out', -6, 10, 10],
+    ],
+  },
+  {
+    customer: { contact: [10, 0] },
+    number: 0,
+    messages: [
+      ['out', -5, 9, 40],
+      ['in', -5, 10, 5],
+      ['in', -4, 16, 0],
+      ['out', -4, 16, 20],
+    ],
+  },
+  {
+    customer: { contact: [21, 1] },
+    number: 0,
+    messages: [
+      ['in', -10, 17, 30],
+      ['out', -10, 17, 50],
+      ['in', -10, 18, 0],
+      ['out', -9, 18, 10],
+    ],
+  },
+  {
+    customer: { lead: 18 },
+    number: 0,
+    messages: [
+      ['in', -10, 15, 0],
+      ['out', -10, 15, 20],
+      ['in', -10, 15, 35],
+      ['out', -10, 15, 50],
+    ],
+  },
+  {
+    customer: { lead: 31 },
+    number: 0,
+    messages: [
+      ['in', -9, 11, 0],
+      ['out', -9, 11, 20],
+      ['in', -9, 11, 40],
+      ['out', -9, 12, 0],
+    ],
   },
 ];
 

@@ -1,3 +1,4 @@
+import { zhMore } from './more-zh-CN.js';
 import type { DemoContent } from './types.js';
 import { zhWhatsAppFiles } from './whatsapp-files-zh-CN.js';
 
@@ -347,5 +348,6 @@ export const zhWhatsApp: DemoContent['whatsapp'] = {
         '可以，设置成每月最后一天自动生成。我明天约您二十分钟演示一下。',
       ],
     },
+    ...zhMore.whatsapp,
   ],
 };

@@ -74,6 +74,29 @@ const LEAD_GENDERS = [
   'male',
   'female',
   'male',
+  // The second round, from 16.
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
 ] as const;
 
 // A demo person's LinkedIn profile, by their mailbox: the people are made
@@ -642,30 +665,47 @@ async function populate(
     };
 
   // Who owns which company (by index): the first seller 0,1,4 · the second
-  // seller 2,5 · the manager 3 · the importing administrator 6,7.
+  // seller 2,5 · the manager 3 · the importing administrator 6,7; the second
+  // round, from 8, rotates among the four as the leads do.
   // Leads rotate among the four by position; tasks follow their record.
   const companyOwner = (i: number): Actor =>
-    [0, 1, 4].includes(i)
-      ? sellerActors[0]
-      : [2, 5].includes(i)
-        ? sellerActors[1]
-        : i === 3
-          ? managerActor
-          : owner;
-  const leadOwner = (i: number): Actor =>
-    [sellerActors[0], sellerActors[1], managerActor, owner][i % 4];
+    i >= 8
+      ? leadOwner(i)
+      : [0, 1, 4].includes(i)
+        ? sellerActors[0]
+        : [2, 5].includes(i)
+          ? sellerActors[1]
+          : i === 3
+            ? managerActor
+            : owner;
+  function leadOwner(i: number): Actor {
+    return [sellerActors[0], sellerActors[1], managerActor, owner][i % 4];
+  }
   const companies_: Row[] = [];
   const contacts: Row[][] = [];
   const opportunities: Row[] = [];
   const leads: Row[] = [];
   // [industry, city, status, source, employees, annual revenue in CNY,
-  // as the deals are kept]; the names, domains and descriptions are the
-  // language's, and so are the contacts.
+  // as the deals are kept, and from the second round the day the company
+  // was added, before its first deal]; the names, domains and descriptions
+  // are the language's, and so are the contacts.
   // Real, well-known companies (Shanghai Electric, Intime, United Family
   // Healthcare, Digital China, XJTLU, XGIMI, NARI, Guangzhou Restaurant),
   // their sizes and revenues of the public order of magnitude; what the
-  // demo says happened with them is invented, and kept neutral.
-  const companies: [string, DemoCity, string, string, string, number][] = [
+  // demo says happened with them is invented, and kept neutral. The
+  // second round (Inovance, WuXi AppTec, Robam, Gold Mantis, Nanjing
+  // Pharmaceutical, Bank of Chengdu, Vipshop, Li Auto, Hikvision, Mindray,
+  // CPIC, Tongcheng Travel, CVTE, BOE, Jinling Hotel, Kelun) is appended so
+  // the indexes above hold.
+  const companies: [
+    string,
+    DemoCity,
+    string,
+    string,
+    string,
+    number,
+    number?,
+  ][] = [
     ['manufacturing', 'shanghai', 'qualified', 'exhibition', '5000+', 110e9],
     ['retail', 'hangzhou', 'qualified', 'customerReferral', '5000+', 8e9],
     ['healthcare', 'beijing', 'qualified', 'website', '1001-5000', 3e9],
@@ -674,7 +714,83 @@ async function populate(
     ['technology', 'chengdu', 'qualified', 'outbound', '1001-5000', 3.5e9],
     ['energy', 'nanjing', 'inactive', 'search', '5000+', 50e9],
     ['foodAndBeverage', 'guangzhou', 'qualified', 'partner', '5000+', 5e9],
+    [
+      'manufacturing',
+      'shenzhen',
+      'qualified',
+      'exhibition',
+      '5000+',
+      37e9,
+      -158,
+    ],
+    ['pharmaceuticals', 'shanghai', 'prospect', 'search', '5000+', 39e9, -30],
+    ['manufacturing', 'hangzhou', 'qualified', 'website', '5000+', 11e9, -108],
+    [
+      'construction',
+      'suzhou',
+      'qualified',
+      'customerReferral',
+      '5000+',
+      18e9,
+      -92,
+    ],
+    ['wholesale', 'nanjing', 'qualified', 'partner', '5000+', 53e9, -172],
+    [
+      'financialServices',
+      'chengdu',
+      'inactive',
+      'outbound',
+      '5000+',
+      23e9,
+      -198,
+    ],
+    ['retail', 'guangzhou', 'prospect', 'marketing', '5000+', 108e9, -176],
+    ['automotive', 'beijing', 'qualified', 'exhibition', '5000+', 145e9, -88],
+    ['technology', 'hangzhou', 'qualified', 'partner', '5000+', 92e9, -146],
+    ['healthcare', 'shenzhen', 'qualified', 'website', '5000+', 36e9, -186],
+    ['insurance', 'shanghai', 'prospect', 'outbound', '5000+', 400e9, -166],
+    [
+      'hospitality',
+      'suzhou',
+      'qualified',
+      'customerReferral',
+      '5000+',
+      17e9,
+      -102,
+    ],
+    ['technology', 'guangzhou', 'qualified', 'search', '5000+', 22e9, -38],
+    [
+      'manufacturing',
+      'beijing',
+      'qualified',
+      'exhibition',
+      '5000+',
+      198e9,
+      -122,
+    ],
+    [
+      'hospitality',
+      'nanjing',
+      'qualified',
+      'employeeReferral',
+      '1001-5000',
+      1.6e9,
+      -388,
+    ],
+    [
+      'pharmaceuticals',
+      'chengdu',
+      'prospect',
+      'marketing',
+      '5000+',
+      22e9,
+      -126,
+    ],
   ];
+  // The day each company was added, and each of its two contacts.
+  const companyDay = (i: number): number => companies[i][6] ?? -75 + i * 5;
+  const contactDay = (i: number, j: number): number =>
+    i === 4 ? -4 - j : (companies[i][6] ?? -75 + i * 5) + 5 + j;
   // [company, amount, stage, close day, business type, created day, last
   // change day, lost reason]; the names are the language's, by index.
   const deals: [
@@ -720,6 +836,38 @@ async function populate(
     [4, 52000, 'qualification', 40, 'crossSell', -9, -4],
     [3, 50000, 'validation', 32, 'crossSell', -14, -6],
     [1, 156000, 'proposal', 24, 'newBusiness', -20, -5],
+    // The second round's companies, from 8: their open deals and the ones
+    // they closed before.
+    [8, 220000, 'proposal', 30, 'newBusiness', -32, -6],
+    [8, 60000, 'won', -110, 'newBusiness', -150, -110],
+    [9, 180000, 'validation', 40, 'newBusiness', -21, -7],
+    [10, 75000, 'negotiation', 12, 'newBusiness', -40, -4],
+    [10, 30000, 'lost', -70, 'newBusiness', -100, -70, 'noBudget'],
+    [11, 120000, 'qualification', 45, 'newBusiness', -10, -3],
+    [12, 260000, 'contract', 8, 'newBusiness', -55, -2],
+    [12, 48000, 'won', -130, 'newBusiness', -165, -130],
+    [13, 300000, 'paused', 75, 'tender', -45, -12],
+    [14, 95000, 'contact', 50, 'newBusiness', -4, -4],
+    [15, 400000, 'proposal', 26, 'newBusiness', -36, -5],
+    [15, 85000, 'lost', -45, 'newBusiness', -80, -45, 'toCompetitor'],
+    [16, 140000, 'validation', 34, 'crossSell', -26, -6],
+    [16, 90000, 'won', -100, 'newBusiness', -140, -100],
+    [17, 210000, 'negotiation', 15, 'newBusiness', -48, -3],
+    [18, 500000, 'qualification', 60, 'tender', -12, -5],
+    [18, 70000, 'lost', -125, 'newBusiness', -160, -125, 'requirementMismatch'],
+    [19, 66000, 'won', -60, 'newBusiness', -95, -60],
+    [19, 40000, 'contact', 40, 'expansion', -6, -6],
+    [20, 110000, 'proposal', 22, 'newBusiness', -30, -4],
+    [21, 350000, 'validation', 38, 'newBusiness', -24, -8],
+    [21, 72000, 'won', -75, 'newBusiness', -115, -75],
+    [22, 38000, 'won', -350, 'newBusiness', -380, -350],
+    [22, 26000, 'contract', 6, 'renewal', -15, -2],
+    [23, 160000, 'contact', 48, 'newBusiness', -3, -3],
+    [23, 54000, 'lost', -92, 'newBusiness', -120, -92, 'timing'],
+    [13, 45000, 'won', -160, 'newBusiness', -190, -160],
+    [14, 58000, 'lost', -135, 'newBusiness', -168, -135, 'price'],
+    [11, 32000, 'won', -50, 'newBusiness', -85, -50],
+    [17, 28000, 'won', -150, 'crossSell', -180, -150],
   ];
   // [status, source, created day]; the name, mailbox, company and message
   // are the language's, by index.
@@ -740,6 +888,29 @@ async function populate(
     ['working', 'employeeReferral', -4],
     ['new', 'partner', -5],
     ['working', 'search', -3],
+    // The second round, from 16.
+    ['working', 'website', -5],
+    ['new', 'exhibition', -2],
+    ['working', 'marketing', -11],
+    ['nurturing', 'search', -24],
+    ['new', 'website', -1],
+    ['working', 'outbound', -14],
+    ['new', 'partner', -3],
+    ['working', 'customerReferral', -9],
+    ['nurturing', 'exhibition', -30],
+    ['invalid', 'website', -18],
+    ['working', 'search', -6],
+    ['new', 'marketing', -4],
+    ['nurturing', 'outbound', -27],
+    ['working', 'exhibition', -15],
+    ['new', 'search', -2],
+    ['working', 'partner', -10],
+    ['nurturing', 'marketing', -21],
+    ['invalid', 'outbound', -16],
+    ['working', 'website', -8],
+    ['new', 'employeeReferral', -1],
+    ['working', 'marketing', -13],
+    ['nurturing', 'website', -35],
   ];
   // The province of each demo city (ISO 3166-2, as the region field
   // stores it), so a demo record carries the whole region: country,
@@ -783,7 +954,7 @@ async function populate(
           address,
           description,
         },
-        -75 + i * 5,
+        companyDay(i),
       );
       companies_.push(company);
       const pair: Row[] = [];
@@ -807,7 +978,7 @@ async function populate(
               // other company.
               linkedin: j === 0 || i % 2 === 0 ? demoProfile(mailbox) : null,
             },
-            i === 4 ? -4 - j : -70 + i * 5 + j,
+            contactDay(i, j),
           ),
         );
       }
@@ -882,10 +1053,18 @@ async function populate(
       toText(companies_[7].id),
     );
     // Chronology on automatically promoted companies follows the associated won deal.
-    for (const [i, day] of [
-      [5, -18],
-      [1, -3],
-    ] as const)
+    // The second round's, by their last deal won.
+    const promoted = companies
+      .map((_, i): [number, number] => [
+        i,
+        Math.max(
+          ...deals
+            .filter(([company, , stage]) => company === i && stage === 'won')
+            .map(([, , , close]) => close),
+        ),
+      ])
+      .filter(([i, day]) => i >= 8 && Number.isFinite(day));
+    for (const [i, day] of [[5, -18], [1, -3], ...promoted] as const)
       await q
         .updateTable('crmCompanies')
         .set({ updatedAt: at(day) })
@@ -910,6 +1089,32 @@ async function populate(
       ['technology', 'beijing'],
       ['agriculture', 'beijing'],
       ['manufacturing', 'shanghai'],
+      // The second round: Li-Ning, NIO, HEYTEA, DJI, BGI Genomics, Geely,
+      // Nongfu Spring, Hengtong, DSBJ, Tuniu, Simcere, Sichuan Airlines,
+      // Huaxi Securities, XPeng, Kingfa, Baiyunshan, United Imaging, YTO
+      // Express, Focus Media, Lianjia, TAL Education, Songcheng.
+      ['retail', 'beijing'],
+      ['automotive', 'shanghai'],
+      ['foodAndBeverage', 'shenzhen'],
+      ['technology', 'shenzhen'],
+      ['healthcare', 'shenzhen'],
+      ['automotive', 'hangzhou'],
+      ['foodAndBeverage', 'hangzhou'],
+      ['telecommunications', 'suzhou'],
+      ['manufacturing', 'suzhou'],
+      ['hospitality', 'nanjing'],
+      ['pharmaceuticals', 'nanjing'],
+      ['logistics', 'chengdu'],
+      ['financialServices', 'chengdu'],
+      ['automotive', 'guangzhou'],
+      ['manufacturing', 'guangzhou'],
+      ['pharmaceuticals', 'guangzhou'],
+      ['healthcare', 'shanghai'],
+      ['logistics', 'shanghai'],
+      ['media', 'shanghai'],
+      ['realEstate', 'beijing'],
+      ['education', 'beijing'],
+      ['hospitality', 'hangzhou'],
     ];
     for (let i = 0; i < leadSpecs.length; i++) {
       const [status, source, day] = leadSpecs[i];
@@ -1014,7 +1219,7 @@ async function populate(
           contact.ownerId,
           '',
           text.contactComments[j],
-          i === 4 ? -4 - j : -70 + i * 5 + j,
+          contactDay(i, j),
           9,
         );
     await comment(
@@ -1127,6 +1332,8 @@ async function populate(
     for (const [k, i, day] of [
       [0, 11, -8],
       [1, 12, -11],
+      [2, 25, -16],
+      [3, 33, -14],
     ] as const)
       await task(
         text.invalidLeadTasks[k].name,
@@ -1233,6 +1440,17 @@ async function populate(
       [14, -2, 11, 'cancelled'],
       [7, -1, 16, 'open'],
       [6, 7, 10, 'open'],
+      // The second round's leads being worked.
+      [16, 1, 10, 'open'],
+      [18, -6, 10, 'completed'],
+      [18, 2, 11, 'open'],
+      [21, -9, 15, 'completed'],
+      [21, 3, 14, 'open'],
+      [26, -2, 15, 'completed'],
+      [29, 4, 11, 'open'],
+      [31, -4, 10, 'completed'],
+      [34, 1, 15, 'open'],
+      [36, 2, 10, 'open'],
     ];
     const taskLabel = (status: string): string =>
       status === 'completed'
@@ -2628,6 +2846,28 @@ async function populate(
       aboutDeal('requirementGap', 20, 0, 61),
       aboutDeal('goLiveCheck', 22, 0, 30),
       aboutDeal('competitorChosen', 23, 0, 35),
+      // The second round's companies: their open deals, then three won.
+      aboutDeal('quotation', 30, 0, 3),
+      aboutDeal('securityReview', 32, 1, 5),
+      aboutDeal('quotation', 33, 0, 6),
+      aboutDeal('contractClause', 36, 0, 2),
+      aboutDeal('budgetPaused', 38, 0, 13),
+      aboutDeal('quotation', 40, 0, 4),
+      aboutDeal('deploymentRequirements', 40, 1, 8),
+      aboutDeal('trialFeedback', 42, 1, 5),
+      aboutDeal('deploymentRequirements', 44, 1, 4),
+      aboutDeal('securityReview', 45, 0, 6),
+      aboutDeal('quotation', 49, 0, 5),
+      aboutDeal('trialFeedback', 50, 1, 7),
+      aboutDeal('contractClause', 53, 0, 3),
+      aboutDeal('meeting', 35, 1, 2),
+      aboutDeal('meeting', 39, 0, 1),
+      aboutDeal('meeting', 48, 1, 2),
+      aboutDeal('meeting', 54, 0, 1),
+      aboutDeal('onboarding', 37, 0, 127),
+      aboutDeal('onboarding', 47, 0, 57),
+      aboutDeal('invoice', 51, 0, 72),
+      aboutDeal('onboarding', 58, 0, 47),
       // The leads.
       aboutLead('leadMigration', 5, 2),
       aboutLead('firstReply', 6, 2),
@@ -2639,6 +2879,19 @@ async function populate(
       aboutLead('bounce', 12, 12),
       aboutLead('leadTechnical', 13, 2),
       aboutLead('leadBudget', 15, 2),
+      // The second round's leads.
+      aboutLead('meeting', 16, 2),
+      aboutLead('pricing', 19, 16),
+      aboutLead('meeting', 21, 4),
+      aboutLead('leadBudget', 23, 3),
+      aboutLead('nurtureCheckIn', 24, 20),
+      aboutLead('firstReply', 26, 3),
+      aboutLead('pricing', 28, 15),
+      aboutLead('meeting', 29, 6),
+      aboutLead('pricing', 32, 12),
+      aboutLead('firstReply', 34, 5),
+      aboutLead('meeting', 36, 4),
+      aboutLead('nurtureCheckIn', 37, 24),
       // The importer's projects.
       ...aboutProject(),
       // Between colleagues.

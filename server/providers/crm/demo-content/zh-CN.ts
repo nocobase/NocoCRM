@@ -1,3 +1,4 @@
+import { zhMore } from './more-zh-CN.js';
 import type { DemoContent } from './types.js';
 import { zhMail, zhMailSenders } from './mail-zh-CN.js';
 import { zhAiRuns } from './ai-runs-zh-CN.js';
@@ -94,6 +95,7 @@ export const zhCN: DemoContent = {
         '广州酒家集团总部在广州，是知名的老字号餐饮和食品企业，旗下有餐饮门店和月饼、速冻食品等食品业务，产品通过经销商渠道销往各地。\n\n渠道部希望升级经销商管理，让经销商下单、对账和返利审批更灵活，新需求也能更快上线。\n\n这次选型我们进入了最后一轮，演示和 POC 都得到了销售部和渠道部的好评，尤其是经销商门户和订单审批的灵活性。\n\n最终集团决定由自己的 IT 团队自建经销商管理系统，这条商机已经关闭。客户表示后续如有新的独立项目，仍愿意再评估，我们会每季度保持联系。',
       address: '广州市\n广州酒家集团 信息部',
     },
+    ...zhMore.companies,
   ],
   people: [
     [
@@ -128,6 +130,7 @@ export const zhCN: DemoContent = {
       { name: '邓晓萱', mailbox: 'deng.xiaoxuan' },
       { name: '钱佳明', mailbox: 'qian.jiaming' },
     ],
+    ...zhMore.people,
   ],
   contactJobTitles: ['信息化负责人', '技术经理'],
   contactComments: [
@@ -248,6 +251,7 @@ export const zhCN: DemoContent = {
           '可惜了。复盘一下：下次遇到集团型客户，要尽早了解集团 IT 的自建规划。',
       },
     ],
+    ...zhMore.companyNotes,
   ],
   deals: [
     '生产管理平台（企业版 + 实施）',
@@ -280,6 +284,7 @@ export const zhCN: DemoContent = {
     '招生数据看板插件开发',
     '客户项目：网点绩效应用授权',
     '供应商协同门户（企业版）',
+    ...zhMore.deals,
   ],
   leads: [
     {
@@ -442,6 +447,7 @@ export const zhCN: DemoContent = {
         '振华重工总部在上海，是知名的港口机械和重型装备制造企业。\n\n杜楠所在的是一个 20 人左右的项目服务小组，希望用一套系统管理客户、项目交付和报表。小组预算有限，想从标准版起步。',
       address: '上海市浦东新区\n振华重工',
     },
+    ...zhMore.leads,
   ],
   leadJobTitles: ['信息化主管', 'IT 负责人'],
   taskDescription:
@@ -493,6 +499,7 @@ export const zhCN: DemoContent = {
       result:
         '拨打展会登记的手机号提示是空号，发到登记邮箱的邮件也退信了。\n\n登记的公司是恒力集团，但无法通过其他渠道核实登记人的身份和联系方式，线索标记为无效。',
     },
+    ...zhMore.invalidLeadTasks,
   ],
   completedMatters: [
     '需求梳理工作坊',

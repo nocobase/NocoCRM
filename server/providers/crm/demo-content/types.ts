@@ -228,6 +228,22 @@ export interface DemoContent {
   readonly whatsapp: DemoWhatsApp;
 }
 
+// The dataset's second round of companies, people, deals and leads
+// (more-<language>.ts), each appended to its list in the content, so every
+// index the dataset already gives a record holds; and the WhatsApp
+// conversations with them, after the schedule's first ones.
+export interface DemoMore {
+  readonly companies: readonly DemoCompany[];
+  readonly people: readonly (readonly [DemoPerson, DemoPerson])[];
+  readonly companyNotes: readonly (readonly DemoNote[])[];
+  readonly deals: readonly string[];
+  readonly leads: readonly DemoLead[];
+  // The first contact on each invalid lead of the round, with what came
+  // of it (after the content's own invalidLeadTasks).
+  readonly invalidLeadTasks: readonly DemoDoneTask[];
+  readonly whatsapp: DemoWhatsApp['conversations'];
+}
+
 // The demo's WhatsApp numbers (demo-whatsapp.ts): their business names, in
 // the order of the numbers there, and the conversations, in the order of
 // the schedule there, each message's text in the order of that

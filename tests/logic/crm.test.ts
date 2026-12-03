@@ -7460,11 +7460,11 @@ describe('demo dataset', () => {
     expect(demoGuidanceText).toContain(
       `新线索超过 ${String(settingsBefore.uncontactedDays)} 天未首次联系`,
     );
-    // The team's eight companies and the importer's three projects' (SF
-    // Express is a lead alone).
-    expect(await count('companies')).toBe(before.companies + 11);
-    expect(await count('opportunities')).toBe(before.opportunities + 34);
-    expect(await count('leads')).toBe(before.leads + 18);
+    // The team's twenty-four companies and the importer's three projects'
+    // (SF Express is a lead alone).
+    expect(await count('companies')).toBe(before.companies + 27);
+    expect(await count('opportunities')).toBe(before.opportunities + 64);
+    expect(await count('leads')).toBe(before.leads + 40);
     expect(await count('approvals')).toBe(before.approvals + 6);
     // The administrator importing it sells too: they own something of every
     // kind, so signing in as them shows work of their own.
@@ -7475,8 +7475,8 @@ describe('demo dataset', () => {
           pageSize: 500,
         })
       ).total;
-    expect(await ownedByImporter('companies')).toBe(5);
-    expect(await ownedByImporter('leads')).toBe(6);
+    expect(await ownedByImporter('companies')).toBe(9);
+    expect(await ownedByImporter('leads')).toBe(11);
     expect(await ownedByImporter('contacts')).toBeGreaterThan(0);
     expect(await ownedByImporter('opportunities')).toBeGreaterThan(0);
     expect(await ownedByImporter('tasks')).toBeGreaterThan(0);
@@ -7686,7 +7686,7 @@ describe('demo dataset', () => {
         .execute(),
     ).toHaveLength(demoSignals.length);
     // The company's WhatsApp numbers, the demo's own (demo-whatsapp.ts),
-    // with their conversations: twenty with demo records, which carry
+    // with their conversations: twenty-seven with demo records, which carry
     // their lines (H World's two people both on its company and deal), a
     // person at every other company and the followed-up leads, three
     // with people nobody linked, one of them set aside. They
@@ -7708,7 +7708,7 @@ describe('demo dataset', () => {
       '+1 555 010 0199',
       '+44 7700 900123',
     ]);
-    expect(view.demoNumbers.map((n) => n.conversations)).toEqual([21, 2]);
+    expect(view.demoNumbers.map((n) => n.conversations)).toEqual([28, 2]);
     await expect(
       whatsapp.updateNumber(view.demoNumbers[0].id, {}),
     ).rejects.toMatchObject({ code: 'notFound' });
@@ -7786,7 +7786,7 @@ describe('demo dataset', () => {
       .execute();
     expect(waConversations.map((row) => toText(row.state)).sort()).toEqual([
       'dismissed',
-      ...Array<string>(20).fill('linked'),
+      ...Array<string>(27).fill('linked'),
       'unlinked',
       'unlinked',
     ]);

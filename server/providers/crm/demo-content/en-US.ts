@@ -1,3 +1,4 @@
+import { enMore } from './more-en-US.js';
 import type { DemoContent } from './types.js';
 import { enMail, enMailSenders } from './mail-en-US.js';
 import { enAiRuns } from './ai-runs-en-US.js';
@@ -98,6 +99,7 @@ export const enUS: DemoContent = {
         'Guangzhou Restaurant Group is a long-established Cantonese food company headquartered in Guangzhou, known for its restaurants, mooncakes and packaged and frozen foods, sold through its own shops and through distributors.\n\nIts sales and channel teams were selecting a new distributor management system, with orders, approvals and statements for distributors in one place.\n\nWe reached the final round of the selection; the sales and channel teams liked both the demo and the proof of concept, especially the distributor portal and the flexible order approvals.\n\nIn the end the group decided to build the distributor system in-house with its own IT team, and the opportunity is closed. The customer said it would be glad to look at us again for an independent project, and we will keep in touch every quarter.',
       address: 'Guangzhou\nGuangzhou Restaurant Group, IT department',
     },
+    ...enMore.companies,
   ],
   people: [
     [
@@ -132,6 +134,7 @@ export const enUS: DemoContent = {
       { name: 'Victoria Stone', mailbox: 'victoria.stone' },
       { name: 'Paul Jennings', mailbox: 'paul.jennings' },
     ],
+    ...enMore.people,
   ],
   contactJobTitles: ['Head of IT', 'Technical Manager'],
   contactComments: [
@@ -255,6 +258,7 @@ export const enUS: DemoContent = {
           "A pity. Lesson for next time: with group customers, learn the group IT's plans early.",
       },
     ],
+    ...enMore.companyNotes,
   ],
   deals: [
     'Production management platform (Enterprise + implementation)',
@@ -287,6 +291,7 @@ export const enUS: DemoContent = {
     'Admissions data dashboard plugin',
     'Client project: branch performance app licence',
     'Supplier collaboration portal (Enterprise)',
+    ...enMore.deals,
   ],
   leads: [
     {
@@ -453,6 +458,7 @@ export const enUS: DemoContent = {
         'ZPMC is a Shanghai-based maker of port cranes and heavy machinery.\n\nBrian Fisher leads a 20-person after-sales service team that wants one system for its customers, service projects and reports, on a limited department budget.',
       address: 'Pudong New Area, Shanghai\nZPMC, after-sales service',
     },
+    ...enMore.leads,
   ],
   leadJobTitles: ['IT Manager', 'Head of IT'],
   taskDescription:
@@ -504,6 +510,7 @@ export const enUS: DemoContent = {
       result:
         'The phone number from the trade show scan does not exist, and the email sent to the address on the badge bounced.\n\nThe badge names Hengli Group, but we have no other way to reach this contact; the lead is marked invalid.',
     },
+    ...enMore.invalidLeadTasks,
   ],
   completedMatters: [
     'requirements workshop',

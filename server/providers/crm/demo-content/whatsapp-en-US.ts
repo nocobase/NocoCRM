@@ -1,3 +1,4 @@
+import { enMore } from './more-en-US.js';
 import type { DemoContent } from './types.js';
 import { enWhatsAppFiles } from './whatsapp-files-en-US.js';
 
@@ -347,5 +348,6 @@ export const enWhatsApp: DemoContent['whatsapp'] = {
         "Yes, set them to generate on the last day of each month. I'll book twenty minutes tomorrow to show you.",
       ],
     },
+    ...enMore.whatsapp,
   ],
 };
