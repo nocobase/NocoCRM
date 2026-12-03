@@ -377,7 +377,6 @@ export const crmDeDE: CrmWording = {
       skillsHint:
         'Die Skills aus der Bibliothek, denen jeder Lauf nach den Anweisungen folgt. Sein eigener Skill ist ausgewählt, bis Sie es ändern; ohne Skill folgt er nur den Anweisungen.',
       isDefault: 'Standard',
-      customized: 'Angepasst',
       noSkills: 'Die Skill-Bibliothek enthält noch keine Skills.',
       chooseSkills: 'Skills auswählen',
       noMatchingSkills: 'Keine passenden Skills',

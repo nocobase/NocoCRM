@@ -564,11 +564,8 @@ const wording = {
         'The skills of the library each run follows, after the instructions. Its own skill is chosen until you change it; with none, it follows the instructions alone.',
         '每次运行在指令之后遵循的技能库技能。默认选中它自带的技能；都不选时只按指令工作。',
       ],
-      // Beside its own skill, the one chosen until another choice is saved,
-      // and beside the instructions while they are the shipped ones, else
-      // customized.
+      // Beside its own skill, the one chosen until another choice is saved.
       isDefault: ['Default', '默认'],
-      customized: ['Customized', '已自定义'],
       noSkills: [
         'The skill library has no skills yet.',
         '技能库中还没有技能。',

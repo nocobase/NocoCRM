@@ -368,7 +368,6 @@ export const crmJaJP: CrmWording = {
       skillsHint:
         '毎回の実行が指示の後に従う、スキルライブラリのスキルです。変更するまでは専用のスキルが選ばれています。何も選ばないと指示だけで動きます。',
       isDefault: '既定',
-      customized: 'カスタマイズ済み',
       noSkills: 'スキルライブラリにまだスキルがありません。',
       chooseSkills: 'スキルを選択',
       noMatchingSkills: '一致するスキルがありません',

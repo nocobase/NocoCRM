@@ -372,7 +372,6 @@ export const crmEsES: CrmWording = {
       skillsHint:
         'Las habilidades de la biblioteca que sigue cada ejecución, después de las instrucciones. Su propia habilidad está elegida hasta que la cambies; sin ninguna, sigue solo las instrucciones.',
       isDefault: 'Predeterminada',
-      customized: 'Personalizadas',
       noSkills: 'La biblioteca de habilidades aún no tiene habilidades.',
       chooseSkills: 'Elige habilidades',
       noMatchingSkills: 'No hay habilidades que coincidan',

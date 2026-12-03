@@ -371,7 +371,6 @@ export const crmIdID: CrmWording = {
       skillsHint:
         'Skill dari pustaka yang diikuti setiap proses, setelah instruksi. Skill bawaannya dipilih sampai Anda mengubahnya; tanpa skill, ia hanya mengikuti instruksi.',
       isDefault: 'Bawaan',
-      customized: 'Disesuaikan',
       noSkills: 'Pustaka skill belum berisi skill.',
       chooseSkills: 'Pilih skill',
       noMatchingSkills: 'Tidak ada skill yang cocok',

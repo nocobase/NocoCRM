@@ -370,7 +370,6 @@ export const crmViVN: CrmWording = {
       skillsHint:
         'Các kỹ năng trong thư viện mà mỗi lần chạy làm theo, sau phần hướng dẫn. Kỹ năng riêng của nó được chọn cho đến khi bạn thay đổi; không chọn kỹ năng nào thì nó chỉ làm theo hướng dẫn.',
       isDefault: 'Mặc định',
-      customized: 'Đã tùy chỉnh',
       noSkills: 'Thư viện kỹ năng chưa có kỹ năng nào.',
       chooseSkills: 'Chọn kỹ năng',
       noMatchingSkills: 'Không có kỹ năng phù hợp',

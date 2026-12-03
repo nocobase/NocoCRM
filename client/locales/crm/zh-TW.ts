@@ -356,7 +356,6 @@ export const crmZhTW: CrmWording = {
       skillsHint:
         '每次執行在指令之後遵循的技能庫技能。預設選中它自帶的技能；都不選時只按指令工作。',
       isDefault: '預設',
-      customized: '已自訂',
       noSkills: '技能庫中還沒有技能。',
       chooseSkills: '選擇技能',
       noMatchingSkills: '沒有符合的技能',

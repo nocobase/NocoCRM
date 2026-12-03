@@ -285,15 +285,9 @@ export function WorkAgentSetup({
       {/* The instructions, the shipped ones or written over. */}
       <Field>
         <div className='flex items-center justify-between gap-2'>
-          <span className='flex items-center gap-2'>
-            <FieldLabel>{text('agents.setup.instructions')}</FieldLabel>
-            {/* Tagged once written over; the shipped ones need no word. */}
-            {ownInstructions ? (
-              <span className='rounded bg-muted px-1.5 text-xs text-muted-foreground'>
-                {text('agents.setup.customized')}
-              </span>
-            ) : null}
-          </span>
+          {/* No tag once written over (since 2026-12-03): Restore the
+              default, enabled only then, says enough. */}
+          <FieldLabel>{text('agents.setup.instructions')}</FieldLabel>
           <Button
             variant='ghost'
             size='xs'

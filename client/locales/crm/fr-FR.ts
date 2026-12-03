@@ -373,7 +373,6 @@ export const crmFrFR: CrmWording = {
       skillsHint:
         'Les compétences de la bibliothèque que suit chaque exécution, après les instructions. Sa propre compétence est cochée tant que vous ne la changez pas ; sans aucune, il suit les seules instructions.',
       isDefault: 'Par défaut',
-      customized: 'Personnalisées',
       noSkills: 'La bibliothèque ne contient encore aucune compétence.',
       chooseSkills: 'Choisir des compétences',
       noMatchingSkills: 'Aucune compétence correspondante',

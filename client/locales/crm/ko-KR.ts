@@ -365,7 +365,6 @@ export const crmKoKR: CrmWording = {
       skillsHint:
         '매 실행이 지침 다음에 따르는 스킬 라이브러리의 스킬입니다. 변경하기 전까지는 전용 스킬이 선택되어 있으며, 하나도 선택하지 않으면 지침만 따릅니다.',
       isDefault: '기본',
-      customized: '사용자 지정됨',
       noSkills: '스킬 라이브러리에 아직 스킬이 없습니다.',
       chooseSkills: '스킬 선택',
       noMatchingSkills: '일치하는 스킬이 없습니다',
