@@ -62,11 +62,16 @@ export default function InboxPage(): ReactElement {
           (and the suggestions' alike) are pulled out by their padding and
           border, `-mx-[calc(--spacing(3)+1px)]`, which the column's own
           overflow clipped by that pixel, cutting the bar marking the
-          selected or unread one and the card's rounded edge. A card picked in
+          selected or unread one and the card's rounded edge. With the list
+          beside the detail (lg), the two are one card under the heading,
+          its sides the heading's, the heading's rule dropped, as WhatsApp's
+          list and conversation are, so a screen wider than the layout's
+          1440px shows its edges rounded rather than cut off (the plugin's
+          panel is full bleed, the heading's block its sibling). A card picked in
           either list, even the one already shown: the pane's timeline
           lights its entry up anew (refocus). */}
       <div
-        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)]'
+        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)] lg:[&_div:has(>header_h1)]:border-b-0 lg:[&_div:has(>header_h1)+div]:mx-8 lg:[&_div:has(>header_h1)+div]:mb-8 lg:[&_div:has(>header_h1)+div]:overflow-hidden lg:[&_div:has(>header_h1)+div]:rounded-xl lg:[&_div:has(>header_h1)+div]:border lg:[&_div:has(>header_h1)+div]:bg-card'
         onClickCapture={(event) => {
           const target = event.target as Element;
           if (

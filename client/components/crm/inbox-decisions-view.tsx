@@ -296,9 +296,12 @@ export function RecordPaneFrame({
     // record, so its tabs and comment box, sticky only in a pane of fixed
     // height, scroll with the rest under the header, which stays: the entry
     // it opens at is brought to the top with room kept for the header alone.
+    // Beside the list (lg) the pane is in the inbox's white card
+    // (client/pages/inbox.tsx), so the record's sticky tabs and comment box,
+    // drawn on the page's ground, take the card's.
     <div
       data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
+      className={`flex min-h-full flex-col lg:[&_.bg-background]:bg-card ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
     >
       {/* The way back to the list, narrow, as the inbox's own items have;
           the record's kind, as the record drawer's bar names it; and the
