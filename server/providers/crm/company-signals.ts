@@ -171,9 +171,13 @@ export const companySignalsToken: ServiceToken<CompanySignals> =
 
 // The work whose agent's model searches the web, its use recorded as that
 // agent's: the companies' news the company signals', a new company's
-// particulars the form capture's, a lead's company the lead follow-up's
-// (each the Company research agent's until 2026-12-03).
-export type SearchWork = Extract<Work, 'signals' | 'capture' | 'leads'>;
+// particulars the form capture's, a lead's company the lead follow-up's, a
+// deal's company the opportunity follow-up's (each the Company research
+// agent's until 2026-12-03).
+export type SearchWork = Extract<
+  Work,
+  'signals' | 'capture' | 'leads' | 'opportunities'
+>;
 type Searcher = WebSearcher & { work: SearchWork };
 
 export class CompanySignals {
@@ -509,11 +513,15 @@ export class CompanySignals {
     );
   }
 
-  // A lead follow-up's look-up of its company (lead-research.ts), asked
-  // with the lead follow-up agent's model and recorded as its use; null when
-  // there is none. A failed search throws its WebSearchError.
-  async lookUp(question: string): Promise<WebAnswer | null> {
-    const searcher = await this.searcherOf('leads');
+  // A follow-up's look-up of its company: a lead's (lead-research.ts) or a
+  // deal's (company-research.ts), asked with that follow-up agent's model
+  // and recorded as its use; null when there is none. A failed search
+  // throws its WebSearchError.
+  async lookUp(
+    question: string,
+    work: 'leads' | 'opportunities' = 'leads',
+  ): Promise<WebAnswer | null> {
+    const searcher = await this.searcherOf(work);
     if (!searcher) return null;
     return this.ask(searcher, question);
   }

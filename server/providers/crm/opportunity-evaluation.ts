@@ -17,6 +17,22 @@ import {
   runFailure,
 } from './ai-model.js';
 import { settingsGuidance } from './guidance.js';
+import { companySignalsToken } from './company-signals.js';
+import {
+  COMPANY_PARTICULARS,
+  companyQuestion,
+  companyResearchDue,
+  companyResearchHistory,
+  particularsIncomplete,
+} from './company-research.js';
+import {
+  citedFindings,
+  keptResearch,
+  RESEARCH_FRESH_MS,
+  type LeadResearch,
+  type ResearchMiss,
+} from './lead-research.js';
+import { WebSearchError } from './web-research.js';
 import {
   EVALUATION,
   readEntry,
@@ -36,6 +52,7 @@ import {
   applyStep,
   STEP_TYPES,
   carried,
+  cleanEnrich,
   editedPlan,
   commentsOf,
   ownerChoices,
@@ -84,9 +101,12 @@ import {
 // through CrmService as the person who accepted, recorded as a change the
 // AI proposed. The run is one model call (crm/ai-model.ts) with the
 // Opportunity follow-up agent's model and instructions and the
-// opportunity-follow-up skill (ai/skills) as its method. It searches no web:
-// the company's particulars are not looked up, and what the web says about
-// the company comes from its company signals. A deal is followed up when
+// opportunity-follow-up skill (ai/skills) as its method. What the web says
+// happened at the company lately comes from its company signals; the
+// company's particulars are looked up on the web first, with this agent's
+// own model, only while they are incomplete and the company was not looked
+// up in the last 90 days (company-research.ts), and what that finds is
+// offered on the card for the company's fields. A deal is followed up when
 // a conversion opens it (unless unticked), when someone asks, and when an
 // outcome recorded on one of its tasks asks for it.
 
@@ -118,16 +138,7 @@ const APPROVAL_TOPICS = definitions.approvals.fields.find(
 )!.options!;
 
 // The company's particulars the web may fill, as a lead's are.
-const ACCOUNT_ENRICH = [
-  'website',
-  'industry',
-  'employees',
-  'country',
-  'state',
-  'city',
-  'address',
-  'description',
-] as const;
+const ACCOUNT_ENRICH = COMPANY_PARTICULARS;
 
 function verdictShape(options: { pause: string[]; lost: string[] }) {
   return z.object({
@@ -592,8 +603,10 @@ async function contextOf(
         return {
           name: record.name ?? null,
           status: record.status ?? null,
+          website: record.website ?? null,
           industry: record.industry ?? null,
           employees: record.employees ?? null,
+          country: record.country ?? null,
           city: record.city ?? null,
           description: toText(record.description ?? '').slice(0, 500) || null,
           owner: names.get(toText(record.ownerId ?? '')) ?? null,
@@ -882,11 +895,15 @@ function prompt(input: {
   // What the web says happened at the deal's company lately
   // (company-signals.ts), newest first.
   signals?: Row[];
+  // A web look-up of the company's particulars (company-research.ts): this
+  // run's, or an earlier one still recent; null when there is none.
+  research?: (LeadResearch & { fresh: boolean }) | null;
   // The deal's people's WhatsApp messages (whatsapp/service.ts), oldest
   // first.
   whatsapp?: Row[];
 }): string {
   const { opportunity, revision } = input;
+  const research = input.research ?? null;
   const zh = input.locale.startsWith('zh');
   const STAGE_NAMES = stageNames(zh);
   const words = pick(dealWords, zh);
@@ -925,8 +942,8 @@ function prompt(input: {
     return other ? { ...message, concerns: other } : message;
   });
   return `Following the opportunity follow-up skill below, give a follow-up recommendation that weighs everything this opportunity now holds, and return it in the given structure.
-Everything the skill asks you to look up has already been looked up and is attached below: the opportunity, the company, the contacts and their roles, the tasks, the comments, the owner's mail with the customer, the approvals, the source lead and the company's other opportunities. Do not call any tool; there is no web research. Today is ${input.today}.
-Give enrich as an empty array: the company's particulars come from the web, which is not searched.
+Everything the skill asks you to look up has already been looked up and is attached below: the opportunity, the company, the contacts and their roles, the tasks, the comments, the owner's mail with the customer, the approvals, the source lead and the company's other opportunities${research ? `, and a web look-up of the company under "Web research" (${research.fresh ? 'made for this follow-up' : `made on ${research.at.slice(0, 10)} for an earlier follow-up`})` : ''}. Do not call any tool or search the web. Today is ${input.today}.
+${research?.fresh ? "enrich offers the company's particulars the web research states and the company does not hold, or holds otherwise, each with its source the ref_n of the page that states it (such as ref_2), but only when you are sure the page is about this company; when you cannot tell, leave enrich empty. website is the official website address; industry and employees may use only the given options; country is the two-letter ISO code; state is the province or state's name; city the city's name; address only the street and number, without the country, state or city; description two or three sentences on what the company does. Leave out what the company already holds with the same value, and never fill a gap from impressions." : 'Give enrich as an empty array: the web was not searched for this follow-up.'}
 Stages use English keys: ${MOVABLE.map((s) => `${s} ${STAGE_NAMES[s]}`).join(', ')}. When advancing (or moving back because the evidence was overturned), set stage to the stage the evidence supports and give the matching evidence in reasons; when the stage does not change, set stage to null. Set won only when the material states explicitly that the signed contract has come back.
 When the conclusion is to advance or keep advancing, give nextStep; when pausing, give pauseReason and resumeInDays; when losing, give lostReason, and revisitInDays only when a revisit is worth it.
 updates fills or corrects the deal's own fields from what the material states: a field the deal leaves empty that a task's outcome, a comment, the customer's mail, an approval or the source lead states (the amount, its currency, the expected close date, the business type, how it came in as source, a description of what is being bought), and a value the material clearly contradicts; only what is stated, never a guess, with reason naming the source. An approved discount or an agreed price the customer accepted changes the amount, but the current amount may already have it: never take a discount off an amount it was already taken off. A value a person accepted from the previous recommendation (its keptUpdates) stands, and is changed only for a fact that came after it and bears on it, named in reason. amount is a number, currency a three-letter code from the CRM's currencies, expectedCloseAt YYYY-MM-DD, businessType and source one of their options; leave a field out when it equals the current value.
@@ -979,7 +996,17 @@ ${(input.context.otherDeals as Row[]).length ? json(input.context.otherDeals) : 
 # Company news
 ${input.signals?.length ? `What happened at the company in the last 30 days, found on the web with its sources, newest first: news about the company, not what the customer said. Weigh it as a reason to get in touch (a new decision maker to meet, new money or projects) or as a risk to the deal, and name it in reasons as the company's news of its date.\n${json(input.signals)}` : 'No recent company news.'}
 
-# Previous follow-up recommendation
+${
+  research
+    ? `# Web research
+${research.text}
+
+Pages:
+${research.pages.map((page) => `[ref_${String(page.index)}] ${page.title} (${page.site || page.url}): ${page.url}`).join('\n')}
+
+`
+    : ''
+}# Previous follow-up recommendation
 ${input.previous ? json(input.previous) : 'This is the first follow-up.'}
 ${revision ? `\n# Recommendation to revise\n${json(revision.verdict)}\n\n# Salesperson's revision instruction\n${revision.instruction}\n` : ''}
 ${output(input.options)}`;
@@ -1346,6 +1373,15 @@ export class OpportunityEvaluator {
       .getLogger('crm-opportunity-evaluation');
     await markStarted(this.service.database, id, true);
     let asked: EvaluationEntry<OpportunityVerdict>['ai'] | undefined;
+    // This run's web look-up of the company, kept on a failed card too so
+    // the next run reads it rather than searching again; or why one due
+    // was not made.
+    let research: LeadResearch | undefined;
+    let researchMiss: ResearchMiss | undefined;
+    const looked = () => ({
+      ...(research ? { researchedAt: research.at, research } : {}),
+      ...(researchMiss ? { researchMiss } : {}),
+    });
     try {
       const locale = language ?? (await this.service.localeOf(ownerId));
       const settings = await this.service.settings();
@@ -1394,6 +1430,52 @@ export class OpportunityEvaluator {
         work: 'opportunities',
       });
       if (!session) throw new Error('No model to ask');
+      // The company's particulars looked up on the web first when due
+      // (company-research.ts), this agent's own model searching; a run that
+      // does not search reads the last look-up while it is recent.
+      const company = await companyRecord(this.service, actor, opportunity);
+      const history = company
+        ? await companyResearchHistory(this.service, toText(company.id), id)
+        : {};
+      if (
+        company &&
+        companyResearchDue({
+          revision: Boolean(revision),
+          incomplete: particularsIncomplete(company),
+          lastAt: history.lastAt,
+          changedAt: history.changedAt,
+          now: Date.now(),
+        })
+      ) {
+        const signals = this.container.has(companySignalsToken)
+          ? this.container.resolve(companySignalsToken)
+          : null;
+        try {
+          const answer = await signals?.lookUp(
+            companyQuestion(company, { chinese: writeIn.startsWith('zh') }),
+            'opportunities',
+          );
+          if (answer?.text.trim()) research = keptResearch(answer, new Date());
+          else researchMiss = answer ? 'failed' : 'unavailable';
+        } catch (error) {
+          if (signal?.aborted) throw error;
+          // The follow-up goes on without it, the card saying so.
+          logger.warn(
+            {
+              error:
+                error instanceof WebSearchError ? error.message : String(error),
+            },
+            'company research failed',
+          );
+          researchMiss = 'failed';
+        }
+      }
+      const lookUp = research
+        ? { ...research, fresh: true }
+        : history.latest &&
+            Date.now() - Date.parse(history.latest.at) <= RESEARCH_FRESH_MS
+          ? { ...history.latest, fresh: false }
+          : null;
       // The verdict: the JSON object the prompt spells out, in the reply.
       const ask = (content: string) =>
         session.ask(content, within(RUN_TURN_MS, signal));
@@ -1433,6 +1515,7 @@ export class OpportunityEvaluator {
             revision,
             owners: Object.keys(owners),
             signals: await signalsOf(this.service, actor, opportunity),
+            research: lookUp,
             whatsapp: await whatsappOf(
               this.container,
               this.service.database.query(),
@@ -1473,6 +1556,7 @@ export class OpportunityEvaluator {
           kind: EVALUATION,
           error: 'unreadable',
           ...(asked ? carried(asked) : {}),
+          ...looked(),
         });
         return;
       }
@@ -1480,13 +1564,24 @@ export class OpportunityEvaluator {
         owners,
         names: tasks.names,
       });
-      // No web findings any more; a revision keeps the old card's not yet
-      // written (from when follow-ups searched), and when they were found.
-      const enrich: Enrichment[] =
-        revision && before && !before.ai.enrichedAt
+      // The company's particulars this run's look-up found, each with the
+      // page that states it; a revision keeps the old card's not yet
+      // written, and when they were found.
+      const enrich: Enrichment[] = revision
+        ? before && !before.ai.enrichedAt
           ? (before.ai.result?.enrich ?? [])
+          : []
+        : research && company
+          ? cleanEnrich(
+              citedFindings(parsed.data.enrich, research.pages),
+              company,
+            )
           : [];
-      const searchedAt = revision ? before?.ai.researchedAt : undefined;
+      const searchedAt = research
+        ? research.at
+        : revision
+          ? before?.ai.researchedAt
+          : undefined;
       // A kind whose latest approval was rejected is proposed again only
       // once something has happened since (a task done, a comment): what
       // was missing supplied, or the terms changed; not on the same facts.
@@ -1553,6 +1648,12 @@ export class OpportunityEvaluator {
         kind: EVALUATION,
         ...(asked ? carried(asked) : {}),
         ...(searchedAt ? { researchedAt: searchedAt } : {}),
+        ...(research
+          ? { research }
+          : revision && before?.ai.research
+            ? { research: before.ai.research }
+            : {}),
+        ...(researchMiss ? { researchMiss } : {}),
         // Nothing to compare with on a first follow-up, whatever the model
         // wrote ("none").
         result: {
@@ -1573,6 +1674,7 @@ export class OpportunityEvaluator {
       await this.finish(id, 'failed', {
         kind: EVALUATION,
         ...(asked ? carried(asked) : {}),
+        ...looked(),
         error: runFailure(error),
       });
     }
@@ -2067,6 +2169,22 @@ export class OpportunityEvaluator {
       enrichedById: prepared.id,
       enrichedAt: new Date().toISOString(),
     };
+  }
+}
+
+// The deal's company as its owner may read it; null when it has none or
+// they may not.
+async function companyRecord(
+  service: CrmService,
+  actor: Actor,
+  opportunity: CrmRecord,
+): Promise<CrmRecord | null> {
+  const companyId = toText(opportunity.companyId ?? '');
+  if (!companyId) return null;
+  try {
+    return await service.get(actor, 'companies', companyId);
+  } catch {
+    return null;
   }
 }
 

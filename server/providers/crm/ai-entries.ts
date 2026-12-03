@@ -179,10 +179,11 @@ export interface EvaluationEntry<V = Verdict> {
     // (recently checked, see lead-evaluation.ts) leaves it out, or carries
     // the date of the look-up whose findings it still offers.
     researchedAt?: string;
-    // A lead's: what this run's look-up found, with its pages
-    // (lead-research.ts); a revision keeps the card's it redoes.
+    // What this run's look-up found, with its pages (a lead's company,
+    // lead-research.ts; a deal's, company-research.ts); a revision keeps the
+    // card's it redoes.
     research?: LeadResearch;
-    // A lead's: why a look-up due this time was not made.
+    // Why a look-up due this time was not made.
     researchMiss?: ResearchMiss;
     // A card redone as a person asked: the card it replaced, what they
     // asked and who.

@@ -19,7 +19,7 @@ Work through these in order, not from impressions. When the system has already a
 4. **How far the follow-up has got**: the opportunity's **tasks** (the "Result" of a completed task is what came of it), its **comments** (what was said in calls and meetings, and the team's judgement) and the **mail** exchanged with its contacts (what the customer wrote is what they said); the source lead's original message and its latest follow-up (why it was converted, what was missing then). Tasks, comments and mail are newer than the lead; where they conflict, they prevail.
 5. **Approvals**: the approvals submitted on this opportunity (discount, payment terms, contract terms, delivery commitments) and their outcomes.
 
-There is no web search: the company is what the CRM holds of it.
+The company's recent news, found on the web, is attached as its signals of the last 30 days. When the company's particulars are incomplete (no website, industry, size, location or introduction) and it was not looked up lately, the system looks it up on the web first and attaches what it found with the pages it read; otherwise the last look-up is attached with its date, or none. What a look-up made for this follow-up states about the company (website, industry, employees, location, address, introduction) may be suggested for the company, each item with the page that states it; do not change values the company already has, and leave out what may be about another company of the same name. Do not search the web yourself.
 
 ## 2. Stages and what it takes to advance
 

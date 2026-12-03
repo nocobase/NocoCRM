@@ -5775,9 +5775,9 @@ describe('CRM opportunity follow-up', () => {
       expect(entry).toMatchObject({ status: 'running' });
       await evaluator.idle();
       // The skill, the deal, its people and what came of its tasks, in one
-      // turn: there is no web research.
+      // turn: no model searching here, so no web research.
       expect(prompts).toHaveLength(1);
-      expect(prompts.at(-1)).toContain('there is no web research');
+      expect(prompts.at(-1)).toContain('the web was not searched');
       expect(prompts.at(-1)).toContain('# Opportunity follow-up');
       expect(prompts.at(-1)).toContain('跟进报工系统');
       expect(prompts.at(-1)).toContain('决策');
@@ -6051,32 +6051,142 @@ describe('CRM opportunity follow-up', () => {
       enrich: [{ field: 'website', value: 'https://a.test' }],
     });
   });
-  it("offers no company findings: the company's particulars come from the web, which is not searched", async () => {
+  it("looks the deal's company up on the web while its particulars are incomplete", async () => {
     const enabled = vi
       .spyOn(service, 'assistantEnabled')
       .mockResolvedValue(true);
     try {
-      const { opportunity } = await deal('联网补全');
-      const { evaluator } = following({
+      const { company, opportunity } = await deal('联网补全');
+      const container = new ServiceContainer();
+      const { prompts } = fakeModel(container, {
         ...advance,
         updates: [],
         enrich: [
           {
             field: 'website',
             value: 'https://lianwang.test',
-            source: 'https://lianwang.test/about',
+            source: 'ref_1',
           },
+          // A page the look-up never read: left out.
+          { field: 'employees', value: '201-500', source: 'https://made.up' },
         ],
       });
-      await evaluator.request(actor('rep'), opportunity.id);
-      await evaluator.idle();
-      const pending = await latestOpportunityEvaluation(
-        service,
-        actor('rep'),
-        opportunity.id,
+      const searches: string[] = [];
+      const works: string[] = [];
+      let searching: 'answer' | 'fail' | 'none' = 'answer';
+      container.instance(
+        companySignalsToken,
+        new CompanySignals(service, (work) => {
+          works.push(work);
+          return searching === 'none'
+            ? null
+            : fakeSearcher(
+                () => ({
+                  text: '1. 联网补全客户做精密零件 [ref_1]',
+                  pages: [
+                    {
+                      title: '联网补全官网',
+                      url: 'https://lianwang.test/about',
+                    },
+                  ],
+                  fail: searching === 'fail',
+                }),
+                (question) => searches.push(question),
+              );
+        }),
       );
-      expect(pending?.ai.researchedAt).toBeUndefined();
-      expect(pending?.ai.result?.enrich).toEqual([]);
+      const evaluator = new OpportunityEvaluator(service, container);
+      const run = async () => {
+        await evaluator.request(actor('rep'), opportunity.id);
+        await evaluator.idle();
+        return (await latestOpportunityEvaluation(
+          service,
+          actor('rep'),
+          opportunity.id,
+        ))!;
+      };
+
+      // A company known by its name alone: looked up with the opportunity
+      // follow-up agent's own model, only who it is, before the follow-up.
+      const first = await run();
+      expect(searches).toHaveLength(1);
+      expect(works).toEqual(['opportunities']);
+      expect(searches[0]).toContain(
+        'Look up this company on the web: 联网补全 客户',
+      );
+      expect(searches[0]).not.toContain('What changed there');
+      expect(prompts.at(-1)).toContain('# Web research');
+      expect(prompts.at(-1)).toContain('made for this follow-up');
+      expect(prompts.at(-1)).toContain(
+        '[ref_1] 联网补全官网 (lianwang.test): https://lianwang.test/about',
+      );
+      expect(first.status).toBe('pending');
+      expect(first.ai.researchedAt).toBe(first.ai.research?.at);
+      expect(first.ai.researchMiss).toBeUndefined();
+      expect(first.ai.result?.enrich).toEqual([
+        {
+          field: 'website',
+          value: 'https://lianwang.test',
+          source: 'https://lianwang.test/about',
+          current: null,
+        },
+      ]);
+
+      // Followed up again soon after: no search, the look-up read as an
+      // earlier one and nothing offered from it.
+      const second = await run();
+      expect(searches).toHaveLength(1);
+      expect(prompts.at(-1)).toContain('for an earlier follow-up');
+      expect(prompts.at(-1)).toContain('the web was not searched');
+      expect(second.ai.research).toBeUndefined();
+      expect(second.ai.result?.enrich).toEqual([]);
+
+      // A person renaming the company: looked up again; the search failing,
+      // the follow-up goes on, the card saying so.
+      await service.save(
+        actor('rep'),
+        'companies',
+        { name: '联网补全 集团' },
+        company.id,
+      );
+      searching = 'fail';
+      const failed = await run();
+      expect(searches).toHaveLength(2);
+      expect(failed.status).toBe('pending');
+      expect(failed.ai.research).toBeUndefined();
+      expect(failed.ai.researchMiss).toBe('failed');
+
+      // No model searching: the same, for that reason.
+      await service.save(
+        actor('rep'),
+        'companies',
+        { website: 'https://jituan.test' },
+        company.id,
+      );
+      searching = 'none';
+      const unavailable = await run();
+      expect(searches).toHaveLength(2);
+      expect(unavailable.ai.researchMiss).toBe('unavailable');
+
+      // Its particulars complete: never looked up, whatever changed.
+      searching = 'answer';
+      await service.save(
+        actor('rep'),
+        'companies',
+        {
+          name: '联网补全 股份',
+          industry: 'manufacturing',
+          employees: '51-200',
+          country: 'CN',
+          city: '苏州',
+          description: '精密零件制造商',
+        },
+        company.id,
+      );
+      const complete = await run();
+      expect(searches).toHaveLength(2);
+      expect(complete.ai.researchMiss).toBeUndefined();
+      expect(complete.ai.research).toBeUndefined();
     } finally {
       enabled.mockRestore();
     }

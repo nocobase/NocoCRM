@@ -194,7 +194,8 @@ export default class CrmProvider extends ServiceProvider<Application> {
     // The web looked up (company-signals.ts) with the model of the agent
     // whose work it is, whichever it is: the companies' news the Company
     // signals agent's, a new company's particulars the Form capture
-    // agent's, a lead's company the Lead follow-up agent's. The model
+    // agent's, a lead's company the Lead follow-up agent's, a deal's
+    // company the Opportunity follow-up agent's. The model
     // answers and searches through the Agents plugin's native web search
     // with its model service's own credentials (web-research.ts); none
     // while there is no model at all.
