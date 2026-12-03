@@ -15,9 +15,6 @@ import { createStandaloneServer } from '../../server/standalone.js';
 // which Node resolves only through a TypeScript loader.
 register();
 
-// A developer's key (.env.local) would provision the model service.
-process.env.DEEPSEEK_API_KEY = '';
-
 const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],

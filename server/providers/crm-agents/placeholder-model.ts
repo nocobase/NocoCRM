@@ -13,7 +13,7 @@ import type { CrmModelService } from '../../config/ai.js';
  * model; so a demo conversation imported where none was set up could be
  * listed but never opened. Remove once the plugin reads a conversation
  * without one. Checklist: the demo's conversations open on a deployment
- * without `DEEPSEEK_API_KEY`; sending in one still asks for a model.
+ * without a model service; sending in one still asks for a model.
  */
 export function placeholderModel(
   app: Application,

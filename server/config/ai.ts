@@ -1,6 +1,5 @@
 import {
   defineAppConfig,
-  envString,
   type AppConfigFactory,
 } from '@nocobase/app-server/config';
 
@@ -27,11 +26,15 @@ export interface CrmAiConfig {
  * Agents plugin reads its services only from that page.
  */
 const ai: AppConfigFactory<CrmAiConfig> = defineAppConfig({
-  // DeepSeek alone by default (since 2026-10-21), so a deployment supplies
-  // only its key through the environment variable below (a hosting
-  // platform's variables page, NocoBase Studio's included). config.yml may
-  // still change it or add services (Qwen through DashScope, OpenAI…), and
-  // the Models page adds any other; one left without a key is not created.
+  // DeepSeek alone by default (since 2026-10-21), without a key: a
+  // deployment adds its model services on the Models page (Settings › AI ›
+  // Model services), which manages them afterwards. config.yml may still
+  // give this one its key (`ai.llmServices.deepseek.options.apiKey`) or add
+  // services (Qwen through DashScope, OpenAI…) to be created at start; one
+  // left without a key is not created. There is no environment variable for
+  // the key any more (DEEPSEEK_API_KEY until 2026-12-03): a variable that
+  // only seeded the page once read as the setting itself on a hosting
+  // platform's variables page.
   defaults: {
     llmServices: {
       deepseek: {
@@ -44,17 +47,6 @@ const ai: AppConfigFactory<CrmAiConfig> = defineAppConfig({
         sort: 20,
       },
     },
-  },
-  // Its key comes from the environment (.env.local in development). It is
-  // optional: without it the service is left out, and the AI is off without
-  // any (crm-agents/model-services.ts), so a deployment platform such as
-  // NocoBase Studio must not hold a release back for it.
-  env: {
-    DEEPSEEK_API_KEY: envString('llmServices.deepseek.options.apiKey', {
-      description: "The DeepSeek model service's API key.",
-      secret: true,
-      required: false,
-    }),
   },
 });
 
