@@ -234,7 +234,6 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   const totals = useQuery({
     queryKey: [...scopeKey, `${toText(entity)}?pageSize=1`],
     queryFn: () => api<ListData>(`${toText(entity)}?pageSize=1`),
-    enabled: entity !== 'tasks',
   });
   // A workspace card opens the list already filtered to its members: the
   // statistics endpoint names them when the page opens with a metric. The
@@ -1023,10 +1022,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       // rather than below a page-long column.
       fill={view === 'board'}
       // The lead total sits beside the title rather than as a metric card:
-      // it is context, not something to act on.
-      // Tasks count each tab instead.
+      // it is context, not something to act on. Tasks show it too, besides
+      // each tab's count.
       title={
-        entity !== 'tasks' && totals.data?.meta.total !== undefined ? (
+        totals.data?.meta.total !== undefined ? (
           <>
             {text(`entities.${toText(entity)}`)}
             <span className='ml-2 align-middle text-base font-normal text-muted-foreground tabular-nums'>
