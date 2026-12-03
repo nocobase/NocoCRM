@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '../ui/badge.js';
 import { Button } from '../ui/button.js';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 import { ErrorNotice, Loading } from './common.js';
 import { CrmListFeedback, ListFeedbackActions } from './list-feedback.js';
 import { listStateShowsData, type ListState } from './list-state.js';
@@ -291,17 +292,17 @@ export function RecordPaneFrame({
     // Without the bar, inside the plugin's padded body, pulled out by the
     // record pane's own padding so the record's heading starts where the
     // header's words above it do, and up by the body's, the pane's own
-    // padding alone under the header's rule. There the pane grows with its record, so
-    // a wide one's tabs and comment box, sticky only in a pane of fixed
-    // height, scroll with the rest: the entry it opens at is brought to the
-    // top with no room kept for them.
+    // padding alone under the header's rule. There the pane grows with its
+    // record, so its tabs and comment box, sticky only in a pane of fixed
+    // height, scroll with the rest under the header, which stays: the entry
+    // it opens at is brought to the top with room kept for the header alone.
     <div
       data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 @3xl:[&_.scroll-mt-24]:scroll-mt-5'}`}
+      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
     >
       {/* The way back to the list, narrow, as the inbox's own items have;
           the record's kind, as the record drawer's bar names it; and the
-          record's full page, with its particulars. A bar over a rule, as
+          record's full page, with its particulars, an icon. A bar over a rule, as
           the drawer's is, as tall as the list's tabs beside it, so the two
           rules meet in one line. It stays at the top while the pane
           scrolls. */}
@@ -320,18 +321,30 @@ export function RecordPaneFrame({
           <p className='min-w-0 flex-1 truncate text-sm text-muted-foreground'>
             {text(`entities.${entity}`)}
           </p>
-          <Button
-            variant='ghost'
-            size='sm'
-            // Pulled out by its own padding, so its words end where the
-            // content's right edge does below.
-            className='-mr-2.5'
-            nativeButton={false}
-            render={<Link to={`/${entity}/${recordId}/history${search}`} />}
-          >
-            <Maximize2 />
-            {text('openFullPage')}
-          </Button>
+          {/* An icon, named in its tooltip, as a CRM notification's header
+              has it (NoticeOpenButton); pulled out by its own padding, so
+              the icon ends where the content's right edge does below. */}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label={toText(text('openFullPage'))}
+                  className='-mr-1.5'
+                  nativeButton={false}
+                  render={
+                    <Link to={`/${entity}/${recordId}/history${search}`} />
+                  }
+                />
+              }
+            >
+              <Maximize2 />
+            </TooltipTrigger>
+            <TooltipContent side='bottom'>
+              {text('openFullPage')}
+            </TooltipContent>
+          </Tooltip>
         </div>
       ) : null}
       <Suspense fallback={<Loading />}>

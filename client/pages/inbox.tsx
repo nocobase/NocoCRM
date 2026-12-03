@@ -50,9 +50,9 @@ export default function InboxPage(): ReactElement {
           plugin's InboxPage (2.0.0-beta.11) has no option for either, so
           this rests on its rail's test id and on the footer sharing the
           filter's bar; recheck after a plugin update. Over a CRM
-          notification's record the detail's header scrolls away rather
-          than sticking, since the record's own tabs stick to the top as on
-          its page, its one kind line as tall and as white as the list's
+          notification's record the detail's header stays at the top as the
+          pane scrolls (the record's tabs, in a pane that grows with it,
+          stick to nothing there), its one kind line as tall and as white as the list's
           tabs beside it so their rules meet, and its title, under the kind
           line that says it, with who and when, in its place
           (crmNoticeRenderer), is hidden: the
@@ -66,7 +66,7 @@ export default function InboxPage(): ReactElement {
           either list, even the one already shown: the pane's timeline
           lights its entry up anew (refocus). */}
       <div
-        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)]'
+        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)]'
         onClickCapture={(event) => {
           const target = event.target as Element;
           if (
