@@ -78,7 +78,6 @@ describe("a lead follow-up's look-up question", () => {
     const target = { company: '调研精工', website: '', domain: 'r.example' };
     const refs = researchQuestion(lead, target, {
       chinese: true,
-      cite: 'refs',
       today: '2026-10-19',
       seller: 'Loomstack',
     });
@@ -96,16 +95,14 @@ describe("a lead follow-up's look-up question", () => {
     expect(refs).toContain('Do not look up any person');
     expect(refs).toContain('Write the whole answer in Chinese');
     expect(refs).toContain('as [ref_n]');
-    const urls = researchQuestion(lead, target, {
+    const unnamed = researchQuestion(lead, target, {
       chinese: false,
-      cite: 'urls',
       today: '2026-10-19',
     });
-    expect(urls).toContain('full URL of every page');
-    expect(urls).not.toContain('[ref_n]');
+    expect(unnamed).toContain('as [ref_n]');
     // No company named in the guidance yet: two points only.
-    expect(urls).not.toContain('3. Whether');
-    expect(urls).toContain('under the two headings');
+    expect(unnamed).not.toContain('3. Whether');
+    expect(unnamed).toContain('under the two headings');
   });
 });
 

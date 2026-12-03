@@ -15,7 +15,6 @@ import {
 import { agentOn, agentSwitches, AGENT_TRIGGERS } from './agents.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
 import {
-  PROFILE_URL_FIELDS,
   profileJsonQuestion,
   profileQuestion,
   readProfile,
@@ -43,7 +42,6 @@ import {
 } from './signal-reading.js';
 import { jsonValue } from './values.js';
 import {
-  citesUrls,
   searchWeb,
   WebSearchError,
   type WebAnswer,
@@ -180,7 +178,6 @@ export class CompanySignals {
       WebSearcher | null | Promise<WebSearcher | null>,
     private readonly options: {
       container?: ServiceResolver;
-      fetch?: typeof fetch;
     } = {},
   ) {}
 
@@ -369,14 +366,7 @@ export class CompanySignals {
     try {
       const answer = await this.ask(
         searcher,
-        profileQuestion(
-          { name, note: (input.note ?? '').trim() },
-          chinese,
-          citesUrls(searcher) ? 'urls' : 'refs',
-        ),
-        true,
-        '',
-        PROFILE_URL_FIELDS,
+        profileQuestion({ name, note: (input.note ?? '').trim() }, chinese),
       );
       // The form filled from what the search found, by the form-capture
       // skill as a new lead's or opportunity's; without a model to read
@@ -495,14 +485,11 @@ export class CompanySignals {
 
   // A lead follow-up's look-up of its company (lead-research.ts), asked
   // with this agent's search and recorded as its use; null when no model
-  // searches. The question is written for how the searcher cites. A failed
-  // search throws its WebSearchError.
-  async lookUp(
-    question: (cite: 'refs' | 'urls') => string,
-  ): Promise<WebAnswer | null> {
+  // searches. A failed search throws its WebSearchError.
+  async lookUp(question: string): Promise<WebAnswer | null> {
     const searcher = await this.searcher();
     if (!searcher) return null;
-    return this.ask(searcher, question(citesUrls(searcher) ? 'urls' : 'refs'));
+    return this.ask(searcher, question);
   }
 
   // Someone who may edit the company has it checked now, whether or not
@@ -705,7 +692,6 @@ export class CompanySignals {
       known.slice(0, KNOWN_NAMED).map((row) => toText(row.title)),
       settings.aiLanguage.startsWith('zh'),
       Boolean(method),
-      citesUrls(searcher) ? 'urls' : 'refs',
     );
     const keys = new Set(known.map((row) => toText(row.eventKey)));
     const answer = await this.ask(searcher, question, true, method);
@@ -876,13 +862,10 @@ export class CompanySignals {
     prompt: string,
     search = true,
     system = '',
-    urlFields: readonly string[] = [],
   ): Promise<WebAnswer> {
     const answer = await searchWeb(searcher, prompt, {
       search,
       ...(system ? { system } : {}),
-      ...(urlFields.length ? { urlFields } : {}),
-      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
     });
     // Recorded as the CRM's other model calls are, on the usage page.
     if (this.options.container)

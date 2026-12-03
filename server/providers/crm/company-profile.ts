@@ -25,16 +25,11 @@ export const PROFILE_FIELDS = [
 ] as const;
 type ProfileField = (typeof PROFILE_FIELDS)[number];
 
-// The fields whose URLs are the company's own pages, not the pages the
-// answer cites: kept as written (web-research.ts's `urlFields`).
-export const PROFILE_URL_FIELDS = ['website', 'linkedin'] as const;
-
 // The question: the company to look up, what the person added, and the
-// answer's JSON; cited by [ref_n] or by URL as the searcher cites.
+// answer's JSON, citing the pages found as [ref_n].
 export function profileQuestion(
   input: { name: string; note: string },
   chinese: boolean,
-  cite: 'refs' | 'urls',
 ): string {
   // The language first and again last: a searcher that read mostly
   // English pages (LinkedIn, staff directories) answered a Chinese name in
@@ -63,10 +58,7 @@ export function profileQuestion(
       description:
         'two or three short paragraphs: what it does, its scale and where, what is notable',
       uncertain: ['the fields above you are not sure of'],
-      sources:
-        cite === 'refs'
-          ? ['the [ref_n] numbers of the pages you used, as numbers']
-          : ['the URLs of the pages you used'],
+      sources: ['the [ref_n] numbers of the pages you used, as numbers'],
     }),
   ]
     .filter(Boolean)
@@ -237,7 +229,7 @@ export const PROFILE_HINTS: Readonly<Record<ProfileField, string>> = {
 // findings rather than from the material alone, in the language asked for.
 export function profileTask(chinese: boolean): string {
   const language = chinese ? 'Chinese' : 'English';
-  return `Fill the new company form for the company the material names, by the form-capture method: fill the context's \`fields\` into \`values\`. The material is only its name and what the person adds, so here a field is filled from what \`web\` states about that company: \`web.found\` is a web search's findings, citing the pages in \`web.pages\` by their ref as [ref_n] or by URL, and a value they state counts as stated. Leave out what they do not state; never guess a number. Beside \`values\`, \`sources\`: the refs of the pages your values come from, as numbers. Write every text value in ${language}, whatever language the findings or the pages are in: the name, the description, the address, the province and the city, never translated or romanised into another script. Call no tools.`;
+  return `Fill the new company form for the company the material names, by the form-capture method: fill the context's \`fields\` into \`values\`. The material is only its name and what the person adds, so here a field is filled from what \`web\` states about that company: \`web.found\` is a web search's findings, citing the pages in \`web.pages\` by their ref as [ref_n], and a value they state counts as stated. Leave out what they do not state; never guess a number. Beside \`values\`, \`sources\`: the refs of the pages your values come from, as numbers. Write every text value in ${language}, whatever language the findings or the pages are in: the name, the description, the address, the province and the city, never translated or romanised into another script. Call no tools.`;
 }
 
 // The reading's answer: the form's values, the ones to check, the pages.

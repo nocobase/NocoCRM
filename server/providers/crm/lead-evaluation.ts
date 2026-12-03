@@ -1364,10 +1364,9 @@ export class LeadEvaluator {
           day: '2-digit',
         }).format(new Date());
         try {
-          const answer = await signals?.lookUp((cite) =>
+          const answer = await signals?.lookUp(
             researchQuestion(lead, target, {
               chinese: writeIn.startsWith('zh'),
-              cite,
               today,
               seller: guidanceCompany(settingsGuidance(settings)),
             }),

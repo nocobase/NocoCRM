@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { i18nToken } from '@nocobase/app-server/i18n';
 import { notificationLocales } from '../../locales/crm-notifications/index.js';
 import { toText } from './schema.js';
@@ -83,7 +84,6 @@ import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { aiAvailable, crmModel } from './ai-model.js';
 import { CompanySignals, companySignalsToken } from './company-signals.js';
 import type { WebSearcher } from './web-research.js';
-import type { CrmAiConfig } from '../../config/ai.js';
 import { lifecycleRuntimeToken } from '../lifecycles.js';
 
 export const crmToken: ServiceToken<CrmService> =
@@ -192,62 +192,35 @@ export default class CrmProvider extends ServiceProvider<Application> {
         ),
     );
     // The companies' news looked up on the web (company-signals.ts), with
-    // the Company signals agent's model, whichever it is (web-research.ts).
+    // the Company research agent's model, whichever it is: the model answers
+    // and searches through the Agents plugin's native web search with its
+    // model service's own credentials (web-research.ts); none while there
+    // is no model at all.
     this.app.container.singleton(
       companySignalsToken,
       () =>
         new CompanySignals(
           this.app.container.resolve(crmToken),
-          // With the Company signals agent's model (work-agents.ts): a Qwen
-          // one of a configured service through DashScope's own API, a
-          // DeepSeek one of a configured service through the gateway with
-          // DeepSeek's Search API, any other through the gateway with its
-          // provider's search; none while there is no model at all.
           async (): Promise<WebSearcher | null> => {
             const model = await crmModel(this.app.container, 'signals').catch(
               () => null,
             );
             if (!model) return null;
-            const services =
-              this.app.config?.get<CrmAiConfig['llmServices']>(
-                'ai.llmServices',
-              );
-            const configured = services?.[model.modelService];
-            const apiKey = configured?.options?.apiKey;
-            if (
-              configured?.provider === 'dashscope' &&
-              typeof apiKey === 'string' &&
-              apiKey
-            )
-              return {
-                kind: 'dashscope',
-                service: model.modelService,
-                model: model.model,
-                apiKey,
-              };
-            const agents = this.app.container.resolve(agentsToken);
-            if (
-              configured?.provider === 'deepseek' &&
-              typeof apiKey === 'string' &&
-              apiKey
-            )
-              return {
-                kind: 'deepseek',
-                service: model.modelService,
-                model: model.model,
-                apiKey,
-                languageModel: () => agents.models.gateway.languageModel(model),
-              };
-            const provider =
-              (await agents.models.services.list().catch(() => [])).find(
-                (service) => service.name === model.modelService,
-              )?.provider ?? 'unknown';
+            const gateway =
+              this.app.container.resolve(agentsToken).models.gateway;
             return {
-              kind: 'gateway',
               service: model.modelService,
               model: model.model,
-              provider,
-              languageModel: () => agents.models.gateway.languageModel(model),
+              languageModel: () => gateway.languageModel(model),
+              search: (queries, signal) =>
+                gateway.search({
+                  model,
+                  queries,
+                  // No conversation: a session of its own for each search.
+                  sessionId: randomUUID(),
+                  signal,
+                  source: 'agents.webSearch',
+                }),
             };
           },
           // A signal worth acting on reaches the company's open deals

@@ -1,6 +1,4 @@
-import { anthropic } from '@ai-sdk/anthropic';
-import { google } from '@ai-sdk/google';
-import { openai } from '@ai-sdk/openai';
+import type { WebSearchResult } from '@nocobase/app-plugin-agents/shared/web-search';
 import {
   APICallError,
   generateText,
@@ -11,69 +9,37 @@ import {
 } from 'ai';
 import { z } from 'zod';
 
-// Asking a model with its web search on, for what the CRM looks up on the
-// web: the company signals (company-signals.ts), with the model their agent
-// was given, whichever it is. The pages a search read come back with the
-// answer, and a link the CRM keeps is always one of them, never one the
-// model wrote (asked for links, it made up plausible ones).
+// Asking a model with the web at hand, for what the CRM looks up there: the
+// company signals, a company's profile and a lead's company
+// (company-signals.ts), with the model their agent was given, whichever it
+// is. The model is given a search tool; each search goes through the
+// Agents plugin's native web search (`ModelGateway.search`), which uses the
+// model service's own provider and credentials from the Models page: a
+// DeepSeek service through DeepSeek's Search API, an OpenAI, Anthropic or
+// Google one through its provider's search. The pages a search returns are
+// numbered here and the model cites them as [ref_n]; a link the CRM keeps
+// is always one of them, never one the model wrote (asked for links, it
+// made up plausible ones).
 //
-// Three ways to search:
-// - Qwen through DashScope's own API, which cites the pages it read as
-//   [ref_n] and returns them numbered. @temporary(nocobase-official) The
-//   Agents plugin's Alibaba provider drops DashScope's `enable_search`, so
-//   this calls DashScope with the key of a Qwen service config.yml declares
-//   under `ai.llmServices` (provider `dashscope`; the defaults declare
-//   DeepSeek alone since 2026-10-21).
-// - DeepSeek through the gateway, given a search tool of the CRM's own that
-//   asks DeepSeek's Search API with the key of the configured DeepSeek
-//   service (DEEPSEEK_API_KEY); its models have no search of their own on
-//   the gateway's Chat Completions. The pages the searches return are
-//   numbered here and the model cites them as [ref_n].
-// - Any other model through the Agents plugin's model gateway, with its
-//   provider's own search tool (OpenAI's, Anthropic's, Google's). Those
-//   return the pages they read but number nothing, so the question asks
-//   for each event's page URLs (`citesUrls`), and the answer's URLs that
-//   are among the pages become [ref_n] marks here; any other URL is
-//   dropped, except in the JSON fields the question names as data (a
-//   company's website), kept as written. A model whose provider has no
-//   search tool is still asked, and its check fails saying so.
+// An Alibaba (Qwen) service searches too, but its findings come without the
+// pages they are from (the plugin marks them unverified), so nothing it
+// finds can be cited: a question that found nothing else fails, saying
+// so. A provider the plugin does not search with (Ollama, an
+// OpenAI-compatible or custom endpoint) fails the same way.
 
-// DashScope's native API, China region, where the CRM's keys are. Only it
-// returns the pages a search read; its OpenAI-compatible mode does not.
-const ENDPOINT =
-  'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation';
-// One search's limit; the probe took 10 to 20 seconds.
+// One question's limit, its searches and the answer together.
 export const SEARCH_MS = 2 * 60_000;
 
-export type WebSearcher =
-  | {
-      readonly kind: 'dashscope';
-      // The configured service's name, as the usage table records it.
-      readonly service: string;
-      readonly model: string;
-      readonly apiKey: string;
-    }
-  | {
-      readonly kind: 'deepseek';
-      readonly service: string;
-      readonly model: string;
-      // The configured service's key, which the Search API takes too.
-      readonly apiKey: string;
-      readonly languageModel: () => Promise<LanguageModel>;
-    }
-  | {
-      readonly kind: 'gateway';
-      readonly service: string;
-      readonly model: string;
-      // The model service's provider, as the Agents plugin names it.
-      readonly provider: string;
-      readonly languageModel: () => Promise<LanguageModel>;
-    };
-
-// Whether the searcher's answers cite pages by URL rather than as [ref_n]:
-// the question asks for URLs then (signal-reading.ts).
-export function citesUrls(searcher: WebSearcher): boolean {
-  return searcher.kind === 'gateway';
+export interface WebSearcher {
+  // The model service's name and the model, as the usage table records them.
+  readonly service: string;
+  readonly model: string;
+  readonly languageModel: () => Promise<LanguageModel>;
+  // The Agents plugin's native search with this model's service.
+  readonly search: (
+    queries: readonly string[],
+    signal: AbortSignal,
+  ) => Promise<WebSearchResult>;
 }
 
 export interface WebPage {
@@ -93,12 +59,39 @@ export class WebSearchError extends Error {
   constructor(
     message: string,
     // Worth trying again on a later pass: a timeout, the provider busy or
-    // failing. A refused key or request is not.
+    // failing. A refused key, a model that cannot search or findings
+    // without sources are not.
     public readonly transient: boolean,
   ) {
     super(message);
     this.name = 'WebSearchError';
   }
+}
+
+// The searches one question may run: every search's findings stay in the
+// context of the turns after it.
+const SEARCHES = 4;
+// A search's findings the model reads.
+const FINDINGS_MAX = 1_500;
+
+// The gateway's failure as a WebSearchError: a model or endpoint that
+// cannot search, or a refused key, is not worth retrying; anything else is.
+function searchFailure(error: unknown, model: string): WebSearchError {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === 'config')
+    return new WebSearchError(
+      `The model ${model} cannot search the web: its model service is not one the Agents plugin searches with (DeepSeek, OpenAI, Anthropic, Google or Alibaba on its official endpoint).`,
+      false,
+    );
+  if (code === 'auth' || code === 'quota')
+    return new WebSearchError(
+      error instanceof Error ? error.message : String(error),
+      false,
+    );
+  return new WebSearchError(
+    error instanceof Error ? error.message : String(error),
+    true,
+  );
 }
 
 // One question answered from a fresh web search; with `search: false`, the
@@ -108,220 +101,79 @@ export async function searchWeb(
   prompt: string,
   options: {
     signal?: AbortSignal;
-    fetch?: typeof fetch;
     search?: boolean;
     // How to judge what is found (a method skill), sent as the system
-    // message: the search is formed from the user's message, and a method
-    // in it turned the search to the method's own words.
+    // message: the searches are formed from the user's message, and a
+    // method in it turned them to the method's own words.
     system?: string;
-    // The answer's JSON fields whose URLs are data, not citations (a
-    // company's website): kept as written where URLs become [ref_n].
-    urlFields?: readonly string[];
   } = {},
 ): Promise<WebAnswer> {
-  if (searcher.kind === 'gateway')
-    return searchThroughGateway(searcher, prompt, options);
-  if (searcher.kind === 'deepseek')
-    return searchWithDeepSeek(searcher, prompt, options);
   const search = options.search !== false;
-  const call = options.fetch ?? fetch;
-  let response: Response;
-  try {
-    response = await call(ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${searcher.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: searcher.model,
-        input: {
-          messages: [
-            ...(options.system
-              ? [{ role: 'system', content: [{ text: options.system }] }]
-              : []),
-            { role: 'user', content: [{ text: prompt }] },
-          ],
-        },
-        parameters: {
-          result_format: 'message',
-          enable_thinking: false,
-          enable_search: search,
-          ...(search
-            ? {
-                search_options: {
-                  forced_search: true,
-                  enable_source: true,
-                  enable_citation: true,
-                  citation_format: '[ref_<number>]',
-                  search_strategy: 'max',
-                },
-              }
-            : {}),
-        },
-      }),
-      signal: options.signal ?? AbortSignal.timeout(SEARCH_MS),
-    });
-  } catch (error) {
-    throw new WebSearchError(
-      error instanceof Error ? error.message : String(error),
-      true,
-    );
-  }
-  const body = (await response.json().catch(() => ({}))) as {
-    code?: string;
-    message?: string;
-    output?: {
-      choices?: { message?: { content?: unknown } }[];
-      search_info?: { search_results?: Record<string, unknown>[] };
-    };
-    usage?: { input_tokens?: number; output_tokens?: number };
-  };
-  if (!response.ok)
-    throw new WebSearchError(
-      `${response.status} ${body.code ?? ''} ${body.message ?? ''}`.trim(),
-      response.status === 429 || response.status >= 500,
-    );
-  const content = body.output?.choices?.[0]?.message?.content;
-  const text = Array.isArray(content)
-    ? content
-        .map((part) =>
-          typeof (part as { text?: unknown }).text === 'string'
-            ? (part as { text: string }).text
-            : '',
-        )
-        .join('')
-    : typeof content === 'string'
-      ? content
-      : '';
-  const pages: WebPage[] = [];
-  for (const page of body.output?.search_info?.search_results ?? []) {
-    const url = typeof page.url === 'string' ? page.url : '';
-    if (!/^https?:\/\//i.test(url) || !Number.isInteger(page.index)) continue;
-    pages.push({
-      index: page.index as number,
-      title: typeof page.title === 'string' ? page.title : url,
-      url,
-      site: siteName(page.site_name, url),
-    });
-  }
-  return {
-    text,
-    pages,
-    usage: {
-      inputTokens: body.usage?.input_tokens ?? 0,
-      outputTokens: body.usage?.output_tokens ?? 0,
-    },
-  };
-}
-
-// A provider's own web search, as a tool for the gateway's model; none
-// for a provider without one.
-function searchTool(provider: string): ToolSet | undefined {
-  switch (provider) {
-    case 'openai':
-      return { web_search: openai.tools.webSearch({}) };
-    case 'anthropic':
-      return { web_search: anthropic.tools.webSearch_20250305({ maxUses: 5 }) };
-    case 'google':
-      return { google_search: google.tools.googleSearch({}) };
-    default:
-      return undefined;
-  }
-}
-
-// DeepSeek's Search API (api-docs.deepseek.com/guides/search): a query of up
-// to 128 characters, each result's title, address, site, date and a
-// summary written for a model.
-const DEEPSEEK_SEARCH = 'https://api.deepseek.com/v1/tools/search';
-// The searches one question may run, the results each returns and the
-// length of a result's summary the model reads: every search's results
-// stay in the context of the turns after it.
-const DEEPSEEK_SEARCHES = 4;
-const DEEPSEEK_RESULTS = 6;
-const DEEPSEEK_SUMMARY = 400;
-
-async function searchWithDeepSeek(
-  searcher: Extract<WebSearcher, { kind: 'deepseek' }>,
-  prompt: string,
-  options: {
-    signal?: AbortSignal;
-    fetch?: typeof fetch;
-    search?: boolean;
-    system?: string;
-  },
-): Promise<WebAnswer> {
-  const search = options.search !== false;
-  const call = options.fetch ?? fetch;
-  const signal = options.signal ?? AbortSignal.timeout(SEARCH_MS);
+  const given = options.signal ?? AbortSignal.timeout(SEARCH_MS);
+  // A search that cannot succeed ends the question: the SDK hands a tool's
+  // error back to the model, so it is kept here and the run stopped.
+  let fatal: WebSearchError | undefined;
+  const stop = new AbortController();
+  const signal = AbortSignal.any([given, stop.signal]);
   // Every page the searches return, numbered once in the order found.
   const pages: WebPage[] = [];
   const byKey = new Map<string, WebPage>();
-  // The first search that failed, which fails the question when nothing
-  // was found.
+  // What went wrong, which fails the question when nothing was found: the
+  // first search that failed, and whether any found something without
+  // sources.
   let failure: WebSearchError | undefined;
-  const text = (value: unknown): string =>
-    typeof value === 'string' ? value.trim() : '';
+  let unverified = false;
   const runSearch = async (query: string): Promise<string> => {
-    let response: Response;
+    let result: WebSearchResult;
     try {
-      response = await call(DEEPSEEK_SEARCH, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${searcher.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: query.slice(0, 128),
-          count: DEEPSEEK_RESULTS,
-        }),
-        signal,
-      });
+      result = await searcher.search([query], signal);
     } catch (error) {
-      failure ??= new WebSearchError(
-        error instanceof Error ? error.message : String(error),
-        true,
-      );
-      return 'The search failed.';
-    }
-    const body = (await response.json().catch(() => ({}))) as {
-      results?: Record<string, unknown>[];
-      error?: { message?: string };
-      message?: string;
-    };
-    if (!response.ok) {
-      failure ??= new WebSearchError(
-        `${String(response.status)} ${body.error?.message ?? body.message ?? ''}`.trim(),
-        response.status === 429 || response.status >= 500,
-      );
+      if (signal.aborted) throw error;
+      const failed = searchFailure(error, searcher.model);
+      // A model or key that cannot search: the question ends.
+      if (!failed.transient) {
+        fatal = failed;
+        stop.abort(failed);
+        throw failed;
+      }
+      failure ??= failed;
       return 'The search failed.';
     }
     const found: string[] = [];
-    for (const result of body.results ?? []) {
-      const url = text(result.url);
-      if (!/^https?:\/\//iu.test(url)) continue;
-      const key = pageKey(url);
-      let page = byKey.get(key);
-      if (!page) {
-        page = {
-          index: pages.length + 1,
-          title: text(result.title) || url,
-          url,
-          site: siteName(result.site_name, url),
-        };
-        pages.push(page);
-        byKey.set(key, page);
+    for (const item of result.results) {
+      if (item.status === 'failed') {
+        failure ??= new WebSearchError(
+          `The search for "${item.query}" failed (${item.reason}).`,
+          item.reason !== 'noEvidence',
+        );
+        continue;
       }
-      const date = text(result.date).slice(0, 10);
+      if (item.status === 'unverified') {
+        unverified = true;
+        found.push(
+          `Unverified (the search gave no pages; nothing here can be cited):\n${item.findings.slice(0, FINDINGS_MAX)}`,
+        );
+        continue;
+      }
+      const refs: string[] = [];
+      for (const source of item.sources) {
+        if (!/^https?:\/\//iu.test(source.url)) continue;
+        const key = pageKey(source.url);
+        let page = byKey.get(key);
+        if (!page) {
+          page = {
+            index: pages.length + 1,
+            title: source.title.trim() || source.url,
+            url: source.url,
+            site: siteOf(source.url),
+          };
+          pages.push(page);
+          byKey.set(key, page);
+        }
+        refs.push(`[ref_${String(page.index)}] ${page.title} (${page.site})`);
+      }
       found.push(
-        [
-          `[ref_${String(page.index)}] ${page.title}`,
-          `${page.site}${date ? `, ${date}` : ''}: ${url}`,
-          (text(result.summary) || text(result.snippet)).slice(
-            0,
-            DEEPSEEK_SUMMARY,
-          ),
-        ]
+        [refs.join('\n'), item.findings.slice(0, FINDINGS_MAX)]
           .filter(Boolean)
           .join('\n'),
       );
@@ -346,9 +198,10 @@ async function searchWithDeepSeek(
     : undefined;
   const model = await searcher.languageModel();
   // Asked with its reasoning off, as the CRM's other background work is
-  // (ai-model.ts): DeepSeek thinks by default, and thinking refuses the
-  // forced first search. A model that refuses to answer without its
-  // reasoning is asked again with it, the first search left to it.
+  // (ai-model.ts): a model that thinks by default (DeepSeek) refuses the
+  // forced first search while it thinks. One that refuses to answer
+  // without its reasoning is asked again with it, the first search left
+  // to it.
   const ask = (quiet: boolean) =>
     generateText({
       model,
@@ -357,12 +210,12 @@ async function searchWithDeepSeek(
       ...(tools
         ? {
             tools,
-            stopWhen: stepCountIs(DEEPSEEK_SEARCHES + 1),
+            stopWhen: stepCountIs(SEARCHES + 1),
             // Search first, then answer once the searches are spent.
             prepareStep: ({ stepNumber }: { stepNumber: number }) =>
               stepNumber === 0 && quiet
                 ? { toolChoice: 'required' as const }
-                : stepNumber >= DEEPSEEK_SEARCHES
+                : stepNumber >= SEARCHES
                   ? { toolChoice: 'none' as const }
                   : {},
           }
@@ -383,12 +236,15 @@ async function searchWithDeepSeek(
         return ask(false);
       throw error;
     });
+    if (fatal) throw fatal;
     result = {
       text: answer.text,
       inputTokens: answer.totalUsage.inputTokens ?? 0,
       outputTokens: answer.totalUsage.outputTokens ?? 0,
     };
   } catch (error) {
+    if (fatal) throw fatal;
+    if (error instanceof WebSearchError) throw error;
     const status = APICallError.isInstance(error)
       ? error.statusCode
       : undefined;
@@ -397,10 +253,17 @@ async function searchWithDeepSeek(
       status === undefined || status === 429 || status >= 500,
     );
   }
-  if (search && !pages.length && failure) throw failure;
+  if (search && !pages.length) {
+    if (unverified)
+      throw new WebSearchError(
+        `The model ${searcher.model} found nothing that can be cited: its provider (Alibaba Qwen) returns search findings without the pages they are from. Give the agent a DeepSeek, OpenAI, Anthropic or Google model.`,
+        false,
+      );
+    if (failure) throw failure;
+  }
   return {
-    // As DashScope's: the answer cites the pages by their numbers, and an
-    // address in it (a company's website) is data, kept as written.
+    // The answer cites the pages by their numbers; an address in it (a
+    // company's website) is data, kept as written.
     text: result.text,
     pages,
     usage: {
@@ -408,25 +271,6 @@ async function searchWithDeepSeek(
       outputTokens: result.outputTokens,
     },
   };
-}
-
-// A result's site as a person reads it. DeepSeek's search sends some
-// sites' names as the hex of their UTF-8 bytes ("e59c86e9809ae9809fe98092"
-// for 圆通速递), which is decoded; hex that is not text is a name of its
-// own, kept; no name at all gives way to the page's domain.
-export function siteName(raw: unknown, url: string): string {
-  const name = typeof raw === 'string' ? raw.trim() : '';
-  if (!name) return siteOf(url);
-  if (!/^(?:[0-9a-f]{2}){3,}$/iu.test(name)) return name;
-  try {
-    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(
-      Uint8Array.from(name.match(/../gu) ?? [], (byte) => parseInt(byte, 16)),
-    );
-    // Text, not bytes that happen to decode: a letter of some script.
-    return /\p{L}/u.test(decoded) && !/\p{Cc}/u.test(decoded) ? decoded : name;
-  } catch {
-    return name;
-  }
 }
 
 function siteOf(url: string): string {
@@ -437,7 +281,7 @@ function siteOf(url: string): string {
   }
 }
 
-// A page's address as two answers name it alike: no fragment, no tracking
+// A page's address as two searches name it alike: no fragment, no tracking
 // parameters, no trailing slash.
 function pageKey(url: string): string {
   try {
@@ -449,110 +293,4 @@ function pageKey(url: string): string {
   } catch {
     return url.trim().toLowerCase();
   }
-}
-
-// The answer's URLs as [ref_n] marks naming the pages the search read,
-// numbered from 1 in the order it returned them; a URL among none of them
-// is dropped, with the angle brackets or parentheses around it. A URL ends
-// at a double quote, so a JSON string holding one stays a string; one that
-// is the value of a JSON field among `urlFields` is left as written.
-export function citePages(
-  text: string,
-  sources: readonly { url: string; title?: string | undefined }[],
-  urlFields: readonly string[] = [],
-): { text: string; pages: WebPage[] } {
-  const pages: WebPage[] = [];
-  const byKey = new Map<string, WebPage>();
-  for (const source of sources) {
-    if (!/^https?:\/\//iu.test(source.url)) continue;
-    const key = pageKey(source.url);
-    if (byKey.has(key)) continue;
-    const page: WebPage = {
-      index: pages.length + 1,
-      title: source.title?.trim() || source.url,
-      url: source.url,
-      site: (() => {
-        try {
-          return new URL(source.url).hostname.replace(/^www\./u, '');
-        } catch {
-          return '';
-        }
-      })(),
-    };
-    pages.push(page);
-    byKey.set(key, page);
-  }
-  // Where the values of those fields lie in the text.
-  const kept: [number, number][] = [];
-  if (urlFields.length) {
-    const names = urlFields.join('|');
-    for (const match of text.matchAll(
-      new RegExp(`"(?:${names})"\\s*:\\s*"(?:[^"\\\\]|\\\\.)*"`, 'gu'),
-    ))
-      kept.push([match.index, match.index + match[0].length]);
-  }
-  const cited = text.replace(
-    /[<([]?(https?:\/\/[^\s<>()\]"]+)[>)\]]?/giu,
-    (whole: string, url: string, at: number) => {
-      if (kept.some(([start, end]) => at >= start && at < end)) return whole;
-      const page = byKey.get(pageKey(url.replace(/[.,;:]+$/u, '')));
-      return page ? `[ref_${String(page.index)}]` : '';
-    },
-  );
-  return { text: cited, pages };
-}
-
-async function searchThroughGateway(
-  searcher: Extract<WebSearcher, { kind: 'gateway' }>,
-  prompt: string,
-  options: {
-    signal?: AbortSignal;
-    search?: boolean;
-    system?: string;
-    urlFields?: readonly string[];
-  },
-): Promise<WebAnswer> {
-  const search = options.search !== false;
-  const tools = search ? searchTool(searcher.provider) : undefined;
-  if (search && !tools)
-    throw new WebSearchError(
-      `The model ${searcher.model} cannot search the web: its provider (${searcher.provider}) has no web search.`,
-      false,
-    );
-  let result: Awaited<ReturnType<typeof generateText>>;
-  try {
-    result = await generateText({
-      model: await searcher.languageModel(),
-      ...(options.system ? { system: options.system } : {}),
-      prompt,
-      ...(tools ? { tools } : {}),
-      maxOutputTokens: 8_000,
-      maxRetries: 1,
-      abortSignal: options.signal ?? AbortSignal.timeout(SEARCH_MS),
-    });
-  } catch (error) {
-    const status = APICallError.isInstance(error)
-      ? error.statusCode
-      : undefined;
-    throw new WebSearchError(
-      error instanceof Error ? error.message : String(error),
-      status === undefined || status === 429 || status >= 500,
-    );
-  }
-  const sources = result.sources.flatMap((source) =>
-    source.sourceType === 'url'
-      ? [{ url: source.url, title: source.title }]
-      : [],
-  );
-  const { text, pages } = search
-    ? citePages(result.text, sources, options.urlFields)
-    : { text: result.text, pages: [] };
-  return {
-    text,
-    pages,
-    usage: {
-      inputTokens: result.totalUsage.inputTokens ?? 0,
-      outputTokens: result.totalUsage.outputTokens ?? 0,
-    },
-  };
 }

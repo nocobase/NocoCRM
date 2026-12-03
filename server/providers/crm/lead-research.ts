@@ -152,7 +152,7 @@ export function lookUpTarget(lead: CrmRecord): {
 
 // The look-up's question: the company as the lead names it (with where it
 // is and what it does, to tell it from others of the name), the three
-// things to find, cited by [ref_n] or by URL as the searcher cites. It
+// things to find, cited by [ref_n]. It
 // opens on the company and names the selling company (`seller`, from the
 // business guidance's company line) only in the last point: the search is
 // formed from the question, and one that opened on the salesperson's
@@ -163,7 +163,6 @@ export function researchQuestion(
   target: { company: string; website: string; domain: string },
   input: {
     chinese: boolean;
-    cite: 'refs' | 'urls';
     today: string;
     seller?: string | null;
   },
@@ -187,9 +186,7 @@ export function researchQuestion(
       `3. Whether ${name} uses or has looked at the products of ${input.seller}: a code repository, a forum post, an article or a case study naming both.`,
     'Prefer its own website, its filings and reputable sources, and use only pages about this company. Leave out a page that may be about another company of the same name, and say so when you cannot tell which company is meant. Do not look up any person. Never guess; for what you cannot find, say it was not found.',
     `Write the whole answer in ${input.chinese ? 'Chinese' : 'English'}, whatever language the pages are in, as short points under the ${input.seller ? 'three' : 'two'} headings.`,
-    input.cite === 'urls'
-      ? 'After each point write the full URL of every page that states it, exactly as the search returned it.'
-      : 'After each point cite the pages that state it as [ref_n].',
+    'After each point cite the pages that state it as [ref_n].',
   ]
     .filter(Boolean)
     .join('\n');

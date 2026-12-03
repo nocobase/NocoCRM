@@ -7,10 +7,9 @@ import {
   signalQuestion,
 } from '../../server/providers/crm/signal-reading.js';
 import { MockLanguageModelV4 } from 'ai/test';
+import type { WebSearchResult } from '@nocobase/app-plugin-agents/shared/web-search';
 import {
-  citePages,
   searchWeb,
-  siteName,
   WebSearchError,
   type WebSearcher,
 } from '../../server/providers/crm/web-research.js';
@@ -162,128 +161,9 @@ describe('reading company signals', () => {
     expect(guided).not.toContain('Leave out routine news');
     expect(question).toContain('Leave out routine news');
   });
-
-  it("asks a model that cites by URL for a report naming each event's pages", () => {
-    const question = signalQuestion(
-      { name: 'Acme' },
-      TODAY,
-      [],
-      false,
-      true,
-      'urls',
-    );
-    expect(question).toContain('write the full URL of every page');
-    expect(question).toContain('Answer as a short report');
-    expect(question).not.toContain('Return only one JSON object');
-    expect(question).not.toContain('Never write a URL');
-  });
-
-  it('marks the URLs the search read as [ref_n] and drops any other', () => {
-    const { text, pages } = citePages(
-      'Acme raised a round <https://news.example/acme?utm_source=openai>. ' +
-        'A rumour (https://made-up.example/x). Also https://www.wire.example/a/.',
-      [
-        { url: 'https://news.example/acme', title: 'Acme raises' },
-        { url: 'https://news.example/acme#top' },
-        { url: 'https://www.wire.example/a', title: 'Wire' },
-        { url: 'ftp://files.example/x' },
-      ],
-    );
-    expect(pages).toEqual([
-      {
-        index: 1,
-        title: 'Acme raises',
-        url: 'https://news.example/acme',
-        site: 'news.example',
-      },
-      {
-        index: 2,
-        title: 'Wire',
-        url: 'https://www.wire.example/a',
-        site: 'wire.example',
-      },
-    ]);
-    expect(text).toBe('Acme raised a round [ref_1]. A rumour . Also [ref_2]');
-  });
 });
 
-describe('the search through the model gateway', () => {
-  const searcher = (
-    provider: string,
-    model: MockLanguageModelV4,
-  ): WebSearcher => ({
-    kind: 'gateway',
-    service: 'svc',
-    model: 'm',
-    provider,
-    languageModel: () => Promise.resolve(model),
-  });
-  const answer = (text: string, sources: { url: string; title: string }[]) =>
-    new MockLanguageModelV4({
-      doGenerate: {
-        content: [
-          { type: 'text', text },
-          ...sources.map((source, i) => ({
-            type: 'source' as const,
-            sourceType: 'url' as const,
-            id: String(i),
-            ...source,
-          })),
-        ],
-        finishReason: { unified: 'stop', raw: 'stop' },
-        usage: {
-          inputTokens: { total: 12, noCache: 12, cacheRead: 0, cacheWrite: 0 },
-          outputTokens: { total: 5, text: 5, reasoning: 0 },
-        },
-        warnings: [],
-      },
-    });
-
-  it("searches with the provider's own tool and cites the pages it read", async () => {
-    const model = answer('Hired a CFO <https://a.example/cfo>.', [
-      { url: 'https://a.example/cfo', title: 'New CFO' },
-    ]);
-    const result = await searchWeb(searcher('anthropic', model), 'question', {
-      system: 'method',
-    });
-    expect(result.text).toBe('Hired a CFO [ref_1].');
-    expect(result.pages).toEqual([
-      {
-        index: 1,
-        title: 'New CFO',
-        url: 'https://a.example/cfo',
-        site: 'a.example',
-      },
-    ]);
-    expect(result.usage).toEqual({ inputTokens: 12, outputTokens: 5 });
-    const call = model.doGenerateCalls[0];
-    expect(call?.tools?.map((tool) => tool.name)).toEqual(['web_search']);
-  });
-
-  it('asks without the tool when not searching, keeping the text', async () => {
-    const model = answer('{"events":[]} [ref_1]', []);
-    const result = await searchWeb(searcher('openai', model), 'reshape', {
-      search: false,
-    });
-    expect(result.text).toBe('{"events":[]} [ref_1]');
-    expect(model.doGenerateCalls[0]?.tools ?? []).toEqual([]);
-  });
-
-  it('says a model whose provider cannot search cannot, for good', async () => {
-    const model = answer('x', []);
-    const failure = await searchWeb(searcher('deepseek', model), 'q').catch(
-      (error: unknown) => error,
-    );
-    expect(failure).toBeInstanceOf(WebSearchError);
-    expect((failure as WebSearchError).transient).toBe(false);
-    expect((failure as WebSearchError).message).toContain(
-      'cannot search the web',
-    );
-    expect(model.doGenerateCalls).toHaveLength(0);
-  });
-});
-
-describe('the search through DeepSeek', () => {
+describe("the search through the Agents plugin's native web search", () => {
   const usage = {
     inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
     outputTokens: { total: 4, text: 4, reasoning: 0 },
@@ -307,50 +187,58 @@ describe('the search through DeepSeek', () => {
     usage,
     warnings: [],
   });
-  const searcher = (model: MockLanguageModelV4): WebSearcher => ({
-    kind: 'deepseek',
-    service: 'deepseek',
-    model: 'deepseek-flash',
-    apiKey: 'sk-test',
-    languageModel: () => Promise.resolve(model),
-  });
-  // DeepSeek's Search API: each call answers with the next response.
-  const searchApi = (...responses: Response[]) => {
-    const calls: { url: string; body: unknown; auth: string | null }[] = [];
-    const fetcher = ((url: string, init: RequestInit) => {
-      calls.push({
-        url,
-        body: JSON.parse(String(init.body)),
-        auth: new Headers(init.headers).get('Authorization'),
-      });
-      return Promise.resolve(responses.shift() ?? Response.json({}));
-    }) as typeof fetch;
-    return { fetcher, calls };
+  // The gateway's search: each call answers with the next result, or
+  // throws the next error.
+  const searcher = (
+    model: MockLanguageModelV4,
+    ...answers: (WebSearchResult | Error)[]
+  ) => {
+    const calls: string[][] = [];
+    const value: WebSearcher = {
+      service: 'deepseek',
+      model: 'deepseek-flash',
+      languageModel: () => Promise.resolve(model),
+      search: (queries) => {
+        calls.push([...queries]);
+        const next = answers.shift() ?? { results: [] };
+        return next instanceof Error
+          ? Promise.reject(next)
+          : Promise.resolve(next);
+      },
+    };
+    return { searcher: value, calls };
   };
+  const gatewayError = (code: string) =>
+    Object.assign(new Error(`gateway ${code}`), { name: 'ModelError', code });
 
-  it("searches with DeepSeek's Search API, numbering the pages it returns", async () => {
+  it('numbers the pages a search returns and keeps the answer as written', async () => {
     const model = new MockLanguageModelV4({
       doGenerate: [
         searching('Acme funding'),
         answering('{"website":"https://acme.example","sources":[1]}'),
       ],
     });
-    const api = searchApi(
-      Response.json({
-        results: [
-          {
-            title: 'Acme raises a round',
-            url: 'https://news.example/acme',
-            site_name: 'Example News',
-            date: '2026-10-18T16:00:00+00:00',
-            summary: 'Acme raised 10 million.',
-          },
-          { title: 'Not a page', url: 'ftp://nope' },
-        ],
-      }),
-    );
-    const result = await searchWeb(searcher(model), 'Look up Acme', {
-      fetch: api.fetcher,
+    const { searcher: search, calls } = searcher(model, {
+      results: [
+        {
+          query: 'Acme funding',
+          status: 'success',
+          findings: 'Acme raised 10 million.',
+          sources: [
+            {
+              title: 'Acme raises a round',
+              url: 'https://www.news.example/acme',
+            },
+            {
+              title: 'Again',
+              url: 'https://www.news.example/acme/?utm_source=x',
+            },
+            { title: 'Not a page', url: 'ftp://nope' },
+          ],
+        },
+      ],
+    });
+    const result = await searchWeb(search, 'Look up Acme', {
       system: 'method',
     });
     // The answer stays as written: a website in it is data.
@@ -361,77 +249,91 @@ describe('the search through DeepSeek', () => {
       {
         index: 1,
         title: 'Acme raises a round',
-        url: 'https://news.example/acme',
-        site: 'Example News',
+        url: 'https://www.news.example/acme',
+        site: 'news.example',
       },
     ]);
     expect(result.usage).toEqual({ inputTokens: 20, outputTokens: 8 });
-    expect(api.calls).toEqual([
-      {
-        url: 'https://api.deepseek.com/v1/tools/search',
-        body: { query: 'Acme funding', count: 6 },
-        auth: 'Bearer sk-test',
-      },
-    ]);
+    expect(calls).toEqual([['Acme funding']]);
     // The first turn must search, with the model's reasoning off; the
-    // model reads each page under its number.
+    // model reads each page under its number, beside the findings.
     const [first, second] = model.doGenerateCalls;
     expect(first?.toolChoice).toEqual({ type: 'required' });
     expect(first?.tools?.map((tool) => tool.name)).toEqual(['web_search']);
     expect(first?.reasoning).toBe('none');
     expect(JSON.stringify(second?.prompt)).toContain(
-      '[ref_1] Acme raises a round',
+      '[ref_1] Acme raises a round (news.example)',
+    );
+    expect(JSON.stringify(second?.prompt)).toContain('Acme raised 10 million.');
+  });
+
+  it('fails, for good, a question that found only findings without pages (Qwen)', async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: [searching('Acme'), answering('{"events":[]}')],
+    });
+    const { searcher: search } = searcher(model, {
+      results: [
+        {
+          query: 'Acme',
+          status: 'unverified',
+          findings: 'Acme may have raised money.',
+          sources: [],
+        },
+      ],
+    });
+    const failure = await searchWeb(search, 'Look up Acme').catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(WebSearchError);
+    expect((failure as WebSearchError).transient).toBe(false);
+    expect((failure as WebSearchError).message).toContain('Alibaba Qwen');
+    // The model saw the findings marked as uncitable.
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(
+      'nothing here can be cited',
     );
   });
 
-  it('fails the question when its searches failed and found nothing', async () => {
+  it('says a model the plugin does not search with cannot, for good', async () => {
     const model = new MockLanguageModelV4({
       doGenerate: [searching('Acme'), answering('{}')],
     });
-    const api = searchApi(
-      Response.json(
-        { error: { message: 'Authentication Fails' } },
-        { status: 401 },
-      ),
+    const { searcher: search } = searcher(model, gatewayError('config'));
+    const failure = await searchWeb(search, 'Look up Acme').catch(
+      (error: unknown) => error,
     );
-    const failure = await searchWeb(searcher(model), 'Look up Acme', {
-      fetch: api.fetcher,
-    }).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(WebSearchError);
     expect((failure as WebSearchError).transient).toBe(false);
     expect((failure as WebSearchError).message).toContain(
-      'Authentication Fails',
+      'cannot search the web',
     );
+    // The question ends at the failed search.
+    expect(model.doGenerateCalls).toHaveLength(1);
+  });
+
+  it('fails the question, to be retried, when its searches failed and found nothing', async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: [searching('Acme'), answering('{}')],
+    });
+    const { searcher: search } = searcher(model, {
+      results: [{ query: 'Acme', status: 'failed', reason: 'timeout' }],
+    });
+    const failure = await searchWeb(search, 'Look up Acme').catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(WebSearchError);
+    expect((failure as WebSearchError).transient).toBe(true);
+    expect((failure as WebSearchError).message).toContain('timeout');
   });
 
   it('asks without the search when not searching', async () => {
     const model = new MockLanguageModelV4({
       doGenerate: [answering('{"events":[]}')],
     });
-    const api = searchApi();
-    const result = await searchWeb(searcher(model), 'reshape', {
-      search: false,
-      fetch: api.fetcher,
-    });
+    const { searcher: search, calls } = searcher(model);
+    const result = await searchWeb(search, 'reshape', { search: false });
     expect(result.text).toBe('{"events":[]}');
     expect(result.pages).toEqual([]);
     expect(model.doGenerateCalls[0]?.tools ?? []).toEqual([]);
-    expect(api.calls).toEqual([]);
-  });
-});
-
-describe("a search result's site", () => {
-  it('reads a name DeepSeek sent as the hex of its bytes', () => {
-    const url = 'https://www.yto.net.cn/about';
-    expect(siteName('e59c86e9809ae9809fe98092', url)).toBe('圆通速递');
-    expect(siteName('e4b8ade59bbde5aeb6e4babae6898de7bd91', url)).toBe(
-      '中国家人才网',
-    );
-    // A name as written stays, one that only looks like hex included.
-    expect(siteName('东方财富', url)).toBe('东方财富');
-    expect(siteName('facade', url)).toBe('facade');
-    // No name: the page's domain.
-    expect(siteName('', url)).toBe('yto.net.cn');
-    expect(siteName(undefined, url)).toBe('yto.net.cn');
+    expect(calls).toEqual([]);
   });
 });

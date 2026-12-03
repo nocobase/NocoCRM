@@ -136,9 +136,6 @@
     ]
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.78",
-    "@ai-sdk/google": "^4.0.93",
-    "@ai-sdk/openai": "^4.0.91",
     "@nocobase/app-cli": "1.0.0-beta.44",
     "@nocobase/app-cli-client": "0.1.0-beta.29",
     "@nocobase/app-plugin-agents": "2.0.0-beta.24",

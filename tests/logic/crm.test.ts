@@ -198,6 +198,8 @@ import { JobInterruptedError } from '@nocobase/jobs';
 import { readEntry } from '../../server/providers/crm/ai-entries.js';
 import type { FollowUpPayload } from '../../server/providers/crm/follow-up-jobs.js';
 import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import { MockLanguageModelV4 } from 'ai/test';
+import type { WebSearcher } from '../../server/providers/crm/web-research.js';
 import {
   DEMO_MARKER,
   deleteRecords,
@@ -276,6 +278,95 @@ const web = {
   answers: [] as { text: string; pages: Record<string, unknown>[] }[],
   calls: [] as { search: boolean }[],
 };
+// A model asked with the Agents plugin's web search, faked: each question
+// takes the next answer `next` gives, its pages what the search returns
+// (in their order, so they number from 1) and its text the model's answer;
+// `fail` makes the search fail, to be retried. `asked` sees each question
+// and whether it searches.
+type FakeAnswer = {
+  text: string;
+  pages: Record<string, unknown>[];
+  fail?: boolean;
+};
+function fakeSearcher(
+  next: () => FakeAnswer,
+  asked?: (question: string, search: boolean) => void,
+): WebSearcher {
+  let current: FakeAnswer = { text: '', pages: [] };
+  const usage = {
+    inputTokens: { total: 3000, noCache: 3000, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 300, text: 300, reasoning: 0 },
+  };
+  const model = new MockLanguageModelV4({
+    doGenerate: (options) => {
+      const searching = Boolean(options.tools?.length);
+      if (!options.prompt.some((message) => message.role === 'tool')) {
+        current = next();
+        const user = options.prompt.findLast(
+          (message) => message.role === 'user',
+        );
+        asked?.(
+          Array.isArray(user?.content)
+            ? user.content
+                .map((part) => (part.type === 'text' ? part.text : ''))
+                .join('')
+            : '',
+          searching,
+        );
+        if (searching)
+          return Promise.resolve({
+            content: [
+              {
+                type: 'tool-call' as const,
+                toolCallId: 'c1',
+                toolName: 'web_search',
+                input: JSON.stringify({ query: 'q' }),
+              },
+            ],
+            finishReason: { unified: 'tool-calls' as const, raw: 'tool_calls' },
+            usage,
+            warnings: [],
+          });
+      }
+      return Promise.resolve({
+        content: [{ type: 'text' as const, text: current.text }],
+        finishReason: { unified: 'stop' as const, raw: 'stop' },
+        usage,
+        warnings: [],
+      });
+    },
+  });
+  return {
+    service: 'deepseek',
+    model: 'deepseek-flash',
+    languageModel: () => Promise.resolve(model),
+    search: (queries) =>
+      current.fail
+        ? Promise.reject(
+            Object.assign(new Error('500 upstream'), {
+              name: 'ModelError',
+              code: 'network',
+            }),
+          )
+        : Promise.resolve({
+            results: queries.map((query) => ({
+              query,
+              status: 'success' as const,
+              findings: current.text,
+              sources: current.pages.map((page) => ({
+                title: toText(page.title),
+                url: toText(page.url),
+              })),
+            })),
+          }),
+  };
+}
+// The faked search the company signals ask: the next of `web.answers`.
+const webSearcher = (): WebSearcher =>
+  fakeSearcher(
+    () => web.answers.shift() ?? { text: '{"events":[]}', pages: [] },
+    (_question, search) => web.calls.push({ search }),
+  );
 let plans: CrmPlans;
 const planOutcomes: PlanOutcome[] = [];
 // What reached a conversation as news (a plan's outcome, the AI's work).
@@ -665,42 +756,9 @@ beforeAll(async () => {
   } as unknown as ReturnType<
     typeof container.resolve<typeof inAppNotificationStoreToken>
   >);
-  // The company signals with DashScope's search faked: each call answers
-  // the next of `web.answers`, in the native API's shape.
-  signals = new CompanySignals(
-    service,
-    () =>
-      web.on
-        ? {
-            kind: 'dashscope' as const,
-            service: 'qwen',
-            model: 'qwen3.8-flash',
-            apiKey: 'key',
-          }
-        : null,
-    {
-      fetch: (async (_url: string, init: { body: string }) => {
-        const body = JSON.parse(init.body) as {
-          parameters: { enable_search: boolean };
-        };
-        web.calls.push({ search: body.parameters.enable_search });
-        const next = web.answers.shift() ?? {
-          text: '{"events":[]}',
-          pages: [],
-        };
-        return new Response(
-          JSON.stringify({
-            output: {
-              choices: [{ message: { content: [{ text: next.text }] } }],
-              search_info: { search_results: next.pages },
-            },
-            usage: { input_tokens: 3000, output_tokens: 300 },
-          }),
-          { status: 200 },
-        );
-      }) as unknown as typeof fetch,
-    },
-  );
+  // The company signals with the web search faked: each question answers
+  // the next of `web.answers`.
+  signals = new CompanySignals(service, () => (web.on ? webSearcher() : null));
   container.instance(companySignalsToken, signals);
   // WhatsApp: credentials sealed by a stand-in for the secrets service, media
   // stored as CRM files, Meta's Cloud API faked for media.
@@ -2174,9 +2232,6 @@ describe('CRM API security and domain rules', () => {
 
   it('reads what the search found into the company form by the form-capture skill, in the language asked for', async () => {
     // The same search, and a model to read its findings with.
-    const { fetch: searchFetch } = (
-      signals as unknown as { options: { fetch: typeof fetch } }
-    ).options;
     const readerContainer = new ServiceContainer();
     const { calls, prompts } = fakeModel(readerContainer, {
       values: {
@@ -2196,16 +2251,9 @@ describe('CRM API security and domain rules', () => {
       sources: [2],
       said: null,
     });
-    const reading = new CompanySignals(
-      service,
-      () => ({
-        kind: 'dashscope' as const,
-        service: 'qwen',
-        model: 'qwen3.8-flash',
-        apiKey: 'key',
-      }),
-      { fetch: searchFetch, container: readerContainer },
-    );
+    const reading = new CompanySignals(service, () => webSearcher(), {
+      container: readerContainer,
+    });
     const findings = {
       text: 'Profile Co Ltd makes office software for hotel chains [ref_2].',
       pages: [
@@ -2251,16 +2299,9 @@ describe('CRM API security and domain rules', () => {
     // A reading that cannot be read: the search's own answer stands.
     const unread = new ServiceContainer();
     fakeModel(unread, { asText: 'no JSON here' });
-    const fallback = new CompanySignals(
-      service,
-      () => ({
-        kind: 'dashscope' as const,
-        service: 'qwen',
-        model: 'qwen3.8-flash',
-        apiKey: 'key',
-      }),
-      { fetch: searchFetch, container: unread },
-    );
+    const fallback = new CompanySignals(service, () => webSearcher(), {
+      container: unread,
+    });
     web.answers.push({
       text: JSON.stringify({ name: 'Fallback Co', uncertain: [], sources: [] }),
       pages: [],
@@ -4451,62 +4492,23 @@ describe('CRM lead evaluation', () => {
       let searching: 'answer' | 'fail' | 'none' = 'answer';
       container.instance(
         companySignalsToken,
-        new CompanySignals(
-          service,
-          () =>
-            searching === 'none'
-              ? null
-              : {
-                  kind: 'dashscope' as const,
-                  service: 'qwen',
-                  model: 'qwen3.8-flash',
-                  apiKey: 'key',
-                },
-          {
-            fetch: (async (_url: string, init: { body: string }) => {
-              const body = JSON.parse(init.body) as {
-                input: { messages: { content: { text: string }[] }[] };
-              };
-              searches.push(body.input.messages.at(-1)?.content[0]?.text ?? '');
-              if (searching === 'fail')
-                return new Response('{}', { status: 500 });
-              return new Response(
-                JSON.stringify({
-                  output: {
-                    choices: [
-                      {
-                        message: {
-                          content: [
-                            {
-                              text: '1. 调研精工做精密零件 [ref_1]\n2. 最近招聘数字化经理 [ref_2]\n3. 没有找到使用 Loomstack 的记录',
-                            },
-                          ],
-                        },
-                      },
-                    ],
-                    search_info: {
-                      search_results: [
-                        {
-                          index: 1,
-                          title: '调研精工官网',
-                          url: 'https://www.research.example/about',
-                          site_name: '调研精工',
-                        },
-                        {
-                          index: 2,
-                          title: '数字化经理招聘',
-                          url: 'https://jobs.example/1',
-                          site_name: 'Jobs',
-                        },
-                      ],
+        new CompanySignals(service, () =>
+          searching === 'none'
+            ? null
+            : fakeSearcher(
+                () => ({
+                  text: '1. 调研精工做精密零件 [ref_1]\n2. 最近招聘数字化经理 [ref_2]\n3. 没有找到使用 Loomstack 的记录',
+                  pages: [
+                    {
+                      title: '调研精工官网',
+                      url: 'https://www.research.example/about',
                     },
-                  },
-                  usage: { input_tokens: 10, output_tokens: 5 },
+                    { title: '数字化经理招聘', url: 'https://jobs.example/1' },
+                  ],
+                  fail: searching === 'fail',
                 }),
-                { status: 200 },
-              );
-            }) as unknown as typeof fetch,
-          },
+                (question) => searches.push(question),
+              ),
         ),
       );
       const evaluator = new LeadEvaluator(service, container);
@@ -4534,7 +4536,7 @@ describe('CRM lead evaluation', () => {
       expect(prompts[0]).toContain('made for this follow-up');
       expect(prompts[0]).toContain('最近招聘数字化经理 [ref_2]');
       expect(prompts[0]).toContain(
-        '[ref_1] 调研精工官网 (调研精工): https://www.research.example/about',
+        '[ref_1] 调研精工官网 (research.example): https://www.research.example/about',
       );
       expect(first.status).toBe('pending');
       expect(first.ai.research?.pages.map((p) => p.url)).toEqual([
