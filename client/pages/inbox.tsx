@@ -57,11 +57,16 @@ export default function InboxPage(): ReactElement {
           line that says it, with who and when, in its place
           (crmNoticeRenderer), is hidden: the
           record's heading below is the pane's, its full page opened from
-          the header's tools (NoticeOpenButton). A card picked in
+          the header's tools (NoticeOpenButton). The list's scrolling column
+          is given 1px more on its sides than the plugin's `px-3`: its cards
+          (and the suggestions' alike) are pulled out by their padding and
+          border, `-mx-[calc(--spacing(3)+1px)]`, which the column's own
+          overflow clipped by that pixel, cutting the bar marking the
+          selected or unread one and the card's rounded edge. A card picked in
           either list, even the one already shown: the pane's timeline
           lights its entry up anew (refocus). */}
       <div
-        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0'
+        className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_:has(>div>[data-crm-notice-pane])>header]:static [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)]'
         onClickCapture={(event) => {
           const target = event.target as Element;
           if (
