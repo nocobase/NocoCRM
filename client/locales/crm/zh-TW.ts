@@ -605,7 +605,7 @@ export const crmZhTW: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      '模型 8 分鐘內沒有答完。可在 Agents 裡用「設定模型和指令」為這項工作換一個更快的模型，再重新執行。',
+      '模型 8 分鐘內沒有答完。可在 Agents 中這個 Agent 頁面的「設定」裡換一個更快的模型，再重新執行。',
   },
   aiChip: {
     status: {

@@ -627,7 +627,7 @@ export const crmPtBR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'O modelo não respondeu em 8 minutos. Escolha um modelo mais rápido para este trabalho em “Definir o modelo e as instruções”, em Agents, e execute-o novamente.',
+      'O modelo não respondeu em 8 minutos. Escolha um modelo mais rápido em “Configurações”, na página deste agente em Agents, e execute-o novamente.',
   },
   aiChip: {
     status: {

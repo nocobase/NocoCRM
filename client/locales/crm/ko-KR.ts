@@ -616,7 +616,7 @@ export const crmKoKR: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      '모델이 8분 안에 응답하지 않았습니다. Agents의 "모델과 지침 설정"에서 이 작업에 더 빠른 모델을 고른 후 다시 실행하세요.',
+      '모델이 8분 안에 응답하지 않았습니다. Agents에서 이 에이전트 페이지의 "설정"에서 더 빠른 모델을 고른 후 다시 실행하세요.',
   },
   aiChip: {
     status: {

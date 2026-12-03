@@ -627,7 +627,7 @@ export const crmIdID: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Model tidak menjawab dalam 8 menit. Pilih model yang lebih cepat untuk pekerjaan ini lewat “Atur model dan instruksinya” di Agents, lalu jalankan lagi.',
+      'Model tidak menjawab dalam 8 menit. Pilih model yang lebih cepat di “Pengaturan” pada halaman agen ini di Agents, lalu jalankan lagi.',
   },
   aiChip: {
     status: {

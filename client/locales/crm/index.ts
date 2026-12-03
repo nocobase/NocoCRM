@@ -961,8 +961,8 @@ const wording = {
   // Why a failed AI card did not finish, after the card's own words.
   aiFailure: {
     timedOut: [
-      'The model did not answer within 8 minutes. Pick a faster model for this work with Set its model and instructions on Agents, then run it again.',
-      '模型 8 分钟内没有答完。可在 Agents 里用「设置模型和指令」为这项工作换一个更快的模型，再重新运行。',
+      "The model did not answer within 8 minutes. Pick a faster model under Settings on this agent's page in Agents, then run it again.",
+      '模型 8 分钟内没有答完。可在 Agents 中这个 Agent 页面的「设置」里换一个更快的模型，再重新运行。',
     ],
   },
   aiChip: {

@@ -624,7 +624,7 @@ export const crmViVN: CrmWording = {
   },
   aiFailure: {
     timedOut:
-      'Mô hình không trả lời trong vòng 8 phút. Hãy chọn một mô hình nhanh hơn cho công việc này bằng “Đặt mô hình và hướng dẫn” trong Agents, rồi chạy lại.',
+      'Mô hình không trả lời trong vòng 8 phút. Hãy chọn một mô hình nhanh hơn trong “Cài đặt” trên trang của agent này trong Agents, rồi chạy lại.',
   },
   aiChip: {
     status: {
