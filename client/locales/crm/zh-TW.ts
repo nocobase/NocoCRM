@@ -339,6 +339,15 @@ export const crmZhTW: CrmWording = {
     defaultModel: '模型：系統預設模型',
     setup: {
       title: '設定',
+      chatModels: '可用模型',
+      chatModelsHint:
+        '對話可以用這些模型回答。不選時提供所有已啟用服務的模型，之後新加的也會自動提供。',
+      allModels: '全部已啟用的模型',
+      startModel: '預設模型',
+      startModelHint: '新對話預設使用它，對話中可以切換。',
+      startModelAuto: '自動（{{model}}）',
+      noMatchingModels: '沒有符合的模型',
+      modelsSummary: '{{count}} 個模型 · 預設 {{model}}',
       model: '模型',
       defaultModel: '預設（{{model}}）',
       modelHintSignals:

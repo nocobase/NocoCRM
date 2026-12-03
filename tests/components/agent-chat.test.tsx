@@ -38,6 +38,8 @@ const state = vi.hoisted(() => ({
   plans: [] as unknown[],
   // Conversations the plugin answers 404 for.
   missing: [] as string[],
+  // The models an administrator offers the assistant (the workspace's).
+  assistantModels: undefined as string[] | undefined,
 }));
 
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => {
@@ -177,7 +179,9 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
     ...actual,
     useCrmApi: () => state.api,
     useCrmScopeKey: () => ['crm', 'root', 'zh-CN'],
-    useMetadata: () => ({ data: metadata }),
+    useMetadata: () => ({
+      data: { ...metadata, assistantModels: state.assistantModels },
+    }),
     useCrmText: () => ({ text, language: 'zh-CN' }),
   };
 });
@@ -251,6 +255,7 @@ function Where(): ReactElement {
 let runtime: I18nRuntime;
 beforeEach(async () => {
   state.agents = [agent];
+  state.assistantModels = undefined;
   state.open = [];
   state.missing = [];
   state.archived = [];
@@ -633,6 +638,34 @@ describe('the agent conversations', () => {
         config: {},
         model: { modelService: 'qwen', model: 'qwen-max' },
       }),
+    );
+    chatFake.reset();
+  });
+
+  it('offers only the models an administrator offers the assistant', async () => {
+    // GPT 5 alone offered; the conversation answers with Qwen.
+    chatFake.reset();
+    state.assistantModels = ['openai/gpt-5'];
+    chatFake.config = {
+      scope: ['crm'],
+      model: ['qwen/qwen-max', 'openai/gpt-5'],
+      selectedModel: { modelService: 'qwen', model: 'qwen-max' },
+    };
+    state.open = [conversation('c1', '顺丰这条线索怎么跟')];
+    renderAt('/agent-chat/c1');
+    // Moved to the one offered, which the conversation already allows.
+    await waitFor(() =>
+      expect(chatFake.configured).toEqual([
+        {
+          conversationId: 'c1',
+          config: {},
+          model: { modelService: 'openai', model: 'gpt-5' },
+        },
+      ]),
+    );
+    // One model: no picker once moved.
+    await waitFor(() =>
+      expect(screen.queryByRole('combobox', { name: '模型' })).toBeNull(),
     );
     chatFake.reset();
   });

@@ -355,6 +355,16 @@ export const crmFrFR: CrmWording = {
     defaultModel: 'Modèle : par défaut',
     setup: {
       title: 'Paramètres',
+      chatModels: 'Modèles disponibles',
+      chatModelsHint:
+        'Les conversations peuvent répondre avec ceux-ci. Sans choix, tous les modèles des services activés sont proposés, y compris ceux ajoutés plus tard.',
+      allModels: 'Tous les modèles activés',
+      startModel: 'Modèle par défaut',
+      startModelHint:
+        'Une nouvelle conversation commence avec lui ; on peut en changer dans la conversation.',
+      startModelAuto: 'Automatique ({{model}})',
+      noMatchingModels: 'Aucun modèle correspondant',
+      modelsSummary: '{{count}} modèles · par défaut {{model}}',
       model: 'Modèle',
       defaultModel: 'Par défaut ({{model}})',
       modelHintSignals:

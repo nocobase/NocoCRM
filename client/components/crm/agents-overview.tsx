@@ -18,6 +18,7 @@ import { ErrorNotice } from './common.js';
 import {
   useAgentReadiness,
   useAssistantDescription,
+  useAssistantModelChoices,
   useAssistantName,
 } from './agent-chat/ask.js';
 import {
@@ -77,76 +78,114 @@ export function AgentsOverview(): ReactElement {
 // Agents plugin keeps them, whether it can answer now (On, as a work
 // agent's tag reads, or why not), and its switch beside that tag, which
 // whoever manages the settings turns (server/providers/crm/agents.ts,
-// saveAssistantSwitch). Like the work agents' cards it names no model,
-// each conversation picking its own, and offers no conversation: the
-// header's button and the dock do. Off, it reads Off; the work agents run on.
+// saveAssistantSwitch). Its name opens its page (/agents/assistant), where
+// the models its conversations may answer with are chosen; the card names
+// how many and the default, each conversation picking among them. It offers
+// no conversation: the header's button and the dock do. Off, it reads Off;
+// the work agents run on.
 function AssistantCard(): ReactElement {
+  const { text } = useCrmText();
+  const [error, setError] = useState<unknown>();
+  const name = useAssistantName();
+  const description = useAssistantDescription();
+  const models = useAssistantModelChoices();
+  return (
+    <Card
+      className={`${FRAME} relative h-full transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring`}
+    >
+      <CardHeader>
+        <CardTitle className='flex items-center gap-2 text-base'>
+          {/* Round, as its conversations draw it. */}
+          <AssistantAvatar size='sm' />
+          {/* Its name opens its page (its models), the whole card
+              answering a click, the switch apart. */}
+          <Link
+            to='/agents/assistant'
+            className='min-w-0 truncate after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none'
+          >
+            {name}
+          </Link>
+          <span className='relative z-10 ml-auto flex min-w-0 items-center gap-2'>
+            <AssistantControls onError={setError} />
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className='flex h-full flex-col gap-3 text-sm'>
+        <p className='text-muted-foreground'>{description}</p>
+        <div className='relative z-10'>
+          <ErrorNotice error={error} />
+        </div>
+        {/* The models its conversations may answer with, the default
+            named (its page sets them). */}
+        {models.length ? (
+          <div className='mt-auto border-t border-border pt-3 text-xs text-muted-foreground'>
+            {text('agents.setup.modelsSummary', {
+              count: models.length,
+              model: `${models[0].serviceTitle} · ${models[0].modelLabel}`,
+            })}
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+// The assistant's switch, for whoever manages the settings, left of its tag
+// (On, Off, or why it cannot answer), on its card and its page; the switch
+// named for screen readers alone.
+export function AssistantControls({
+  onError,
+}: {
+  onError: (error: unknown) => void;
+}): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
   const api = useCrmApi();
   const refresh = useRefresh();
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<unknown>();
   const on = meta?.chat === true;
   const admin = meta?.settingsAccess === true;
+  const readiness = useAgentReadiness();
   const turn = async (enabled: boolean): Promise<void> => {
     setSaving(true);
-    setError(undefined);
+    onError(undefined);
     try {
       await api('aiAgents/assistant/switch', 'PUT', { enabled });
       await refresh();
     } catch (cause) {
-      setError(cause);
+      onError(cause);
     } finally {
       setSaving(false);
     }
   };
-  const name = useAssistantName();
-  const description = useAssistantDescription();
-  const readiness = useAgentReadiness();
   return (
-    <Card className={`${FRAME} h-full`}>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2 text-base'>
-          <AssistantAvatar size='sm' />
-          <span className='min-w-0 truncate'>{name}</span>
-          {/* Its switch, for whoever manages the settings, left of its tag;
-              named for screen readers alone. */}
-          <span className='ml-auto flex min-w-0 items-center gap-2'>
-            {admin ? (
-              <Switch
-                aria-label={toText(text('agents.overview.allowChat'))}
-                checked={on}
-                disabled={saving}
-                onCheckedChange={(next) => void turn(next)}
-              />
-            ) : null}
-            {!on ? (
-              <Badge className='shrink-0' variant='muted'>
-                {text('agents.off')}
-              </Badge>
-            ) : readiness.state === 'ready' ? (
-              <Badge className='shrink-0' variant='success'>
-                {text('agents.enabledTag')}
-              </Badge>
-            ) : readiness.state === 'unavailable' ? (
-              <Badge
-                className='min-w-0 truncate'
-                variant='muted'
-                title={readiness.reason}
-              >
-                {readiness.reason}
-              </Badge>
-            ) : null}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className='flex h-full flex-col gap-3 text-sm'>
-        {/* In full, with where its model is chosen at its end. */}
-        <p className='text-muted-foreground'>{description}</p>
-        <ErrorNotice error={error} />
-      </CardContent>
-    </Card>
+    <>
+      {admin ? (
+        <Switch
+          aria-label={toText(text('agents.overview.allowChat'))}
+          checked={on}
+          disabled={saving}
+          onCheckedChange={(next) => void turn(next)}
+        />
+      ) : null}
+      {!on ? (
+        <Badge className='shrink-0' variant='muted'>
+          {text('agents.off')}
+        </Badge>
+      ) : readiness.state === 'ready' ? (
+        <Badge className='shrink-0' variant='success'>
+          {text('agents.enabledTag')}
+        </Badge>
+      ) : readiness.state === 'unavailable' ? (
+        <Badge
+          className='min-w-0 truncate'
+          variant='muted'
+          title={readiness.reason}
+        >
+          {readiness.reason}
+        </Badge>
+      ) : null}
+    </>
   );
 }
 

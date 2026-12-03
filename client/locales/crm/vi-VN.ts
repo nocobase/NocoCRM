@@ -352,6 +352,16 @@ export const crmViVN: CrmWording = {
     defaultModel: 'Mô hình: mặc định',
     setup: {
       title: 'Cài đặt',
+      chatModels: 'Mô hình khả dụng',
+      chatModelsHint:
+        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Nếu không chọn, mọi mô hình của các dịch vụ đã bật đều được cung cấp, kể cả mô hình thêm sau.',
+      allModels: 'Tất cả mô hình đã bật',
+      startModel: 'Mô hình mặc định',
+      startModelHint:
+        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
+      startModelAuto: 'Tự động ({{model}})',
+      noMatchingModels: 'Không có mô hình phù hợp',
+      modelsSummary: '{{count}} mô hình · mặc định {{model}}',
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
       modelHintSignals:

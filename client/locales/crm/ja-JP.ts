@@ -350,6 +350,16 @@ export const crmJaJP: CrmWording = {
     defaultModel: 'モデル：デフォルト',
     setup: {
       title: '設定',
+      chatModels: '利用できるモデル',
+      chatModelsHint:
+        '会話はこれらのモデルで回答します。選択しない場合は、有効なサービスのすべてのモデル（後から追加されたものも含む）が提供されます。',
+      allModels: '有効なすべてのモデル',
+      startModel: '既定のモデル',
+      startModelHint:
+        '新しい会話はこのモデルで始まります。会話中に切り替えられます。',
+      startModelAuto: '自動（{{model}}）',
+      noMatchingModels: '一致するモデルはありません',
+      modelsSummary: '{{count}} 個のモデル · 既定 {{model}}',
       model: 'モデル',
       defaultModel: '既定（{{model}}）',
       modelHintSignals:

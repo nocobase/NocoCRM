@@ -538,6 +538,23 @@ const wording = {
     // instructions (work-agent-setup.tsx), then its triggers.
     setup: {
       title: ['Settings', '设置'],
+      chatModels: ['Available models', '可用模型'],
+      chatModelsHint: [
+        'Conversations may answer with these. With none chosen, every model of the enabled services is offered, those added later too.',
+        '对话可以用这些模型回答。不选时提供所有已启用服务的模型，之后新加的也会自动提供。',
+      ],
+      allModels: ['All enabled models', '全部已启用的模型'],
+      startModel: ['Default model', '默认模型'],
+      startModelHint: [
+        'A new conversation starts on it; people can switch in the conversation.',
+        '新对话默认使用它，对话中可以切换。',
+      ],
+      startModelAuto: ['Automatic ({{model}})', '自动（{{model}}）'],
+      noMatchingModels: ['No matching model', '没有匹配的模型'],
+      modelsSummary: [
+        '{{count}} models · default {{model}}',
+        '{{count}} 个模型 · 默认 {{model}}',
+      ],
       model: ['Model', '模型'],
       defaultModel: ['Default ({{model}})', '默认（{{model}}）'],
       modelHintSignals: [

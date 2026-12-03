@@ -354,6 +354,16 @@ export const crmEsES: CrmWording = {
     defaultModel: 'Modelo: el predeterminado',
     setup: {
       title: 'Configuración',
+      chatModels: 'Modelos disponibles',
+      chatModelsHint:
+        'Las conversaciones pueden responder con estos. Sin ninguno elegido, se ofrecen todos los modelos de los servicios activados, también los que se añadan después.',
+      allModels: 'Todos los modelos activados',
+      startModel: 'Modelo predeterminado',
+      startModelHint:
+        'Una conversación nueva empieza con él; se puede cambiar en la conversación.',
+      startModelAuto: 'Automático ({{model}})',
+      noMatchingModels: 'Ningún modelo coincide',
+      modelsSummary: '{{count}} modelos · predeterminado {{model}}',
       model: 'Modelo',
       defaultModel: 'Predeterminado ({{model}})',
       modelHintSignals:

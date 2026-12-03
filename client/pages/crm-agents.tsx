@@ -65,7 +65,16 @@ import {
   type AgentName,
   type Overview,
 } from '../components/crm/agent-kinds.js';
-import { AgentsOverview } from '../components/crm/agents-overview.js';
+import {
+  AgentsOverview,
+  AssistantControls,
+} from '../components/crm/agents-overview.js';
+import { AssistantModelSetup } from '../components/crm/assistant-model-setup.js';
+import {
+  useAssistantDescription,
+  useAssistantModelChoices,
+  useAssistantName,
+} from '../components/crm/agent-chat/ask.js';
 import GuidancePage from './crm-guidance.js';
 
 // The CRM's AI on one page, Agents in the menu (Agent work until
@@ -148,6 +157,8 @@ export default function AgentsPage(): ReactElement {
   if (slug === 'guidance') return <Guidance />;
   // The form capture, which no trigger starts: its setup alone.
   if (slug === CAPTURE_SLUG) return <CapturePage />;
+  // The assistant: its switch and the models its conversations offer.
+  if (slug === 'assistant') return <AssistantPage />;
   const agent = AGENTS.find((name) => SLUGS[name] === slug);
   // An address naming no agent leads to the cards.
   if (!agent) return <Navigate replace to='/agents' />;
@@ -934,6 +945,74 @@ function CapturePage(): ReactElement {
               ))}
             </ul>
           </div>
+        </CardContent>
+      </Card>
+    </CrmFrame>
+  );
+}
+
+// The assistant's page (/agents/assistant): its switch and tag, and the
+// models its conversations may answer with (assistant-model-setup.tsx),
+// which whoever manages the settings chooses; anyone else reads them, the
+// default first.
+function AssistantPage(): ReactElement {
+  const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  const admin = meta?.settingsAccess === true;
+  const name = useAssistantName();
+  const description = useAssistantDescription();
+  const models = useAssistantModelChoices();
+  const [error, setError] = useState<unknown>();
+  const parent = text('navigation.agentWork');
+  const levels = useMemo(
+    () => [{ label: parent, to: '/agents' }, { label: name }],
+    [parent, name],
+  );
+  usePageBreadcrumb(levels);
+  return (
+    <CrmFrame
+      back='/agents'
+      description={description}
+      wideDescription
+      title={
+        <span className='flex w-full flex-wrap items-center gap-2'>
+          {name}
+          {meta ? (
+            <span className='ml-auto flex items-center gap-2'>
+              <AssistantControls onError={setError} />
+            </span>
+          ) : null}
+        </span>
+      }
+    >
+      <ErrorNotice error={error} />
+      <Card className={FRAME}>
+        <CardHeader>
+          <CardTitle className='text-base'>
+            {text('agents.setup.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className='max-w-2xl'>
+          {admin ? (
+            <AssistantModelSetup />
+          ) : (
+            <div className='space-y-2 text-sm'>
+              <p className='font-medium'>{text('agents.setup.chatModels')}</p>
+              <ul className='space-y-1 text-muted-foreground'>
+                {models.map((model, index) => (
+                  <li key={`${model.modelService}/${model.model}`}>
+                    {model.serviceTitle} · {model.modelLabel}
+                    {index === 0
+                      ? ` (${toText(text('agents.setup.startModel'))})`
+                      : ''}
+                  </li>
+                ))}
+              </ul>
+              <p className='text-muted-foreground'>
+                {text('agents.adminOnly')}
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </CrmFrame>

@@ -48,6 +48,11 @@ import {
   type Work,
 } from '../providers/crm-agents/work-agents.js';
 import { SKILLS_MARKER } from '../providers/crm-agents/library.js';
+import {
+  assistantModels,
+  assistantModelSetting,
+  saveAssistantModels,
+} from '../providers/crm-agents/assistant-models.js';
 import { pendingDecisions } from '../providers/crm/lead-evaluation.js';
 import { mailTimelineToken } from '../providers/crm/mail-timeline.js';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
@@ -88,6 +93,8 @@ import {
   AgentQuery,
   AgentSwitchesSchema,
   AgentSwitchInput,
+  AssistantModelSetting,
+  AssistantModelSettingInput,
   AssistantSwitch,
   WorkAgentSetup,
   WorkAgentSetupInput,
@@ -217,6 +224,15 @@ export function registerWorkspaceRoutes(
           // offer the assistant: that, and its switch on.
           assistant: await service.assistantEnabled(),
           chat: await chatEnabled(service),
+          // The models its conversations may answer with (an
+          // administrator's choice on its page); none when the models
+          // cannot be read, the pages then offering every one.
+          assistantModels: app.container.has(agentsToken)
+            ? await assistantModels(
+                app.container.resolve(agentsToken),
+                service.database,
+              ).catch(() => [])
+            : [],
           // Whether the company's WhatsApp number is connected, or the demo
           // dataset's number holds conversations, so records show their
           // WhatsApp tab (whatsapp/service.ts).
@@ -829,6 +845,65 @@ export function registerWorkspaceRoutes(
           c.req.valid('json').enabled,
         ),
       }),
+  );
+
+  // The models the assistant's conversations may answer with, on its page
+  // (/agents/assistant), for whoever manages the settings
+  // (crm-agents/assistant-models.ts).
+  const assistantModelsOf = async () => {
+    const setting = await assistantModelSetting(service.database);
+    return {
+      ...setting,
+      offered: app.container.has(agentsToken)
+        ? await assistantModels(
+            app.container.resolve(agentsToken),
+            service.database,
+          )
+        : [],
+    };
+  };
+  router.get(
+    '/aiAgents/assistant/models',
+    describeRoute({
+      tags: ['Ai'],
+      summary: "Get the assistant's models",
+      operationId: 'getAssistantModels',
+      description: settingsOnly,
+      responses: {
+        '200': dataResponse(AssistantModelSetting),
+        ...apiErrorResponses,
+      },
+    }),
+    async (c) => {
+      await requireCapability(c.get('actor'), 'manage', 'settings');
+      return c.json({ data: await assistantModelsOf() });
+    },
+  );
+  router.put(
+    '/aiAgents/assistant/models',
+    describeRoute({
+      tags: ['Ai'],
+      summary: "Choose the assistant's models",
+      operationId: 'updateAssistantModels',
+      description: `${settingsOnly} Conversations offer the models picked, or every chat model of the enabled services while none is; a new one starts on the default. A model no enabled service offers is refused (\`invalidInput\`, field \`models\`), and a default outside those picked (field \`defaultModel\`).`,
+      responses: {
+        '200': dataResponse(AssistantModelSetting),
+        ...apiErrorResponses,
+      },
+    }),
+    apiValidator('json', AssistantModelSettingInput),
+    async (c) => {
+      await requireCapability(c.get('actor'), 'manage', 'settings');
+      if (!app.container.has(agentsToken))
+        throw new CrmError('invalidInput', 400, 'models');
+      const refused = await saveAssistantModels(
+        app.container.resolve(agentsToken),
+        service.database,
+        c.req.valid('json'),
+      );
+      if (refused) throw new CrmError('invalidInput', 400, refused.invalid);
+      return c.json({ data: await assistantModelsOf() });
+    },
   );
 
   // A work agent's setup on the Agent work page: the model it asks and the

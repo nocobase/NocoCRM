@@ -203,6 +203,24 @@ export function useChatModelChoices(enabled = true): readonly ModelChoice[] {
   }, [catalog.data]);
 }
 
+// The models a conversation with the assistant may answer with: those an
+// administrator offers it on its page (the workspace's `assistantModels`,
+// the default first), in that order; every chat model while the workspace
+// names none.
+export function useAssistantModelChoices(
+  enabled = true,
+): readonly ModelChoice[] {
+  const choices = useChatModelChoices(enabled);
+  const offered = useMetadata().data?.assistantModels;
+  return useMemo(() => {
+    if (!offered?.length) return choices;
+    return offered.flatMap((key) => {
+      const choice = choices.find((item) => modelKey(item) === key);
+      return choice ? [choice] : [];
+    });
+  }, [choices, offered]);
+}
+
 // The models a new conversation may answer with (the first the default)
 // and the one picked for the next conversation, which this browser
 // remembers.
@@ -211,7 +229,7 @@ export function useAgentModels(agent: ChatAgent | null): {
   model: ModelChoice | undefined;
   select: (key: string) => void;
 } {
-  const models = useChatModelChoices(Boolean(agent));
+  const models = useAssistantModelChoices(Boolean(agent));
   const [key, setKey] = useState(() => {
     try {
       return localStorage.getItem(MODEL_KEY) ?? '';

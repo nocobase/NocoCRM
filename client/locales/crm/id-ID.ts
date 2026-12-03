@@ -353,6 +353,16 @@ export const crmIdID: CrmWording = {
     defaultModel: 'Model: default',
     setup: {
       title: 'Pengaturan',
+      chatModels: 'Model yang tersedia',
+      chatModelsHint:
+        'Percakapan dapat menjawab dengan model ini. Jika tidak ada yang dipilih, semua model dari layanan yang aktif ditawarkan, termasuk yang ditambahkan kemudian.',
+      allModels: 'Semua model yang aktif',
+      startModel: 'Model bawaan',
+      startModelHint:
+        'Percakapan baru dimulai dengan model ini; bisa diganti di dalam percakapan.',
+      startModelAuto: 'Otomatis ({{model}})',
+      noMatchingModels: 'Tidak ada model yang cocok',
+      modelsSummary: '{{count}} model · bawaan {{model}}',
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
       modelHintSignals:

@@ -11031,6 +11031,121 @@ describe('agents', () => {
     expect(await agentOn(service, 'leads', 'taskDone')).toBe(true);
   });
 
+  it("offers the assistant's conversations the models an administrator picks, the default first", async () => {
+    const agents = fakeAgents as unknown as Record<string, unknown>;
+    // The enabled services' chat models, as the gateway's catalog lists
+    // them; a test may take one away.
+    let services = [
+      {
+        name: 'deepseek',
+        provider: 'deepseek',
+        models: [{ value: 'deepseek-flash', kind: 'chat' }],
+      },
+      {
+        name: 'ollama-cloud',
+        provider: 'ollama',
+        models: [
+          { value: 'deepseek-v4.1-flash', kind: 'chat' },
+          { value: 'glm-5.4', kind: 'chat' },
+        ],
+      },
+    ];
+    agents.models = {
+      gateway: { catalog: () => Promise.resolve({ services }) },
+    };
+    type Setting = {
+      models: string[];
+      defaultModel: string | null;
+      offered: string[];
+    };
+    const read = async (response: Response) =>
+      ((await response.json()) as { data: Setting }).data;
+    const offered = async () =>
+      (
+        (await (await request('/workspace', 'rep')).json()) as {
+          data: { assistantModels: string[] };
+        }
+      ).data.assistantModels;
+    const put = (body: unknown) =>
+      request('/aiAgents/assistant/models', 'admin', 'PUT', body);
+    try {
+      expect((await request('/aiAgents/assistant/models')).status).toBe(401);
+      expect((await request('/aiAgents/assistant/models', 'rep')).status).toBe(
+        403,
+      );
+      expect(
+        (
+          await request('/aiAgents/assistant/models', 'rep', 'PUT', {
+            models: [],
+            defaultModel: null,
+          })
+        ).status,
+      ).toBe(403);
+      // None picked: every chat model, DeepSeek's first.
+      expect(
+        await read(await request('/aiAgents/assistant/models', 'admin')),
+      ).toEqual({
+        models: [],
+        defaultModel: null,
+        offered: [
+          'deepseek/deepseek-flash',
+          'ollama-cloud/deepseek-v4.1-flash',
+          'ollama-cloud/glm-5.4',
+        ],
+      });
+      // A model no service offers, or a default outside those picked: refused.
+      for (const [body, field] of [
+        [{ models: ['nowhere/x'], defaultModel: null }, 'models'],
+        [
+          {
+            models: ['ollama-cloud/glm-5.4'],
+            defaultModel: 'deepseek/deepseek-flash',
+          },
+          'defaultModel',
+        ],
+      ] as const) {
+        const refused = await put(body);
+        expect(refused.status).toBe(400);
+        expect(
+          (
+            (await refused.json()) as {
+              error: { fieldViolations: { field: string }[] };
+            }
+          ).error.fieldViolations[0]?.field,
+        ).toBe(field);
+      }
+      // Two picked, the second the default: offered first, the others out.
+      const saved = await put({
+        models: ['deepseek/deepseek-flash', 'ollama-cloud/glm-5.4'],
+        defaultModel: 'ollama-cloud/glm-5.4',
+      });
+      expect(saved.status).toBe(200);
+      expect(await read(saved)).toMatchObject({
+        offered: ['ollama-cloud/glm-5.4', 'deepseek/deepseek-flash'],
+      });
+      expect(await offered()).toEqual([
+        'ollama-cloud/glm-5.4',
+        'deepseek/deepseek-flash',
+      ]);
+      // The default's service gone: the others picked, the default passed over.
+      services = services.filter((item) => item.name !== 'ollama-cloud');
+      expect(await offered()).toEqual(['deepseek/deepseek-flash']);
+      // None picked offered any more: every model, so a conversation has one.
+      await put({ models: ['deepseek/deepseek-flash'], defaultModel: null });
+      services = [
+        {
+          name: 'qwen',
+          provider: 'alibaba',
+          models: [{ value: 'qwen-max', kind: 'chat' }],
+        },
+      ];
+      expect(await offered()).toEqual(['qwen/qwen-max']);
+    } finally {
+      await put({ models: [], defaultModel: null }).catch(() => undefined);
+      delete agents.models;
+    }
+  });
+
   it("sets a work agent's skills from the library for whoever manages the settings, its method skill until changed", async () => {
     const agents = fakeAgents as unknown as Record<string, unknown>;
     agents.skills = {

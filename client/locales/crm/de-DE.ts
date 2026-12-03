@@ -359,6 +359,16 @@ export const crmDeDE: CrmWording = {
     defaultModel: 'Modell: Standard',
     setup: {
       title: 'Einstellungen',
+      chatModels: 'Verfügbare Modelle',
+      chatModelsHint:
+        'Unterhaltungen können mit diesen antworten. Ohne Auswahl werden alle Modelle der aktivierten Dienste angeboten, auch später hinzugefügte.',
+      allModels: 'Alle aktivierten Modelle',
+      startModel: 'Standardmodell',
+      startModelHint:
+        'Eine neue Unterhaltung beginnt damit; in der Unterhaltung kann gewechselt werden.',
+      startModelAuto: 'Automatisch ({{model}})',
+      noMatchingModels: 'Kein passendes Modell',
+      modelsSummary: '{{count}} Modelle · Standard {{model}}',
       model: 'Modell',
       defaultModel: 'Standard ({{model}})',
       modelHintSignals:

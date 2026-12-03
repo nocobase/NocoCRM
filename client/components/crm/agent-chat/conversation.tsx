@@ -70,7 +70,7 @@ import {
   useAgentReadiness,
   useAssistantDescription,
   useAssistantName,
-  useChatModelChoices,
+  useAssistantModelChoices,
   useCrmSubmit,
   type ModelChoice,
 } from './ask.js';
@@ -601,13 +601,15 @@ export function Conversation({
 }
 
 // The composer of a conversation under way, whose model picker switches
-// the model it answers with from its next reply, among every chat model on
-// offer now, as a new conversation's (assistant.ts's scope). A conversation
+// the model it answers with from its next reply, among the assistant's
+// models now (those an administrator offers it, as a new conversation's,
+// assistant-models.ts). A conversation
 // keeps the models it was created with, so one picked since (a service
 // added later) is reached by resolving the conversation's scopes again,
 // which lists the models of today; the plugin lets a page do that, not
 // set the list itself. A conversation whose model is gone (its service
-// removed or disabled) would fail every reply on it: it is moved to the
+// removed or disabled, or the model no longer offered) would fail every
+// reply on it or answer with a model withdrawn: it is moved to the
 // first model on offer, and the picker shows while it is not, even with a
 // single choice.
 function ConversationComposer({
@@ -623,7 +625,7 @@ function ConversationComposer({
 }): ReactElement {
   const api = useChatApi();
   const queryClient = useQueryClient();
-  const models = useChatModelChoices();
+  const models = useAssistantModelChoices();
   const key = ['crm', 'agent-chat', 'config', conversationId];
   const config = useQuery({
     queryKey: key,

@@ -352,6 +352,16 @@ export const crmRuRU: CrmWording = {
     defaultModel: 'Модель: по умолчанию',
     setup: {
       title: 'Настройки',
+      chatModels: 'Доступные модели',
+      chatModelsHint:
+        'Беседы могут отвечать этими моделями. Если ничего не выбрано, предлагаются все модели включённых сервисов, в том числе добавленные позже.',
+      allModels: 'Все включённые модели',
+      startModel: 'Модель по умолчанию',
+      startModelHint:
+        'Новая беседа начинается с неё; в беседе её можно сменить.',
+      startModelAuto: 'Автоматически ({{model}})',
+      noMatchingModels: 'Подходящих моделей нет',
+      modelsSummary: 'Моделей: {{count}} · по умолчанию {{model}}',
       model: 'Модель',
       defaultModel: 'По умолчанию ({{model}})',
       modelHintSignals:

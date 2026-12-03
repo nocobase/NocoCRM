@@ -354,6 +354,16 @@ export const crmPtBR: CrmWording = {
     defaultModel: 'Modelo: o padrão',
     setup: {
       title: 'Configurações',
+      chatModels: 'Modelos disponíveis',
+      chatModelsHint:
+        'As conversas podem responder com estes. Sem nenhum escolhido, todos os modelos dos serviços ativados são oferecidos, inclusive os adicionados depois.',
+      allModels: 'Todos os modelos ativados',
+      startModel: 'Modelo padrão',
+      startModelHint:
+        'Uma conversa nova começa com ele; é possível trocar na conversa.',
+      startModelAuto: 'Automático ({{model}})',
+      noMatchingModels: 'Nenhum modelo corresponde',
+      modelsSummary: '{{count}} modelos · padrão {{model}}',
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
       modelHintSignals:

@@ -33,7 +33,7 @@ import { heldActions } from './gate.js';
 import { assistantInstructions } from './preset.js';
 import { crmRuleLines } from './rules.js';
 import { CHAT_SKILLS, crmPlansSkill } from './skill.js';
-import { chatModels } from './work-agents.js';
+import { assistantModels } from './assistant-models.js';
 
 // The assistant people talk to, Sales Expert: a native chat of the Agents
 // plugin's OnlineAgentService (template 1.0.0-beta.74, Agents 1.0, which
@@ -632,11 +632,10 @@ export function configureAssistant(
       return {
         agentId: 'online',
         tool: ['crm', 'crm_skill'],
-        // Every chat model of the enabled services, DeepSeek's first: the
+        // The models an administrator offers it (every chat model of the
+        // enabled services, DeepSeek's first, until some are picked): the
         // first is a new conversation's, the rest what it may pick.
-        model: (await chatModels(agents, 'deepseek')).map(
-          (model) => `${model.modelService}/${model.model}`,
-        ),
+        model: await assistantModels(agents, service.database),
         systemPromptTemplate: await systemPrompt(
           service,
           settings,

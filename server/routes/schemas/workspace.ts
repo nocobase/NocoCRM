@@ -118,6 +118,10 @@ export const Workspace = z
       description:
         'Whether the pages offer the assistant: the AI can answer and an administrator has not switched the assistant off.',
     }),
+    assistantModels: z.array(z.string()).meta({
+      description:
+        'The models a conversation with the assistant may answer with, as `service/model`, the one a new conversation starts on first.',
+    }),
     agents: AgentSwitchesSchema,
     workAgentNames: z
       .record(
@@ -531,6 +535,28 @@ export const AgentOverview = z
     ),
   })
   .meta({ ref: 'CrmAgentOverview' });
+const AssistantModelSettingShape = {
+  models: z.array(z.string().min(1).max(400)).max(200).meta({
+    description:
+      'The models picked, as `service/model`; empty for every chat model of the enabled services.',
+  }),
+  defaultModel: z.string().min(1).max(400).nullable().meta({
+    description:
+      'The one a new conversation starts on, among those picked; null for the first.',
+  }),
+};
+export const AssistantModelSettingInput = z
+  .strictObject(AssistantModelSettingShape)
+  .meta({ ref: 'CrmAssistantModelSettingInput' });
+export const AssistantModelSetting = z
+  .object({
+    ...AssistantModelSettingShape,
+    offered: z.array(z.string()).meta({
+      description:
+        'The models a conversation is offered now, the one it starts on first.',
+    }),
+  })
+  .meta({ ref: 'CrmAssistantModelSetting' });
 export const AssistantSwitch = z
   .strictObject({
     enabled: z.boolean().meta({
