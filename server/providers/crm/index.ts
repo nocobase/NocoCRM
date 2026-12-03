@@ -25,8 +25,8 @@ import { sweepSearchAnswers } from '../crm-agents/search-answers.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { isEndOfDay, DEFAULT_TIME_ZONE } from './zone-time.js';
 import { scanDealSignals } from './deal-signals.js';
-import { pick } from '../../locales/crm-ai/index.js';
-import { scheduleTexts } from '../../locales/crm-ai/schedules.js';
+import { aiLanguageOf } from '../../locales/crm-ai/languages.js';
+import { aiTexts } from '../../locales/crm-ai/texts/index.js';
 import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
 import type { JobExecutor } from '@nocobase/jobs';
 import {
@@ -293,7 +293,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       const settings = await service.settings();
       // The scheduled tasks page shows these as stored, untranslated: in the
       // CRM's working language, the AI's.
-      const words = pick(scheduleTexts, settings.aiLanguage.startsWith('zh'));
+      const words = aiTexts(aiLanguageOf(settings.aiLanguage)).schedules;
       const timezone = settings.timeZone || DEFAULT_TIME_ZONE;
       const isObject = (config: unknown) =>
         config !== null && typeof config === 'object' && !Array.isArray(config)

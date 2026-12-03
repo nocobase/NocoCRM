@@ -1,3 +1,7 @@
+import {
+  aiLanguageOf,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
 import { randomUUID } from 'node:crypto';
 import type { Row } from '@nocobase/db';
 import {
@@ -385,14 +389,18 @@ export class CompanySignals {
     if (!searcher) throw new CrmError('signalsUnavailable', 409);
     const settings = await this.service.settings();
     // In the language the name was typed in, as a capture writes in its
-    // text's: a name in Chinese characters is looked up in Chinese, any
-    // other in the AI's language.
-    const chinese =
-      /\p{Script=Han}/u.test(name) || settings.aiLanguage.startsWith('zh');
+    // text's: a name in Chinese characters is looked up in Chinese where
+    // the AI's language is neither Chinese nor Japanese, any other in the
+    // AI's language.
+    const ai = aiLanguageOf(settings.aiLanguage);
+    const language: AiLanguage =
+      /\p{Script=Han}/u.test(name) && !['zh-CN', 'zh-TW', 'ja-JP'].includes(ai)
+        ? 'zh-CN'
+        : ai;
     try {
       const answer = await this.ask(
         searcher,
-        profileQuestion({ name, note: (input.note ?? '').trim() }, chinese),
+        profileQuestion({ name, note: (input.note ?? '').trim() }, language),
       );
       // The form filled from what the search found, by the form capture
       // agent as a new lead's or opportunity's; without a model to read
@@ -403,7 +411,7 @@ export class CompanySignals {
           ? await this.readProfileFound(answer, {
               name,
               note: (input.note ?? '').trim(),
-              chinese,
+              language,
               labels: captureLabels(input.labels),
               settings,
             })
@@ -413,7 +421,7 @@ export class CompanySignals {
       if (!profile) {
         const reshaped = await this.ask(
           searcher,
-          profileJsonQuestion(answer.text, chinese),
+          profileJsonQuestion(answer.text, language),
           false,
         );
         profile = readProfile({ ...reshaped, pages: answer.pages });
@@ -459,7 +467,7 @@ export class CompanySignals {
     input: {
       name: string;
       note: string;
-      chinese: boolean;
+      language: AiLanguage;
       labels: Record<string, string>;
       settings: Awaited<ReturnType<CrmService['settings']>>;
     },
@@ -485,8 +493,8 @@ export class CompanySignals {
     const read = await session
       .askJson(
         captureRequest({
-          task: profileTask(input.chinese),
-          language: input.chinese ? 'zh-CN' : 'en-US',
+          task: profileTask(input.language),
+          language: input.language,
           context: {
             fields,
             web: {
@@ -724,7 +732,7 @@ export class CompanySignals {
       },
       today,
       known.slice(0, KNOWN_NAMED).map((row) => toText(row.title)),
-      settings.aiLanguage.startsWith('zh'),
+      aiLanguageOf(settings.aiLanguage),
       Boolean(method),
     );
     const keys = new Set(known.map((row) => toText(row.eventKey)));

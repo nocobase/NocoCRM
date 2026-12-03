@@ -147,7 +147,7 @@ describe('reading company signals', () => {
       { name: 'Acme', website: 'acme.cn', city: 'Hangzhou' },
       TODAY,
       ['Acme raised a Series B.'],
-      true,
+      'zh-CN',
     );
     expect(question).toContain('"Acme" (website acme.cn, based in Hangzhou)');
     expect(question).toContain('from 2026-09-14 to 2026-10-14');
@@ -156,7 +156,7 @@ describe('reading company signals', () => {
     expect(question).toContain('Never write a URL');
     // With the method (the company-signals skill) as the system message,
     // the question keeps the rules and leaves what to omit to it.
-    const guided = signalQuestion({ name: 'Acme' }, TODAY, [], false, true);
+    const guided = signalQuestion({ name: 'Acme' }, TODAY, [], 'en-US', true);
     expect(guided).toContain('funding, hiring, leadership, business, risk');
     expect(guided).toContain('cite the pages that state it as [ref_n]');
     expect(guided).not.toContain('Leave out routine news');

@@ -995,13 +995,14 @@ describe('CRM API security and domain rules', () => {
       data: { settings: Record<string, unknown> };
     };
     expect(after.data.settings).not.toHaveProperty('aiEnabled');
-    // The AI's language is one of two, English by default, and a save
-    // tells the provider (which registers the assistant's prompt again).
+    // The AI's language is one of the interface's twelve, English by
+    // default, and a save tells the provider (which registers the
+    // assistant's prompt again).
     expect(after.data.settings.aiLanguage).toBe('en-US');
     expect(
       (
         await request('/systemSettings', 'admin', 'PUT', {
-          aiLanguage: 'fr-FR',
+          aiLanguage: 'fr-CA',
         })
       ).status,
     ).toBe(400);
@@ -1446,8 +1447,9 @@ describe('CRM API security and domain rules', () => {
       expect(toText(named.name)).toHaveLength(255);
       expect(
         toText(named.name).endsWith(
-          (await import('../../server/locales/crm-ai/index.js'))
-            .opportunitySuffix[0],
+          (await import('../../server/locales/crm-ai/texts/index.js')).aiTexts(
+            'zh-CN',
+          ).opportunitySuffix,
         ),
       ).toBe(true);
     } finally {
@@ -2305,7 +2307,9 @@ describe('CRM API security and domain rules', () => {
     ]);
     // By the skill, with the form's fields, their labels and the findings.
     expect(calls[0].system).toContain('# Method');
-    expect(prompts[0]).toContain('Write every text value in Chinese');
+    expect(prompts[0]).toContain(
+      'Write every text value in Simplified Chinese',
+    );
     expect(prompts[0]).toContain('"label":"名称"');
     expect(prompts[0]).toContain('[ref_2]');
     expect(prompts[0]).toContain('"ref":2');
@@ -5334,7 +5338,7 @@ describe('CRM lead evaluation', () => {
         [lead.id]: 'running',
       });
       await evaluator.idle();
-      expect(prompts[0]).toContain('email in Chinese.');
+      expect(prompts[0]).toContain('email in Simplified Chinese.');
       expect(await aiStates(service, [lead.id])).toEqual({
         [lead.id]: 'pending',
       });
@@ -5861,6 +5865,12 @@ describe('CRM opportunity follow-up', () => {
   });
 
   it('pauses or loses a deal with its reason and plans the task to come back', async () => {
+    const dealWords = async () =>
+      (await import('../../server/locales/crm-ai/texts/index.js')).aiTexts(
+        (await import('../../server/locales/crm-ai/languages.js')).aiLanguageOf(
+          (await service.settings()).aiLanguage,
+        ),
+      ).dealWords;
     const enabled = vi
       .spyOn(service, 'assistantEnabled')
       .mockResolvedValue(true);
@@ -5908,7 +5918,8 @@ describe('CRM opportunity follow-up', () => {
       expect(toText(pausedNow.resumeAt)).not.toBe('');
       expect(
         await service.get(actor('rep'), 'tasks', toText(decided.ai.taskId)),
-      ).toMatchObject({ name: 'resume' });
+        // Named in the AI's language, whoever decides.
+      ).toMatchObject({ name: (await dealWords()).resume });
 
       const { opportunity: lost } = await deal('输掉的商机');
       const lose = following({
@@ -5950,7 +5961,7 @@ describe('CRM opportunity follow-up', () => {
           'tasks',
           toText(lostDecision.ai.taskId),
         ),
-      ).toMatchObject({ name: 'revisit' });
+      ).toMatchObject({ name: (await dealWords()).revisit });
       // A closed deal has nothing to follow up.
       await expect(
         lose.evaluator.request(actor('rep'), lost.id),
@@ -10247,13 +10258,15 @@ describe('the tasks a follow-up reads', () => {
       actor('rep'),
       { opportunityId: toText(opportunity.id) },
       'Asia/Shanghai',
+      'zh-CN',
     );
     const refOf = (name: string) =>
       toText(rows.find((row) => row.subject === name)?.ref);
     expect(ids[refOf('跟进法务审核')]).toBe(planned.id);
     expect(ids[refOf('商务谈判')]).toBeUndefined();
-    // Both still named, for a reference left in text.
-    expect(names[refOf('商务谈判')]).toBe('商务谈判');
+    // Both still named, quoted as the AI's language quotes, for a
+    // reference left in text.
+    expect(names[refOf('商务谈判')]).toBe('「商务谈判」');
     expect(done.id).toBeTruthy();
   });
 });

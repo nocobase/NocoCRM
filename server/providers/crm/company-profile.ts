@@ -1,3 +1,7 @@
+import {
+  languageNames,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
 import { z } from 'zod';
 import { jsonIn } from './ai-model.js';
 import { countryCodes, streetAddress, subdivisionCode } from './geography.js';
@@ -29,18 +33,18 @@ type ProfileField = (typeof PROFILE_FIELDS)[number];
 // answer's JSON, citing the pages found as [ref_n].
 export function profileQuestion(
   input: { name: string; note: string },
-  chinese: boolean,
+  language: AiLanguage,
 ): string {
   // The language first and again last: a searcher that read mostly
   // English pages (LinkedIn, staff directories) answered a Chinese name in
   // English when it was asked once, among the rest.
-  const language = writtenIn(chinese);
+  const written = writtenIn(language);
   return [
-    language,
+    written,
     `Look up this company on the web: ${input.name}`,
     input.note ? `What the user adds about it: ${input.note}` : '',
     'Find its official name, website, LinkedIn page, industry, size, annual revenue, headquarters and what it does. Prefer its own website, its filings and reputable business sources. Leave out what you cannot find; never guess a number.',
-    language,
+    written,
     'Reply with JSON only, in this shape:',
     JSON.stringify({
       name: 'official name',
@@ -66,14 +70,17 @@ export function profileQuestion(
 }
 
 // The language the profile is written in, whatever the pages are in.
-function writtenIn(chinese: boolean): string {
-  return `Write everything in ${chinese ? 'Chinese' : 'English'}, whatever language the pages are in: the name as the company calls itself in that language, the description, the address, the state or province and the city, never translated or romanised into another script.`;
+function writtenIn(language: AiLanguage): string {
+  return `Write everything in ${languageNames[language]}, whatever language the pages are in: the name as the company calls itself in that language, the description, the address, the state or province and the city, never translated or romanised into another script.`;
 }
 
 // A prose answer reshaped into the JSON, without searching again, in the
 // language the question asked for.
-export function profileJsonQuestion(prose: string, chinese: boolean): string {
-  return `Turn this into JSON of the shape {"name","website","linkedin","industry","employees","annualRevenue","currency","country","state","city","address","description","uncertain":[],"sources":[]}, keeping its [ref_n] marks as numbers in "sources". ${writtenIn(chinese)} Reply with JSON only.\n\n${prose}`;
+export function profileJsonQuestion(
+  prose: string,
+  language: AiLanguage,
+): string {
+  return `Turn this into JSON of the shape {"name","website","linkedin","industry","employees","annualRevenue","currency","country","state","city","address","description","uncertain":[],"sources":[]}, keeping its [ref_n] marks as numbers in "sources". ${writtenIn(language)} Reply with JSON only.\n\n${prose}`;
 }
 
 const answerShape = z
@@ -227,9 +234,8 @@ export const PROFILE_HINTS: Readonly<Record<ProfileField, string>> = {
 
 // The task: the company the material names, filled from the search's
 // findings rather than from the material alone, in the language asked for.
-export function profileTask(chinese: boolean): string {
-  const language = chinese ? 'Chinese' : 'English';
-  return `Fill the new company form for the company the material names, by the form-capture method: fill the context's \`fields\` into \`values\`. The material is only its name and what the person adds, so here a field is filled from what \`web\` states about that company: \`web.found\` is a web search's findings, citing the pages in \`web.pages\` by their ref as [ref_n], and a value they state counts as stated. Leave out what they do not state; never guess a number. Beside \`values\`, \`sources\`: the refs of the pages your values come from, as numbers. Write every text value in ${language}, whatever language the findings or the pages are in: the name, the description, the address, the province and the city, never translated or romanised into another script. Call no tools.`;
+export function profileTask(language: AiLanguage): string {
+  return `Fill the new company form for the company the material names, by the form-capture method: fill the context's \`fields\` into \`values\`. The material is only its name and what the person adds, so here a field is filled from what \`web\` states about that company: \`web.found\` is a web search's findings, citing the pages in \`web.pages\` by their ref as [ref_n], and a value they state counts as stated. Leave out what they do not state; never guess a number. Beside \`values\`, \`sources\`: the refs of the pages your values come from, as numbers. Write every text value in ${languageNames[language]}, whatever language the findings or the pages are in: the name, the description, the address, the province and the city, never translated or romanised into another script. Call no tools.`;
 }
 
 // The reading's answer: the form's values, the ones to check, the pages.

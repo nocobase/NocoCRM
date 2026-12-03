@@ -98,7 +98,11 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
         userId: 'manager',
         assign: state.assign,
         assistant: state.assistant,
-        settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
+        settings: {
+          ...defaultSettings,
+          timeZone: 'Asia/Shanghai',
+          aiLanguage: 'zh-CN',
+        },
         definitions,
         users: [
           {
@@ -320,7 +324,7 @@ describe('a follow-up card without a model to ask', () => {
 });
 
 describe('the planned task description', () => {
-  it('heads what to prepare, ask and send, in the reader language', async () => {
+  it('heads what to prepare, ask and send, in the AI language', async () => {
     const { planDescription } =
       await import('../../server/providers/crm/plan.js');
     expect(
@@ -330,10 +334,10 @@ describe('the planned task description', () => {
           questions: [],
           email: { subject: '方案', body: '您好。' },
         },
-        true,
+        'zh-CN',
       ),
     ).toBe('**准备要点**\n- 带案例\n\n**邮件草稿**\n\n方案\n\n您好。');
-    expect(planDescription({ questions: ['Who decides?'] }, false)).toBe(
+    expect(planDescription({ questions: ['Who decides?'] }, 'en-US')).toBe(
       '**To ask**\n- Who decides?',
     );
   });
@@ -416,7 +420,7 @@ describe('a follow-up on a task that has an earlier one', () => {
       mergePlanDescription(
         before,
         { prep: ['新要点'], questions: ['新问题'] },
-        true,
+        'zh-CN',
       ),
     ).toBe(
       [
@@ -436,8 +440,8 @@ describe('a follow-up on a task that has an earlier one', () => {
       ].join('\n'),
     );
     // Run on what it wrote, the same follow-up changes nothing.
-    const once = mergePlanDescription('', { prep: ['要点'] }, true);
-    expect(mergePlanDescription(once, { prep: ['要点'] }, true)).toBe(once);
+    const once = mergePlanDescription('', { prep: ['要点'] }, 'zh-CN');
+    expect(mergePlanDescription(once, { prep: ['要点'] }, 'zh-CN')).toBe(once);
   });
 });
 

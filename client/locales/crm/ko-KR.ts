@@ -1182,10 +1182,6 @@ export const crmKoKR: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': '중국어 간체',
-    'en-US': '영어',
-  },
   inbox: {
     suggestions: 'AI 제안',
     showHandled: '처리된 제안 보기',

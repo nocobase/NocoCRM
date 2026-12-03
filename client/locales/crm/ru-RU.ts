@@ -1200,10 +1200,6 @@ export const crmRuRU: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': 'Китайский (упрощённый)',
-    'en-US': 'Английский',
-  },
   inbox: {
     suggestions: 'Предложения ИИ',
     showHandled: 'Показать обработанные предложения',

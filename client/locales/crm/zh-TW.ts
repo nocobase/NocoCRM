@@ -1154,10 +1154,6 @@ export const crmZhTW: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': '簡體中文',
-    'en-US': 'English',
-  },
   inbox: {
     suggestions: 'AI 建議',
     showHandled: '查看已處理的建議',

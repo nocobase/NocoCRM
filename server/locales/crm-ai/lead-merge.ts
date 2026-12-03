@@ -1,45 +1,5 @@
-// The words of the AI's proposal for merging two leads
-// (server/providers/crm/lead-merge.ts): the names it gives the two leads, which the model reuses in what it writes,
-// picked in the language it writes in.
-import type { Pair, Pairs } from './index.js';
-
-export const mergeLabels = {
-  // What the line that names a lead is headed (see nameLine).
-  callIt: ['称呼', 'Refer to as'],
-  unsaved: ['新整理的内容', 'the newly organised lead'],
-  thisLead: ['本页这条', 'this lead'],
-  otherLead: ['另一条', 'the other lead'],
-  unsavedSummary: [
-    '刚由 AI 从销售粘贴的文字整理出来，还没有保存成线索，没有任务和评论',
-    'Just organised by the AI from text a salesperson pasted; not yet saved as a lead, with no tasks or comments',
-  ],
-} as const satisfies Pairs;
-
-// A lead named by the day it was created (`day` as YYYY-MM-DD).
-export const createdOn = (day: string): Pair => {
-  const [, month, date] = day.split('-');
-  return [
-    `${Number(month)} 月 ${Number(date)} 日创建的那条`,
-    `the lead created on ${day}`,
-  ];
-};
-
-// The line that gives a lead the name the model is to call it by.
-export const nameLine = (name: string): Pair => [
-  `称呼：${name}`,
-  `Refer to as: ${name}`,
-];
-
-// A saved lead's dates and how much history it has.
-export const leadSummary = (
-  created: string,
-  updated: string,
-  tasks: number,
-  comments: number,
-): Pair => [
-  `创建于 ${created}，更新于 ${updated}；任务 ${tasks} 条，评论 ${comments} 条`,
-  `Created ${created}, updated ${updated}; ${tasks} tasks, ${comments} comments`,
-];
+// Words the merge of two leads (server/providers/crm/lead-merge.ts) reads;
+// what it puts in front of the model is in texts/ (mergeLabels).
 
 // The Chinese words at the end of a company's name that only say what kind
 // of company it is (joint-stock limited, limited liability, limited, group,

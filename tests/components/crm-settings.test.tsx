@@ -48,6 +48,11 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
   };
 });
 
+// The application's languages, outside the application's root here.
+vi.mock('@nocobase/app-plugin-i18n/client', () => ({
+  useAppLocale: () => ({ locales: [], locale: 'en-US' }),
+}));
+
 const { default: SettingsPage } =
   await import('../../client/pages/crm-settings.js');
 const { default: GuidancePage } =

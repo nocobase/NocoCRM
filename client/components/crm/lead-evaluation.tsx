@@ -1321,8 +1321,9 @@ function PlannedTask({
   // What the server plans when nothing here is changed.
   // Carrying on a task: its own values, its time moved only when it is
   // overdue, what to prepare added to what it says.
+  // Under the headings in the AI's language, as the server writes them.
   const added = follow
-    ? planDescription(verdict, language.startsWith('zh'))
+    ? planDescription(verdict, meta.settings.aiLanguage)
     : '';
   const proposed: Plan = existing
     ? {
@@ -1338,7 +1339,7 @@ function PlannedTask({
         description: mergePlanDescription(
           toText(existing.description),
           verdict,
-          language.startsWith('zh'),
+          meta.settings.aiLanguage,
         ),
       }
     : {

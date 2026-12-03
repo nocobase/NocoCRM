@@ -1,3 +1,4 @@
+import { aiLanguageOf, languageNames } from '../../locales/crm-ai/languages.js';
 import {
   CrmError,
   definitions,
@@ -128,7 +129,7 @@ export function captureRequest(input: {
   material: string;
   instruction?: string;
 }): string {
-  const language = input.language.startsWith('zh') ? 'Chinese' : 'English';
+  const language = languageNames[aiLanguageOf(input.language)];
   return [
     input.task,
     `Write \`said\` in ${language}, unless the person's request asks for another language, naming fields and choices by their labels.`,

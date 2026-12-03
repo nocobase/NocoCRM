@@ -80,7 +80,7 @@ describe('a company profile searched through the web search', () => {
     };
     const result = await searchWeb(
       searcher,
-      profileQuestion({ name: 'Acme', note: '' }, false),
+      profileQuestion({ name: 'Acme', note: '' }, 'en-US'),
     );
     const profile = readProfile(result);
     expect(profile?.input).toEqual({
@@ -144,16 +144,18 @@ describe('a company profile searched through the web search', () => {
 
 describe("the profile's language", () => {
   it('is asked for first and last, and kept when a prose answer is reshaped', () => {
-    const question = profileQuestion({ name: '圆通速递', note: '' }, true);
+    const question = profileQuestion({ name: '圆通速递', note: '' }, 'zh-CN');
     const lines = question.split('\n');
-    expect(lines[0]).toContain('Write everything in Chinese');
+    expect(lines[0]).toContain('Write everything in Simplified Chinese');
     expect(
-      lines.filter((line) => line.includes('Write everything in Chinese')),
+      lines.filter((line) =>
+        line.includes('Write everything in Simplified Chinese'),
+      ),
     ).toHaveLength(2);
-    expect(profileJsonQuestion('YTO Express is…', true)).toContain(
-      'Write everything in Chinese, whatever language the pages are in',
+    expect(profileJsonQuestion('YTO Express is…', 'zh-CN')).toContain(
+      'Write everything in Simplified Chinese, whatever language the pages are in',
     );
-    expect(profileJsonQuestion('圆通速递是…', false)).toContain(
+    expect(profileJsonQuestion('圆通速递是…', 'en-US')).toContain(
       'Write everything in English',
     );
   });

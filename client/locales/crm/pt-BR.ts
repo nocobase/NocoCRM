@@ -1205,10 +1205,6 @@ export const crmPtBR: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': 'Chinês simplificado',
-    'en-US': 'Inglês',
-  },
   inbox: {
     suggestions: 'Sugestões da IA',
     showHandled: 'Mostrar sugestões tratadas',

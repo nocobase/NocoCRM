@@ -1220,10 +1220,6 @@ export const crmDeDE: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': 'Vereinfachtes Chinesisch',
-    'en-US': 'Englisch',
-  },
   inbox: {
     suggestions: 'KI-Vorschläge',
     showHandled: 'Bearbeitete Vorschläge anzeigen',

@@ -1194,10 +1194,6 @@ export const crmJaJP: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': '簡体字中国語',
-    'en-US': '英語',
-  },
   inbox: {
     suggestions: 'AI 提案',
     showHandled: '対応済みの提案を表示',

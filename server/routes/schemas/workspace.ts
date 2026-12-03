@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AgentSwitches } from '../../providers/crm/agents.js';
 import { AGENDA_PAGE } from '../../providers/crm/dashboard.js';
 import type { PlaceMatch } from '../../providers/crm/geography.js';
+import { aiLanguages } from '../../locales/crm-ai/languages.js';
 import { LONG_TEXT_LIMIT } from '../../providers/crm/limits.js';
 import type { CrmSettings } from '../../providers/crm/schema.js';
 import type { ApproverRuleView as ServiceApproverRuleView } from '../../providers/crm/service.js';
@@ -22,7 +23,7 @@ const SettingsShape = {
   leadStaleDays: z.number().int(),
   staleDays: z.number().int(),
   nurtureReviewDays: z.number().int(),
-  aiLanguage: z.enum(['en-US', 'zh-CN']),
+  aiLanguage: z.enum(aiLanguages),
   assistantDock: z.boolean().meta({
     description: "Whether pages show the assistant's ask box at their bottom.",
   }),

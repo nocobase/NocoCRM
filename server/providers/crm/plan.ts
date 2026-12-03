@@ -1,10 +1,13 @@
 // The description of the task a follow-up's accept creates or carries
 // on: what to prepare, what to ask and the email draft, as Markdown under
-// headings in the reader's language. It imports only the headings' import-
+// headings in the AI's language. It imports only the headings' import-
 // free translations, so the browser bundle takes it too: the card shows,
 // and lets the person change, exactly what will be saved.
 
-import { planHeadings as HEADINGS } from '../../locales/crm-ai/index.js';
+import { aiLanguageOf, aiLanguages } from '../../locales/crm-ai/languages.js';
+import { allAiTexts, aiTexts } from '../../locales/crm-ai/texts/index.js';
+
+const HEADINGS = allAiTexts['en-US'].planHeadings;
 
 type Planned = {
   prep?: string[];
@@ -12,22 +15,27 @@ type Planned = {
   email?: { subject: string; body: string } | null;
 };
 
-// The parts, by kind, each under its heading (either language).
+// The parts, by kind, each under its heading (in any of the AI's languages).
 export type PlanPart = keyof typeof HEADINGS;
 type Part = PlanPart;
 
-// The part a line heads, if it is one of the headings (either language).
+// The part a line heads, if it is one of the headings (any language).
 function headingOf(line: string): Part | null {
   const match = /^\*\*(.+?)\*\*\s*$/u.exec(line.trim());
   if (!match) return null;
   for (const part of Object.keys(HEADINGS) as Part[])
-    if ((HEADINGS[part] as readonly string[]).includes(match[1].trim()))
+    if (
+      aiLanguages.some(
+        (code) => allAiTexts[code].planHeadings[part] === match[1].trim(),
+      )
+    )
       return part;
   return null;
 }
 
-function parts(verdict: Planned, zh: boolean): [Part, string][] {
-  const heading = (part: Part): string => `**${HEADINGS[part][zh ? 0 : 1]}**`;
+function parts(verdict: Planned, language: string): [Part, string][] {
+  const headings = aiTexts(aiLanguageOf(language)).planHeadings;
+  const heading = (part: Part): string => `**${headings[part]}**`;
   const out: [Part, string][] = [];
   if (verdict.prep?.length)
     out.push([
@@ -55,8 +63,8 @@ function parts(verdict: Planned, zh: boolean): [Part, string][] {
   return out;
 }
 
-export function planDescription(verdict: Planned, zh: boolean): string {
-  return parts(verdict, zh)
+export function planDescription(verdict: Planned, language: string): string {
+  return parts(verdict, language)
     .map(([, text]) => text)
     .join('\n\n');
 }
@@ -68,9 +76,9 @@ export function planDescription(verdict: Planned, zh: boolean): string {
 export function mergePlanDescription(
   existing: string,
   verdict: Planned,
-  zh: boolean,
+  language: string,
 ): string {
-  const fresh = new Map(parts(verdict, zh));
+  const fresh = new Map(parts(verdict, language));
   const earlier = planPartsOf(existing);
   return [
     earlier.own,
@@ -111,7 +119,7 @@ export function planPartChanges(
   verdict: Planned,
 ): Partial<Record<Part, 'added' | 'changed' | 'kept'>> {
   const before = planPartsOf(description).parts;
-  const after = new Map(parts(verdict, true));
+  const after = new Map(parts(verdict, 'zh-CN'));
   const body = (text: string | undefined): string =>
     (text ?? '')
       .split('\n')

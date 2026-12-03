@@ -1,8 +1,4 @@
-import {
-  chineseFollowUp,
-  englishFollowUp,
-  type GuidanceDays,
-} from '../guidance.js';
+import { followUpRules, type GuidanceDays } from '../guidance.js';
 
 // The business guidance the demo dataset is written for: the sales rules of
 // Loomstack, the fictional software company it sells for (its editions and
@@ -11,8 +7,8 @@ import {
 // (demoSettings in demo.ts), and a removal takes it back.
 export const demoGuidance = (days: GuidanceDays, language: string): string =>
   language.startsWith('zh')
-    ? `${chinese}\n\n${chineseFollowUp(days)}\n\n${chineseBoundaries}`
-    : `${english}\n\n${englishFollowUp(days)}\n\n${englishBoundaries}`;
+    ? `${chinese}\n\n${followUpRules(days, 'zh-CN')}\n\n${chineseBoundaries}`
+    : `${english}\n\n${followUpRules(days, 'en-US')}\n\n${englishBoundaries}`;
 
 const chinese = `# 公司定位
 - 公司名称：Loomstack（开源、AI 驱动的企业应用平台，用于搭建企业内部系统和业务应用）。

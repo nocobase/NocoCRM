@@ -496,7 +496,8 @@ export const notificationSwitches = {
   comments: 'notifyComments',
   taskReminders: 'notifyTaskReminders',
 } as const satisfies Record<NotificationKind, keyof CrmSettings>;
-export const aiLanguages = ['zh-CN', 'en-US'];
+// The languages the AI may work in (locales/crm-ai/languages.ts).
+export { aiLanguages } from '../../locales/crm-ai/languages.js';
 // The currency a company starts with, by the application's language
 // (`i18n.defaultLocale`): the one most of its users trade in, among
 // `currencies`; USD where theirs is not offered.

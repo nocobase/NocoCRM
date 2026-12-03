@@ -13,6 +13,9 @@ import {
 } from '../components/ui/card.js';
 import { Loading, ErrorNotice } from '../components/crm/common.js';
 import { Choice } from '../components/crm/form.js';
+import { useAppLocale } from '@nocobase/app-plugin-i18n/client';
+import { labelOf } from '#lib/language-label';
+import { aiLanguages } from '../../server/locales/crm-ai/languages.js';
 import {
   useCrmApi,
   useCrmQuery,
@@ -63,6 +66,7 @@ function SettingsForm({
   initial: SettingsResponse;
 }): ReactElement {
   const { text } = useCrmText();
+  const { locales } = useAppLocale();
   const api = useCrmApi();
   const refresh = useRefresh();
   const [settings, setSettings] = useState(initial.settings);
@@ -142,9 +146,18 @@ function SettingsForm({
             <Choice
               label={text('fields.aiLanguage')}
               value={toText(settings.aiLanguage)}
-              choices={['zh-CN', 'en-US'].map((v) => ({
+              // The interface's languages, each named as the language
+              // picker names it.
+              choices={aiLanguages.map((v) => ({
                 value: v,
-                label: text(`aiLanguages.${v}`),
+                label: labelOf(
+                  locales.find((item) => item.locale === v) ?? {
+                    locale: v,
+                    label:
+                      new Intl.DisplayNames([v], { type: 'language' }).of(v) ??
+                      v,
+                  },
+                ),
               }))}
               onChange={(v) => set(key, v)}
             />

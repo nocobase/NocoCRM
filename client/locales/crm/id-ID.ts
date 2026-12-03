@@ -1203,10 +1203,6 @@ export const crmIdID: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': 'Tionghoa Sederhana',
-    'en-US': 'Inggris',
-  },
   inbox: {
     suggestions: 'Saran AI',
     showHandled: 'Tampilkan saran yang sudah ditangani',

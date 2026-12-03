@@ -1193,10 +1193,6 @@ export const crmViVN: CrmWording = {
       whatsapp: 'WhatsApp',
     },
   },
-  aiLanguages: {
-    'zh-CN': 'Tiếng Trung giản thể',
-    'en-US': 'Tiếng Anh',
-  },
   inbox: {
     suggestions: 'Đề xuất AI',
     showHandled: 'Hiện các đề xuất đã xử lý',

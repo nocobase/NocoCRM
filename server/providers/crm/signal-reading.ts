@@ -1,3 +1,7 @@
+import {
+  languageNames,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
 import { z } from 'zod';
 import { jsonIn } from './ai-model.js';
 import type { WebAnswer, WebPage } from './web-research.js';
@@ -66,7 +70,7 @@ export function signalQuestion(
   company: CompanyFacts,
   today: string,
   known: readonly string[],
-  chinese: boolean,
+  language: AiLanguage,
   guided = false,
 ): string {
   const since = dayBefore(today, SIGNAL_WINDOW_DAYS);
@@ -87,7 +91,7 @@ export function signalQuestion(
     known.length
       ? `Already known, do not report again: ${known.map((k) => `"${k}"`).join('; ')}.`
       : '',
-    `Write "title" (one sentence) and "summary" (at most two sentences) in ${chinese ? 'Simplified Chinese' : 'English'}.`,
+    `Write "title" (one sentence) and "summary" (at most two sentences) in ${languageNames[language]}.`,
     'Return only one JSON object: {"events":[{"type":"funding|hiring|leadership|business|risk","title":"...","summary":"...","date":"YYYY-MM-DD","refs":[1]}]}',
   ]
     .filter(Boolean)

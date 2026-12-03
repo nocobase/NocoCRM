@@ -2,14 +2,14 @@ import { loggingToken } from '@nocobase/app-server/logging';
 import type { Row } from '@nocobase/db';
 import type { ServiceResolver } from '@nocobase/service-provider';
 import { z } from 'zod';
-import { lang, pick } from '../../locales/crm-ai/index.js';
 import {
-  companySuffixes,
-  createdOn,
-  leadSummary,
-  mergeLabels,
-  nameLine,
-} from '../../locales/crm-ai/lead-merge.js';
+  aiLanguageOf,
+  fill,
+  languageNames,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
+import { companySuffixes } from '../../locales/crm-ai/lead-merge.js';
+import { aiTexts } from '../../locales/crm-ai/texts/index.js';
 import { openSession } from './ai-model.js';
 import { settingsGuidance } from './guidance.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
@@ -525,7 +525,7 @@ export async function mergeProposal(
   };
   if (!groups.length || !(await service.assistantEnabled())) return fallback;
   const settings = await service.settings();
-  const zh = settings.aiLanguage.startsWith('zh');
+  const language = aiLanguageOf(settings.aiLanguage);
   const users = await service.users(actor);
   // A date as the pages show it, in the CRM's time zone.
   const day = (value: unknown): string => {
@@ -541,9 +541,17 @@ export async function mergeProposal(
   // How the reason names each lead to the person, who sees no A or B: by
   // the day it was created, the one on the page and the other where both
   // were created the same day, and the unsaved one as what was organised.
-  const t = pick(mergeLabels, zh);
-  const dated = (s: MergeSide): string =>
-    createdOn(day(s.lead.createdAt))[lang(zh)];
+  const t = aiTexts(language).mergeLabels;
+  const dated = (s: MergeSide): string => {
+    const created = day(s.lead.createdAt);
+    const [year, month, date] = created.split('-');
+    return fill(t.createdOn, {
+      day: created,
+      year: Number(year),
+      month: Number(month),
+      date: Number(date),
+    });
+  };
   const label = (s: MergeSide): string =>
     s.lead.id === UNSAVED
       ? t.unsaved
@@ -554,15 +562,15 @@ export async function mergeProposal(
         : dated(s);
   const describe = (s: MergeSide): string =>
     [
-      nameLine(label(s))[lang(zh)],
+      `${t.callIt}: ${label(s)}`,
       s.lead.id === UNSAVED
         ? t.unsavedSummary
-        : leadSummary(
-            day(s.lead.createdAt),
-            day(s.lead.updatedAt),
-            s.tasks,
-            s.comments,
-          )[lang(zh)],
+        : fill(t.leadSummary, {
+            created: day(s.lead.createdAt),
+            updated: day(s.lead.updatedAt),
+            tasks: s.tasks,
+            comments: s.comments,
+          }),
       ...groups.flatMap((group) =>
         group.map((key) => {
           const value = s.lead[key];
@@ -590,7 +598,7 @@ export async function mergeProposal(
         describe(b),
         groups.map((g) => g[0]),
         a.keepable && b.keepable ? null : a.keepable ? 'A' : 'B',
-        zh,
+        language,
       ),
       proposalShape,
       AbortSignal.timeout(90_000),
@@ -660,9 +668,9 @@ function mergePrompt(
   b: string,
   fields: string[],
   only: 'A' | 'B' | null,
-  zh: boolean,
+  language: AiLanguage,
 ): string {
-  const t = pick(mergeLabels, zh);
+  const t = aiTexts(language).mergeLabels;
   return `The two leads are very likely the same enquiry and are to be merged into one. Give a merge plan: which lead to keep (keep), and for each differing field below, which lead's value to take (pick).
 Rules:
 - Keep the one with more history (more tasks and comments) and the further follow-up; when they are about even, keep the one created earlier.${only ? `\n- Only ${only} may be kept.` : ''}
@@ -677,7 +685,7 @@ Rules:
 - The reader cannot see the code names A and B: in reason and why, refer to each lead by its "${t.callIt}", never as A or B.
 - "${t.unsaved}" is not yet saved as a lead: do not say on which day it was created, and do not give its having no tasks as a reason; it is to be merged into the existing lead, so the one kept is always the existing lead, and reason need only say that it is the same enquiry as the existing lead.
 - Write values in natural words (in progress, trade show, food and beverage), not codes or field names such as working or exhibition.
-- Write reason and why in ${zh ? 'Chinese' : 'English'}.
+- Write reason and why in ${languageNames[language]}.
 
 # Lead A
 ${a}

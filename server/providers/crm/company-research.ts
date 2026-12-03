@@ -1,3 +1,7 @@
+import {
+  languageNames,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
 import { readEntry } from './ai-entries.js';
 import { RESEARCH_FRESH_MS, type LeadResearch } from './lead-research.js';
 import { toText, type CrmRecord } from './schema.js';
@@ -138,7 +142,7 @@ export function companyResearchDue(input: {
 // who it is, cited by [ref_n].
 export function companyQuestion(
   company: CrmRecord,
-  input: { chinese: boolean },
+  input: { language: AiLanguage },
 ): string {
   const name = toText(company.name ?? '').trim();
   const known = [
@@ -154,7 +158,7 @@ export function companyQuestion(
     known.join('\n'),
     `Find, about ${name} itself: its official name and website, industry, number of employees, headquarters and address, and what it does.`,
     'Prefer its own website, its filings and reputable sources, and use only pages about this company. Leave out a page that may be about another company of the same name, and say so when you cannot tell which company is meant. Do not look up any person. Never guess; for what you cannot find, say it was not found.',
-    `Write the whole answer in ${input.chinese ? 'Chinese' : 'English'}, whatever language the pages are in, as short points.`,
+    `Write the whole answer in ${languageNames[input.language]}, whatever language the pages are in, as short points.`,
     'After each point cite the pages that state it as [ref_n].',
   ]
     .filter(Boolean)

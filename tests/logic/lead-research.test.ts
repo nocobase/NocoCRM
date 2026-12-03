@@ -77,7 +77,7 @@ describe("a lead follow-up's look-up question", () => {
     const lead = { id: 'l', company: '调研精工', city: '杭州' };
     const target = { company: '调研精工', website: '', domain: 'r.example' };
     const refs = researchQuestion(lead, target, {
-      chinese: true,
+      language: 'zh-CN',
       today: '2026-10-19',
       seller: 'Loomstack',
     });
@@ -93,10 +93,10 @@ describe("a lead follow-up's look-up question", () => {
     );
     expect(refs).toContain('under the three headings');
     expect(refs).toContain('Do not look up any person');
-    expect(refs).toContain('Write the whole answer in Chinese');
+    expect(refs).toContain('Write the whole answer in Simplified Chinese');
     expect(refs).toContain('as [ref_n]');
     const unnamed = researchQuestion(lead, target, {
-      chinese: false,
+      language: 'en-US',
       today: '2026-10-19',
     });
     expect(unnamed).toContain('as [ref_n]');

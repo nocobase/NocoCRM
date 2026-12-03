@@ -1,4 +1,5 @@
-import { lang, opportunitySuffix } from '../../locales/crm-ai/index.js';
+import { aiLanguageOf, isAiLanguage } from '../../locales/crm-ai/languages.js';
+import { aiTexts } from '../../locales/crm-ai/texts/index.js';
 import { normalizePhone } from './phone.js';
 import {
   LIST_LIMIT,
@@ -85,7 +86,6 @@ import {
   defaultSettings,
   defaultCurrencyFor,
   defaultTimeZoneFor,
-  aiLanguages,
   definitions,
   entities,
   fieldsFor,
@@ -292,8 +292,10 @@ export class CrmService {
       ...defaultSettings,
       currency: defaultCurrencyFor(options.defaultLocale),
       timeZone: defaultTimeZoneFor(options.defaultLocale),
-      aiLanguage: options.defaultLocale?.startsWith('zh')
-        ? 'zh-CN'
+      // The application's language where the AI writes in it, else the
+      // default.
+      aiLanguage: options.defaultLocale
+        ? aiLanguageOf(options.defaultLocale)
         : defaultSettings.aiLanguage,
     };
   }
@@ -318,10 +320,7 @@ export class CrmService {
     // The former `user` choice (each user's own language) is gone: the chat
     // follows the user's language by itself, and the AI's own work uses one
     // language for the whole team, the default unless one was chosen.
-    if (
-      stored.aiLanguage !== undefined &&
-      !aiLanguages.includes(stored.aiLanguage)
-    )
+    if (stored.aiLanguage !== undefined && !isAiLanguage(stored.aiLanguage))
       delete stored.aiLanguage;
     // Mentions and replies were told under the record-change switch until
     // they had one of their own: a row from before keeps what it chose.
@@ -438,7 +437,7 @@ export class CrmService {
     } catch {
       throw new CrmError('invalidInput', 400, 'timeZone');
     }
-    if (!aiLanguages.includes(value.aiLanguage))
+    if (!isAiLanguage(value.aiLanguage))
       throw new CrmError('invalidInput', 400, 'aiLanguage');
     for (const key of [
       'taskReminderMinutes',
@@ -1758,8 +1757,9 @@ export class CrmService {
     // import or a conversion that names none) is called as the forms suggest:
     // its company's name and "opportunity", in the CRM's working language.
     if (!input.name && entity === 'opportunities' && input.companyId) {
-      const suffix =
-        opportunitySuffix[lang(settings.aiLanguage.startsWith('zh'))];
+      const suffix = aiTexts(
+        aiLanguageOf(settings.aiLanguage),
+      ).opportunitySuffix;
       const company = toText(
         (await this.get(actor, 'companies', toText(input.companyId), tx)).name,
       );

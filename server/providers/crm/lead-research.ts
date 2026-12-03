@@ -1,3 +1,7 @@
+import {
+  languageNames,
+  type AiLanguage,
+} from '../../locales/crm-ai/languages.js';
 import { readEntry } from './ai-entries.js';
 import { toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
@@ -162,7 +166,7 @@ export function researchQuestion(
   lead: CrmRecord,
   target: { company: string; website: string; domain: string },
   input: {
-    chinese: boolean;
+    language: AiLanguage;
     today: string;
     seller?: string | null;
   },
@@ -185,7 +189,7 @@ export function researchQuestion(
     input.seller &&
       `3. Whether ${name} uses or has looked at the products of ${input.seller}: a code repository, a forum post, an article or a case study naming both.`,
     'Prefer its own website, its filings and reputable sources, and use only pages about this company. Leave out a page that may be about another company of the same name, and say so when you cannot tell which company is meant. Do not look up any person. Never guess; for what you cannot find, say it was not found.',
-    `Write the whole answer in ${input.chinese ? 'Chinese' : 'English'}, whatever language the pages are in, as short points under the ${input.seller ? 'three' : 'two'} headings.`,
+    `Write the whole answer in ${languageNames[input.language]}, whatever language the pages are in, as short points under the ${input.seller ? 'three' : 'two'} headings.`,
     'After each point cite the pages that state it as [ref_n].',
   ]
     .filter(Boolean)
