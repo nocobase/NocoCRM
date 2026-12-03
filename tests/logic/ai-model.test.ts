@@ -82,20 +82,19 @@ const storedSettings = (
   >);
 
 describe("the CRM's model", () => {
-  it("answers with DeepSeek's fast model when it is offered, else the first chat model, the company research's among those that search", async () => {
+  it('answers with the first chat model of the enabled services while the agent has none chosen', async () => {
     const services = [
       service('qwen', 'alibaba', ['qwen-max']),
       service('deepseek', 'deepseek', ['deepseek-pro', 'deepseek-flash']),
     ];
     expect(
       await crmModel(gatewayWith({ services }).container, 'leads'),
-    ).toEqual({ modelService: 'deepseek', model: 'deepseek-flash' });
+    ).toEqual({ modelService: 'qwen', model: 'qwen-max' });
     expect(await crmModel(gatewayWith().container, 'leads')).toEqual({
       modelService: 'qwen',
       model: 'qwen-max',
     });
-    // The company research searches the web with its model: one whose
-    // provider can.
+    // Every work alike, the company signals' too: no provider is put first.
     expect(
       await crmModel(
         gatewayWith({
@@ -106,7 +105,7 @@ describe("the CRM's model", () => {
         }).container,
         'signals',
       ),
-    ).toEqual({ modelService: 'qwen', model: 'qwen-max' });
+    ).toEqual({ modelService: 'local', model: 'llama' });
     // No model anywhere, or no Agents plugin: the AI is off.
     expect(
       await crmModel(gatewayWith({ services: [] }).container, 'leads'),

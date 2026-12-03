@@ -6178,6 +6178,7 @@ describe('CRM opportunity follow-up', () => {
           industry: 'manufacturing',
           employees: '51-200',
           country: 'CN',
+          state: '江苏',
           city: '苏州',
           description: '精密零件制造商',
         },
@@ -11209,7 +11210,7 @@ describe('agents', () => {
           })
         ).status,
       ).toBe(403);
-      // None picked: every chat model, DeepSeek's first.
+      // None picked: every chat model, in the services' order.
       expect(
         await read(await request('/aiAgents/assistant/models', 'admin')),
       ).toEqual({
@@ -13177,7 +13178,7 @@ describe("The assistant's conversations on the Agents plugin", () => {
     }
   });
 
-  it("gives the assistant's conversations the CRM's prompt, its tools and every chat model, DeepSeek's first", async () => {
+  it("gives the assistant's conversations the CRM's prompt, its tools and every chat model, in the services' order", async () => {
     const configurator = new OnlineAgentConfigurator();
     const resolvers: unknown[] = [];
     const container = new ServiceContainer();
@@ -13232,7 +13233,7 @@ describe("The assistant's conversations on the Agents plugin", () => {
     expect(scope).toMatchObject({
       agentId: 'online',
       tool: ['crm', 'crm_skill'],
-      model: ['deepseek/flash', 'qwen/max'],
+      model: ['qwen/max', 'deepseek/flash'],
     });
     const prompt = scope.systemPrompt;
     // Who it works for, how it reaches the CRM, how changes are proposed,

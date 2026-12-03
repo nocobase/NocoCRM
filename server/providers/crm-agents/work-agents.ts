@@ -37,14 +37,6 @@ export type Work = (typeof WORKS)[number];
 
 export type ModelRef = { modelService: string; model: string };
 
-// The model every work asks first when its service is configured
-// (server/config/ai.ts): DeepSeek's fast one, the company signals' too
-// since 2026-10-19, when it searches through DeepSeek's Search API
-// (web-research.ts; Qwen's fast one led that work before). A model that
-// reasons at length (Qwen Max) spent minutes and thousands of tokens of
-// thinking on each follow-up, which the work does not need.
-const FIRST_MODEL = { provider: 'deepseek', model: 'deepseek-flash' };
-
 export const WORK_AGENTS: Record<
   Work,
   { name: string; skill: string; task: string }
@@ -225,17 +217,13 @@ export async function saveWorkAgent(
   );
 }
 
-// Every chat model of the enabled services, in their order, the services of
-// `preferred`'s provider first.
+// Every chat model of the enabled services, in their order (no provider
+// put first since 2026-12-03, when DeepSeek's services led).
 export async function chatModels(
   agents: Agents,
-  preferred?: string,
 ): Promise<(ModelRef & { provider: string })[]> {
   const { services } = await agents.models.gateway.catalog('chat');
-  return [
-    ...services.filter((service) => service.provider === preferred),
-    ...services.filter((service) => service.provider !== preferred),
-  ].flatMap((service) =>
+  return services.flatMap((service) =>
     service.models
       .filter((model) => model.kind === 'chat')
       .map((model) => ({
@@ -246,19 +234,14 @@ export async function chatModels(
   );
 }
 
-// The model a work asks while nobody chose one: DeepSeek's fast one, else
-// the first chat model (every model searches the web: the company
-// signals' once preferred those that could); null while no service offers
-// a chat model.
+// The model a work asks while nobody chose one: the first chat model of
+// the enabled services (DeepSeek's fast one led until 2026-12-03, each
+// agent now running on the model chosen on its page); null while no
+// service offers a chat model.
 function defaultModel(
   models: readonly (ModelRef & { provider: string })[],
 ): ModelRef | null {
-  const first =
-    models.find(
-      (model) =>
-        model.provider === FIRST_MODEL.provider &&
-        model.model === FIRST_MODEL.model,
-    ) ?? models[0];
+  const first = models[0];
   return first
     ? { modelService: first.modelService, model: first.model }
     : null;
@@ -276,7 +259,7 @@ export async function workAgentRun(
   const setting = database
     ? (await workAgentSettings(database))[work]
     : undefined;
-  const models = await chatModels(agents, FIRST_MODEL.provider);
+  const models = await chatModels(agents);
   const chosen = setting?.model;
   const offered =
     chosen &&

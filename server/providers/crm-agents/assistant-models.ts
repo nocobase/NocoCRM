@@ -55,7 +55,7 @@ export async function assistantModels(
   agents: Agents,
   database: DatabaseManager | null,
 ): Promise<string[]> {
-  const offered = (await chatModels(agents, 'deepseek')).map(modelKeyOf);
+  const offered = (await chatModels(agents)).map(modelKeyOf);
   const setting = database
     ? await assistantModelSetting(database)
     : { models: [], defaultModel: null };
