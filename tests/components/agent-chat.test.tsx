@@ -569,11 +569,12 @@ describe('the agent conversations', () => {
     expect(screen.getByText('还没有配置 AI 模型')).toBeTruthy();
   });
 
-  it('moves a conversation whose model is gone to the model still on offer', async () => {
+  it('moves a conversation whose model is gone to the first model on offer', async () => {
     // Created with Qwen and a model whose service was removed since, and
     // answering with the removed one: every reply on it would fail.
     chatFake.reset();
     chatFake.config = {
+      scope: ['crm'],
       model: ['qwen/qwen-max', 'ollama/deepseek-r1:8b'],
       selectedModel: { modelService: 'ollama', model: 'deepseek-r1:8b' },
     };
@@ -583,30 +584,56 @@ describe('the agent conversations', () => {
       expect(chatFake.configured).toEqual([
         {
           conversationId: 'c1',
+          config: {},
           model: { modelService: 'qwen', model: 'qwen-max' },
         },
       ]),
     );
-    // Moved once; with a single model left, no picker.
-    await waitFor(() =>
-      expect(screen.queryByRole('combobox', { name: '模型' })).toBeNull(),
-    );
+    // Moved once; every model on offer to pick from.
+    expect(
+      await screen.findByRole('combobox', { name: '模型' }),
+    ).toHaveTextContent('Qwen Max');
     expect(chatFake.configured).toHaveLength(1);
     chatFake.reset();
   });
 
-  it('offers the models a conversation was created with', async () => {
+  it('offers every model on offer, one added since through its scopes', async () => {
+    // Created while only Qwen was set up; OpenAI was added since.
+    const user = userEvent.setup();
     chatFake.reset();
     chatFake.config = {
-      model: ['qwen/qwen-max', 'openai/gpt-5'],
-      selectedModel: { modelService: 'openai', model: 'gpt-5' },
+      scope: ['crm'],
+      model: ['qwen/qwen-max'],
+      selectedModel: { modelService: 'qwen', model: 'qwen-max' },
     };
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
     renderAt('/agent-chat/c1');
-    expect(
-      await screen.findByRole('combobox', { name: '模型' }),
-    ).toHaveTextContent('GPT 5');
+    const picker = await screen.findByRole('combobox', { name: '模型' });
+    expect(picker).toHaveTextContent('Qwen Max');
     expect(chatFake.configured).toEqual([]);
+    await user.click(picker);
+    await user.click(await screen.findByRole('option', { name: /GPT 5/ }));
+    // Not among the conversation's models: its scopes resolved again.
+    await waitFor(() =>
+      expect(chatFake.configured).toEqual([
+        {
+          conversationId: 'c1',
+          config: { scope: ['crm'] },
+          model: { modelService: 'openai', model: 'gpt-5' },
+        },
+      ]),
+    );
+    await waitFor(() => expect(picker).toHaveTextContent('GPT 5'));
+    // Back to one it had: no scopes resolved.
+    await user.click(picker);
+    await user.click(await screen.findByRole('option', { name: /Qwen Max/ }));
+    await waitFor(() =>
+      expect(chatFake.configured.at(-1)).toEqual({
+        conversationId: 'c1',
+        config: {},
+        model: { modelService: 'qwen', model: 'qwen-max' },
+      }),
+    );
     chatFake.reset();
   });
 

@@ -68,6 +68,7 @@ export function Composer({
   models = [],
   model,
   onModel,
+  pickAlways = false,
   onSend,
 }: {
   disabled: boolean;
@@ -77,6 +78,9 @@ export function Composer({
   models?: readonly ModelChoice[];
   model?: ModelChoice;
   onModel?: (key: string) => void;
+  // The picker even with a single model: a conversation whose own model
+  // is gone shows what it now answers with.
+  pickAlways?: boolean;
   onSend: (message: ComposerSend) => void;
 }): ReactElement {
   const { text } = useCrmText();
@@ -264,7 +268,7 @@ export function Composer({
               </TooltipTrigger>
               <TooltipContent>{text('agentPanel.attachHint')}</TooltipContent>
             </Tooltip>
-            {model && models.length > 1 && onModel ? (
+            {model && onModel && (models.length > 1 || pickAlways) ? (
               <Select
                 value={modelKey(model)}
                 disabled={blocked}

@@ -80,10 +80,11 @@ export const chatFake = {
   // one picked), the default every model with none picked; and the models
   // the CRM picked for a conversation since.
   config: null as {
+    scope?: string[];
     model: string[];
     selectedModel: { modelService: string; model: string } | null;
   } | null,
-  configured: [] as { conversationId: string; model: Row }[],
+  configured: [] as { conversationId: string; config: Row; model: Row }[],
   reset(): void {
     this.loading = false;
     this.agents = [AI_AGENT];
@@ -176,12 +177,17 @@ const api = {
     ),
   configure: (
     conversationId: string,
-    _config: Row,
+    options: Row,
     model: { modelService: string; model: string },
   ) => {
-    chatFake.configured.push({ conversationId, model });
+    chatFake.configured.push({ conversationId, config: options, model });
+    // Its scopes resolved again: today's models, as the CRM's scope lists
+    // them.
     const config = {
-      model: (chatFake.config ?? { model: [] }).model,
+      ...chatFake.config,
+      model: options.scope
+        ? MODELS.map((item) => `${item.modelService}/${item.model}`)
+        : (chatFake.config ?? { model: [] }).model,
       selectedModel: model,
     };
     if (chatFake.config) chatFake.config = config;

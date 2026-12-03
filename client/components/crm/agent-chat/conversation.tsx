@@ -43,6 +43,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -600,12 +601,15 @@ export function Conversation({
 }
 
 // The composer of a conversation under way, whose model picker switches
-// the model it answers with from its next reply, among those the
-// conversation was created with. A conversation whose model is gone (its
-// service removed or disabled) would fail every reply on it, and with one
-// model left the picker would not show to change it: the conversation is
-// moved to the first model still on offer, and the picker stays while it
-// is not, even with a single choice.
+// the model it answers with from its next reply, among every chat model on
+// offer now, as a new conversation's (assistant.ts's scope). A conversation
+// keeps the models it was created with, so one picked since (a service
+// added later) is reached by resolving the conversation's scopes again,
+// which lists the models of today; the plugin lets a page do that, not
+// set the list itself. A conversation whose model is gone (its service
+// removed or disabled) would fail every reply on it: it is moved to the
+// first model on offer, and the picker shows while it is not, even with a
+// single choice.
 function ConversationComposer({
   conversationId,
   disabled,
@@ -619,15 +623,16 @@ function ConversationComposer({
 }): ReactElement {
   const api = useChatApi();
   const queryClient = useQueryClient();
-  const choices = useChatModelChoices();
+  const models = useChatModelChoices();
   const key = ['crm', 'agent-chat', 'config', conversationId];
   const config = useQuery({
     queryKey: key,
     queryFn: () => api.configuration(conversationId),
     staleTime: 30_000,
   });
-  const offered = new Set(config.data?.model ?? []);
-  const models = choices.filter((choice) => offered.has(modelKey(choice)));
+  const offered = config.data?.model;
+  const allowed = useMemo(() => offered ?? [], [offered]);
+  const scope = config.data?.scope;
   const selected = config.data?.selectedModel;
   const current = selected
     ? models.find((choice) => modelKey(choice) === modelKey(selected))
@@ -639,7 +644,11 @@ function ConversationComposer({
       api
         .configure(
           conversationId,
-          {},
+          // A model the conversation was not created with: its scopes
+          // resolved again, to today's models.
+          allowed.length && !allowed.includes(modelKey(picked)) && scope
+            ? { scope }
+            : {},
           { modelService: picked.modelService, model: picked.model },
         )
         .then((snapshot) =>
@@ -648,7 +657,7 @@ function ConversationComposer({
             snapshot,
           ),
         ),
-    [api, conversationId, queryClient],
+    [allowed, api, conversationId, queryClient, scope],
   );
   // Moved once a conversation, to the model the composer shows.
   const moved = useRef<string | null>(null);
@@ -662,10 +671,11 @@ function ConversationComposer({
     <Composer
       disabled={disabled}
       reason={reason}
-      {...((models.length > 1 || gone) && model
+      {...(model
         ? {
             models,
             model,
+            pickAlways: gone,
             onModel: (next: string) => {
               const picked = models.find((choice) => modelKey(choice) === next);
               if (!picked) return;
