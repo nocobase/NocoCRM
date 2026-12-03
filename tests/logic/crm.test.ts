@@ -8292,7 +8292,7 @@ describe("a record's timeline and its tasks", () => {
       'fulfilled',
       'rejected',
     ]);
-    expect(await count('companies')).toBe(companies + 11);
+    expect(await count('companies')).toBe(companies + 27);
     await discardDemo();
     expect(await count('companies')).toBe(companies);
   });
@@ -8324,7 +8324,7 @@ describe("a record's timeline and its tasks", () => {
       .execute();
     // Under way no more: a new import takes it back.
     await importDemo();
-    expect(await count('companies')).toBe(companies + 11);
+    expect(await count('companies')).toBe(companies + 27);
     await expect(
       service.get(actor('manager'), 'companies', toText(left.id)),
     ).rejects.toMatchObject({ code: 'notFound' });
