@@ -189,7 +189,12 @@ export interface DemoContent {
     readonly DemoDoneTask[],
     readonly DemoDoneTask[],
   ];
-  readonly invalidLeadTasks: readonly [DemoDoneTask, DemoDoneTask];
+  readonly invalidLeadTasks: readonly [
+    DemoDoneTask,
+    DemoDoneTask,
+    DemoDoneTask,
+    DemoDoneTask,
+  ];
   // The matters of the completed and planned tasks on the first deals.
   readonly completedMatters: readonly string[];
   readonly completedFeedback: readonly string[];
@@ -240,7 +245,7 @@ export interface DemoMore {
   readonly leads: readonly DemoLead[];
   // The first contact on each invalid lead of the round, with what came
   // of it (after the content's own invalidLeadTasks).
-  readonly invalidLeadTasks: readonly DemoDoneTask[];
+  readonly invalidLeadTasks: readonly [DemoDoneTask, DemoDoneTask];
   readonly whatsapp: DemoWhatsApp['conversations'];
 }
 
