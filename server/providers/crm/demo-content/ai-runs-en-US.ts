@@ -390,7 +390,7 @@ export const enAiRuns: DemoAiRuns = {
           'Demo agreed for next Tuesday 2 pm online (email of {{date:-4}})',
         ],
         edition: 'Professional',
-        nextStep: { type: 'task', subject: 'next follow-up', inDays: 1 },
+        nextStep: { type: 'task', subject: 'Next follow-up', inDays: 1 },
         prep: [
           'Recap demo agreed for next Tuesday 2 pm online',
           'Confirm who attends from their side (Ethan Walsh?)',
@@ -912,7 +912,7 @@ export const enAiRuns: DemoAiRuns = {
         ],
         nextStep: {
           type: 'task',
-          subject: 'final terms discussion',
+          subject: 'Final terms discussion',
           inDays: 0,
         },
         prep: [
@@ -972,7 +972,7 @@ export const enAiRuns: DemoAiRuns = {
         ],
         nextStep: {
           type: 'task',
-          subject: 'purchase decision follow-up',
+          subject: 'Purchase decision follow-up',
           inDays: 0,
         },
         prep: [
@@ -996,13 +996,13 @@ export const enAiRuns: DemoAiRuns = {
         approvals: [
           {
             topic: 'paymentTerms',
-            name: 'payment milestones 30/40/30 in the contract',
+            name: 'Payment milestones 30/40/30 in the contract',
             description:
               "Customer's finance team wants payment split 30/40/30 across milestones; the standard is payment in full within 30 days, and 30/40/30 stretches payment over the project, so it is worth approving to keep the deal moving (customer's WhatsApp of {{date:-4}}).",
           },
           {
             topic: 'commitment',
-            name: 'onboarding training extended from two days to four',
+            name: 'Onboarding training extended from two days to four',
             description:
               "Customer was offered four days of onboarding training instead of the standard two; doubling the training entitlement is a services commitment beyond the listed services, worth requesting to close the price gap (owner's email of {{date:-4}}).",
           },
@@ -1057,7 +1057,7 @@ export const enAiRuns: DemoAiRuns = {
           'Source-code ownership term still unapproved',
           'Several open tasks dated far beyond the {{date:20}} close date',
         ],
-        nextStep: { type: 'task', subject: 'demo preparation', inDays: 2 },
+        nextStep: { type: 'task', subject: 'Demo preparation', inDays: 2 },
         prep: [
           'Confirm whether demo was held and capture feedback',
           'Bring scenario demo materials with customer sample data',
@@ -1467,7 +1467,7 @@ export const enAiRuns: DemoAiRuns = {
           'Six-week go-live commitment not yet approved',
           'Second quote for the training system should not delay the dashboard',
         ],
-        nextStep: { type: 'task', subject: 'phase review', inDays: 8 },
+        nextStep: { type: 'task', subject: 'Phase review', inDays: 8 },
         prep: [
           'Bring confirmed requirements list and the Professional quote',
           'State the six-week go-live conditions from the approval',
@@ -1802,7 +1802,7 @@ export const enAiRuns: DemoAiRuns = {
         ],
         nextStep: {
           type: 'task',
-          subject: 'proposal details confirmation',
+          subject: 'Proposal details confirmation',
           inDays: 13,
         },
         prep: [
