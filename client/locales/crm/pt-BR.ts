@@ -1897,7 +1897,7 @@ export const crmPtBR: CrmWording = {
     conversations: 'Todas as conversas',
     records: 'Registros',
     communication: 'Comunicação',
-    mailbox: 'Caixa de e-mail',
+    mailbox: 'Correio',
     whatsapp: 'WhatsApp',
     settings: 'Configurações',
     users: 'Usuários',

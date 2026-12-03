@@ -1864,7 +1864,7 @@ export const crmKoKR: CrmWording = {
     conversations: '모든 대화',
     records: '레코드',
     communication: '커뮤니케이션',
-    mailbox: '메일함',
+    mailbox: '메일',
     whatsapp: 'WhatsApp',
     settings: '설정',
     users: '사용자',

@@ -1,52 +1,38 @@
-import { AgentAvatar } from '@nocobase/app-plugin-agents/client/chat';
 import type { ReactElement } from 'react';
 import { useCrmText } from './api.js';
 import { useWorkAgentName, type Work } from './work-agent-name.js';
 
 // A sentence naming the agent (`{{agent}}` in the text at `textKey`), its
-// name set off from the words around it, led by its avatar as the Agents
-// page draws it.
+// name set off from the words around it and named as an agent, "<name>
+// Agent" (`agentWork.words.actor`), with no avatar: plain words that wrap as
+// a sentence does, their spaces kept, level with the words around them. The
+// agent's avatar is its own on the Agents page and in its conversations.
 export function AgentSentence({
   textKey,
   name,
   nameClassName = 'font-medium text-foreground',
-  avatar = true,
+  asAgent = true,
 }: {
   textKey: string;
   name: string;
   // The name in bold black among the words, by default; in a button, a
   // chip or a tooltip, their own colour.
   nameClassName?: string;
-  // Led by its avatar, by default; not beside the AI's sparkle on a chip.
-  avatar?: boolean;
+  // "<name> Agent", by default; a button's, a chip's or a tooltip's words
+  // ("Run <name>") keep the name alone.
+  asAgent?: boolean;
 }): ReactElement {
   const { text } = useCrmText();
   const [before = '', after = ''] = String(
     text(textKey, { agent: '\u0000' }),
   ).split('\u0000');
-  // Without an avatar, plain words that wrap as a sentence does, their
-  // spaces kept.
-  if (!avatar)
-    return (
-      <span>
-        {before}
-        <span className={nameClassName}>{name}</span>
-        {after}
-      </span>
-    );
-  // With it, a centred row, so the avatar sits level with the words: the
-  // spaces around the name (trimmed, as a flex row drops them) become its
-  // gaps.
   return (
-    <span className='inline-flex min-w-0 items-center gap-1'>
-      {before.trim() ? <span>{before.trim()}</span> : null}
-      <span
-        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap ${nameClassName}`}
-      >
-        <AgentAvatar name={name} size='xs' />
-        {name}
+    <span>
+      {before}
+      <span className={nameClassName}>
+        {asAgent ? text('agentWork.words.actor', { agent: name }) : name}
       </span>
-      {after.trim() ? <span>{after.trim()}</span> : null}
+      {after}
     </span>
   );
 }
@@ -74,8 +60,8 @@ export function WorkAgentLabel({
   );
 }
 
-// A record's AI words naming its work's agent (`agentWork.words.<wordKey>`)
-// with its avatar: its buttons, chips, cards, progress and timeline lines.
+// A record's AI words naming its work's agent (`agentWork.words.<wordKey>`):
+// its buttons, chips, cards, progress and timeline lines.
 // The AI's own words (`fallback`) while the work has no agent of its own.
 // For an attribute or a pin's title, which take text alone, useAgentWords.
 export function AgentWords({
@@ -88,12 +74,11 @@ export function AgentWords({
   work: Work;
   wordKey: string;
   fallback: string;
-  // In a button, a chip or a tooltip: the name in their colour, without
-  // its avatar, the AI's sparkle leading them.
+  // In a button, a chip or a tooltip: the name alone, in their colour, the
+  // AI's sparkle leading them.
   inButton?: boolean;
-  // Without its avatar, in the words' own weight and colour: who did an
-  // entry on the timeline (`actor`, "<name> Agent"), named where a person
-  // is named there.
+  // In the words' own weight and colour: who did an entry on the timeline,
+  // named where a person is named there.
   bare?: boolean;
 }): ReactElement {
   const { text } = useCrmText();
@@ -103,9 +88,9 @@ export function AgentWords({
       textKey={`agentWork.words.${wordKey}`}
       name={name}
       {...(inButton
-        ? { nameClassName: 'font-medium', avatar: false }
+        ? { nameClassName: 'font-medium', asAgent: false }
         : bare
-          ? { nameClassName: '', avatar: false }
+          ? { nameClassName: '' }
           : {})}
     />
   ) : (

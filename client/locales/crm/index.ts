@@ -1721,7 +1721,8 @@ const wording = {
     // (useAgentWords in components/crm/work-agent-name.ts).
     words: {
       name: ['{{agent}}', '{{agent}}'],
-      // Who did an entry on the timeline: the agent, named as one.
+      // An agent named as one wherever a sentence names it (AgentSentence):
+      // who did a timeline entry, "organised by", its card's heading.
       actor: ['{{agent}} Agent', '{{agent}} Agent'],
       run: ['Run {{agent}}', '运行 {{agent}}'],
       rerun: ['Rerun {{agent}}', '重新运行 {{agent}}'],
@@ -2913,7 +2914,8 @@ const wording = {
     // Where the user's connected services sit: mail now, other channels
     // (WhatsApp, LinkedIn) later.
     communication: ['Communication', '沟通'],
-    mailbox: ['Mailbox', '邮箱'],
+    // As the Mail plugin titles its page.
+    mailbox: ['Mail', '邮件'],
     whatsapp: ['WhatsApp', 'WhatsApp'],
     // The menu's Settings entry and its home page
     // (client/pages/settings/shell-routes.ts).

@@ -1800,7 +1800,7 @@ export const crmZhTW: CrmWording = {
     conversations: '全部對話',
     records: '記錄',
     communication: '溝通',
-    mailbox: '信箱',
+    mailbox: '郵件',
     whatsapp: 'WhatsApp',
     settings: '設定',
     users: '使用者',

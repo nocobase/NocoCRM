@@ -3516,7 +3516,7 @@ export function HistoryFeed({
                                 ) : event.action === 'signal' ? (
                                   <AgentWords
                                     work='signals'
-                                    wordKey='actor'
+                                    wordKey='name'
                                     fallback='feed.ai'
                                     bare
                                   />
@@ -3524,7 +3524,7 @@ export function HistoryFeed({
                                   AI_WORKS.includes(entity as Work) ? (
                                     <AgentWords
                                       work={entity as Work}
-                                      wordKey='actor'
+                                      wordKey='name'
                                       fallback='feed.ai'
                                       bare
                                     />

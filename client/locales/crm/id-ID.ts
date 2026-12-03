@@ -1895,7 +1895,7 @@ export const crmIdID: CrmWording = {
     conversations: 'Semua percakapan',
     records: 'Data',
     communication: 'Komunikasi',
-    mailbox: 'Kotak surat',
+    mailbox: 'Surat',
     whatsapp: 'WhatsApp',
     settings: 'Pengaturan',
     users: 'Pengguna',

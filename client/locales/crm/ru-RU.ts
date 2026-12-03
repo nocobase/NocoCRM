@@ -1890,7 +1890,7 @@ export const crmRuRU: CrmWording = {
     conversations: 'Все диалоги',
     records: 'Записи',
     communication: 'Коммуникации',
-    mailbox: 'Почтовый ящик',
+    mailbox: 'Почта',
     whatsapp: 'WhatsApp',
     settings: 'Настройки',
     users: 'Пользователи',

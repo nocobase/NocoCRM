@@ -1884,7 +1884,7 @@ export const crmJaJP: CrmWording = {
     conversations: 'すべての会話',
     records: 'レコード',
     communication: 'コミュニケーション',
-    mailbox: 'メールボックス',
+    mailbox: 'メール',
     whatsapp: 'WhatsApp',
     settings: '設定',
     users: 'ユーザー',

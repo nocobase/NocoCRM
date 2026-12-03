@@ -1912,7 +1912,7 @@ export const crmEsES: CrmWording = {
     conversations: 'Todas las conversaciones',
     records: 'Registros',
     communication: 'Comunicación',
-    mailbox: 'Buzón',
+    mailbox: 'Correo',
     whatsapp: 'WhatsApp',
     settings: 'Configuración',
     users: 'Usuarios',

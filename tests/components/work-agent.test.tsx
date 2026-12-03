@@ -55,12 +55,12 @@ it("names the agent doing the dialog's work, translated while it keeps its name"
     leads: { name: 'Our leads', nameText: null },
   };
   const { container, unmount } = render(<WorkAgentLabel work='tasks' />);
-  expect(screen.getByText('任务准备')).toBeTruthy();
-  expect(container.textContent).toBe('Organised by任务准备');
+  expect(screen.getByText('任务准备 Agent')).toBeTruthy();
+  expect(container.textContent).toBe('Organised by 任务准备 Agent');
   unmount();
   const merge = render(<WorkAgentLabel work='leads' does='propose' />);
-  expect(screen.getByText('Our leads')).toBeTruthy();
-  expect(merge.container.textContent).toBe('Proposed byOur leads');
+  expect(screen.getByText('Our leads Agent')).toBeTruthy();
+  expect(merge.container.textContent).toBe('Proposed by Our leads Agent');
 });
 
 it('names nothing while the work has no agent of its own', () => {
@@ -69,7 +69,7 @@ it('names nothing while the work has no agent of its own', () => {
   expect(container.textContent).toBe('');
 });
 
-it('names the agent on the timeline as one, without its avatar, and says AI without it', () => {
+it('names the agent on the timeline as one, and says AI without it', () => {
   names = {
     tasks: {
       name: 'Task preparation',
@@ -77,14 +77,14 @@ it('names the agent on the timeline as one, without its avatar, and says AI with
     },
   };
   const { container, unmount } = render(
-    <AgentWords work='tasks' wordKey='actor' fallback='feed.ai' bare />,
+    <AgentWords work='tasks' wordKey='name' fallback='feed.ai' bare />,
   );
   expect(container.textContent).toBe('任务准备 Agent');
   expect(container.querySelector('[data-avatar]')).toBeNull();
   unmount();
   names = {};
   const none = render(
-    <AgentWords work='tasks' wordKey='actor' fallback='feed.ai' bare />,
+    <AgentWords work='tasks' wordKey='name' fallback='feed.ai' bare />,
   );
   expect(none.container.textContent).toBe('AI');
 });
@@ -93,7 +93,7 @@ it('sets the agent among the words around it', () => {
   const { container } = render(
     <AgentSentence textKey='agentWork.by.organise' name='Task preparation' />,
   );
-  expect(container.textContent).toBe('Organised byTask preparation');
+  expect(container.textContent).toBe('Organised by Task preparation Agent');
 });
 
 it('names the agent a follow-up option runs, and keeps the AI words without it', () => {
@@ -110,7 +110,9 @@ it('names the agent a follow-up option runs, and keeps the AI words without it',
     />
   );
   const { container, unmount } = render(option('evaluation.followUpAfter'));
-  expect(container.textContent).toBe('RunOpportunity follow-uponce recorded');
+  expect(container.textContent).toBe(
+    'Run Opportunity follow-up Agent once recorded',
+  );
   unmount();
   names = {};
   const plain = render(option('dealFollowUpNow'));
@@ -142,9 +144,14 @@ it("words a record's AI button by its agent, and by the AI without one", () => {
   );
 });
 
-it("leads the agent's name with its avatar", () => {
+it('names the agent in a sentence as one, with no avatar, and a button by its name alone', () => {
   names = { leads: { name: 'Lead follow-up', nameText: null } };
-  const { container } = render(<WorkAgentLabel work='leads' />);
-  const avatar = container.querySelector('[data-avatar]');
-  expect(avatar?.nextSibling?.textContent).toBe('Lead follow-up');
+  const { container, unmount } = render(<WorkAgentLabel work='leads' />);
+  expect(container.querySelector('[data-avatar]')).toBeNull();
+  expect(screen.getByText('Lead follow-up Agent')).toBeTruthy();
+  unmount();
+  const button = render(
+    <AgentWords work='leads' wordKey='run' fallback='feed.ai' inButton />,
+  );
+  expect(button.container.textContent).toBe('Run Lead follow-up');
 });

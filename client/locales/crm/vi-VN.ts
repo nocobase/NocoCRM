@@ -1888,7 +1888,7 @@ export const crmViVN: CrmWording = {
     conversations: 'Tất cả hội thoại',
     records: 'Bản ghi',
     communication: 'Liên lạc',
-    mailbox: 'Hộp thư',
+    mailbox: 'Thư',
     whatsapp: 'WhatsApp',
     settings: 'Cài đặt',
     users: 'Người dùng',
