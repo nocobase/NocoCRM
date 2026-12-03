@@ -131,7 +131,10 @@ import {
   assistantActor,
   configureAssistant,
 } from '../../server/providers/crm-agents/assistant.js';
-import { namePlaceholderModel } from '../../server/providers/crm-agents/placeholder-model.js';
+import {
+  namePlaceholderModel,
+  placeholderModel,
+} from '../../server/providers/crm-agents/placeholder-model.js';
 import { provisionSkills } from '../../server/providers/crm-agents/library.js';
 import {
   workAgentNames,
@@ -13237,6 +13240,13 @@ describe("The assistant's conversations on the Agents plugin", () => {
       later: 'deepseek/deepseek-flash',
     });
     await query.deleteFrom('agConversations').where('id', 'in', ids).execute();
+    // With no service configured (the default), a fixed name, which no
+    // service on the Models page has.
+    expect(
+      placeholderModel({
+        config: { get: () => ({}) },
+      } as unknown as Parameters<typeof placeholderModel>[0]),
+    ).toEqual({ modelService: 'placeholder', model: 'placeholder' });
   });
 
   it('puts the method skills into the library once, keeping one a person added', async () => {

@@ -5,7 +5,8 @@ import type { CrmModelService } from '../../config/ai.js';
 /**
  * The model a conversation of the assistant is recorded with when no model
  * service is set up (an external demo runs without one): the first model of
- * the first service the configuration declares, DeepSeek's by default.
+ * the first service the configuration declares, else a fixed name that no
+ * service has, which names no service on the Models page.
  *
  * @temporary(nocobase-official) The Agents plugin refuses to read a
  * conversation's messages, or its configuration, while the conversation
@@ -25,8 +26,10 @@ export function placeholderModel(
     if (service.enabled !== false && model)
       return { modelService: name, model };
   }
-  return null;
+  return PLACEHOLDER;
 }
+
+const PLACEHOLDER = { modelService: 'placeholder', model: 'placeholder' };
 
 /** Records the placeholder on the assistant's conversations that name no model. */
 export async function namePlaceholderModel(

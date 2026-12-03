@@ -26,27 +26,17 @@ export interface CrmAiConfig {
  * Agents plugin reads its services only from that page.
  */
 const ai: AppConfigFactory<CrmAiConfig> = defineAppConfig({
-  // DeepSeek alone by default (since 2026-10-21), without a key: a
-  // deployment adds its model services on the Models page (Settings › AI ›
-  // Model services), which manages them afterwards. config.yml may still
-  // give this one its key (`ai.llmServices.deepseek.options.apiKey`) or add
-  // services (Qwen through DashScope, OpenAI…) to be created at start; one
-  // left without a key is not created. There is no environment variable for
-  // the key any more (DEEPSEEK_API_KEY until 2026-12-03): a variable that
-  // only seeded the page once read as the setting itself on a hosting
-  // platform's variables page.
+  // None by default (since 2026-12-03; DeepSeek before): a deployment
+  // adds its model services on the Models page (Settings › AI › Model
+  // services), which manages them afterwards, and one deleted there is
+  // never made again. config.yml may still declare services with their key
+  // (DeepSeek, Qwen through DashScope, OpenAI…) to be created at start; one
+  // left without a key is not created, and one with a key is created again
+  // whenever it is missing, so take it out of config.yml to delete it for
+  // good. There is no environment variable for a key (DEEPSEEK_API_KEY until
+  // 2026-12-03).
   defaults: {
-    llmServices: {
-      deepseek: {
-        title: 'DeepSeek',
-        provider: 'deepseek',
-        enabledModels: [
-          { label: 'DeepSeek-V4.1-Flash', value: 'deepseek-flash' },
-        ],
-        enabled: true,
-        sort: 20,
-      },
-    },
+    llmServices: {},
   },
 });
 
