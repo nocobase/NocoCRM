@@ -338,7 +338,7 @@ export const crmPtBR: CrmWording = {
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
       modelHintSignals:
-        'Ele pesquisa na web com este modelo: escolha um cujo provedor saiba pesquisar (DeepSeek, OpenAI, Anthropic, Google).',
+        'Ele pesquisa na web com este modelo: escolha um cujo provedor saiba pesquisar (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instruções',
       restore: 'Restaurar o padrão',
       skills: 'Habilidades',

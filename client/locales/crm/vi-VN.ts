@@ -336,7 +336,7 @@ export const crmViVN: CrmWording = {
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
       modelHintSignals:
-        'Nó tìm kiếm trên web bằng mô hình này: hãy chọn mô hình của nhà cung cấp có thể tìm kiếm (DeepSeek, OpenAI, Anthropic, Google).',
+        'Nó tìm kiếm trên web bằng mô hình này: hãy chọn mô hình của nhà cung cấp có thể tìm kiếm (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Chỉ dẫn',
       restore: 'Khôi phục mặc định',
       skills: 'Kỹ năng',

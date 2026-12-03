@@ -325,6 +325,91 @@ describe("the search through the Agents plugin's native web search", () => {
     expect((failure as WebSearchError).message).toContain('timeout');
   });
 
+  it('offers no tool on the last turn, once the searches are spent', async () => {
+    // A provider that ignores tool choice (Ollama) kept searching to the
+    // end and left no answer: the last turn has no tool to call.
+    const model = new MockLanguageModelV4({
+      doGenerate: [
+        searching('Acme 1'),
+        searching('Acme 2'),
+        searching('Acme 3'),
+        searching('Acme 4'),
+        answering('{"events":[]}'),
+      ],
+    });
+    const page = (n: number): WebSearchResult => ({
+      results: [
+        {
+          query: `Acme ${String(n)}`,
+          status: 'success',
+          findings: 'Found.',
+          sources: [
+            {
+              title: `Page ${String(n)}`,
+              url: `https://n.example/${String(n)}`,
+            },
+          ],
+        },
+      ],
+    });
+    const { searcher: search, calls } = searcher(
+      model,
+      page(1),
+      page(2),
+      page(3),
+      page(4),
+    );
+    const result = await searchWeb(search, 'Look up Acme');
+    expect(result.text).toBe('{"events":[]}');
+    expect(calls).toHaveLength(4);
+    expect(model.doGenerateCalls).toHaveLength(5);
+    expect(model.doGenerateCalls[3]?.tools?.map((tool) => tool.name)).toEqual([
+      'web_search',
+    ]);
+    expect(model.doGenerateCalls[4]?.tools ?? []).toEqual([]);
+  });
+
+  it('asks once more, from the findings, a model that searched on to the end', async () => {
+    // A model on Ollama's API called the search even on the last turn,
+    // offered none, and never answered.
+    const model = new MockLanguageModelV4({
+      doGenerate: [
+        searching('Acme 1'),
+        searching('Acme 2'),
+        searching('Acme 3'),
+        searching('Acme 4'),
+        searching('Acme 5'),
+        answering('{"events":[],"refs":[1]}'),
+      ],
+    });
+    const { searcher: search } = searcher(model, {
+      results: [
+        {
+          query: 'Acme 1',
+          status: 'success',
+          findings: 'Acme raised 10 million.',
+          sources: [{ title: 'Acme raises', url: 'https://n.example/a' }],
+        },
+      ],
+    });
+    const result = await searchWeb(search, 'Look up Acme', {
+      system: 'method',
+    });
+    expect(result.text).toBe('{"events":[],"refs":[1]}');
+    expect(result.pages.map((page) => page.url)).toEqual([
+      'https://n.example/a',
+    ]);
+    expect(model.doGenerateCalls).toHaveLength(6);
+    const last = model.doGenerateCalls[5];
+    expect(last?.tools ?? []).toEqual([]);
+    const asked = JSON.stringify(last?.prompt);
+    expect(asked).toContain('Look up Acme');
+    expect(asked).toContain('[ref_1] Acme raises');
+    expect(asked).toContain('Do not search again');
+    // Not the turns behind it: no tool call or result in the prompt.
+    expect(last?.prompt.some((message) => message.role === 'tool')).toBe(false);
+  });
+
   it('asks without the search when not searching', async () => {
     const model = new MockLanguageModelV4({
       doGenerate: [answering('{"events":[]}')],

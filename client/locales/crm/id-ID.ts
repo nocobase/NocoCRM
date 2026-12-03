@@ -337,7 +337,7 @@ export const crmIdID: CrmWording = {
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
       modelHintSignals:
-        'Ia mencari di web dengan model ini: pilih model dari penyedia yang bisa mencari (DeepSeek, OpenAI, Anthropic, Google).',
+        'Ia mencari di web dengan model ini: pilih model dari penyedia yang bisa mencari (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instruksi',
       restore: 'Pulihkan bawaan',
       skills: 'Skill',

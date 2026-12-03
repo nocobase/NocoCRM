@@ -332,7 +332,7 @@ export const crmKoKR: CrmWording = {
       model: '모델',
       defaultModel: '기본값 ({{model}})',
       modelHintSignals:
-        '이 모델로 웹을 검색합니다. 검색을 지원하는 제공업체(DeepSeek, OpenAI, Anthropic, Google)의 모델을 선택하세요.',
+        '이 모델로 웹을 검색합니다. 검색을 지원하는 제공업체(DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud)의 모델을 선택하세요.',
       instructions: '지침',
       restore: '기본값으로 복원',
       skills: '스킬',

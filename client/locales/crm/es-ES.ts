@@ -338,7 +338,7 @@ export const crmEsES: CrmWording = {
       model: 'Modelo',
       defaultModel: 'Predeterminado ({{model}})',
       modelHintSignals:
-        'Busca en la web con este modelo: elija uno cuyo proveedor pueda buscar (DeepSeek, OpenAI, Anthropic, Google).',
+        'Busca en la web con este modelo: elija uno cuyo proveedor pueda buscar (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instrucciones',
       restore: 'Restaurar el predeterminado',
       skills: 'Habilidades',

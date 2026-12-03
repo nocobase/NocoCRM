@@ -324,7 +324,7 @@ export const crmZhTW: CrmWording = {
       model: '模型',
       defaultModel: '預設（{{model}}）',
       modelHintSignals:
-        '它用這個模型上網搜尋：請選擇能搜尋的服務商的模型（DeepSeek、OpenAI、Anthropic、Google）。',
+        '它用這個模型上網搜尋：請選擇能搜尋的服務商的模型（DeepSeek、OpenAI、Anthropic、Google、Ollama Cloud）。',
       instructions: '指令',
       restore: '恢復預設',
       skills: '技能',

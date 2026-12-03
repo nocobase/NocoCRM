@@ -503,3 +503,6 @@ overrides:
   better-sqlite3: 13.0.3
   # Agents beta.26 pins the AI SDK release set; Ollama must use the same utilities.
   'ollama-ai-provider-v2>@ai-sdk/provider-utils': 5.0.54
+
+patchedDependencies:
+  '@nocobase/app-plugin-agents@2.0.0-beta.24': patches/@nocobase__app-plugin-agents@2.0.0-beta.24.patch

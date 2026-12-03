@@ -24,8 +24,11 @@ import { z } from 'zod';
 // An Alibaba (Qwen) service searches too, but its findings come without the
 // pages they are from (the plugin marks them unverified), so nothing it
 // finds can be cited: a question that found nothing else fails, saying
-// so. A provider the plugin does not search with (Ollama, an
-// OpenAI-compatible or custom endpoint) fails the same way.
+// so. A provider the plugin does not search with (a local Ollama, an
+// OpenAI-compatible or custom endpoint) fails the same way; an Ollama
+// service on ollama.com searches through Ollama's web search API, which
+// this application's patch of the plugin adds (patches/, until the plugin
+// ships it).
 
 // One question's limit, its searches and the answer together.
 export const SEARCH_MS = 2 * 60_000;
@@ -80,7 +83,7 @@ function searchFailure(error: unknown, model: string): WebSearchError {
   const code = (error as { code?: unknown } | null)?.code;
   if (code === 'config')
     return new WebSearchError(
-      `The model ${model} cannot search the web: its model service is not one the Agents plugin searches with (DeepSeek, OpenAI, Anthropic, Google or Alibaba on its official endpoint).`,
+      `The model ${model} cannot search the web: its model service is not one the Agents plugin searches with (DeepSeek, OpenAI, Anthropic, Google or Alibaba on its official endpoint, or Ollama on ollama.com).`,
       false,
     );
   if (code === 'auth' || code === 'quota')
@@ -123,6 +126,9 @@ export async function searchWeb(
   // sources.
   let failure: WebSearchError | undefined;
   let unverified = false;
+  // What the searches found, as the model read it: the answer's ground
+  // when the turns ran out without one.
+  const searched: string[] = [];
   const runSearch = async (query: string): Promise<string> => {
     let result: WebSearchResult;
     try {
@@ -178,6 +184,7 @@ export async function searchWeb(
           .join('\n'),
       );
     }
+    if (found.length) searched.push(found.join('\n\n'));
     return found.length ? found.join('\n\n') : 'Nothing found.';
   };
   const tools: ToolSet | undefined = search
@@ -211,12 +218,15 @@ export async function searchWeb(
         ? {
             tools,
             stopWhen: stepCountIs(SEARCHES + 1),
-            // Search first, then answer once the searches are spent.
+            // Search first, then answer once the searches are spent: the
+            // last turn is offered no tool at all, since a provider without
+            // tool choice (Ollama) ignores `none` and its model kept
+            // searching, leaving no answer.
             prepareStep: ({ stepNumber }: { stepNumber: number }) =>
               stepNumber === 0 && quiet
                 ? { toolChoice: 'required' as const }
                 : stepNumber >= SEARCHES
-                  ? { toolChoice: 'none' as const }
+                  ? { toolChoice: 'none' as const, activeTools: [] }
                   : {},
           }
         : {}),
@@ -242,6 +252,27 @@ export async function searchWeb(
       inputTokens: answer.totalUsage.inputTokens ?? 0,
       outputTokens: answer.totalUsage.outputTokens ?? 0,
     };
+    // The turns spent on searching with no answer: a model on Ollama's
+    // API kept calling the search even on the last turn, offered none. It
+    // is asked once more, the findings given as text, without tools or the
+    // turns behind it.
+    if (tools && !answer.text.trim() && searched.length) {
+      const final = await generateText({
+        model,
+        ...(options.system ? { system: options.system } : {}),
+        prompt: `${prompt}\n\nThe web searches you ran found:\n\n${searched.join('\n\n')}\n\nAnswer now from these results alone, citing their pages as [ref_n]. Do not search again.`,
+        reasoning: 'none',
+        maxOutputTokens: 8_000,
+        maxRetries: 1,
+        abortSignal: signal,
+      });
+      result = {
+        text: final.text,
+        inputTokens: result.inputTokens + (final.totalUsage.inputTokens ?? 0),
+        outputTokens:
+          result.outputTokens + (final.totalUsage.outputTokens ?? 0),
+      };
+    }
   } catch (error) {
     if (fatal) throw fatal;
     if (error instanceof WebSearchError) throw error;
@@ -256,7 +287,7 @@ export async function searchWeb(
   if (search && !pages.length) {
     if (unverified)
       throw new WebSearchError(
-        `The model ${searcher.model} found nothing that can be cited: its provider (Alibaba Qwen) returns search findings without the pages they are from. Give the agent a DeepSeek, OpenAI, Anthropic or Google model.`,
+        `The model ${searcher.model} found nothing that can be cited: its provider (Alibaba Qwen) returns search findings without the pages they are from. Give the agent a DeepSeek, OpenAI, Anthropic, Google or Ollama Cloud model.`,
         false,
       );
     if (failure) throw failure;

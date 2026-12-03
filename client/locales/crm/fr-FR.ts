@@ -339,7 +339,7 @@ export const crmFrFR: CrmWording = {
       model: 'Modèle',
       defaultModel: 'Par défaut ({{model}})',
       modelHintSignals:
-        'Il cherche sur le web avec ce modèle : choisissez-en un dont le fournisseur sait chercher (DeepSeek, OpenAI, Anthropic, Google).',
+        'Il cherche sur le web avec ce modèle : choisissez-en un dont le fournisseur sait chercher (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instructions',
       restore: 'Rétablir la valeur par défaut',
       skills: 'Compétences',
