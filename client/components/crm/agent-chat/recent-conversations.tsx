@@ -1,5 +1,4 @@
 import {
-  AgentAvatar,
   useChatPanel,
   useConversationList,
 } from '@nocobase/app-plugin-agents/client/chat';
@@ -8,6 +7,7 @@ import { Link } from 'react-router';
 import { relativeTime, toText, useCrmText } from '../api.js';
 import { listedConversations, useAssistantName } from './ask.js';
 import { LastMessage } from './conversation-list.js';
+import { AssistantAvatar } from '../assistant-avatar.js';
 
 // How many conversations the overview shows.
 const SHOWN = 4;
@@ -57,7 +57,7 @@ export function RecentConversations(): ReactElement | null {
                 }
                 className='flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-hover'
               >
-                <AgentAvatar name={agent} className='shrink-0 rounded-full' />
+                <AssistantAvatar />
                 <span className='grid min-w-0 flex-1 gap-0.5'>
                   <span className='flex min-w-0 items-baseline gap-2'>
                     <span

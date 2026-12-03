@@ -1,8 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import {
-  AgentAvatar,
-  useAgentText,
-} from '@nocobase/app-plugin-agents/client/chat';
+import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { Link } from 'react-router';
 import { Clock3 } from 'lucide-react';
 import { Badge } from '../ui/badge.js';
@@ -33,6 +30,7 @@ import {
 import { AgentSwitch } from './agent-switch.js';
 import { useRunningAgents } from './waiting-count.js';
 import { useWorkAgentNames } from './work-agent-name.js';
+import { AssistantAvatar } from './assistant-avatar.js';
 
 // The Agents page without an agent chosen (/agents): every AI of the CRM on
 // one page, a card each, the same size: under Ask, the assistant; under
@@ -110,7 +108,7 @@ function AssistantCard(): ReactElement {
     <Card className={`${FRAME} h-full`}>
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
-          <AgentAvatar name={name} size='sm' />
+          <AssistantAvatar size='sm' />
           <span className='min-w-0 truncate'>{name}</span>
           {/* Its switch, for whoever manages the settings, left of its tag;
               named for screen readers alone. */}
@@ -212,7 +210,6 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
     >
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
-          <AgentAvatar name={name} size='sm' />
           <Link
             to={`/agents/${SLUGS[agent]}`}
             className='min-w-0 truncate after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none'
@@ -259,6 +256,8 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
         <div className='mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground'>
           <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             <span>{text('agents.lastMonth')}</span>
+            {/* The period set apart from its figures. */}
+            <span aria-hidden className='h-3 w-px bg-border' />
             {figures.map(([label, value, attention]) => (
               <span key={label} className='whitespace-nowrap'>
                 {label}{' '}
@@ -327,7 +326,6 @@ function CaptureCard(): ReactElement {
     >
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
-          <AgentAvatar name={name} size='sm' />
           <Link
             to={`/agents/${CAPTURE_SLUG}`}
             className='min-w-0 truncate after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none'

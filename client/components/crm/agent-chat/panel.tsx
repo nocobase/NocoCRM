@@ -13,7 +13,6 @@ import {
   TooltipTrigger,
 } from '#components/ui/tooltip';
 import {
-  AgentAvatar,
   CHAT_PANEL_ATTRIBUTE,
   useChatPanel,
   useConversation,
@@ -40,6 +39,7 @@ import {
 } from './ask.js';
 import { Conversation } from './conversation.js';
 import { ConversationList } from './conversation-list.js';
+import { AssistantAvatar } from '../assistant-avatar.js';
 
 // The CRM assistant's panel on the Agents plugin: the assistant's conversations
 // beside every page (28rem, pushing the page from 1280px, floating
@@ -248,11 +248,7 @@ function PanelBody({ modal = false }: { modal?: boolean }): ReactElement {
           () => panel.setView(history ? 'chat' : 'history'),
           history,
         )}
-        <AgentAvatar
-          name={name}
-          size='sm'
-          className='ml-1 shrink-0 rounded-full'
-        />
+        <AssistantAvatar size='sm' className='ml-1' />
         <div className='mx-1.5 min-w-0 flex-1'>
           {modal ? (
             <DialogTitle className='truncate text-sm font-medium'>

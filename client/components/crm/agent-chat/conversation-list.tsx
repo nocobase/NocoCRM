@@ -1,6 +1,5 @@
 import { Button } from '#components/ui/button';
 import {
-  AgentAvatar,
   appUIMessageText,
   type AppUIMessage,
   type ConversationListPages,
@@ -21,6 +20,7 @@ import { CrmListFeedback, ListFeedbackActions } from '../list-feedback.js';
 import { listStateShowsData, queryListState } from '../list-state.js';
 import { isNews } from './news.js';
 import { listedConversations, useAssistantName } from './ask.js';
+import { AssistantAvatar } from '../assistant-avatar.js';
 
 // The reader's conversations with the agents, last message first: the side
 // list of the page (frontend standard §3.5), each row its conversation's
@@ -123,10 +123,7 @@ export function ConversationList({
                         current ? 'bg-accent' : 'hover:bg-hover'
                       }`}
                     >
-                      <AgentAvatar
-                        name={agent}
-                        className='shrink-0 rounded-full'
-                      />
+                      <AssistantAvatar />
                       <span className='grid min-w-0 flex-1 gap-0.5'>
                         <span className='flex min-w-0 items-baseline gap-2'>
                           <span

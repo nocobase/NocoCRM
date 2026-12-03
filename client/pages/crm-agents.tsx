@@ -6,7 +6,6 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { AgentAvatar } from '@nocobase/app-plugin-agents/client/chat';
 import { Link, Navigate, useLocation } from 'react-router';
 import {
   Ban,
@@ -73,11 +72,12 @@ import GuidancePage from './crm-guidance.js';
 // 2026-12-02, Auto follow-up once). At /agents, a card each
 // (components/crm/agents-overview.tsx): the assistant and the work agents
 // (components/crm/agent-kinds.ts). A work agent's card opens its own page,
-// /agents/<agent>, named and drawn as the agent (its avatar and its name,
-// the work's title while it has none), the header's trail leading back to
-// the cards: what it does and the model it asks, when it runs (each trigger
-// switched on or off by an administrator), how its runs fared over the last
-// week or month or over all of them, and all its runs, newest first, each
+// /agents/<agent>, named as the agent (its name, the work's title while it
+// has none; no avatar since 2026-12-03, the assistant alone having one),
+// the header's trail leading back to the cards: what it does and the model
+// it asks, when it runs (each trigger switched on or off by an
+// administrator), how its runs fared over the last week or month or over
+// all of them, and all its runs, newest first, each
 // opening its record, automatic or asked for. Its tabs gave the agents until
 // 2026-12-02; /agent-work/<agent> before leads nowhere now,
 // /crm/agents/<agent> leads here.
@@ -219,7 +219,6 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
       wideDescription
       title={
         <span className='flex w-full flex-wrap items-center gap-2'>
-          {agentName ? <AgentAvatar name={agentName} size='sm' /> : null}
           {name}
           {enabled === undefined ? null : (
             <Badge variant={enabled ? 'success' : 'muted'}>
@@ -847,7 +846,6 @@ function CapturePage(): ReactElement {
       wideDescription
       title={
         <span className='flex w-full flex-wrap items-center gap-2'>
-          {agentName ? <AgentAvatar name={agentName} size='sm' /> : null}
           {name}
           {meta ? (
             <Badge variant={on ? 'success' : 'muted'}>

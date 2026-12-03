@@ -9,7 +9,6 @@ import {
   DropdownMenuTrigger,
 } from '#components/ui/dropdown-menu';
 import {
-  AgentAvatar,
   appUIMessageText,
   chatIsRunning,
   timelineOrder,
@@ -80,6 +79,7 @@ import { isNews } from './news.js';
 import { StartingPoint } from './starting-point.js';
 import { liveStep, stepWords } from './step-text.js';
 import { DEFAULT_TIME_ZONE } from '../../../../server/providers/crm/zone-time.js';
+import { AssistantAvatar } from '../assistant-avatar.js';
 
 // One conversation with the assistant, or a new one (`conversationId`
 // null): its messages, the notices of what happened meanwhile, the plans it
@@ -400,7 +400,7 @@ export function Conversation({
               <Skeleton className='h-9 w-64' />
             ) : (
               <>
-                <AgentAvatar name={name} className='shrink-0 rounded-full' />
+                <AssistantAvatar />
                 <div className='grid min-w-0 flex-1'>
                   <span className='truncate text-base font-semibold'>
                     {conversation?.title || name}
@@ -443,7 +443,7 @@ export function Conversation({
             )
           ) : (
             <span className='flex items-center gap-2 text-sm font-medium'>
-              <AgentAvatar name={name} size='sm' className='rounded-full' />
+              <AssistantAvatar size='sm' />
               {name}
             </span>
           )}

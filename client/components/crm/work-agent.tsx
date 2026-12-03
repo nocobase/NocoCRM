@@ -6,7 +6,7 @@ import { useWorkAgentName, type Work } from './work-agent-name.js';
 // name set off from the words around it and named as an agent, "<name>
 // Agent" (`agentWork.words.actor`), with no avatar: plain words that wrap as
 // a sentence does, their spaces kept, level with the words around them. The
-// agent's avatar is its own on the Agents page and in its conversations.
+// assistant alone has an avatar (assistant-avatar.tsx).
 export function AgentSentence({
   textKey,
   name,
