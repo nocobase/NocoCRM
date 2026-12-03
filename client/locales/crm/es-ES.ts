@@ -1331,8 +1331,8 @@ export const crmEsES: CrmWording = {
       'El texto ha cambiado: vuelve a organizarlo para sustituir la oportunidad.',
     create: 'Crear oportunidad',
   },
-  settingsDescription: 'Valores predeterminados del negocio y recordatorios.',
-  business: 'Valores predeterminados del negocio',
+  settingsDescription: 'Valores predeterminados y recordatorios.',
+  business: 'Valores predeterminados',
   reminders: 'Recordatorios',
   guidance: 'Directrices comerciales',
   guidanceHint:

@@ -1313,8 +1313,8 @@ export const crmRuRU: CrmWording = {
       'Текст изменился: оформите его заново, чтобы заменить сделку.',
     create: 'Создать сделку',
   },
-  settingsDescription: 'Бизнес-параметры по умолчанию и напоминания.',
-  business: 'Бизнес-параметры по умолчанию',
+  settingsDescription: 'Значения по умолчанию и напоминания.',
+  business: 'Значения по умолчанию',
   reminders: 'Напоминания',
   guidance: 'Бизнес-инструкции',
   guidanceHint:

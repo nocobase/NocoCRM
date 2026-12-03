@@ -1320,8 +1320,8 @@ export const crmPtBR: CrmWording = {
       'O texto mudou: organize-o novamente para substituir a oportunidade.',
     create: 'Criar oportunidade',
   },
-  settingsDescription: 'Padrões de negócio e lembretes.',
-  business: 'Padrões de negócio',
+  settingsDescription: 'Valores padrão e lembretes.',
+  business: 'Valores padrão',
   reminders: 'Lembretes',
   guidance: 'Orientações de negócio',
   guidanceHint:

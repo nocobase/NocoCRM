@@ -1340,8 +1340,8 @@ export const crmDeDE: CrmWording = {
       'Der Text wurde geändert: Bereiten Sie ihn erneut auf, um die Verkaufschance zu ersetzen.',
     create: 'Verkaufschance erstellen',
   },
-  settingsDescription: 'Geschäftliche Standardwerte und Erinnerungen.',
-  business: 'Geschäftliche Standardwerte',
+  settingsDescription: 'Standardwerte und Erinnerungen.',
+  business: 'Standardwerte',
   reminders: 'Erinnerungen',
   guidance: 'Geschäftsleitfaden',
   guidanceHint:

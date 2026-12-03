@@ -1312,8 +1312,8 @@ export const crmJaJP: CrmWording = {
       'テキストが変更されました。整理し直すと商談が置き換えられます。',
     create: '商談を作成',
   },
-  settingsDescription: '業務の既定値とリマインダー。',
-  business: '業務の既定値',
+  settingsDescription: '既定値とリマインダー。',
+  business: '既定値',
   reminders: 'リマインダー',
   guidance: '業務ガイダンス',
   guidanceHint:

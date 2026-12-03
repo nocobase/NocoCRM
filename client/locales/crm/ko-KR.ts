@@ -1296,8 +1296,8 @@ export const crmKoKR: CrmWording = {
       '텍스트가 변경되었습니다. 영업 기회를 대체하려면 다시 정리하세요.',
     create: '영업 기회 만들기',
   },
-  settingsDescription: '비즈니스 기본값과 알림 설정입니다.',
-  business: '비즈니스 기본값',
+  settingsDescription: '기본값과 알림 설정입니다.',
+  business: '기본값',
   reminders: '알림',
   guidance: '비즈니스 가이드',
   guidanceHint:

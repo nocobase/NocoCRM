@@ -1252,8 +1252,8 @@ export const crmZhTW: CrmWording = {
     reorganiseHint: '原文改過了，重新整理會取代上面的商機。',
     create: '建立商機',
   },
-  settingsDescription: '設定業務選項和提醒。',
-  business: '業務設定',
+  settingsDescription: '設定預設值和提醒。',
+  business: '預設值',
   reminders: '提醒設定',
   guidance: '業務指引',
   guidanceHint:

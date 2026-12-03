@@ -1310,8 +1310,8 @@ export const crmViVN: CrmWording = {
     reorganiseHint: 'Văn bản đã thay đổi: hãy sắp xếp lại để thay thế cơ hội.',
     create: 'Tạo cơ hội',
   },
-  settingsDescription: 'Thiết lập mặc định cho nghiệp vụ và nhắc nhở.',
-  business: 'Mặc định nghiệp vụ',
+  settingsDescription: 'Giá trị mặc định và nhắc nhở.',
+  business: 'Giá trị mặc định',
   reminders: 'Nhắc nhở',
   guidance: 'Hướng dẫn nghiệp vụ',
   guidanceHint:

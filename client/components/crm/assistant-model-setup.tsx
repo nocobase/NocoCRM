@@ -13,6 +13,7 @@ import {
   useComboboxAnchor,
 } from '../ui/combobox.js';
 import { Field, FieldDescription, FieldLabel } from '../ui/field.js';
+import { Switch } from '../ui/switch.js';
 import {
   Select,
   SelectContent,
@@ -25,6 +26,7 @@ import {
   useCrmApi,
   useCrmQuery,
   useCrmText,
+  useMetadata,
   useRefresh,
 } from './api.js';
 import { ErrorNotice, Loading } from './common.js';
@@ -35,8 +37,11 @@ import { modelKey, useChatModelChoices } from './agent-chat/ask.js';
 // (server/providers/crm-agents/assistant-models.ts): those picked in a
 // multiple-choice dropdown (every chat model of the enabled services
 // while none is, those added later too), and the one a new conversation
-// starts on (the first offered until one is chosen). Nothing is kept until
-// Save.
+// starts on (the first offered until one is chosen). Below them, whether
+// the pages show its ask box at the bottom (assistant-dock.tsx), for
+// everyone, a company setting (assistantDock) saved through the settings
+// route; the header's ✨ button stays either way. It was on Settings →
+// General until 2026-12-03. Nothing is kept until Save.
 
 interface Setting {
   models: string[];
@@ -55,9 +60,11 @@ export function AssistantModelSetup(): ReactElement {
   const api = useCrmApi();
   const refresh = useRefresh();
   const query = useCrmQuery<Setting>('aiAgents/assistant/models');
+  const { data: meta } = useMetadata();
   const choices = useChatModelChoices();
   const [picked, setPicked] = useState<string[] | null>(null);
   const [start, setStart] = useState<string | null>(null);
+  const [dock, setDock] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -74,9 +81,13 @@ export function AssistantModelSetup(): ReactElement {
   // A default no longer among those picked goes back to automatic.
   const chosenStart = start ?? savedStart;
   const startKey = startable.includes(chosenStart) ? chosenStart : AUTOMATIC;
-  const dirty = Boolean(
+  const savedDock = meta?.settings.assistantDock !== false;
+  const dockOn = dock ?? savedDock;
+  const modelsDirty = Boolean(
     setting && (!same(models, savedModels) || startKey !== savedStart),
   );
+  const dockDirty = Boolean(meta && dockOn !== savedDock);
+  const dirty = modelsDirty || dockDirty;
   const labelOf = (key: string): string => {
     const choice = choices.find((item) => modelKey(item) === key);
     return choice ? `${choice.serviceTitle} · ${choice.modelLabel}` : key;
@@ -85,14 +96,19 @@ export function AssistantModelSetup(): ReactElement {
     setSaving(true);
     setError(undefined);
     try {
-      await api('aiAgents/assistant/models', 'PUT', {
-        // In the services' order, as conversations list them.
-        models: keys.filter((key) => models.includes(key)),
-        defaultModel: startKey === AUTOMATIC ? null : startKey,
-      });
+      // Each part saved only once it differs from what is stored.
+      if (modelsDirty)
+        await api('aiAgents/assistant/models', 'PUT', {
+          // In the services' order, as conversations list them.
+          models: keys.filter((key) => models.includes(key)),
+          defaultModel: startKey === AUTOMATIC ? null : startKey,
+        });
+      if (dockDirty)
+        await api('systemSettings', 'PUT', { assistantDock: dockOn });
       await refresh();
       setPicked(null);
       setStart(null);
+      setDock(null);
       setSaved(true);
     } catch (cause) {
       setError(cause);
@@ -190,6 +206,22 @@ export function AssistantModelSetup(): ReactElement {
         <FieldDescription>
           {text('agents.setup.startModelHint')}
         </FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>{text('fields.assistantDock')}</FieldLabel>
+        <div className='flex min-h-9 items-center gap-3'>
+          <Switch
+            checked={dockOn}
+            onCheckedChange={(on) => {
+              setDock(on);
+              setSaved(false);
+            }}
+            aria-label={toText(text('fields.assistantDock'))}
+          />
+          <FieldDescription>
+            {text('fields.assistantDockHint')}
+          </FieldDescription>
+        </div>
       </Field>
       <div className='flex items-center justify-end gap-3'>
         {saved && !dirty ? (

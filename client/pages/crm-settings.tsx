@@ -24,8 +24,10 @@ interface SettingsResponse {
   settings: CrmSettings;
 }
 // What each card holds and saves.
-const BUSINESS_FIELDS = ['currency', 'timeZone', 'aiLanguage'] as const;
-const BUSINESS = [...BUSINESS_FIELDS, 'assistantDock'] as const;
+// The assistant's ask box at the bottom of the pages (assistantDock) was
+// switched here until 2026-12-03; it is on the assistant's page now
+// (assistant-model-setup.tsx).
+const BUSINESS = ['currency', 'timeZone', 'aiLanguage'] as const;
 const REMINDER_DAYS = [
   'taskReminderMinutes',
   'closeReminderDays',
@@ -112,10 +114,7 @@ function SettingsForm({
       </div>
     );
   };
-  const fields = (
-    keys: readonly (keyof CrmSettings)[],
-    extra?: ReactElement,
-  ): ReactElement => (
+  const fields = (keys: readonly (keyof CrmSettings)[]): ReactElement => (
     <div className='grid gap-4 sm:grid-cols-2'>
       {keys.map((key) => (
         <label key={key} className='grid gap-2 text-sm'>
@@ -178,7 +177,6 @@ function SettingsForm({
           )}
         </label>
       ))}
-      {extra}
     </div>
   );
   return (
@@ -188,41 +186,23 @@ function SettingsForm({
         description={text('settingsDescription')}
       />
       <ErrorNotice error={error} />
-      {/* One page, its parts one under another: the business defaults and
+      {/* One page, its parts one under another: the defaults and
           the reminders each saved by their own card's Save. */}
       <Card
         id='settings-business'
-        className='max-w-4xl scroll-mt-16 border border-border shadow-xs ring-0'
+        className='scroll-mt-16 border border-border shadow-xs ring-0'
       >
         <CardHeader>
           <CardTitle>{text('business')}</CardTitle>
         </CardHeader>
         <CardContent className='space-y-6'>
-          {fields(
-            BUSINESS_FIELDS,
-            // The assistant's ask box at the bottom of the pages
-            // (assistant-dock.tsx), for everyone; the header's ✨ button
-            // stays either way. Beside the AI's language, in the grid.
-            <div className='grid gap-2 text-sm'>
-              <span>{text('fields.assistantDock')}</span>
-              <div className='flex min-h-9 items-center gap-3'>
-                <Switch
-                  checked={settings.assistantDock !== false}
-                  onCheckedChange={(on) => set('assistantDock', on)}
-                  aria-label={toText(text('fields.assistantDock'))}
-                />
-                <span className='text-xs text-muted-foreground'>
-                  {text('fields.assistantDockHint')}
-                </span>
-              </div>
-            </div>,
-          )}
+          {fields(BUSINESS)}
           {saveCard('business', BUSINESS)}
         </CardContent>
       </Card>
       <Card
         id='settings-reminders'
-        className='max-w-4xl scroll-mt-16 border border-border shadow-xs ring-0'
+        className='scroll-mt-16 border border-border shadow-xs ring-0'
       >
         <CardHeader>
           <CardTitle>{text('reminders')}</CardTitle>

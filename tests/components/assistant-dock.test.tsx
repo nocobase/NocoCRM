@@ -16,7 +16,7 @@ import { crmEn } from '../../client/locales/crm/index.js';
 const state = vi.hoisted(() => ({
   panelOpen: false,
   mobile: false,
-  // The company's switch in Settings → General (assistantDock).
+  // The company's switch on the assistant's page (assistantDock).
   dock: true,
   // A read-only demo site (Demo Mode).
   demoSite: false,

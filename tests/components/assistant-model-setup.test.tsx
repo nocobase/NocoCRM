@@ -5,7 +5,9 @@ import { crmEn } from '../../client/locales/crm/index.js';
 
 // The models the assistant's conversations may answer with, on its page
 // (client/components/crm/assistant-model-setup.tsx): every model while
-// none is picked, the default automatic until chosen, saved together.
+// none is picked, the default automatic until chosen, saved together; and
+// the company's ask box at the bottom of pages (assistantDock), saved
+// through the settings route only once switched.
 
 function english(key: string, options?: Record<string, unknown>): string {
   let value: unknown = crmEn;
@@ -24,6 +26,7 @@ const state = vi.hoisted(() => ({
     defaultModel: null as string | null,
     offered: [] as string[],
   },
+  dock: true,
 }));
 
 vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
@@ -32,6 +35,7 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
   >()),
   useCrmText: () => ({ text: english, language: 'en-US' }),
   useCrmQuery: () => ({ data: state.setting, isFetching: false }),
+  useMetadata: () => ({ data: { settings: { assistantDock: state.dock } } }),
   useCrmApi: () => state.api,
   useRefresh: () => () => Promise.resolve(),
 }));
@@ -66,6 +70,7 @@ beforeEach(() => {
   state.api.mockReset();
   state.api.mockResolvedValue({});
   state.setting = { models: [], defaultModel: null, offered: [] };
+  state.dock = true;
 });
 
 it('offers every model while none is picked, the first the automatic default', () => {
@@ -129,4 +134,30 @@ it('lets a default outside those picked go back to automatic', async () => {
       defaultModel: null,
     }),
   );
+});
+
+it('switches the ask box at the bottom of pages off alone', async () => {
+  const user = userEvent.setup();
+  render(<AssistantModelSetup />);
+  const dock = screen.getByRole('switch', {
+    name: english('fields.assistantDock'),
+  });
+  expect(dock).toBeChecked();
+  await user.click(dock);
+  await user.click(screen.getByRole('button', { name: english('save') }));
+  await waitFor(() =>
+    expect(state.api).toHaveBeenCalledWith('systemSettings', 'PUT', {
+      assistantDock: false,
+    }),
+  );
+  // The models, unchanged, are not sent.
+  expect(state.api).toHaveBeenCalledTimes(1);
+});
+
+it('shows the ask box off as the company switched it', () => {
+  state.dock = false;
+  render(<AssistantModelSetup />);
+  expect(
+    screen.getByRole('switch', { name: english('fields.assistantDock') }),
+  ).not.toBeChecked();
 });

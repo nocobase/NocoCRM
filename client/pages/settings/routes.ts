@@ -51,7 +51,8 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
   {
     parent: 'settingsBusiness',
     name: 'crm-settings',
-    path: '/crm',
+    // /settings/crm until 2026-12-03, which leads here (below).
+    path: '/general',
     auth: 'required',
     authz: {
       resource: { type: 'settings', id: 'crm' },
@@ -63,6 +64,18 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
       icon: SlidersHorizontal,
     },
     componentLoader: () => import('../crm-settings.js'),
+  },
+  {
+    // General's former address, kept for bookmarks, with no menu entry.
+    parent: 'settingsBusiness',
+    name: 'crm-settings-moved',
+    path: '/crm',
+    auth: 'required',
+    authz: {
+      resource: { type: 'settings', id: 'crm' },
+      action: 'manage',
+    },
+    componentLoader: () => import('./general-moved.js'),
   },
   {
     // How an approval moves, read only; the administrators', as General is.

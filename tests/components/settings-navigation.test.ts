@@ -36,7 +36,7 @@ describe('System settings', () => {
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
     ).toEqual([
-      ['crm-settings', '/settings/crm', manage],
+      ['crm-settings', '/settings/general', manage],
       ['settings-approval-flow', '/settings/approval-flow', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());

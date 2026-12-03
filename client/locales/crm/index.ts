@@ -2060,11 +2060,8 @@ const wording = {
     ],
     create: ['Create opportunity', '创建商机'],
   },
-  settingsDescription: [
-    'Business defaults and reminders.',
-    '配置业务选项和提醒。',
-  ],
-  business: ['Business defaults', '业务配置'],
+  settingsDescription: ['Defaults and reminders.', '配置默认值和提醒。'],
+  business: ['Defaults', '默认值'],
   reminders: ['Reminders', '提醒设置'],
   // The business guidance page (crm-guidance.tsx).
   guidance: ['Business guidance', '业务指导'],

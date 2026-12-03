@@ -1328,8 +1328,8 @@ export const crmFrFR: CrmWording = {
       "Le texte a changé : organisez-le à nouveau pour remplacer l'opportunité.",
     create: "Créer l'opportunité",
   },
-  settingsDescription: 'Valeurs commerciales par défaut et rappels.',
-  business: 'Valeurs commerciales par défaut',
+  settingsDescription: 'Valeurs par défaut et rappels.',
+  business: 'Valeurs par défaut',
   reminders: 'Rappels',
   guidance: 'Directives commerciales',
   guidanceHint:

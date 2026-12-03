@@ -1316,8 +1316,8 @@ export const crmIdID: CrmWording = {
     reorganiseHint: 'Teks berubah: susun ulang untuk mengganti peluang.',
     create: 'Buat peluang',
   },
-  settingsDescription: 'Default bisnis dan pengingat.',
-  business: 'Default bisnis',
+  settingsDescription: 'Nilai default dan pengingat.',
+  business: 'Nilai default',
   reminders: 'Pengingat',
   guidance: 'Panduan bisnis',
   guidanceHint:

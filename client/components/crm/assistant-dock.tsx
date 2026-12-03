@@ -102,7 +102,8 @@ export function AssistantDock(): ReactElement | null {
   const record = useCurrentRecord();
   const { pathname } = useLocation();
   const isMobile = useIsMobile();
-  // Switched off for the company in Settings → General (assistantDock).
+  // Switched off for the company on the assistant's page (assistantDock,
+  // assistant-model-setup.tsx).
   const { data: meta } = useMetadata();
   // A demo site takes no question, but the dock stays open to one: sending
   // opens the panel on it (useAskDraft), which says why it goes no further.
