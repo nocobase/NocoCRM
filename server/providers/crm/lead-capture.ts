@@ -2,7 +2,12 @@ import { loggingToken } from '@nocobase/app-server/logging';
 import type { Row } from '@nocobase/db';
 import type { ServiceResolver } from '@nocobase/service-provider';
 import { z } from 'zod';
-import { jsonIn, modelFailure, openSession, readSkill } from './ai-model.js';
+import {
+  jsonIn,
+  modelFailure,
+  openSession,
+  readWorkSkills,
+} from './ai-model.js';
 import {
   captureFields,
   captureLabels,
@@ -29,6 +34,7 @@ import {
   toText,
 } from './schema.js';
 import type { CrmService } from './service.js';
+import { captureOn } from './agents.js';
 
 // "New lead" with the AI: a salesperson pastes what they have (an email, a
 // chat, notes from a trade fair) and the CRM assistant turns it into one
@@ -41,8 +47,8 @@ import type { CrmService } from './service.js';
 // instruction and the leads as they stand returns them revised.
 //
 // The run is one call to the CRM's model (ai-model.ts), for the signed-in
-// user, with no tools and no conversation kept, by the form-capture skill
-// (form-capture.ts): the lead form's fields, with the rules of their own
+// user, with no tools and no conversation kept, by the form capture agent
+// and its form-capture skill (form-capture.ts): the lead form's fields, with the rules of their own
 // in each one's hint, and the leads as they stand when adjusting.
 
 // The answer: each lead's form under its ref (null for a new one), and
@@ -320,11 +326,15 @@ export async function captureLeads(
   }));
   if (!(await service.assistantEnabled()))
     throw new CrmError('assistantUnavailable', 409);
+  if (!(await captureOn(service, 'leads')))
+    throw new CrmError('captureOff', 409);
   const session = await openSession(container, {
     timeZone,
     guidance: settingsGuidance(settings),
-    work: 'leads',
-    method: await readSkill(container, 'form-capture'),
+    // The form capture's model and instructions, and the skills chosen
+    // for it (its method skill, form-capture, by default).
+    work: 'capture',
+    method: await readWorkSkills(container, 'capture'),
   });
   if (!session) throw new CrmError('assistantUnavailable', 409);
   const logger = container.resolve(loggingToken).getLogger('crm-lead-capture');

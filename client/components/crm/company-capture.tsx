@@ -210,7 +210,11 @@ export function CompanyCaptureDialog({
               disabled={Boolean(busy)}
               onSwitch={onForm}
             />
-            <WorkAgentLabel work='signals' className='ml-auto' />
+            <WorkAgentLabel
+              work='capture'
+              searchedBy='signals'
+              className='ml-auto'
+            />
           </div>
         </DialogHeader>
         {!profile ? (

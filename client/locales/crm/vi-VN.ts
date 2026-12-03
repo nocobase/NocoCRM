@@ -326,6 +326,25 @@ export const crmViVN: CrmWording = {
         acceptance: 'Tỷ lệ bỏ qua',
       },
     },
+    capture: {
+      formsTitle: 'Biểu mẫu',
+      formsNote:
+        'Khi tắt cho một biểu mẫu, hộp thoại Tạo mới của nó chỉ mở biểu mẫu.',
+      forms: {
+        leads: {
+          label: 'Khách hàng tiềm năng mới',
+          hint: 'Sắp xếp văn bản được dán hoặc tải lên thành một hoặc nhiều khách hàng tiềm năng.',
+        },
+        opportunities: {
+          label: 'Cơ hội mới',
+          hint: 'Sắp xếp văn bản được dán hoặc tải lên thành cơ hội, khớp với công ty và liên hệ.',
+        },
+        companies: {
+          label: 'Công ty mới',
+          hint: 'Tìm công ty được nêu trên web và điền biểu mẫu bằng những gì tìm được.',
+        },
+      },
+    },
     skill: 'Kỹ năng: {{skill}}',
     noSkill: 'Kỹ năng: không có',
     skillTitle: 'Kỹ năng',
@@ -370,9 +389,11 @@ export const crmViVN: CrmWording = {
       chatTitle: 'Hỏi',
       workTitle: 'Chạy nền',
       allowChat: 'Cho phép trò chuyện',
+      allowCapture: 'Cho phép AI sắp xếp',
       manualOnly: 'Chỉ thủ công',
       lastRun: 'Lần chạy gần nhất {{time}}',
       neverRun: 'Chưa chạy lần nào',
+      captureWhere: 'Khi tạo khách hàng tiềm năng, cơ hội và công ty',
     },
     enabledTag: 'Bật',
     off: 'Tắt',
@@ -1093,6 +1114,7 @@ export const crmViVN: CrmWording = {
       approvals: 'Xem xét phê duyệt',
       tasks: 'Chuẩn bị công việc',
       signals: 'Nghiên cứu công ty',
+      capture: 'Điền biểu mẫu',
     },
     followUp: {
       now: 'Chạy {{agent}} sau khi tạo',
@@ -1115,17 +1137,20 @@ export const crmViVN: CrmWording = {
     by: {
       organise: 'Được {{agent}} sắp xếp',
       propose: 'Do {{agent}} đề xuất',
+      searchOrganise: 'Do {{search}} tìm kiếm, được {{agent}} sắp xếp',
     },
     leads:
-      'Đọc khách hàng tiềm năng cùng các công việc, bình luận và email của nó, cùng những gì Nghiên cứu công ty tìm thấy trên web về công ty của khách hàng tiềm năng, rồi đề xuất tiếp tục theo dõi, nuôi dưỡng, chuyển đổi hoặc đóng do không hợp lệ, kèm xếp hạng và bước tiếp theo. Nó cũng sắp xếp văn bản được dán vào thành khách hàng tiềm năng mới và đề xuất cách gộp các khách hàng tiềm năng trùng lặp.',
+      'Đọc khách hàng tiềm năng cùng các công việc, bình luận và email của nó, cùng những gì Nghiên cứu công ty tìm thấy trên web về công ty của khách hàng tiềm năng, rồi đề xuất tiếp tục theo dõi, nuôi dưỡng, chuyển đổi hoặc đóng do không hợp lệ, kèm xếp hạng và bước tiếp theo. Nó cũng đề xuất cách gộp các khách hàng tiềm năng trùng lặp.',
     opportunities:
-      'Đọc cơ hội cùng công ty, liên hệ, công việc, bình luận, phê duyệt và email của nó, đối chiếu các điều khoản với tiêu chuẩn phê duyệt, rồi đề xuất thúc đẩy, tiếp tục, tạm dừng hoặc đánh dấu thua, kèm các phê duyệt cần gửi và bước tiếp theo. Nó cũng sắp xếp văn bản được dán vào thành cơ hội mới.',
+      'Đọc cơ hội cùng công ty, liên hệ, công việc, bình luận, phê duyệt và email của nó, đối chiếu các điều khoản với tiêu chuẩn phê duyệt, rồi đề xuất thúc đẩy, tiếp tục, tạm dừng hoặc đánh dấu thua, kèm các phê duyệt cần gửi và bước tiếp theo.',
     approvals:
       'Đánh giá một yêu cầu phê duyệt cho người phê duyệt: các điều khoản được yêu cầu so với tiêu chuẩn và chi phí của chúng, tình hình cơ hội, các quyết định cùng loại trước đây và các rủi ro, kèm khuyến nghị và bản nháp ý kiến. Chỉ người phê duyệt nhìn thấy.',
     tasks:
       'Chuẩn bị công việc cho người phụ trách vào sáng ngày thực hiện: công việc cần đạt được gì, tình hình hiện tại dựa trên các công việc, bình luận và email của bản ghi, ai ở phía đối tác, các câu hỏi cần hỏi, những gì cần mang theo, các rủi ro và các điểm cần trao đổi. Chỉ người phụ trách và người tham gia công việc nhìn thấy. Nó cũng ghi lại kết quả của công việc khi công việc hoàn thành.',
     signals:
-      'Tra cứu công ty trên web: bổ sung thông tin công khai cho công ty mới, tra cứu công ty của khách hàng tiềm năng trước khi theo dõi, và mỗi sáng kiểm tra các công ty đang theo dõi hoặc có cơ hội đang mở (gọi vốn, tuyển dụng, thay đổi lãnh đạo, tin quan trọng, rủi ro), ghi từng tín hiệu lên trang công ty và báo cho người phụ trách.',
+      'Tra cứu công ty trên web: tìm thông tin công khai của công ty mới, tra cứu công ty của khách hàng tiềm năng trước khi theo dõi, và mỗi sáng kiểm tra các công ty đang theo dõi hoặc có cơ hội đang mở (gọi vốn, tuyển dụng, thay đổi lãnh đạo, tin quan trọng, rủi ro), ghi từng tín hiệu lên trang công ty và báo cho người phụ trách.',
+    capture:
+      'Điền biểu mẫu khách hàng tiềm năng hoặc cơ hội mới từ nội dung một người dán hoặc tải lên (tin nhắn, email, tài liệu, bảng tính), và khi tạo công ty, từ thông tin công khai về công ty đó mà tìm kiếm trên web tìm được. Người đó kiểm tra và lưu; nó không bao giờ tự lưu.',
   },
   agentBackground: {
     description:
@@ -2777,6 +2802,7 @@ export const crmViVN: CrmWording = {
       'Cơ hội này đã thắng hoặc thua; không còn gì để theo dõi.',
     assistantUnavailable:
       'Trợ lý AI đang tắt hoặc chưa cấu hình mô hình. Hãy nhập khách hàng tiềm năng bằng biểu mẫu.',
+    captureOff: 'Tính năng AI sắp xếp đang tắt. Hãy điền biểu mẫu.',
     captureNothing:
       'AI không tìm thấy khách hàng tiềm năng nào trong văn bản này.',
     feedbackFailed:

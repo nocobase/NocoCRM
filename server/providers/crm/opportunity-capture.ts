@@ -2,7 +2,7 @@ import { loggingToken } from '@nocobase/app-server/logging';
 import type { Row } from '@nocobase/db';
 import type { ServiceResolver } from '@nocobase/service-provider';
 import { z } from 'zod';
-import { modelFailure, openSession, readSkill } from './ai-model.js';
+import { modelFailure, openSession, readWorkSkills } from './ai-model.js';
 import {
   captureFields,
   captureLabels,
@@ -17,6 +17,7 @@ import { LONG_TEXT_LIMIT, TEXT_LIMIT } from './limits.js';
 import { normalizePhone } from './phone.js';
 import { CrmError, object, toText } from './schema.js';
 import type { CrmService } from './service.js';
+import { captureOn } from './agents.js';
 
 // "New opportunity" with the AI, as "new lead" is (lead-capture.ts): a
 // salesperson pastes what they have (a customer's email about buying more,
@@ -316,6 +317,8 @@ export async function captureOpportunity(
   );
   if (!(await service.assistantEnabled()))
     throw new CrmError('assistantUnavailable', 409);
+  if (!(await captureOn(service, 'opportunities')))
+    throw new CrmError('captureOff', 409);
   // The form as it stands, its company by name.
   const companyName = companyOf
     ? await service
@@ -332,8 +335,9 @@ export async function captureOpportunity(
   const session = await openSession(container, {
     timeZone,
     guidance: settingsGuidance(settings),
-    work: 'opportunities',
-    method: await readSkill(container, 'form-capture'),
+    // The form capture's, as a new lead's (lead-capture.ts).
+    work: 'capture',
+    method: await readWorkSkills(container, 'capture'),
   });
   if (!session) throw new CrmError('assistantUnavailable', 409);
   const logger = container

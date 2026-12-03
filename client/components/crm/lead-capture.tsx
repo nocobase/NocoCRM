@@ -358,7 +358,7 @@ export function LeadCaptureDialog({
               {text('newRecord', { entity: text('entity.leads') })}
             </DialogTitle>
             <CaptureTabs current='ai' disabled={busy} onSwitch={onForm} />
-            <WorkAgentLabel work='leads' className='ml-auto' />
+            <WorkAgentLabel work='capture' className='ml-auto' />
           </div>
         </DialogHeader>
         {rows ? (

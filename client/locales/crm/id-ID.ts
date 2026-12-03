@@ -327,6 +327,25 @@ export const crmIdID: CrmWording = {
         acceptance: 'Tingkat pengabaian',
       },
     },
+    capture: {
+      formsTitle: 'Formulir',
+      formsNote:
+        'Jika dinonaktifkan untuk suatu formulir, dialog Baru-nya langsung membuka formulir.',
+      forms: {
+        leads: {
+          label: 'Prospek baru',
+          hint: 'Menyusun teks yang ditempel atau diunggah menjadi satu atau beberapa prospek.',
+        },
+        opportunities: {
+          label: 'Peluang baru',
+          hint: 'Menyusun teks yang ditempel atau diunggah menjadi peluang, dicocokkan dengan perusahaan dan kontaknya.',
+        },
+        companies: {
+          label: 'Perusahaan baru',
+          hint: 'Mencari perusahaan yang disebut di web dan mengisi formulirnya dengan temuannya.',
+        },
+      },
+    },
     skill: 'Skill: {{skill}}',
     noSkill: 'Skill: tidak ada',
     skillTitle: 'Skill',
@@ -371,9 +390,11 @@ export const crmIdID: CrmWording = {
       chatTitle: 'Tanya',
       workTitle: 'Bekerja di latar belakang',
       allowChat: 'Izinkan percakapan',
+      allowCapture: 'Izinkan penyusunan dengan AI',
       manualOnly: 'Hanya manual',
       lastRun: 'Terakhir berjalan {{time}}',
       neverRun: 'Belum pernah berjalan',
+      captureWhere: 'Saat membuat prospek, peluang, dan perusahaan',
     },
     enabledTag: 'Aktif',
     off: 'Nonaktif',
@@ -1103,6 +1124,7 @@ export const crmIdID: CrmWording = {
       approvals: 'Peninjauan persetujuan',
       tasks: 'Persiapan tugas',
       signals: 'Riset perusahaan',
+      capture: 'Pengisian formulir',
     },
     followUp: {
       now: 'Jalankan {{agent}} setelah dibuat',
@@ -1125,17 +1147,20 @@ export const crmIdID: CrmWording = {
     by: {
       organise: 'Disusun oleh {{agent}}',
       propose: 'Diusulkan oleh {{agent}}',
+      searchOrganise: 'Dicari oleh {{search}}, disusun oleh {{agent}}',
     },
     leads:
-      'Membaca prospek beserta tugas, komentar, dan emailnya, serta temuan Riset perusahaan tentang perusahaannya di web, lalu menyarankan untuk menindaklanjuti, membina, mengonversi, atau menutupnya sebagai tidak valid, disertai peringkat dan langkah berikutnya. Agent ini juga menyusun teks yang ditempel menjadi prospek baru dan mengusulkan cara menggabungkan prospek duplikat.',
+      'Membaca prospek beserta tugas, komentar, dan emailnya, serta temuan Riset perusahaan tentang perusahaannya di web, lalu menyarankan untuk menindaklanjuti, membina, mengonversi, atau menutupnya sebagai tidak valid, disertai peringkat dan langkah berikutnya. Agent ini juga mengusulkan cara menggabungkan prospek duplikat.',
     opportunities:
-      'Membaca kesepakatan beserta perusahaan, kontak, tugas, komentar, persetujuan, dan emailnya, memeriksa ketentuannya terhadap standar persetujuan, lalu menyarankan untuk memajukan, melanjutkan, menunda, atau melepaskannya, disertai persetujuan yang perlu diajukan dan langkah berikutnya. Agent ini juga menyusun teks yang ditempel menjadi peluang baru.',
+      'Membaca kesepakatan beserta perusahaan, kontak, tugas, komentar, persetujuan, dan emailnya, memeriksa ketentuannya terhadap standar persetujuan, lalu menyarankan untuk memajukan, melanjutkan, menunda, atau melepaskannya, disertai persetujuan yang perlu diajukan dan langkah berikutnya.',
     approvals:
       'Meninjau persetujuan untuk pemberi persetujuannya: ketentuan yang diminta dibandingkan standar dan biayanya, kesepakatannya, keputusan serupa sebelumnya, dan risikonya, disertai rekomendasi dan draf komentar. Hanya pemberi persetujuan yang dapat melihatnya.',
     tasks:
       'Menyiapkan tugas untuk penanggung jawabnya pada pagi hari tugas: apa yang ingin dicapai, sejauh mana perkembangannya menurut tugas, komentar, dan email pada data, siapa saja di pihak lain, pertanyaan yang perlu diajukan, apa yang perlu dibawa, risiko, dan poin yang dibahas. Hanya penanggung jawab dan peserta tugas yang dapat melihatnya. Agent ini juga menuliskan hasil tugas setelah tugas selesai.',
     signals:
-      'Mencari informasi perusahaan di web: melengkapi data publik perusahaan baru, mencari perusahaan prospek sebelum tindak lanjutnya, dan setiap pagi memeriksa perusahaan yang dipantau atau memiliki peluang terbuka (pendanaan, perekrutan, pergantian eksekutif, berita penting, risiko), mencatat tiap sinyal di halaman perusahaan dan memberi tahu penanggung jawabnya.',
+      'Mencari informasi perusahaan di web: mencari data publik perusahaan baru, mencari perusahaan prospek sebelum tindak lanjutnya, dan setiap pagi memeriksa perusahaan yang dipantau atau memiliki peluang terbuka (pendanaan, perekrutan, pergantian eksekutif, berita penting, risiko), mencatat tiap sinyal di halaman perusahaan dan memberi tahu penanggung jawabnya.',
+    capture:
+      'Mengisi formulir prospek atau peluang baru dari apa yang ditempel atau diunggah seseorang (pesan, email, dokumen, spreadsheet), dan saat membuat perusahaan, dari data publik yang ditemukan pencarian web tentang perusahaan itu. Orang tersebut memeriksa dan menyimpannya; Agent ini tidak pernah menyimpan apa pun sendiri.',
   },
   agentBackground: {
     description:
@@ -2791,6 +2816,7 @@ export const crmIdID: CrmWording = {
       'Peluang ini sudah menang atau kalah; tidak ada yang perlu ditindaklanjuti.',
     assistantUnavailable:
       'Asisten AI nonaktif atau belum memiliki model. Masukkan prospek melalui formulir.',
+    captureOff: 'Penyusunan dengan AI dinonaktifkan. Isi formulirnya.',
     captureNothing: 'AI tidak menemukan prospek dalam teks ini.',
     feedbackFailed:
       'AI tidak dapat merapikan catatan ini. Coba lagi, atau tulis hasilnya sendiri.',

@@ -328,6 +328,25 @@ export const crmPtBR: CrmWording = {
         acceptance: 'Taxa de descarte',
       },
     },
+    capture: {
+      formsTitle: 'Formulários',
+      formsNote:
+        'Desativado para um formulário, a janela Novo dele abre só com o formulário.',
+      forms: {
+        leads: {
+          label: 'Novo lead',
+          hint: 'Organiza o texto colado ou enviado em um ou mais leads.',
+        },
+        opportunities: {
+          label: 'Nova oportunidade',
+          hint: 'Organiza o texto colado ou enviado em uma oportunidade, vinculada à empresa e aos contatos.',
+        },
+        companies: {
+          label: 'Nova empresa',
+          hint: 'Pesquisa na web a empresa indicada e preenche o formulário com o que encontrar.',
+        },
+      },
+    },
     skill: 'Habilidades: {{skill}}',
     noSkill: 'Habilidades: nenhuma',
     skillTitle: 'Habilidade',
@@ -372,9 +391,11 @@ export const crmPtBR: CrmWording = {
       chatTitle: 'Perguntar',
       workTitle: 'Em segundo plano',
       allowChat: 'Permitir conversas',
+      allowCapture: 'Permitir organizar com IA',
       manualOnly: 'Somente manual',
       lastRun: 'Última execução {{time}}',
       neverRun: 'Ainda não executado',
+      captureWhere: 'Ao criar leads, oportunidades e empresas',
     },
     enabledTag: 'Ativado',
     off: 'Desativado',
@@ -1105,6 +1126,7 @@ export const crmPtBR: CrmWording = {
       approvals: 'Revisão de aprovações',
       tasks: 'Preparação de tarefas',
       signals: 'Pesquisa de empresas',
+      capture: 'Preenchimento de formulários',
     },
     followUp: {
       now: 'Executar {{agent}} após criar',
@@ -1127,17 +1149,20 @@ export const crmPtBR: CrmWording = {
     by: {
       organise: 'Organizado por {{agent}}',
       propose: 'Proposto por {{agent}}',
+      searchOrganise: 'Pesquisado por {{search}}, organizado por {{agent}}',
     },
     leads:
-      'Lê um lead com suas tarefas, comentários e e-mails, e o que a Pesquisa de empresas encontrou na web sobre a empresa dele, e recomenda acompanhar, colocar em nutrição, converter ou encerrar como inválido, com uma classificação e o próximo passo. Também organiza textos colados em novos leads e propõe como mesclar leads duplicados.',
+      'Lê um lead com suas tarefas, comentários e e-mails, e o que a Pesquisa de empresas encontrou na web sobre a empresa dele, e recomenda acompanhar, colocar em nutrição, converter ou encerrar como inválido, com uma classificação e o próximo passo. Também propõe como mesclar leads duplicados.',
     opportunities:
-      'Lê um negócio com sua empresa, contatos, tarefas, comentários, aprovações e e-mails, compara suas condições com os padrões de aprovação e recomenda avançar, continuar, pausar ou dar como perdido, com as aprovações a enviar e o próximo passo. Também organiza textos colados em novas oportunidades.',
+      'Lê um negócio com sua empresa, contatos, tarefas, comentários, aprovações e e-mails, compara suas condições com os padrões de aprovação e recomenda avançar, continuar, pausar ou dar como perdido, com as aprovações a enviar e o próximo passo.',
     approvals:
       'Revisa uma aprovação para o aprovador: as condições solicitadas em relação ao padrão e seu custo, o negócio, decisões anteriores do mesmo tipo e os riscos, com uma recomendação e um rascunho de comentário. Só o aprovador vê.',
     tasks:
       'Prepara uma tarefa para o responsável na manhã do dia dela: o que ela deve alcançar, em que pé estão as coisas segundo as tarefas, comentários e e-mails do registro, quem está do outro lado, as perguntas a fazer, o que levar, os riscos e os pontos a abordar. Só o responsável e os participantes da tarefa veem. Também redige o resultado de uma tarefa quando ela é concluída.',
     signals:
-      'Pesquisa empresas na web: completa uma nova empresa com seus dados públicos, pesquisa a empresa de um lead antes do acompanhamento e, toda manhã, verifica as empresas acompanhadas ou com oportunidade aberta (captação, contratações, executivos, notícias importantes, riscos), registra cada sinal na página da empresa e avisa os responsáveis.',
+      'Pesquisa empresas na web: busca os dados públicos de uma nova empresa, pesquisa a empresa de um lead antes do acompanhamento e, toda manhã, verifica as empresas acompanhadas ou com oportunidade aberta (captação, contratações, executivos, notícias importantes, riscos), registra cada sinal na página da empresa e avisa os responsáveis.',
+    capture:
+      'Preenche o formulário de um novo lead ou oportunidade com o que uma pessoa cola ou envia (uma mensagem, um e-mail, um documento, uma planilha) e, ao criar uma empresa, com os dados públicos que uma pesquisa na web encontra sobre ela. A pessoa confere e salva; nunca salva nada por conta própria.',
   },
   agentBackground: {
     description:
@@ -2789,6 +2814,7 @@ export const crmPtBR: CrmWording = {
       'Esta oportunidade foi ganha ou perdida; não há nada a acompanhar.',
     assistantUnavailable:
       'O assistente de IA está desativado ou não tem modelo configurado. Informe o lead pelo formulário.',
+    captureOff: 'A organização com IA está desativada. Preencha o formulário.',
     captureNothing: 'A IA não encontrou nenhum lead neste texto.',
     feedbackFailed:
       'A IA não conseguiu organizar estas anotações. Tente novamente ou escreva o resultado você mesmo.',

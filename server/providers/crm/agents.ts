@@ -19,8 +19,11 @@ export const AGENTS = ['leads', 'opportunities', 'approvals', 'tasks'] as const;
 export type AgentName = (typeof AGENTS)[number];
 // Every agent the page switches, the company signals' check too
 // (company-signals.ts), which keeps its runs in a table of its own rather
-// than as `ai` entries, so it is not among AGENTS.
-export const SWITCHED_AGENTS = [...AGENTS, 'signals'] as const;
+// than as `ai` entries, so it is not among AGENTS, and the form capture,
+// which has no runs, its "triggers" the forms it fills: off, as a whole or
+// for a form, that form's New dialog opens on the form alone and its route
+// refuses (captureOn).
+export const SWITCHED_AGENTS = [...AGENTS, 'signals', 'capture'] as const;
 export type SwitchedAgent = (typeof SWITCHED_AGENTS)[number];
 
 // The triggers each agent runs on, in the order its page lists them.
@@ -45,6 +48,8 @@ export const AGENT_TRIGGERS: Record<SwitchedAgent, readonly string[]> = {
   tasks: ['daily'],
   // The watched companies, looked up on the web each morning.
   signals: ['daily'],
+  // The forms it fills when a person asks, in their New dialogs.
+  capture: ['leads', 'opportunities', 'companies'],
 };
 
 // The daily checks' signals (lead-signals.ts, deal-signals.ts) all fall
@@ -148,6 +153,18 @@ export async function agentOn(
 ): Promise<boolean> {
   const switches = (await agentSwitches(service))[agent];
   return switches.enabled && switches.triggers[switchOf(trigger)] !== false;
+}
+
+// Whether this form may be filled by the AI (the form capture,
+// crm-agents/work-agents.ts): its switch on, and the form's. Off, its
+// capture refuses (`captureOff`); the company look-up an agent asks for
+// keeps its search's own answer.
+export async function captureOn(
+  service: CrmService,
+  form: 'leads' | 'opportunities' | 'companies',
+): Promise<boolean> {
+  const capture = (await agentSwitches(service)).capture;
+  return capture.enabled && capture.triggers[form] !== false;
 }
 
 // An administrator's change to one agent's switches; unknown triggers are

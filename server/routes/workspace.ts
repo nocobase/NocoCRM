@@ -84,6 +84,7 @@ import {
   AgendaQuery,
   AgentOverview,
   AgentParams,
+  WorkAgentParams,
   AgentQuery,
   AgentSwitchesSchema,
   AgentSwitchInput,
@@ -792,7 +793,7 @@ export function registerWorkspaceRoutes(
         ...apiErrorResponses,
       },
     }),
-    apiValidator('param', AgentParams),
+    apiValidator('param', WorkAgentParams),
     apiValidator('json', AgentSwitchInput),
     async (c) =>
       c.json({
@@ -879,7 +880,7 @@ export function registerWorkspaceRoutes(
         ...apiErrorResponses,
       },
     }),
-    apiValidator('param', AgentParams),
+    apiValidator('param', WorkAgentParams),
     async (c) => {
       await requireCapability(c.get('actor'), 'manage', 'settings');
       return c.json({ data: await setupOf(c.req.valid('param').agent) });
@@ -897,7 +898,7 @@ export function registerWorkspaceRoutes(
         ...apiErrorResponses,
       },
     }),
-    apiValidator('param', AgentParams),
+    apiValidator('param', WorkAgentParams),
     apiValidator('json', WorkAgentSetupInput),
     async (c) => {
       await requireCapability(c.get('actor'), 'manage', 'settings');

@@ -336,7 +336,7 @@ export function OpportunityCaptureDialog({
               disabled={Boolean(busy)}
               onSwitch={onForm}
             />
-            <WorkAgentLabel work='opportunities' className='ml-auto' />
+            <WorkAgentLabel work='capture' className='ml-auto' />
           </div>
         </DialogHeader>
         {!deal ? (

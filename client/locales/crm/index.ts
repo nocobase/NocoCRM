@@ -493,6 +493,37 @@ const wording = {
         acceptance: ['Dismiss rate', '忽略率'],
       },
     },
+    // The form capture's page: the forms it fills, each switched.
+    capture: {
+      formsTitle: ['Forms', '使用场景'],
+      formsNote: [
+        'Off for a form, its New dialog opens on the form alone.',
+        '关闭某项后，对应的新建对话框直接打开表单。',
+      ],
+      forms: {
+        leads: {
+          label: ['New lead', '新建线索'],
+          hint: [
+            'Organises pasted or uploaded text into one or more leads.',
+            '把粘贴或上传的内容整理成一条或多条线索。',
+          ],
+        },
+        opportunities: {
+          label: ['New opportunity', '新建商机'],
+          hint: [
+            'Organises pasted or uploaded text into an opportunity, matched to its company and contacts.',
+            '把粘贴或上传的内容整理成商机，并匹配公司和联系人。',
+          ],
+        },
+        companies: {
+          label: ['New company', '新建公司'],
+          hint: [
+            'Searches the web for the company named and fills its form with what it finds.',
+            '联网搜索公司的公开资料，填写公司表单。',
+          ],
+        },
+      },
+    },
     // The skills its runs follow, by their names in the library, each
     // opening in a drawer (skill-drawer.tsx), headed by skillTitle; none
     // chosen, noSkill.
@@ -576,9 +607,16 @@ const wording = {
       chatTitle: ['Ask', '对话'],
       workTitle: ['Works in the background', '后台工作'],
       allowChat: ['Allow conversations', '允许对话'],
+      // The form capture's switch, for screen readers.
+      allowCapture: ['Allow AI organise', '允许 AI 整理'],
       manualOnly: ['Manual only', '仅手动'],
       lastRun: ['Last run {{time}}', '上次运行：{{time}}'],
       neverRun: ['Not run yet', '尚未运行'],
+      // Where the form capture works, in place of a work agent's figures.
+      captureWhere: [
+        'When creating leads, opportunities and companies',
+        '在新建线索、商机和公司时使用',
+      ],
     },
     enabledTag: ['On', '已启用'],
     off: ['Off', '已停用'],
@@ -1707,6 +1745,9 @@ const wording = {
       approvals: ['Approval review', '审批辅助'],
       tasks: ['Task preparation', '任务准备'],
       signals: ['Company research', '公司情报'],
+      // Filling a new record's form when a person asks
+      // (crm-agents/work-agents.ts).
+      capture: ['Form capture', '表单整理'],
     },
     // The agent doing a dialog's AI work, named in it
     // (components/crm/work-agent.tsx).
@@ -1746,14 +1787,19 @@ const wording = {
     by: {
       organise: ['Organised by {{agent}}', '由 {{agent}} 整理'],
       propose: ['Proposed by {{agent}}', '由 {{agent}} 提出'],
+      // A new company's: the web search's agent, then the form's.
+      searchOrganise: [
+        'Searched by {{search}}, organised by {{agent}}',
+        '由 {{search}} 搜索，{{agent}} 整理',
+      ],
     },
     leads: [
-      'Reads a lead with its tasks, comments and mail, and what Company research found about its company on the web, and recommends following up, nurturing, converting or closing it as invalid, with a grade and the next step. It also organises pasted text into new leads and proposes how to merge duplicate leads.',
-      '读取线索及其任务、评论和邮件，以及公司情报联网查到的线索公司信息，给出继续跟进、放入培育、转化或无效的建议，附等级和下一步；也负责 AI 整理新线索、提出重复线索的合并方案。',
+      'Reads a lead with its tasks, comments and mail, and what Company research found about its company on the web, and recommends following up, nurturing, converting or closing it as invalid, with a grade and the next step. It also proposes how to merge duplicate leads.',
+      '读取线索及其任务、评论和邮件，以及公司情报联网查到的线索公司信息，给出继续跟进、放入培育、转化或无效的建议，附等级和下一步；也负责提出重复线索的合并方案。',
     ],
     opportunities: [
-      'Reads a deal with its company, contacts, tasks, comments, approvals and mail, checks its terms against the approval standards, and recommends advancing, keeping at it, pausing or losing it, with the approvals to submit and the next step. It also organises pasted text into new opportunities.',
-      '读取商机及其公司、联系人、任务、评论、审批和邮件，按审批标准核对商务条款，给出推进、继续、暂停或输单的建议，以及需要提交的审批和下一步；也负责 AI 整理新商机。',
+      'Reads a deal with its company, contacts, tasks, comments, approvals and mail, checks its terms against the approval standards, and recommends advancing, keeping at it, pausing or losing it, with the approvals to submit and the next step.',
+      '读取商机及其公司、联系人、任务、评论、审批和邮件，按审批标准核对商务条款，给出推进、继续、暂停或输单的建议，以及需要提交的审批和下一步。',
     ],
     approvals: [
       'Reviews an approval for its approver: the terms asked for against the standard and their cost, the deal, earlier decisions of the same kind and the risks, with a recommendation and a drafted comment. Only the approver sees it.',
@@ -1764,8 +1810,12 @@ const wording = {
       '在任务当天早上为负责人做准备：任务要达成什么、从记录的任务、评论和邮件看进展到哪一步、对方都有谁、要问的问题、要带的材料、风险和要点。只有任务负责人和参与人能看到。也负责完成任务时整理任务结果。',
     ],
     signals: [
-      "Looks companies up on the web: fills in a new company's public particulars, looks up a lead's company before its follow-up, and each morning checks the companies with an open deal or marked as watched for funding, hiring, new executives, major news and risks, noting each on the company's page and telling the people selling to it.",
-      '联网了解客户公司：新建公司时补全公开资料；跟进线索前查线索的公司；每天早上查看有进行中商机或被关注公司的最新动态（融资、招聘、高管变动、重大动态、风险），记在公司页上并通知负责人。',
+      "Looks companies up on the web: finds a new company's public particulars, looks up a lead's company before its follow-up, and each morning checks the companies with an open deal or marked as watched for funding, hiring, new executives, major news and risks, noting each on the company's page and telling the people selling to it.",
+      '联网了解客户公司：新建公司时查找公开资料；跟进线索前查线索的公司；每天早上查看有进行中商机或被关注公司的最新动态（融资、招聘、高管变动、重大动态、风险），记在公司页上并通知负责人。',
+    ],
+    capture: [
+      "Fills a new lead's or opportunity's form from what a person pastes or uploads (a message, an email, a document, a spreadsheet), and a new company's from the public particulars a web search finds about it. The person checks and saves it; it never saves anything itself.",
+      '把用户粘贴或上传的内容（消息、邮件、文档、表格）整理到新建线索或商机的表单里；新建公司时，按联网搜到的这家公司的公开资料填写表单。由用户核对后保存，它自己从不保存。',
     ],
   },
   // The agent whose model and instructions the CRM's background work
@@ -3395,6 +3445,11 @@ const wording = {
     assistantUnavailable: [
       'The AI assistant is off or has no model configured. Enter the lead in the form instead.',
       'AI 助手未启用或没有配置模型，请改用表单录入。',
+    ],
+    // The form capture switched off on the Agents page.
+    captureOff: [
+      'AI organise is switched off. Fill in the form instead.',
+      'AI 整理已关闭，请改用表单录入。',
     ],
     captureNothing: [
       'The AI found no lead in this text.',

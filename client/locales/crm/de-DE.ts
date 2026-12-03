@@ -333,6 +333,25 @@ export const crmDeDE: CrmWording = {
         acceptance: 'Verwerfungsrate',
       },
     },
+    capture: {
+      formsTitle: 'Formulare',
+      formsNote:
+        'Für ein Formular ausgeschaltet, öffnet sein Dialog „Neu“ nur das Formular.',
+      forms: {
+        leads: {
+          label: 'Neuer Lead',
+          hint: 'Bereitet eingefügten oder hochgeladenen Text zu einem oder mehreren Leads auf.',
+        },
+        opportunities: {
+          label: 'Neue Verkaufschance',
+          hint: 'Bereitet eingefügten oder hochgeladenen Text zu einer Verkaufschance auf, zugeordnet zu Unternehmen und Kontakten.',
+        },
+        companies: {
+          label: 'Neues Unternehmen',
+          hint: 'Recherchiert das genannte Unternehmen im Web und füllt sein Formular mit dem Gefundenen.',
+        },
+      },
+    },
     skill: 'Skills: {{skill}}',
     noSkill: 'Skills: keine',
     skillTitle: 'Skill',
@@ -377,9 +396,11 @@ export const crmDeDE: CrmWording = {
       chatTitle: 'Fragen',
       workTitle: 'Im Hintergrund',
       allowChat: 'Unterhaltungen erlauben',
+      allowCapture: 'KI-Aufbereitung erlauben',
       manualOnly: 'Nur manuell',
       lastRun: 'Zuletzt ausgeführt {{time}}',
       neverRun: 'Noch nicht ausgeführt',
+      captureWhere: 'Beim Anlegen von Leads, Verkaufschancen und Unternehmen',
     },
     enabledTag: 'An',
     off: 'Aus',
@@ -1119,6 +1140,7 @@ export const crmDeDE: CrmWording = {
       approvals: 'Genehmigungsprüfung',
       tasks: 'Aufgabenvorbereitung',
       signals: 'Unternehmensrecherche',
+      capture: 'Formularerfassung',
     },
     followUp: {
       now: '{{agent}} nach dem Erstellen ausführen',
@@ -1142,17 +1164,20 @@ export const crmDeDE: CrmWording = {
     by: {
       organise: 'Aufbereitet von {{agent}}',
       propose: 'Vorgeschlagen von {{agent}}',
+      searchOrganise: 'Recherchiert von {{search}}, aufbereitet von {{agent}}',
     },
     leads:
-      'Liest einen Lead mit seinen Aufgaben, Kommentaren und E-Mails sowie dem, was die Unternehmensrecherche im Web über sein Unternehmen gefunden hat, und empfiehlt, weiter nachzufassen, ihn in Pflege zu nehmen, zu konvertieren oder als ungültig zu schließen – mit einer Bewertung und dem nächsten Schritt. Außerdem bereitet er eingefügten Text zu neuen Leads auf und schlägt vor, wie doppelte Leads zusammengeführt werden.',
+      'Liest einen Lead mit seinen Aufgaben, Kommentaren und E-Mails sowie dem, was die Unternehmensrecherche im Web über sein Unternehmen gefunden hat, und empfiehlt, weiter nachzufassen, ihn in Pflege zu nehmen, zu konvertieren oder als ungültig zu schließen – mit einer Bewertung und dem nächsten Schritt. Außerdem schlägt er vor, wie doppelte Leads zusammengeführt werden.',
     opportunities:
-      'Liest eine Verkaufschance mit ihrem Unternehmen, ihren Kontakten, Aufgaben, Kommentaren, Genehmigungen und E-Mails, prüft ihre Konditionen anhand der Genehmigungsstandards und empfiehlt, sie voranzutreiben, weiterzuverfolgen, zu pausieren oder als verloren zu markieren – mit den einzureichenden Genehmigungen und dem nächsten Schritt. Außerdem bereitet er eingefügten Text zu neuen Verkaufschancen auf.',
+      'Liest eine Verkaufschance mit ihrem Unternehmen, ihren Kontakten, Aufgaben, Kommentaren, Genehmigungen und E-Mails, prüft ihre Konditionen anhand der Genehmigungsstandards und empfiehlt, sie voranzutreiben, weiterzuverfolgen, zu pausieren oder als verloren zu markieren – mit den einzureichenden Genehmigungen und dem nächsten Schritt.',
     approvals:
       'Prüft eine Genehmigung für ihren Genehmiger: die beantragten Konditionen im Vergleich zum Standard und ihre Kosten, die Verkaufschance, frühere Entscheidungen derselben Art und die Risiken – mit einer Empfehlung und einem Kommentarentwurf. Nur der Genehmiger sieht sie.',
     tasks:
       'Bereitet eine Aufgabe am Morgen ihres Tages für den Verantwortlichen vor: was sie erreichen soll, wo die Dinge laut den Aufgaben, Kommentaren und E-Mails des Datensatzes stehen, wer auf der anderen Seite beteiligt ist, die zu stellenden Fragen, was mitzubringen ist, die Risiken und die zu besprechenden Punkte. Nur der Verantwortliche und die Teilnehmer der Aufgabe sehen sie. Außerdem hält er das Ergebnis einer Aufgabe fest, wenn sie erledigt ist.',
     signals:
-      'Recherchiert Unternehmen im Web: ergänzt ein neues Unternehmen um öffentliche Angaben, recherchiert vor der Nachverfolgung eines Leads dessen Unternehmen und prüft jeden Morgen beobachtete Unternehmen und solche mit offener Verkaufschance (Finanzierung, Einstellungen, Führungswechsel, wichtige Meldungen, Risiken), hält jedes Signal auf der Unternehmensseite fest und informiert die Verantwortlichen.',
+      'Recherchiert Unternehmen im Web: sucht die öffentlichen Angaben eines neuen Unternehmens, recherchiert vor der Nachverfolgung eines Leads dessen Unternehmen und prüft jeden Morgen beobachtete Unternehmen und solche mit offener Verkaufschance (Finanzierung, Einstellungen, Führungswechsel, wichtige Meldungen, Risiken), hält jedes Signal auf der Unternehmensseite fest und informiert die Verantwortlichen.',
+    capture:
+      'Füllt das Formular eines neuen Leads oder einer neuen Verkaufschance aus dem, was jemand einfügt oder hochlädt (eine Nachricht, eine E-Mail, ein Dokument, eine Tabelle), und beim Anlegen eines Unternehmens aus den öffentlichen Angaben, die eine Websuche zu ihm findet. Die Person prüft und speichert es; er selbst speichert nie etwas.',
   },
   agentBackground: {
     description:
@@ -2830,6 +2855,8 @@ export const crmDeDE: CrmWording = {
       'Diese Verkaufschance ist gewonnen oder verloren; es gibt nichts nachzufassen.',
     assistantUnavailable:
       'Der KI-Assistent ist ausgeschaltet oder hat kein konfiguriertes Modell. Erfassen Sie den Lead stattdessen im Formular.',
+    captureOff:
+      'Die KI-Aufbereitung ist ausgeschaltet. Füllen Sie das Formular aus.',
     captureNothing: 'Die KI hat in diesem Text keinen Lead gefunden.',
     feedbackFailed:
       'Die KI konnte diese Notizen nicht ordnen. Versuchen Sie es erneut oder schreiben Sie das Ergebnis selbst.',

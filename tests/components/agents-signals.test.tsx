@@ -469,7 +469,22 @@ it('draws every agent as a card at /agents, each opening its page', () => {
     '/agents/approvals',
     '/agents/tasks',
     '/agents/companies',
+    // The form capture last, which no trigger starts: where it works in
+    // place of figures, and no switch.
+    '/agents/forms',
   ]);
+  expect(screen.getByText('Form capture')).toBeTruthy();
+  expect(
+    screen.getByText('When creating leads, opportunities and companies'),
+  ).toBeTruthy();
+  // Its own switch, apart from its page's link: off, the new record
+  // dialogs open on their form.
+  const capture = screen.getByRole('switch', { name: 'Allow AI organise' });
+  expect(capture.closest('a')).toBeNull();
+  fireEvent.click(capture);
+  expect(api).toHaveBeenLastCalledWith('aiAgents/capture/switches', 'PUT', {
+    enabled: false,
+  });
   // The renamed agent by its name, the others by their work's.
   expect(screen.getByText('Market watch')).toBeTruthy();
   expect(screen.getByText('Lead follow-up')).toBeTruthy();
@@ -489,6 +504,31 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   });
   // No assistant while the AI cannot run.
   expect(screen.queryByText('Sales Expert')).toBeNull();
+});
+
+it("shows the form capture's page as its setup alone", () => {
+  render(
+    <MemoryRouter initialEntries={['/agents/forms']}>
+      <AgentsPage />
+    </MemoryRouter>,
+    { wrapper },
+  );
+  // What it does under its name (the shell's heading).
+  expect(screen.getByText(/^Fills a new lead's/u)).toBeTruthy();
+  // Its method skill, and none of a work agent's triggers, figures or runs.
+  expect(screen.getByText('form-capture')).toBeTruthy();
+  expect(screen.queryByText('Last 30 days')).toBeNull();
+  // The forms it fills, each switched where a work agent's triggers are.
+  const company = screen.getByRole('switch', { name: 'New company' });
+  expect(screen.getByRole('switch', { name: 'New lead' })).toBeTruthy();
+  expect(screen.getByRole('switch', { name: 'New opportunity' })).toBeTruthy();
+  fireEvent.click(company);
+  expect(api).toHaveBeenLastCalledWith('aiAgents/capture/switches', 'PUT', {
+    triggers: { companies: false },
+  });
+  expect(api).not.toHaveBeenCalledWith(
+    expect.stringMatching(/^aiAgents\/capture\?/u),
+  );
 });
 
 it("opens the company work's tab from its former address", () => {

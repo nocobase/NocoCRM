@@ -7,12 +7,11 @@ import {
 } from '@nocobase/service-provider';
 import {
   openSession,
-  readSkill,
   readWorkSkills,
   recordUse,
   sourceOf,
 } from './ai-model.js';
-import { agentOn, agentSwitches, AGENT_TRIGGERS } from './agents.js';
+import { agentOn, agentSwitches, AGENT_TRIGGERS, captureOn } from './agents.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
 import {
   profileJsonQuestion,
@@ -345,16 +344,22 @@ export class CompanySignals {
     await conditions(actor, 'companies', 'create');
     if (!input.name.trim()) throw new CrmError('required', 400, 'name');
     if (!(await this.searcher())) throw new CrmError('signalsUnavailable', 409);
-    return { done: this.profile(actor, input) };
+    return { done: this.profile(actor, input, false) };
   }
 
+  // New company with the AI (`organise`): refused while the form capture
+  // is switched off. An agent's look-up (startProfile) goes on without it,
+  // its search's own answer standing.
   async profile(
     actor: Actor,
     input: { name: string; note?: string; labels?: unknown },
+    organise = true,
   ): Promise<CompanyProfile & { duplicates: { id: string; name: string }[] }> {
     await conditions(actor, 'companies', 'create');
     const name = input.name.trim();
     if (!name) throw new CrmError('required', 400, 'name');
+    const capturing = await captureOn(this.service, 'companies');
+    if (organise && !capturing) throw new CrmError('captureOff', 409);
     const searcher = await this.searcher();
     if (!searcher) throw new CrmError('signalsUnavailable', 409);
     const settings = await this.service.settings();
@@ -368,17 +373,20 @@ export class CompanySignals {
         searcher,
         profileQuestion({ name, note: (input.note ?? '').trim() }, chinese),
       );
-      // The form filled from what the search found, by the form-capture
-      // skill as a new lead's or opportunity's; without a model to read
-      // it, the search's own answer as the form's.
+      // The form filled from what the search found, by the form capture
+      // agent as a new lead's or opportunity's; without a model to read
+      // it, or with the form capture switched off (an agent's look-up),
+      // the search's own answer as the form's.
       let profile =
-        (await this.readProfileFound(answer, {
-          name,
-          note: (input.note ?? '').trim(),
-          chinese,
-          labels: captureLabels(input.labels),
-          settings,
-        })) ?? readProfile(answer);
+        (capturing
+          ? await this.readProfileFound(answer, {
+              name,
+              note: (input.note ?? '').trim(),
+              chinese,
+              labels: captureLabels(input.labels),
+              settings,
+            })
+          : null) ?? readProfile(answer);
       // An answer in prose: reshaped without searching, its [ref_n] marks
       // still naming the first answer's pages.
       if (!profile) {
@@ -420,8 +428,9 @@ export class CompanySignals {
     }
   }
 
-  // The search's findings read into the company form by the form-capture
-  // skill, with the work agent's model (recorded as its use); null when
+  // The search's findings read into the company form by the form capture
+  // agent (its model, instructions and skills, form-capture by default, as
+  // a new lead's; the company research's until 2026-12-03); null when
   // there is none to ask or its reply cannot be read, the search's own
   // answer then standing.
   private async readProfileFound(
@@ -439,8 +448,8 @@ export class CompanySignals {
     const session = await openSession(container, {
       timeZone: input.settings.timeZone,
       guidance: '',
-      work: 'signals',
-      method: await readSkill(container, 'form-capture'),
+      work: 'capture',
+      method: await readWorkSkills(container, 'capture'),
     }).catch(() => null);
     if (!session) return null;
     const fields = captureFields(

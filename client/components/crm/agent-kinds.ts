@@ -35,6 +35,11 @@ export const SLUGS: Record<AgentName, string> = {
   signals: 'companies',
 };
 
+// The form capture's address under /agents: the forms it fills
+// (crm-agents.tsx, CapturePage). It has no switch, triggers or runs, so it
+// is none of AGENTS.
+export const CAPTURE_SLUG = 'forms';
+
 export const ICONS: Record<AgentName, LucideIcon> = {
   leads: ScanSearch,
   opportunities: TrendingUp,

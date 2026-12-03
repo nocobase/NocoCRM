@@ -104,7 +104,7 @@ export function registerOperationRoutes(
       summary: 'Organise leads from pasted text',
       operationId: 'captureLeads',
       description:
-        'The AI reads the text and returns prefilled leads with possible duplicates; nothing is saved. With `instruction` and `leads`, it revises the leads as asked.',
+        'The AI reads the text and returns prefilled leads with possible duplicates; nothing is saved. With `instruction` and `leads`, it revises the leads as asked. Refused while the Form capture agent, or its leads, is switched off (400 FAILED_PRECONDITION with reason CAPTURE_OFF).',
       responses: {
         '200': dataResponse(CapturedLeads),
         ...apiErrorResponses,
@@ -451,7 +451,7 @@ export function registerOperationRoutes(
       summary: 'Organise an opportunity from pasted text',
       operationId: 'captureOpportunity',
       description:
-        'The AI reads the text and returns a prefilled opportunity, its company and people matched to the CRM; nothing is saved. With `instruction` and `deal`, it revises the opportunity as asked.',
+        'The AI reads the text and returns a prefilled opportunity, its company and people matched to the CRM; nothing is saved. With `instruction` and `deal`, it revises the opportunity as asked. Refused while the Form capture agent, or its opportunities, is switched off (400 FAILED_PRECONDITION with reason CAPTURE_OFF).',
       responses: {
         '200': dataResponse(CapturedOpportunity),
         ...apiErrorResponses,

@@ -3,12 +3,12 @@ import { useCallback } from 'react';
 import { toText, useCrmText, useMetadata } from './api.js';
 
 export type Work =
-  'leads' | 'opportunities' | 'approvals' | 'tasks' | 'signals';
+  'leads' | 'opportunities' | 'approvals' | 'tasks' | 'signals' | 'capture';
 
 // The agent doing a dialog's AI work (crm-agents/work-agents.ts), named in
-// the viewer's language as the Agents page names it: a lead's capture and
-// merge by the lead follow-up, a deal's capture by the opportunity
-// follow-up, a task's outcome write-up by the task preparation. Null while
+// the viewer's language as the Agents page names it: a lead's merge by the
+// lead follow-up, a task's outcome write-up by the task preparation, a new
+// record's form by the form capture. Null while
 // that agent is archived or gone, the work then following another agent's
 // model.
 export function useWorkAgentName(work: Work): string | null {

@@ -15,10 +15,15 @@ export function AgentSwitch({
   agent,
   checked,
   onError,
+  label = 'agents.runsOnItsOwn',
 }: {
-  agent: AgentName;
+  // The form capture's too, which no trigger starts: off, the new
+  // record dialogs open on their form.
+  agent: AgentName | 'capture';
   checked: boolean;
   onError: (error: unknown) => void;
+  // What it switches, for screen readers.
+  label?: string;
 }): ReactElement {
   const { text } = useCrmText();
   const api = useCrmApi();
@@ -41,7 +46,7 @@ export function AgentSwitch({
   };
   return (
     <Switch
-      aria-label={toText(text('agents.runsOnItsOwn'))}
+      aria-label={toText(text(label))}
       checked={checked}
       disabled={saving}
       onCheckedChange={(next) => void turn(next)}

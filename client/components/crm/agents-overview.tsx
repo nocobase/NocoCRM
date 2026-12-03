@@ -23,7 +23,13 @@ import {
   useAssistantDescription,
   useAssistantName,
 } from './agent-chat/ask.js';
-import { AGENTS, SLUGS, type AgentName, type Overview } from './agent-kinds.js';
+import {
+  AGENTS,
+  CAPTURE_SLUG,
+  SLUGS,
+  type AgentName,
+  type Overview,
+} from './agent-kinds.js';
 import { AgentSwitch } from './agent-switch.js';
 import { useRunningAgents } from './waiting-count.js';
 import { useWorkAgentNames } from './work-agent-name.js';
@@ -62,6 +68,7 @@ export function AgentsOverview(): ReactElement {
           {AGENTS.map((agent) => (
             <AgentCard key={agent} agent={agent} />
           ))}
+          <CaptureCard />
         </div>
       </section>
     </>
@@ -280,6 +287,77 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
               ? relativeTime(last, language, now, text('justNow'))
               : text('agents.overview.neverRun')}
           </span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// The form capture's card, last: on while switched on and the CRM's AI can
+// run, as it fills a form whenever a person asks, in New lead, New
+// opportunity and New company, its switch beside that tag for whoever
+// manages the settings (off, those dialogs open on their form); with no
+// figures or runs of its own, where the work agents' cards have them, it
+// names those dialogs. Its name opens its page, its setup.
+function CaptureCard(): ReactElement {
+  const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  const admin = meta?.settingsAccess === true;
+  const [error, setError] = useState<unknown>();
+  const switches = meta?.agents?.capture;
+  const enabled = switches?.enabled !== false;
+  // On for some form at least (its page switches each).
+  const someForm =
+    !switches || Object.values(switches.triggers).some((form) => form);
+  const agentText = useAgentText();
+  const name =
+    useWorkAgentNames()('capture') ?? text('agentWork.names.capture');
+  const own = meta?.workAgentNames?.capture;
+  const description =
+    (own &&
+      agentText.description({
+        description: own.description ?? null,
+        descriptionText: own.descriptionText ?? null,
+      })) ||
+    text('agentWork.capture');
+  const on = enabled && someForm && meta?.assistant === true;
+  return (
+    <Card
+      className={`${FRAME} relative h-full transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring`}
+    >
+      <CardHeader>
+        <CardTitle className='flex items-center gap-2 text-base'>
+          <AgentAvatar name={name} size='sm' />
+          <Link
+            to={`/agents/${CAPTURE_SLUG}`}
+            className='min-w-0 truncate after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none'
+          >
+            {name}
+          </Link>
+          {meta ? (
+            <span className='relative z-10 ml-auto flex shrink-0 items-center gap-2'>
+              {admin ? (
+                <AgentSwitch
+                  agent='capture'
+                  checked={enabled}
+                  onError={setError}
+                  label='agents.overview.allowCapture'
+                />
+              ) : null}
+              <Badge variant={on ? 'success' : 'muted'}>
+                {text(on ? 'agents.enabledTag' : 'agents.off')}
+              </Badge>
+            </span>
+          ) : null}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className='flex h-full flex-col gap-3 text-sm'>
+        <p className='line-clamp-2 text-muted-foreground'>{description}</p>
+        <div className='relative z-10'>
+          <ErrorNotice error={error} />
+        </div>
+        <div className='mt-auto border-t border-border pt-3 text-xs text-muted-foreground'>
+          {text('agents.overview.captureWhere')}
         </div>
       </CardContent>
     </Card>

@@ -11131,6 +11131,91 @@ describe('agents', () => {
     }
   });
 
+  it('sets up the form capture as a work agent of its own, by form-capture, with no switches', async () => {
+    const agents = fakeAgents as unknown as Record<string, unknown>;
+    agents.skills = {
+      list: () =>
+        Promise.resolve([
+          {
+            id: 'f1',
+            slug: 'form-capture',
+            name: 'form-capture',
+            description: 'Fill a form.',
+          },
+          {
+            id: 'l1',
+            slug: 'lead-follow-up',
+            name: 'lead-follow-up',
+            description: 'Follow a lead up.',
+          },
+        ]),
+    };
+    try {
+      expect((await request('/aiAgents/capture/setup', 'rep')).status).toBe(
+        403,
+      );
+      const setup = (
+        (await (await request('/aiAgents/capture/setup', 'admin')).json()) as {
+          data: { skills: string[]; defaultSkills: string[] };
+        }
+      ).data;
+      expect(setup.skills).toEqual(['f1']);
+      expect(setup.defaultSkills).toEqual(['f1']);
+      // No runs of its own: it fills a form when asked.
+      expect((await request('/aiAgents/capture', 'admin')).status).toBe(400);
+      // Its triggers the forms it fills, each on until switched off.
+      expect((await agentSwitches(service)).capture).toEqual({
+        enabled: true,
+        triggers: { leads: true, opportunities: true, companies: true },
+      });
+      // Off for companies alone, a new company's capture is refused.
+      expect(
+        (
+          await request('/aiAgents/capture/switches', 'admin', 'PUT', {
+            triggers: { companies: false },
+          })
+        ).status,
+      ).toBe(200);
+      const formOff = await request('/companies/capture', 'rep', 'POST', {
+        name: 'Acme',
+      });
+      expect(await formOff.json()).toMatchObject({
+        error: { reason: 'CAPTURE_OFF' },
+      });
+      await request('/aiAgents/capture/switches', 'admin', 'PUT', {
+        triggers: { companies: true },
+      });
+      // Switched off by whoever manages the settings, a capture is refused.
+      expect(
+        (
+          await request('/aiAgents/capture/switches', 'rep', 'PUT', {
+            enabled: false,
+          })
+        ).status,
+      ).toBe(403);
+      const off = await request('/aiAgents/capture/switches', 'admin', 'PUT', {
+        enabled: false,
+      });
+      expect(off.status).toBe(200);
+      expect(
+        ((await off.json()) as { data: { capture: { enabled: boolean } } }).data
+          .capture.enabled,
+      ).toBe(false);
+      const refused = await request('/companies/capture', 'rep', 'POST', {
+        name: 'Acme',
+      });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: { reason: 'CAPTURE_OFF' },
+      });
+    } finally {
+      delete agents.skills;
+      await request('/aiAgents/capture/switches', 'admin', 'PUT', {
+        enabled: true,
+      });
+    }
+  });
+
   it('switches the assistant off and on for whoever manages the settings, the work agents apart', async () => {
     const aiCheck = service.aiCheck;
     // A model to ask, which the tests otherwise lack.
@@ -12953,6 +13038,12 @@ describe("The assistant's conversations on the Agents plugin", () => {
       skills: [{ id: '', name: 'lead-follow-up' }],
     });
     expect(names.signals?.name).toBe('Company research');
+    // The form capture, which fills a new record's form, by its own skill.
+    expect(names.capture).toMatchObject({
+      name: 'Form capture',
+      nameText: { key: 'crm.agentWork.names.capture', ns: 'crm' },
+      skills: [{ id: '', name: 'form-capture' }],
+    });
   });
 
   it("names the configured model on the assistant's conversations that name none, so they can be read", async () => {

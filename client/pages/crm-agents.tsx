@@ -52,12 +52,16 @@ import {
 import { SkillDrawer } from '../components/crm/skill-drawer.js';
 import { AgentSwitch } from '../components/crm/agent-switch.js';
 import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
-import { useWorkAgentNames } from '../components/crm/work-agent-name.js';
+import {
+  useWorkAgentNames,
+  type Work,
+} from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
 import { useSchedulesKey, type Schedule } from '../components/crm/schedules.js';
 import {
   AGENTS,
+  CAPTURE_SLUG,
   SLUGS,
   type AgentName,
   type Overview,
@@ -92,14 +96,17 @@ const DAILY_SCHEDULES: Partial<Record<AgentName, string>> = {
   signals: 'crm.company-signals',
 };
 // The method skill each agent works by (ai/skills).
-const SKILLS: Record<AgentName, string> = {
+const SKILLS: Record<Work, string> = {
   leads: 'lead-follow-up',
   opportunities: 'opportunity-follow-up',
   approvals: 'approval-review',
   tasks: 'task-preparation',
   signals: 'company-signals',
+  capture: 'form-capture',
 };
 const FRAME = 'border border-border shadow-xs ring-0';
+// The forms the form capture fills, in its switches' order.
+const CAPTURE_FORMS = ['leads', 'opportunities', 'companies'] as const;
 // The runs a page of the list holds.
 const RUNS_PAGE = 20;
 const STATUSES = ['pending', 'accepted', 'dismissed', 'running', 'failed'];
@@ -139,6 +146,8 @@ export default function AgentsPage(): ReactElement {
   // The business guidance every agent works by (/guidance until
   // 2026-12-02, which leads here), for whoever manages the settings.
   if (slug === 'guidance') return <Guidance />;
+  // The form capture, which no trigger starts: its setup alone.
+  if (slug === CAPTURE_SLUG) return <CapturePage />;
   const agent = AGENTS.find((name) => SLUGS[name] === slug);
   // An address naming no agent leads to the cards.
   if (!agent) return <Navigate replace to='/agents' />;
@@ -297,16 +306,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
     action: 'read',
   });
   const [openSkill, setOpenSkill] = useState<string | null>(null);
-  const [skillBefore = '', skillAfter = ''] = String(
-    text('agents.skill', { skill: '\u0000' }),
-  ).split('\u0000');
   const agentName = useWorkAgentNames()(agent);
-  const own = meta?.workAgentNames?.[agent];
-  const model = own?.model;
-  // Without its agent (no Agents plugin), the method skill the CRM ships.
-  const skills = own?.skills ?? [
-    { id: meta?.methodSkills?.[SKILLS[agent]] ?? '', name: SKILLS[agent] },
-  ];
   const zone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
   // Switching a pass on or off is the Scheduler plugin's `manage` of its
   // settings item, which its API checks (since template 2.0.0-beta.7; the
@@ -488,46 +488,14 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                 />
               </div>
             ) : null}
-            {/* The model it asks first, as its Agents page lists it, and
-                the skills it follows by their names in the library, each
-                opened in a drawer for whoever may read the library: for
-                whoever manages no settings, who sees no fields setting them. */}
+            {/* The model it asks first and the skills it follows, for
+                whoever manages no settings, who sees no fields setting
+                them. */}
             {setUp ? null : (
-              <div className='space-y-1 text-xs text-muted-foreground'>
-                {agentName ? (
-                  <p>
-                    {model
-                      ? text('agents.model', {
-                          model: `${model.modelService} · ${model.model}`,
-                        })
-                      : text('agents.defaultModel')}
-                  </p>
-                ) : null}
-                {skills.length ? (
-                  <p>
-                    {skillBefore}
-                    {skills.map((skill, index) => (
-                      <Fragment key={skill.id || skill.name}>
-                        {index ? ', ' : null}
-                        {skill.id && canSkills ? (
-                          <button
-                            type='button'
-                            className='font-mono underline-offset-4 hover:text-foreground hover:underline'
-                            onClick={() => setOpenSkill(skill.id)}
-                          >
-                            {skill.name}
-                          </button>
-                        ) : (
-                          <span className='font-mono'>{skill.name}</span>
-                        )}
-                      </Fragment>
-                    ))}
-                    {skillAfter}
-                  </p>
-                ) : (
-                  <p>{text('agents.noSkill')}</p>
-                )}
-              </div>
+              <SetupSummary
+                agent={agent}
+                onOpenSkill={canSkills ? setOpenSkill : undefined}
+              />
             )}
             {/* The agent as a whole is switched in the page's heading:
                   off, none of these starts it and their switches wait. */}
@@ -751,5 +719,225 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
         </section>
       </div>
     </>
+  );
+}
+
+// What a work agent's runs follow, for whoever manages no settings, who
+// sees no fields setting them: the model it asks first, as its Agents page
+// lists it, and the skills by their names in the library, each opened in a
+// drawer for whoever may read the library.
+function SetupSummary({
+  agent,
+  onOpenSkill,
+}: {
+  agent: Work;
+  onOpenSkill?: (id: string) => void;
+}): ReactElement {
+  const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  const [skillBefore = '', skillAfter = ''] = String(
+    text('agents.skill', { skill: '\u0000' }),
+  ).split('\u0000');
+  const own = meta?.workAgentNames?.[agent];
+  const model = own?.model;
+  // Without its agent (no Agents plugin), the method skill the CRM ships.
+  const skills = own?.skills ?? [
+    { id: meta?.methodSkills?.[SKILLS[agent]] ?? '', name: SKILLS[agent] },
+  ];
+  return (
+    <div className='space-y-1 text-xs text-muted-foreground'>
+      {own ? (
+        <p>
+          {model
+            ? text('agents.model', {
+                model: `${model.modelService} · ${model.model}`,
+              })
+            : text('agents.defaultModel')}
+        </p>
+      ) : null}
+      {skills.length ? (
+        <p>
+          {skillBefore}
+          {skills.map((skill, index) => (
+            <Fragment key={skill.id || skill.name}>
+              {index ? ', ' : null}
+              {skill.id && onOpenSkill ? (
+                <button
+                  type='button'
+                  className='font-mono underline-offset-4 hover:text-foreground hover:underline'
+                  onClick={() => onOpenSkill(skill.id)}
+                >
+                  {skill.name}
+                </button>
+              ) : (
+                <span className='font-mono'>{skill.name}</span>
+              )}
+            </Fragment>
+          ))}
+          {skillAfter}
+        </p>
+      ) : (
+        <p>{text('agents.noSkill')}</p>
+      )}
+    </div>
+  );
+}
+
+// The form capture's page (/agents/forms): its name heading it, on while
+// switched on and the CRM's AI can run, its switch at the heading's far
+// right for whoever manages the settings (off, New lead, New opportunity
+// and New company open on their form; it fills a form when a person asks
+// there, so it has no runs of its own), what it does, and its setup: the
+// model a person waits on in those dialogs, its skills (form-capture by
+// default) and its instructions; beside them, where a work agent's
+// triggers are, the forms it fills, each switched at once (its switches'
+// triggers, server/providers/crm/agents.ts).
+function CapturePage(): ReactElement {
+  const { text } = useCrmText();
+  const agentText = useAgentText();
+  const { data: meta } = useMetadata();
+  const admin = meta?.settingsAccess === true;
+  const agentName = useWorkAgentNames()('capture');
+  const name = agentName ?? text('agentWork.names.capture');
+  const parent = text('navigation.agentWork');
+  const levels = useMemo(
+    () => [{ label: parent, to: '/agents' }, { label: name }],
+    [parent, name],
+  );
+  usePageBreadcrumb(levels);
+  const { can: canSkills } = useCan({
+    resource: { type: 'settings', id: 'agents.skills' },
+    action: 'read',
+  });
+  const [openSkill, setOpenSkill] = useState<string | null>(null);
+  const own = meta?.workAgentNames?.capture;
+  const description =
+    (own &&
+      agentText.description({
+        description: own.description ?? null,
+        descriptionText: own.descriptionText ?? null,
+      })) ||
+    text('agentWork.capture');
+  const switches = meta?.agents?.capture;
+  const enabled = switches?.enabled !== false;
+  const on = enabled && meta?.assistant === true;
+  const [switchError, setSwitchError] = useState<unknown>();
+  const setUp = admin && Boolean(agentName);
+  const api = useCrmApi();
+  const refresh = useRefresh();
+  const [saving, setSaving] = useState(false);
+  const switchForm = async (form: string, next: boolean): Promise<void> => {
+    setSaving(true);
+    setSwitchError(undefined);
+    try {
+      await api('aiAgents/capture/switches', 'PUT', {
+        triggers: { [form]: next },
+      });
+      await refresh();
+    } catch (cause) {
+      setSwitchError(cause);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <CrmFrame
+      back='/agents'
+      description={description}
+      wideDescription
+      title={
+        <span className='flex w-full flex-wrap items-center gap-2'>
+          {agentName ? <AgentAvatar name={agentName} size='sm' /> : null}
+          {name}
+          {meta ? (
+            <Badge variant={on ? 'success' : 'muted'}>
+              {text(on ? 'agents.enabledTag' : 'agents.off')}
+            </Badge>
+          ) : null}
+          {admin && meta ? (
+            <span className='ml-auto flex items-center'>
+              <AgentSwitch
+                agent='capture'
+                checked={enabled}
+                onError={setSwitchError}
+                label='agents.overview.allowCapture'
+              />
+            </span>
+          ) : null}
+        </span>
+      }
+    >
+      <ErrorNotice error={switchError} />
+      <SkillDrawer skillId={openSkill} onClose={() => setOpenSkill(null)} />
+      <Card className={FRAME}>
+        <CardHeader>
+          <CardTitle className='text-base'>
+            {text('agents.setup.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent
+          className={setUp ? 'grid gap-6 lg:grid-cols-2 lg:gap-0' : 'space-y-4'}
+        >
+          {setUp ? (
+            <div className='min-w-0 lg:pr-6'>
+              <WorkAgentSetup
+                agent='capture'
+                onOpenSkill={canSkills ? setOpenSkill : undefined}
+              />
+            </div>
+          ) : (
+            <SetupSummary
+              agent='capture'
+              onOpenSkill={canSkills ? setOpenSkill : undefined}
+            />
+          )}
+          {/* The forms it fills, as a work agent's triggers are listed. */}
+          <div
+            className={`min-w-0 space-y-3 ${
+              setUp
+                ? 'border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6'
+                : ''
+            }`}
+          >
+            <div className='space-y-1'>
+              <h3 className='text-sm font-medium'>
+                {text('agents.capture.formsTitle')}
+              </h3>
+              <p className='text-sm text-muted-foreground'>
+                {text('agents.capture.formsNote')}
+                {admin ? '' : ` ${text('agents.adminOnly')}`}
+              </p>
+            </div>
+            <ul className='divide-y divide-border'>
+              {CAPTURE_FORMS.map((form) => (
+                <li
+                  key={form}
+                  className={`flex items-start justify-between gap-4 py-2.5 first:pt-0 ${
+                    enabled ? '' : 'opacity-60'
+                  }`}
+                >
+                  <div className='min-w-0 space-y-0.5'>
+                    <p className='text-sm font-medium'>
+                      {text(`agents.capture.forms.${form}.label`)}
+                    </p>
+                    <p className='text-sm text-muted-foreground'>
+                      {text(`agents.capture.forms.${form}.hint`)}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={switches?.triggers[form] !== false}
+                    disabled={!admin || saving || !enabled}
+                    onCheckedChange={(next) => void switchForm(form, next)}
+                    aria-label={toText(
+                      text(`agents.capture.forms.${form}.label`),
+                    )}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </CardContent>
+      </Card>
+    </CrmFrame>
   );
 }

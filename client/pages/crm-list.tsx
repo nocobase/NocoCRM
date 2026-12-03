@@ -652,6 +652,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     </div>
   );
   const writable = Boolean(meta?.permissions[entity]?.create);
+  // New with the AI: the assistant on and the form capture switched on,
+  // and for this form (its page under Agents).
+  const capture = meta?.agents?.capture;
+  const captureOffered =
+    meta?.assistant === true &&
+    capture?.enabled !== false &&
+    capture?.triggers[toText(entity)] !== false;
   const lookup = query.data?.meta.titles ?? {};
   const read = meta?.permissions[entity]?.read;
   // A lead's name cell carries "name / company", so the company column would
@@ -693,11 +700,12 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           variant='contrast'
           onClick={() =>
             // A new lead, opportunity or company starts with the AI while
-            // the assistant is on; the form is a tab away.
+            // the assistant is on and the form capture switched on; the
+            // form is a tab away.
             (entity === 'leads' ||
               entity === 'opportunities' ||
               entity === 'companies') &&
-            meta?.assistant
+            captureOffered
               ? setCapturing(true)
               : setForm({ input: {} })
           }
@@ -1691,7 +1699,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               entity === 'opportunities' ||
               entity === 'companies') &&
             !form.id &&
-            meta?.assistant ? (
+            captureOffered ? (
               <CaptureTabs
                 current='form'
                 onSwitch={() => {

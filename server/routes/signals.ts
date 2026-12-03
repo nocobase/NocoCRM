@@ -45,7 +45,7 @@ export function registerSignalRoutes(
       summary: 'Look a new company up on the web',
       operationId: 'captureCompany',
       description:
-        "New company with the AI: searches the web for the company named and returns the form's values found, the fields it was unsure of, the pages it read and the companies the reader may see by that name. Saves nothing. Needs the right to create companies and the Company research agent's model (without one, 400 FAILED_PRECONDITION with reason SIGNALS_UNAVAILABLE); a failed search is 503 UNAVAILABLE with reason SIGNALS_FAILED.",
+        "New company with the AI: searches the web for the company named and returns the form's values found, the fields it was unsure of, the pages it read and the companies the reader may see by that name. Saves nothing. Needs the right to create companies, the Form capture agent switched on, and for companies (else 400 FAILED_PRECONDITION with reason CAPTURE_OFF) and the Company research agent's model (without one, 400 FAILED_PRECONDITION with reason SIGNALS_UNAVAILABLE); a failed search is 503 UNAVAILABLE with reason SIGNALS_FAILED.",
       responses: {
         '200': dataResponse(CompanyProfile),
         ...apiErrorResponses,

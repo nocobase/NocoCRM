@@ -314,6 +314,24 @@ export const crmZhTW: CrmWording = {
         acceptance: '忽略率',
       },
     },
+    capture: {
+      formsTitle: '使用情境',
+      formsNote: '關閉某項後，對應的新增對話框直接開啟表單。',
+      forms: {
+        leads: {
+          label: '新增線索',
+          hint: '把貼上或上傳的內容整理成一條或多條線索。',
+        },
+        opportunities: {
+          label: '新增商機',
+          hint: '把貼上或上傳的內容整理成商機，並比對公司和聯絡人。',
+        },
+        companies: {
+          label: '新增公司',
+          hint: '上網搜尋公司的公開資料，填寫公司表單。',
+        },
+      },
+    },
     skill: '技能：{{skill}}',
     noSkill: '技能：無',
     skillTitle: '技能',
@@ -356,9 +374,11 @@ export const crmZhTW: CrmWording = {
       chatTitle: '對話',
       workTitle: '背景工作',
       allowChat: '允許對話',
+      allowCapture: '允許 AI 整理',
       manualOnly: '僅手動',
       lastRun: '上次執行：{{time}}',
       neverRun: '尚未執行',
+      captureWhere: '在新增線索、商機和公司時使用',
     },
     enabledTag: '已啟用',
     off: '已停用',
@@ -1056,6 +1076,7 @@ export const crmZhTW: CrmWording = {
       approvals: '審批輔助',
       tasks: '任務準備',
       signals: '公司情報',
+      capture: '表單整理',
     },
     followUp: {
       now: '建立後執行 {{agent}}',
@@ -1078,17 +1099,20 @@ export const crmZhTW: CrmWording = {
     by: {
       organise: '由 {{agent}} 整理',
       propose: '由 {{agent}} 提出',
+      searchOrganise: '由 {{search}} 搜尋，{{agent}} 整理',
     },
     leads:
-      '讀取線索及其任務、評論和郵件，以及公司情報上網查到的線索公司資訊，提出繼續跟進、放入培育、轉換或無效的建議，附等級和下一步；也負責 AI 整理新線索、提出重複線索的合併方案。',
+      '讀取線索及其任務、評論和郵件，以及公司情報上網查到的線索公司資訊，提出繼續跟進、放入培育、轉換或無效的建議，附等級和下一步；也負責提出重複線索的合併方案。',
     opportunities:
-      '讀取商機及其公司、聯絡人、任務、評論、審批和郵件，依審批標準核對商務條款，提出推進、繼續、暫停或輸單的建議，以及需要提交的審批和下一步；也負責 AI 整理新商機。',
+      '讀取商機及其公司、聯絡人、任務、評論、審批和郵件，依審批標準核對商務條款，提出推進、繼續、暫停或輸單的建議，以及需要提交的審批和下一步。',
     approvals:
       '為審批人分析審批申請：申請條件與標準的差距和代價、商機情況、以往同類審批的結果和風險，提出建議和審批意見草稿。只有審批人能看到。',
     tasks:
       '在任務當天早上為負責人做準備：任務要達成什麼、從記錄的任務、評論和郵件看進展到哪一步、對方有哪些人、要問的問題、要帶的資料、風險和要點。只有任務負責人和參與人能看到。也負責完成任務時整理任務結果。',
     signals:
-      '上網了解客戶公司：新增公司時補全公開資料；跟進線索前查線索的公司；每天早上查看有進行中商機或被關注公司的最新動態（融資、招聘、高管變動、重大動態、風險），記在公司頁上並通知負責人。',
+      '上網了解客戶公司：新增公司時查找公開資料；跟進線索前查線索的公司；每天早上查看有進行中商機或被關注公司的最新動態（融資、招聘、高管變動、重大動態、風險），記在公司頁上並通知負責人。',
+    capture:
+      '把使用者貼上或上傳的內容（訊息、郵件、文件、表格）整理到新增線索或商機的表單裡；新增公司時，依上網搜到的這家公司的公開資料填寫表單。由使用者核對後儲存，它自己從不儲存。',
   },
   agentBackground: {
     description:
@@ -2642,6 +2666,7 @@ export const crmZhTW: CrmWording = {
     convertFirst: '請先完成轉換，採納會在轉換後記錄。',
     opportunityClosed: '這個商機已經贏單或輸單，不需要再跟進。',
     assistantUnavailable: 'AI 助理未啟用或沒有設定模型，請改用表單輸入。',
+    captureOff: 'AI 整理已關閉，請改用表單輸入。',
     captureNothing: 'AI 沒有從這段內容裡找到線索。',
     feedbackFailed: 'AI 沒能整理這段內容，請重試，或者直接填寫結果。',
     captureFailed: 'AI 沒能整理這段內容，請重試或改用表單輸入。',

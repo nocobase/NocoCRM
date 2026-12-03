@@ -329,6 +329,25 @@ export const crmFrFR: CrmWording = {
         acceptance: 'Taux de signaux ignorés',
       },
     },
+    capture: {
+      formsTitle: 'Formulaires',
+      formsNote:
+        "Désactivé pour un formulaire, sa fenêtre Nouveau s'ouvre sur le formulaire seul.",
+      forms: {
+        leads: {
+          label: 'Nouveau prospect',
+          hint: 'Organise le texte collé ou importé en un ou plusieurs prospects.',
+        },
+        opportunities: {
+          label: 'Nouvelle opportunité',
+          hint: 'Organise le texte collé ou importé en une opportunité, rattachée à son entreprise et à ses contacts.',
+        },
+        companies: {
+          label: 'Nouvelle entreprise',
+          hint: "Recherche sur le web l'entreprise indiquée et remplit son formulaire avec ce qu'elle trouve.",
+        },
+      },
+    },
     skill: 'Compétences : {{skill}}',
     noSkill: 'Compétences : aucune',
     skillTitle: 'Compétence',
@@ -373,9 +392,12 @@ export const crmFrFR: CrmWording = {
       chatTitle: 'Demander',
       workTitle: 'En arrière-plan',
       allowChat: 'Autoriser les conversations',
+      allowCapture: "Autoriser l'organisation par l'IA",
       manualOnly: 'Manuel uniquement',
       lastRun: 'Dernière exécution {{time}}',
       neverRun: 'Pas encore exécuté',
+      captureWhere:
+        "À la création de prospects, d'opportunités et d'entreprises",
     },
     enabledTag: 'Activé',
     off: 'Désactivé',
@@ -1106,6 +1128,7 @@ export const crmFrFR: CrmWording = {
       approvals: 'Revue des approbations',
       tasks: 'Préparation des tâches',
       signals: "Recherche d'entreprises",
+      capture: 'Saisie de formulaires',
     },
     followUp: {
       now: 'Lancer {{agent}} après la création',
@@ -1128,17 +1151,20 @@ export const crmFrFR: CrmWording = {
     by: {
       organise: 'Organisé par {{agent}}',
       propose: 'Proposé par {{agent}}',
+      searchOrganise: 'Recherché par {{search}}, organisé par {{agent}}',
     },
     leads:
-      "Lit un prospect avec ses tâches, commentaires et e-mails, ainsi que ce que Recherche d'entreprises a trouvé sur le web à propos de son entreprise, et recommande de le suivre, de le mettre en maturation, de le convertir ou de le clôturer comme non valide, avec une note et l'étape suivante. Il organise aussi un texte collé en nouveaux prospects et propose comment fusionner les prospects en double.",
+      "Lit un prospect avec ses tâches, commentaires et e-mails, ainsi que ce que Recherche d'entreprises a trouvé sur le web à propos de son entreprise, et recommande de le suivre, de le mettre en maturation, de le convertir ou de le clôturer comme non valide, avec une note et l'étape suivante. Il propose aussi comment fusionner les prospects en double.",
     opportunities:
-      "Lit une affaire avec son entreprise, ses contacts, tâches, commentaires, approbations et e-mails, vérifie ses conditions au regard des standards d'approbation, et recommande de la faire avancer, de poursuivre, de la suspendre ou de la déclarer perdue, avec les approbations à soumettre et l'étape suivante. Il organise aussi un texte collé en nouvelles opportunités.",
+      "Lit une affaire avec son entreprise, ses contacts, tâches, commentaires, approbations et e-mails, vérifie ses conditions au regard des standards d'approbation, et recommande de la faire avancer, de poursuivre, de la suspendre ou de la déclarer perdue, avec les approbations à soumettre et l'étape suivante.",
     approvals:
       "Analyse une approbation pour son approbateur : les conditions demandées au regard du standard et leur coût, l'affaire, les décisions antérieures du même type et les risques, avec une recommandation et un projet de commentaire. Seul l'approbateur la voit.",
     tasks:
       "Prépare une tâche pour son responsable le matin du jour prévu : ce qu'elle doit permettre d'obtenir, où en sont les choses d'après les tâches, commentaires et e-mails de la fiche, qui sont les interlocuteurs, les questions à poser, ce qu'il faut apporter, les risques et les points à aborder. Seuls le responsable et les participants de la tâche la voient. Il rédige aussi le résultat d'une tâche lorsqu'elle est terminée.",
     signals:
-      "Recherche les entreprises sur le web : complète une nouvelle entreprise avec ses informations publiques, recherche l'entreprise d'un prospect avant son suivi et, chaque matin, vérifie les entreprises suivies ou ayant une affaire en cours (levées de fonds, recrutements, dirigeants, actualités majeures, risques), note chaque signal sur sa page et prévient les responsables.",
+      "Recherche les entreprises sur le web : trouve les informations publiques d'une nouvelle entreprise, recherche l'entreprise d'un prospect avant son suivi et, chaque matin, vérifie les entreprises suivies ou ayant une affaire en cours (levées de fonds, recrutements, dirigeants, actualités majeures, risques), note chaque signal sur sa page et prévient les responsables.",
+    capture:
+      "Remplit le formulaire d'un nouveau prospect ou d'une nouvelle opportunité à partir de ce qu'une personne colle ou importe (un message, un e-mail, un document, un tableur) et, à la création d'une entreprise, à partir des informations publiques qu'une recherche web trouve sur elle. La personne le vérifie et l'enregistre ; il n'enregistre jamais rien lui-même.",
   },
   agentBackground: {
     description:
@@ -2816,6 +2842,8 @@ export const crmFrFR: CrmWording = {
       "Cette opportunité est gagnée ou perdue ; il n'y a rien à suivre.",
     assistantUnavailable:
       "L'assistant IA est désactivé ou n'a aucun modèle configuré. Saisissez plutôt le prospect dans le formulaire.",
+    captureOff:
+      "L'organisation par l'IA est désactivée. Remplissez le formulaire.",
     captureNothing: "L'IA n'a trouvé aucun prospect dans ce texte.",
     feedbackFailed:
       "L'IA n'a pas pu organiser ces notes. Réessayez, ou rédigez le résultat vous-même.",

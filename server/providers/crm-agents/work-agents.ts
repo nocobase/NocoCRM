@@ -5,15 +5,18 @@ import { BACKGROUND_INSTRUCTIONS } from './background.js';
 
 // The CRM's work agents, one for each kind of work the AI does on its own,
 // as the Agent work page's tabs are: lead follow-up, opportunity follow-up,
-// approval review, task preparation and company research. Each is how an
+// approval review, task preparation and company research, and the form
+// capture, which fills a new record's form for the person who asked. Each is how an
 // administrator configures its work on that page: the model the work asks
 // and the instructions that open each run's system prompt; its method skill
 // is the library's (crm/ai-model.ts reads it). The work is one model call
 // each, made by the CRM's code with the material it gathered, never a
 // conversation, and nobody chats with them. The things people ask of the AI
-// on a record go to the agent of that record's work: a lead's capture and
-// merge to the lead follow-up, a deal's capture to the opportunity
-// follow-up, a task's outcome write-up to the task preparation.
+// on a record go to the agent of that record's work: a lead's merge to the
+// lead follow-up, a task's outcome write-up to the task preparation; a new
+// lead's, opportunity's or company's form to the form capture (since
+// 2026-12-03; the lead's and the deal's follow-ups and the company research
+// filled them before), whose model a person waits on in the dialog.
 //
 // They are the CRM's own since the Agents plugin 1.0 (template 1.0.0-beta.74),
 // which keeps no online agents: its agents are the coding tools runners
@@ -28,6 +31,7 @@ const WORKS = [
   'approvals',
   'tasks',
   'signals',
+  'capture',
 ] as const;
 export type Work = (typeof WORKS)[number];
 
@@ -58,12 +62,12 @@ export const WORK_AGENTS: Record<
   leads: {
     name: 'Lead follow-up',
     skill: 'lead-follow-up',
-    task: 'following leads up, organising pasted text into leads and proposing how to merge duplicate leads',
+    task: 'following leads up and proposing how to merge duplicate leads',
   },
   opportunities: {
     name: 'Opportunity follow-up',
     skill: 'opportunity-follow-up',
-    task: 'following opportunities up and organising pasted text into opportunities',
+    task: 'following opportunities up',
   },
   approvals: {
     name: 'Approval review',
@@ -82,6 +86,13 @@ export const WORK_AGENTS: Record<
     name: 'Company research',
     skill: 'company-signals',
     task: "finding on the web what the team needs to know about the companies it sells to: a new company's particulars, a lead's company before its follow-up, and what happened lately at the companies it watches",
+  },
+  // A new lead's, opportunity's or company's form filled from what a person
+  // pasted or uploaded, or from what the company research found on the web.
+  capture: {
+    name: 'Form capture',
+    skill: 'form-capture',
+    task: "filling a new record's form (a lead's, an opportunity's, a company's) from what a person pasted or uploaded, or from what a web search found, for that person to check and save",
   },
 };
 

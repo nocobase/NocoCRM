@@ -74,6 +74,8 @@ export const AgentSwitchesSchema: z.ZodType<AgentSwitches> = z
     tasks: AgentSwitch,
     // The company signals' check (company-signals.ts).
     signals: AgentSwitch,
+    // The form capture, its triggers none.
+    capture: AgentSwitch,
   })
   .meta({ ref: 'CrmAgentSwitches' });
 
@@ -417,6 +419,18 @@ export const DecisionsMeta = z.object({
 
 export const AgentParams = z.object({
   agent: z.enum(['leads', 'opportunities', 'approvals', 'tasks', 'signals']),
+});
+// A work agent's setup and switches: the form capture's too, which has no
+// runs of its own.
+export const WorkAgentParams = z.object({
+  agent: z.enum([
+    'leads',
+    'opportunities',
+    'approvals',
+    'tasks',
+    'signals',
+    'capture',
+  ]),
 });
 const ModelRefSchema = z.object({
   modelService: z.string().min(1).max(200),
