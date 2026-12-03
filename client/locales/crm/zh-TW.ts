@@ -1155,7 +1155,7 @@ export const crmZhTW: CrmWording = {
     },
   },
   aiLanguages: {
-    'zh-CN': '中文（簡體）',
+    'zh-CN': '簡體中文',
     'en-US': 'English',
   },
   inbox: {
