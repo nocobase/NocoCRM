@@ -667,25 +667,28 @@ export const crmJaJP: CrmWording = {
     },
     none: 'なし',
     trigger: {
-      created: '新規リード：AI がフォローアップしました。',
-      opened: '新規商談：AI がフォローアップしました。',
-      uncontacted: '2 日間連絡のない新規リード：AI がフォローアップしました。',
-      silent: '14 日間連絡なし：AI がフォローアップしました。',
+      created: '新規リード：Agent がフォローアップしました。',
+      opened: '新規商談：Agent がフォローアップしました。',
+      uncontacted:
+        '2 日間連絡のない新規リード：Agent がフォローアップしました。',
+      silent: '14 日間連絡なし：Agent がフォローアップしました。',
       nurtureDue:
-        'ナーチャリングの見直し時期：AI が再度フォローアップしました。',
-      companyChanged: '会社が変更されました：AI が再度フォローアップしました。',
-      taskDone: 'タスクが完了しました：AI が再度フォローアップしました。',
+        'ナーチャリングの見直し時期：Agent が再度フォローアップしました。',
+      companyChanged:
+        '会社が変更されました：Agent が再度フォローアップしました。',
+      taskDone: 'タスクが完了しました：Agent が再度フォローアップしました。',
       customerReplied:
-        '顧客から連絡がありました：AI が再度フォローアップしました。',
+        '顧客から連絡がありました：Agent が再度フォローアップしました。',
       approvalDecided:
-        '承認の結果が出ました：AI が再度フォローアップしました。',
-      closeDue: '完了予定日が近いか過ぎています：AI がフォローアップしました。',
-      resumeDue: '一時停止の終了予定日です：AI がフォローアップしました。',
+        '承認の結果が出ました：Agent が再度フォローアップしました。',
+      closeDue:
+        '完了予定日が近いか過ぎています：Agent がフォローアップしました。',
+      resumeDue: '一時停止の終了予定日です：Agent がフォローアップしました。',
       companySignal:
-        '会社に新しいニュースがあります：AI が再度フォローアップしました。',
+        '会社に新しいニュースがあります：Agent が再度フォローアップしました。',
       approvalsDecided:
-        '承認の結果が出ました（{{approvals}}）：AI が再度フォローアップしました。',
-      merged: 'リードが統合されました：AI が再度フォローアップしました。',
+        '承認の結果が出ました（{{approvals}}）：Agent が再度フォローアップしました。',
+      merged: 'リードが統合されました：Agent が再度フォローアップしました。',
     },
     deal: {
       approvals: '申請する承認',
@@ -1099,6 +1102,7 @@ export const crmJaJP: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: '{{agent}} を実行',
       rerun: '{{agent}} を再実行',
       suggestion: '{{agent}} からの提案',

@@ -675,28 +675,29 @@ export const crmPtBR: CrmWording = {
     },
     none: 'nenhum',
     trigger: {
-      created: 'Novo lead: a IA fez o acompanhamento.',
-      opened: 'Nova oportunidade: a IA fez o acompanhamento.',
+      created: 'Novo lead: o Agent fez o acompanhamento.',
+      opened: 'Nova oportunidade: o Agent fez o acompanhamento.',
       uncontacted:
-        'Novo lead não contatado em 2 dias: a IA fez o acompanhamento.',
-      silent: 'Sem contato há 14 dias: a IA fez o acompanhamento.',
+        'Novo lead não contatado em 2 dias: o Agent fez o acompanhamento.',
+      silent: 'Sem contato há 14 dias: o Agent fez o acompanhamento.',
       nurtureDue:
-        'Revisão da nutrição pendente: a IA fez o acompanhamento novamente.',
-      companyChanged: 'A empresa mudou: a IA fez o acompanhamento novamente.',
+        'Revisão da nutrição pendente: o Agent fez o acompanhamento novamente.',
+      companyChanged:
+        'A empresa mudou: o Agent fez o acompanhamento novamente.',
       taskDone:
-        'Uma tarefa foi concluída: a IA fez o acompanhamento novamente.',
+        'Uma tarefa foi concluída: o Agent fez o acompanhamento novamente.',
       customerReplied:
-        'O cliente escreveu: a IA fez o acompanhamento novamente.',
+        'O cliente escreveu: o Agent fez o acompanhamento novamente.',
       approvalDecided:
-        'Uma aprovação foi decidida: a IA fez o acompanhamento novamente.',
+        'Uma aprovação foi decidida: o Agent fez o acompanhamento novamente.',
       closeDue:
-        'A data prevista de fechamento está próxima ou vencida: a IA fez o acompanhamento.',
-      resumeDue: 'A pausa está para terminar: a IA fez o acompanhamento.',
+        'A data prevista de fechamento está próxima ou vencida: o Agent fez o acompanhamento.',
+      resumeDue: 'A pausa está para terminar: o Agent fez o acompanhamento.',
       companySignal:
-        'A empresa tem novidades: a IA fez o acompanhamento novamente.',
+        'A empresa tem novidades: o Agent fez o acompanhamento novamente.',
       approvalsDecided:
-        'Aprovações decididas ({{approvals}}): a IA fez o acompanhamento novamente.',
-      merged: 'Leads mesclados: a IA fez o acompanhamento novamente.',
+        'Aprovações decididas ({{approvals}}): o Agent fez o acompanhamento novamente.',
+      merged: 'Leads mesclados: o Agent fez o acompanhamento novamente.',
     },
     deal: {
       approvals: 'Aprovações a solicitar',
@@ -1112,6 +1113,7 @@ export const crmPtBR: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: 'Executar {{agent}}',
       rerun: 'Executar {{agent}} novamente',
       suggestion: 'Sugestão de {{agent}}',

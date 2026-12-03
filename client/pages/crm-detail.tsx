@@ -3503,7 +3503,8 @@ export function HistoryFeed({
                                 />
                               ) : null}
                               {/* Who: a person, or the agent doing the AI's
-                                own work (as it is named now), else "AI", in
+                                own work (as it is named now, "<name> Agent",
+                                no avatar, as a person's is), else "AI", in
                                 bold. */}
                               <span className='shrink-0 font-semibold text-foreground'>
                                 {event.action === 'whatsapp' ? (
@@ -3515,15 +3516,17 @@ export function HistoryFeed({
                                 ) : event.action === 'signal' ? (
                                   <AgentWords
                                     work='signals'
-                                    wordKey='name'
+                                    wordKey='actor'
                                     fallback='feed.ai'
+                                    bare
                                   />
                                 ) : ai ? (
                                   AI_WORKS.includes(entity as Work) ? (
                                     <AgentWords
                                       work={entity as Work}
-                                      wordKey='name'
+                                      wordKey='actor'
                                       fallback='feed.ai'
+                                      bare
                                     />
                                   ) : (
                                     text('feed.ai')

@@ -674,24 +674,25 @@ export const crmIdID: CrmWording = {
     },
     none: 'tidak ada',
     trigger: {
-      created: 'Prospek baru: AI menindaklanjutinya.',
-      opened: 'Peluang baru: AI menindaklanjutinya.',
+      created: 'Prospek baru: Agent menindaklanjutinya.',
+      opened: 'Peluang baru: Agent menindaklanjutinya.',
       uncontacted:
-        'Prospek baru belum dihubungi dalam 2 hari: AI menindaklanjutinya.',
-      silent: 'Tidak ada kontak dalam 14 hari: AI menindaklanjutinya.',
-      nurtureDue: 'Tinjauan pembinaan jatuh tempo: AI menindaklanjutinya lagi.',
-      companyChanged: 'Perusahaan berubah: AI menindaklanjutinya lagi.',
-      taskDone: 'Sebuah tugas selesai: AI menindaklanjuti lagi.',
-      customerReplied: 'Pelanggan menulis: AI menindaklanjuti lagi.',
+        'Prospek baru belum dihubungi dalam 2 hari: Agent menindaklanjutinya.',
+      silent: 'Tidak ada kontak dalam 14 hari: Agent menindaklanjutinya.',
+      nurtureDue:
+        'Tinjauan pembinaan jatuh tempo: Agent menindaklanjutinya lagi.',
+      companyChanged: 'Perusahaan berubah: Agent menindaklanjutinya lagi.',
+      taskDone: 'Sebuah tugas selesai: Agent menindaklanjuti lagi.',
+      customerReplied: 'Pelanggan menulis: Agent menindaklanjuti lagi.',
       approvalDecided:
-        'Sebuah persetujuan telah diputuskan: AI menindaklanjuti lagi.',
+        'Sebuah persetujuan telah diputuskan: Agent menindaklanjuti lagi.',
       closeDue:
-        'Tanggal perkiraan closing sudah dekat atau terlewat: AI menindaklanjutinya.',
-      resumeDue: 'Jeda akan berakhir: AI menindaklanjutinya.',
-      companySignal: 'Ada berita dari perusahaan: AI menindaklanjuti lagi.',
+        'Tanggal perkiraan closing sudah dekat atau terlewat: Agent menindaklanjutinya.',
+      resumeDue: 'Jeda akan berakhir: Agent menindaklanjutinya.',
+      companySignal: 'Ada berita dari perusahaan: Agent menindaklanjuti lagi.',
       approvalsDecided:
-        'Persetujuan telah diputuskan ({{approvals}}): AI menindaklanjuti lagi.',
-      merged: 'Prospek digabungkan: AI menindaklanjuti lagi.',
+        'Persetujuan telah diputuskan ({{approvals}}): Agent menindaklanjuti lagi.',
+      merged: 'Prospek digabungkan: Agent menindaklanjuti lagi.',
     },
     deal: {
       approvals: 'Persetujuan yang perlu diminta',
@@ -1110,6 +1111,7 @@ export const crmIdID: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: 'Jalankan {{agent}}',
       rerun: 'Jalankan ulang {{agent}}',
       suggestion: 'Saran dari {{agent}}',

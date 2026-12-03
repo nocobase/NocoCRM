@@ -1028,58 +1028,61 @@ const wording = {
     // What started a follow-up the system ran on its own (lead-signals.ts,
     // a task marked done, a company changed).
     trigger: {
-      created: ['New lead: the AI followed it up.', '新线索，AI 自动跟进。'],
+      created: [
+        'New lead: the Agent followed it up.',
+        '新线索，Agent 自动跟进。',
+      ],
       opened: [
-        'New opportunity: the AI followed it up.',
-        '新商机，AI 自动跟进。',
+        'New opportunity: the Agent followed it up.',
+        '新商机，Agent 自动跟进。',
       ],
       uncontacted: [
-        'New lead not contacted in 2 days: the AI followed it up.',
-        '新线索 2 天还没联系，AI 自动跟进。',
+        'New lead not contacted in 2 days: the Agent followed it up.',
+        '新线索 2 天还没联系，Agent 自动跟进。',
       ],
       silent: [
-        'No contact in 14 days: the AI followed it up.',
-        '14 天没有联系，AI 自动跟进。',
+        'No contact in 14 days: the Agent followed it up.',
+        '14 天没有联系，Agent 自动跟进。',
       ],
       nurtureDue: [
-        'Nurture review due: the AI followed it up again.',
-        '培育复查到期，AI 重新跟进。',
+        'Nurture review due: the Agent followed it up again.',
+        '培育复查到期，Agent 重新跟进。',
       ],
       companyChanged: [
-        'The company changed: the AI followed it up again.',
-        '公司信息有变化，AI 重新跟进。',
+        'The company changed: the Agent followed it up again.',
+        '公司信息有变化，Agent 重新跟进。',
       ],
       taskDone: [
-        'A task was done: the AI followed up again.',
-        '任务已完成，AI 继续跟进。',
+        'A task was done: the Agent followed up again.',
+        '任务已完成，Agent 继续跟进。',
       ],
       customerReplied: [
-        'The customer wrote: the AI followed up again.',
-        '客户来信，AI 继续跟进。',
+        'The customer wrote: the Agent followed up again.',
+        '客户来信，Agent 继续跟进。',
       ],
       approvalDecided: [
-        'An approval was decided: the AI followed up again.',
-        '审批有了结果，AI 继续跟进。',
+        'An approval was decided: the Agent followed up again.',
+        '审批有了结果，Agent 继续跟进。',
       ],
       closeDue: [
-        'The expected close date is near or past: the AI followed it up.',
-        '预计成交日期快到或已过，AI 自动跟进。',
+        'The expected close date is near or past: the Agent followed it up.',
+        '预计成交日期快到或已过，Agent 自动跟进。',
       ],
       resumeDue: [
-        'The pause is due to end: the AI followed it up.',
-        '暂停到了预计恢复日期，AI 自动跟进。',
+        'The pause is due to end: the Agent followed it up.',
+        '暂停到了预计恢复日期，Agent 自动跟进。',
       ],
       companySignal: [
-        'The company has news: the AI followed up again.',
-        '客户有新动态，AI 继续跟进。',
+        'The company has news: the Agent followed up again.',
+        '客户有新动态，Agent 继续跟进。',
       ],
       approvalsDecided: [
-        'Approvals decided ({{approvals}}): the AI followed up again.',
-        '审批有了结果（{{approvals}}），AI 继续跟进。',
+        'Approvals decided ({{approvals}}): the Agent followed up again.',
+        '审批有了结果（{{approvals}}），Agent 继续跟进。',
       ],
       merged: [
-        'Leads merged: the AI followed up again.',
-        '线索已合并，AI 重新跟进。',
+        'Leads merged: the Agent followed up again.',
+        '线索已合并，Agent 重新跟进。',
       ],
     },
     // An opportunity's follow-up (opportunity-evaluation.ts): its
@@ -1718,6 +1721,8 @@ const wording = {
     // (useAgentWords in components/crm/work-agent-name.ts).
     words: {
       name: ['{{agent}}', '{{agent}}'],
+      // Who did an entry on the timeline: the agent, named as one.
+      actor: ['{{agent}} Agent', '{{agent}} Agent'],
       run: ['Run {{agent}}', '运行 {{agent}}'],
       rerun: ['Rerun {{agent}}', '重新运行 {{agent}}'],
       suggestion: ['Suggestion from {{agent}}', '{{agent}} 的建议'],

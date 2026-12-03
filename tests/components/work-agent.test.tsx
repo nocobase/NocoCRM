@@ -38,7 +38,7 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', () => ({
         : agent.name,
   }),
 }));
-const { AgentSentence, WorkAgentLabel } =
+const { AgentSentence, AgentWords, WorkAgentLabel } =
   await import('../../client/components/crm/work-agent.js');
 const { useAgentWords } =
   await import('../../client/components/crm/work-agent-name.js');
@@ -67,6 +67,26 @@ it('names nothing while the work has no agent of its own', () => {
   names = {};
   const { container } = render(<WorkAgentLabel work='opportunities' />);
   expect(container.textContent).toBe('');
+});
+
+it('names the agent on the timeline as one, without its avatar, and says AI without it', () => {
+  names = {
+    tasks: {
+      name: 'Task preparation',
+      nameText: { key: 'crm.agentWork.names.tasks', ns: 'crm' },
+    },
+  };
+  const { container, unmount } = render(
+    <AgentWords work='tasks' wordKey='actor' fallback='feed.ai' bare />,
+  );
+  expect(container.textContent).toBe('任务准备 Agent');
+  expect(container.querySelector('[data-avatar]')).toBeNull();
+  unmount();
+  names = {};
+  const none = render(
+    <AgentWords work='tasks' wordKey='actor' fallback='feed.ai' bare />,
+  );
+  expect(none.container.textContent).toBe('AI');
 });
 
 it('sets the agent among the words around it', () => {

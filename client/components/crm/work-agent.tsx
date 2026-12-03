@@ -83,6 +83,7 @@ export function AgentWords({
   wordKey,
   fallback,
   inButton = false,
+  bare = false,
 }: {
   work: Work;
   wordKey: string;
@@ -90,6 +91,10 @@ export function AgentWords({
   // In a button, a chip or a tooltip: the name in their colour, without
   // its avatar, the AI's sparkle leading them.
   inButton?: boolean;
+  // Without its avatar, in the words' own weight and colour: who did an
+  // entry on the timeline (`actor`, "<name> Agent"), named where a person
+  // is named there.
+  bare?: boolean;
 }): ReactElement {
   const { text } = useCrmText();
   const name = useWorkAgentName(work);
@@ -97,7 +102,11 @@ export function AgentWords({
     <AgentSentence
       textKey={`agentWork.words.${wordKey}`}
       name={name}
-      {...(inButton ? { nameClassName: 'font-medium', avatar: false } : {})}
+      {...(inButton
+        ? { nameClassName: 'font-medium', avatar: false }
+        : bare
+          ? { nameClassName: '', avatar: false }
+          : {})}
     />
   ) : (
     <>{text(fallback)}</>

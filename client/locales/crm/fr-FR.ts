@@ -676,25 +676,26 @@ export const crmFrFR: CrmWording = {
     },
     none: 'aucun',
     trigger: {
-      created: "Nouveau prospect : l'IA en a assuré le suivi.",
-      opened: "Nouvelle opportunité : l'IA en a assuré le suivi.",
+      created: "Nouveau prospect : l'Agent en a assuré le suivi.",
+      opened: "Nouvelle opportunité : l'Agent en a assuré le suivi.",
       uncontacted:
-        "Nouveau prospect non contacté depuis 2 jours : l'IA en a assuré le suivi.",
-      silent: "Aucun contact depuis 14 jours : l'IA en a assuré le suivi.",
+        "Nouveau prospect non contacté depuis 2 jours : l'Agent en a assuré le suivi.",
+      silent: "Aucun contact depuis 14 jours : l'Agent en a assuré le suivi.",
       nurtureDue:
-        "Réexamen de maturation à échéance : l'IA a relancé le suivi.",
-      companyChanged: "L'entreprise a changé : l'IA a relancé le suivi.",
-      taskDone: "Une tâche a été terminée : l'IA a relancé le suivi.",
-      customerReplied: "Le client a écrit : l'IA a relancé le suivi.",
+        "Réexamen de maturation à échéance : l'Agent a relancé le suivi.",
+      companyChanged: "L'entreprise a changé : l'Agent a relancé le suivi.",
+      taskDone: "Une tâche a été terminée : l'Agent a relancé le suivi.",
+      customerReplied: "Le client a écrit : l'Agent a relancé le suivi.",
       approvalDecided:
-        "Une approbation a reçu une décision : l'IA a relancé le suivi.",
+        "Une approbation a reçu une décision : l'Agent a relancé le suivi.",
       closeDue:
-        "La date de clôture prévue approche ou est dépassée : l'IA en a assuré le suivi.",
-      resumeDue: "La pause arrive à son terme : l'IA en a assuré le suivi.",
-      companySignal: "L'entreprise a des nouvelles : l'IA a relancé le suivi.",
+        "La date de clôture prévue approche ou est dépassée : l'Agent en a assuré le suivi.",
+      resumeDue: "La pause arrive à son terme : l'Agent en a assuré le suivi.",
+      companySignal:
+        "L'entreprise a des nouvelles : l'Agent a relancé le suivi.",
       approvalsDecided:
-        "Décision rendue sur des approbations ({{approvals}}) : l'IA a relancé le suivi.",
-      merged: "Prospects fusionnés : l'IA a relancé le suivi.",
+        "Décision rendue sur des approbations ({{approvals}}) : l'Agent a relancé le suivi.",
+      merged: "Prospects fusionnés : l'Agent a relancé le suivi.",
     },
     deal: {
       approvals: 'Approbations à demander',
@@ -1113,6 +1114,7 @@ export const crmFrFR: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: 'Lancer {{agent}}',
       rerun: 'Relancer {{agent}}',
       suggestion: 'Suggestion de {{agent}}',

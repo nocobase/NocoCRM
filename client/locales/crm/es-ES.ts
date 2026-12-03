@@ -677,30 +677,30 @@ export const crmEsES: CrmWording = {
     },
     none: 'ninguno',
     trigger: {
-      created: 'Lead nuevo: la IA ha hecho el seguimiento.',
-      opened: 'Oportunidad nueva: la IA ha hecho el seguimiento.',
+      created: 'Lead nuevo: el Agent ha hecho el seguimiento.',
+      opened: 'Oportunidad nueva: el Agent ha hecho el seguimiento.',
       uncontacted:
-        'Lead nuevo sin contactar en 2 días: la IA ha hecho el seguimiento.',
-      silent: 'Sin contacto en 14 días: la IA ha hecho el seguimiento.',
+        'Lead nuevo sin contactar en 2 días: el Agent ha hecho el seguimiento.',
+      silent: 'Sin contacto en 14 días: el Agent ha hecho el seguimiento.',
       nurtureDue:
-        'Toca revisar la maduración: la IA ha vuelto a hacer el seguimiento.',
+        'Toca revisar la maduración: el Agent ha vuelto a hacer el seguimiento.',
       companyChanged:
-        'La empresa ha cambiado: la IA ha vuelto a hacer el seguimiento.',
+        'La empresa ha cambiado: el Agent ha vuelto a hacer el seguimiento.',
       taskDone:
-        'Se ha completado una tarea: la IA ha vuelto a hacer el seguimiento.',
+        'Se ha completado una tarea: el Agent ha vuelto a hacer el seguimiento.',
       customerReplied:
-        'El cliente ha escrito: la IA ha vuelto a hacer el seguimiento.',
+        'El cliente ha escrito: el Agent ha vuelto a hacer el seguimiento.',
       approvalDecided:
-        'Se ha resuelto una aprobación: la IA ha vuelto a hacer el seguimiento.',
+        'Se ha resuelto una aprobación: el Agent ha vuelto a hacer el seguimiento.',
       closeDue:
-        'La fecha de cierre prevista está próxima o ya ha pasado: la IA ha hecho el seguimiento.',
+        'La fecha de cierre prevista está próxima o ya ha pasado: el Agent ha hecho el seguimiento.',
       resumeDue:
-        'La pausa está a punto de terminar: la IA ha hecho el seguimiento.',
+        'La pausa está a punto de terminar: el Agent ha hecho el seguimiento.',
       companySignal:
-        'La empresa tiene novedades: la IA ha vuelto a hacer el seguimiento.',
+        'La empresa tiene novedades: el Agent ha vuelto a hacer el seguimiento.',
       approvalsDecided:
-        'Aprobaciones resueltas ({{approvals}}): la IA ha vuelto a hacer el seguimiento.',
-      merged: 'Leads fusionados: la IA ha vuelto a hacer el seguimiento.',
+        'Aprobaciones resueltas ({{approvals}}): el Agent ha vuelto a hacer el seguimiento.',
+      merged: 'Leads fusionados: el Agent ha vuelto a hacer el seguimiento.',
     },
     deal: {
       approvals: 'Aprobaciones que solicitar',
@@ -1120,6 +1120,7 @@ export const crmEsES: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: 'Ejecutar {{agent}}',
       rerun: 'Volver a ejecutar {{agent}}',
       suggestion: 'Sugerencia de {{agent}}',

@@ -668,7 +668,7 @@ describe("a deal's follow-up card", () => {
     );
     expect(
       screen.getByText(
-        '审批有了结果（一期 8 折 已通过 · 源码交付 已拒绝），AI 继续跟进。',
+        '审批有了结果（一期 8 折 已通过 · 源码交付 已拒绝），Agent 继续跟进。',
       ),
     ).toBeTruthy();
   });

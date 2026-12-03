@@ -682,27 +682,29 @@ export const crmDeDE: CrmWording = {
     },
     none: 'keine',
     trigger: {
-      created: 'Neuer Lead: Die KI hat nachgefasst.',
-      opened: 'Neue Verkaufschance: Die KI hat nachgefasst.',
+      created: 'Neuer Lead: Der Agent hat nachgefasst.',
+      opened: 'Neue Verkaufschance: Der Agent hat nachgefasst.',
       uncontacted:
-        'Neuer Lead seit 2 Tagen nicht kontaktiert: Die KI hat nachgefasst.',
-      silent: 'Kein Kontakt seit 14 Tagen: Die KI hat nachgefasst.',
-      nurtureDue: 'Pflege-Überprüfung fällig: Die KI hat erneut nachgefasst.',
+        'Neuer Lead seit 2 Tagen nicht kontaktiert: Der Agent hat nachgefasst.',
+      silent: 'Kein Kontakt seit 14 Tagen: Der Agent hat nachgefasst.',
+      nurtureDue:
+        'Pflege-Überprüfung fällig: Der Agent hat erneut nachgefasst.',
       companyChanged:
-        'Das Unternehmen hat sich geändert: Die KI hat erneut nachgefasst.',
-      taskDone: 'Eine Aufgabe wurde erledigt: Die KI hat erneut nachgefasst.',
+        'Das Unternehmen hat sich geändert: Der Agent hat erneut nachgefasst.',
+      taskDone:
+        'Eine Aufgabe wurde erledigt: Der Agent hat erneut nachgefasst.',
       customerReplied:
-        'Der Kunde hat geschrieben: Die KI hat erneut nachgefasst.',
+        'Der Kunde hat geschrieben: Der Agent hat erneut nachgefasst.',
       approvalDecided:
-        'Über eine Genehmigung wurde entschieden: Die KI hat erneut nachgefasst.',
+        'Über eine Genehmigung wurde entschieden: Der Agent hat erneut nachgefasst.',
       closeDue:
-        'Das erwartete Abschlussdatum ist nah oder überschritten: Die KI hat nachgefasst.',
-      resumeDue: 'Die Pause endet bald: Die KI hat nachgefasst.',
+        'Das erwartete Abschlussdatum ist nah oder überschritten: Der Agent hat nachgefasst.',
+      resumeDue: 'Die Pause endet bald: Der Agent hat nachgefasst.',
       companySignal:
-        'Das Unternehmen hat Neuigkeiten: Die KI hat erneut nachgefasst.',
+        'Das Unternehmen hat Neuigkeiten: Der Agent hat erneut nachgefasst.',
       approvalsDecided:
-        'Über Genehmigungen wurde entschieden ({{approvals}}): Die KI hat erneut nachgefasst.',
-      merged: 'Leads zusammengeführt: Die KI hat erneut nachgefasst.',
+        'Über Genehmigungen wurde entschieden ({{approvals}}): Der Agent hat erneut nachgefasst.',
+      merged: 'Leads zusammengeführt: Der Agent hat erneut nachgefasst.',
     },
     deal: {
       approvals: 'Anzufordernde Genehmigungen',
@@ -1125,6 +1127,7 @@ export const crmDeDE: CrmWording = {
     },
     words: {
       name: '{{agent}}',
+      actor: '{{agent}} Agent',
       run: '{{agent}} ausführen',
       rerun: '{{agent}} erneut ausführen',
       suggestion: 'Vorschlag von {{agent}}',
