@@ -48,10 +48,12 @@ const namedKey =
 /** A key the code completes at runtime, such as ``t(`projects.status.${status}`)``: only its prefix is static. */
 const interpolatedKey = /\bt\(\s*\x60([^\x60]*?)\x24\{/gu;
 /**
- * `useTranslation('@nocobase/app-plugin-file')`: the file translates in a plugin's namespace, not the application's,
- * as the file plugin's Registry copy in `extensions/nocobase-file-component-ui` does.
+ * `useTranslation('@nocobase/app-plugin-file')`, or a plugin's exported namespace constant such as
+ * `useTranslation(IN_APP_NOTIFICATION_CLIENT_NAMESPACE)`: the file translates in a plugin's namespace, not the
+ * application's, as the file plugin's Registry copy in `extensions/nocobase-file-component-ui` does.
  */
-const pluginNamespace = /\buseTranslation\(\s*'/u;
+const pluginNamespace =
+  /\buseTranslation\(\s*(?:'|[A-Z][A-Z0-9_]*NAMESPACE\b)/u;
 
 interface References {
   readonly file: string;

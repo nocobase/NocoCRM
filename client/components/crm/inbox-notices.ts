@@ -13,7 +13,8 @@ import {
   type InboxNotice,
   type InboxSource,
 } from '@nocobase/app-plugin-notification-in-app/client';
-import { CrmNoticeDetail, showsRecord } from './inbox-notice-detail.js';
+import { CrmNoticeDetail } from './inbox-notice-detail.js';
+import { showsRecord } from './inbox-notice-record.js';
 import {
   relativeTime,
   sentence,
