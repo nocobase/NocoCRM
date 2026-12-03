@@ -1150,7 +1150,6 @@ export const crmRuRU: CrmWording = {
       },
     },
     by: {
-      organise: 'Оформлено: {{agent}}',
       propose: 'Предложено: {{agent}}',
     },
     leads:

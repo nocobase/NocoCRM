@@ -1170,7 +1170,6 @@ export const crmDeDE: CrmWording = {
       },
     },
     by: {
-      organise: 'Aufbereitet von {{agent}}',
       propose: 'Vorgeschlagen von {{agent}}',
     },
     leads:

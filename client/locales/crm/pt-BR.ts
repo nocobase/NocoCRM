@@ -1155,7 +1155,6 @@ export const crmPtBR: CrmWording = {
       },
     },
     by: {
-      organise: 'Organizado por {{agent}}',
       propose: 'Proposto por {{agent}}',
     },
     leads:

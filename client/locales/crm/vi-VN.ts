@@ -1143,7 +1143,6 @@ export const crmViVN: CrmWording = {
       },
     },
     by: {
-      organise: 'Được {{agent}} sắp xếp',
       propose: 'Do {{agent}} đề xuất',
     },
     leads:

@@ -1144,7 +1144,6 @@ export const crmJaJP: CrmWording = {
       },
     },
     by: {
-      organise: '{{agent}} が整理',
       propose: '{{agent}} が提案',
     },
     leads:

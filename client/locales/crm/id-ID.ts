@@ -1153,7 +1153,6 @@ export const crmIdID: CrmWording = {
       },
     },
     by: {
-      organise: 'Disusun oleh {{agent}}',
       propose: 'Diusulkan oleh {{agent}}',
     },
     leads:

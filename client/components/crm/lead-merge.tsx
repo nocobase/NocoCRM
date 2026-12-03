@@ -455,7 +455,7 @@ export function MergeDialog({
           <DialogDescription>
             {text(input ? 'merge.hintUnsaved' : 'merge.hint')}
           </DialogDescription>
-          <WorkAgentLabel work='leads' does='propose' />
+          <WorkAgentLabel work='leads' />
         </DialogHeader>
         <ErrorNotice error={error ?? proposal.error} />
         {proposal.isLoading ? (

@@ -39,17 +39,14 @@ export function AgentSentence({
   );
 }
 
-// "By <agent> Agent" with what it does, beside a dialog's own AI action:
-// the captures' heading (a new company's, which the agent searched the web
-// for too) and the merge proposal. Nothing without the agent.
+// "Proposed by <agent> Agent", beside the merge proposal. Nothing without
+// the agent. The captures and a task's outcome name no agent (since
+// 2026-12-03: their "Organised by" line went, the AI button saying enough).
 export function WorkAgentLabel({
   work,
-  does = 'organise',
   className = '',
 }: {
   work: Work;
-  // What it does in the dialog: organises, or proposes (the merge).
-  does?: 'organise' | 'propose';
   className?: string;
 }): ReactElement | null {
   const name = useWorkAgentName(work);
@@ -58,7 +55,7 @@ export function WorkAgentLabel({
     <span
       className={`inline-flex items-center gap-1 text-xs text-muted-foreground ${className}`}
     >
-      <AgentSentence textKey={`agentWork.by.${does}`} name={name} />
+      <AgentSentence textKey='agentWork.by.propose' name={name} />
     </span>
   );
 }

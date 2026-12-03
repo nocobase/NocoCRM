@@ -1132,7 +1132,6 @@ export const crmKoKR: CrmWording = {
       },
     },
     by: {
-      organise: '{{agent}}이(가) 정리함',
       propose: '{{agent}}이(가) 제안함',
     },
     leads:

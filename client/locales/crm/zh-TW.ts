@@ -1104,7 +1104,6 @@ export const crmZhTW: CrmWording = {
       },
     },
     by: {
-      organise: '由 {{agent}} 整理',
       propose: '由 {{agent}} 提出',
     },
     leads:

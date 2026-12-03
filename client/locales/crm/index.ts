@@ -1776,7 +1776,7 @@ const wording = {
     words: {
       name: ['{{agent}}', '{{agent}}'],
       // An agent named as one wherever a sentence names it (AgentSentence):
-      // who did a timeline entry, "organised by", its card's heading.
+      // who did a timeline entry, "proposed by", its card's heading.
       actor: ['{{agent}} Agent', '{{agent}} Agent'],
       run: ['Run {{agent}}', '运行 {{agent}}'],
       rerun: ['Rerun {{agent}}', '重新运行 {{agent}}'],
@@ -1798,7 +1798,6 @@ const wording = {
       },
     },
     by: {
-      organise: ['Organised by {{agent}}', '由 {{agent}} 整理'],
       propose: ['Proposed by {{agent}}', '由 {{agent}} 提出'],
     },
     leads: [

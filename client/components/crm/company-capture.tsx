@@ -27,7 +27,6 @@ import {
   type Data,
 } from './api.js';
 import { captureLabels } from './capture-labels.js';
-import { WorkAgentLabel } from './work-agent.js';
 
 // The fields the web look-up fills (PROFILE_FIELDS in
 // server/providers/crm/company-profile.ts), whose labels it is sent.
@@ -210,7 +209,6 @@ export function CompanyCaptureDialog({
               disabled={Boolean(busy)}
               onSwitch={onForm}
             />
-            <WorkAgentLabel work='capture' className='ml-auto' />
           </div>
         </DialogHeader>
         {!profile ? (

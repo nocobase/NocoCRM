@@ -54,11 +54,7 @@ it("names the agent doing the dialog's work, translated while it keeps its name"
     // Renamed by an administrator: shown as they wrote it.
     leads: { name: 'Our leads', nameText: null },
   };
-  const { container, unmount } = render(<WorkAgentLabel work='tasks' />);
-  expect(screen.getByText('任务准备 Agent')).toBeTruthy();
-  expect(container.textContent).toBe('Organised by 任务准备 Agent');
-  unmount();
-  const merge = render(<WorkAgentLabel work='leads' does='propose' />);
+  const merge = render(<WorkAgentLabel work='leads' />);
   expect(screen.getByText('Our leads Agent')).toBeTruthy();
   expect(merge.container.textContent).toBe('Proposed by Our leads Agent');
 });
@@ -91,9 +87,9 @@ it('names the agent on the timeline as one, and says AI without it', () => {
 
 it('sets the agent among the words around it', () => {
   const { container } = render(
-    <AgentSentence textKey='agentWork.by.organise' name='Task preparation' />,
+    <AgentSentence textKey='agentWork.by.propose' name='Task preparation' />,
   );
-  expect(container.textContent).toBe('Organised by Task preparation Agent');
+  expect(container.textContent).toBe('Proposed by Task preparation Agent');
 });
 
 it('names the agent a follow-up option runs, and keeps the AI words without it', () => {
