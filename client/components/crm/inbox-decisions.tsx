@@ -3,6 +3,7 @@ import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   infoCategory,
+  todayCategory,
   type InboxCollectionCategory,
   type InboxCollectionInput,
   type InboxCollectionState,
@@ -25,8 +26,10 @@ import { queryListState } from './list-state.js';
 // assistant on and the page grant crm-decisions, which the permission sets
 // still give), then the in-app notifications. The changes agents suggest in
 // conversations are not here: they are decided in their conversation and on
-// the records they change (plan-card.tsx). The template's own decision
-// category is left out: nothing in the CRM sends a notice of kind decision.
+// the records they change (plan-card.tsx). The notifications are grouped
+// as the plugin's default registry groups them, today's (the viewer's own
+// day) then the earlier ones; its decision category is left out: nothing in
+// the CRM sends a notice of kind decision.
 export function useCrmInboxRegistry(): {
   registry: InboxRegistry;
   key: string;
@@ -47,7 +50,11 @@ export function useCrmInboxRegistry(): {
       // The CRM's notifications drawn with who, when and their record.
       renderers: [crmNoticeRenderer],
       feeds: [],
-      categories: [...(shown ? [decisionsCategory(label)] : []), infoCategory],
+      categories: [
+        ...(shown ? [decisionsCategory(label)] : []),
+        todayCategory,
+        infoCategory,
+      ],
     }),
     [shown, label],
   );

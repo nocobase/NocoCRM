@@ -1,6 +1,6 @@
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import { renderWithApp } from '@nocobase/app-testing/client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
@@ -317,6 +317,17 @@ describe("The inbox's AI suggestions", () => {
       ),
     );
     expect(await screen.findByText('panel e2')).toBeTruthy();
+  });
+
+  it("groups the notifications as the plugin does, today's then the earlier ones, after the suggestions", async () => {
+    const { useCrmInboxRegistry } =
+      await import('../../client/components/crm/inbox-decisions.js');
+    const { result } = renderHook(() => useCrmInboxRegistry());
+    expect(result.current.registry.categories.map((c) => c.id)).toEqual([
+      'crm-decisions',
+      'today',
+      'info',
+    ]);
   });
 });
 
