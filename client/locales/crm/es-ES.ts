@@ -319,7 +319,7 @@ export const crmEsES: CrmWording = {
       title: 'Preparación de tareas',
     },
     signals: {
-      title: 'Investigación de empresas',
+      title: 'Señales de empresas',
       stats: {
         runs: 'Revisiones',
         accepted: 'Señales encontradas',
@@ -366,8 +366,6 @@ export const crmEsES: CrmWording = {
       modelsSummary: '{{count}} modelos · predeterminado {{model}}',
       model: 'Modelo',
       defaultModel: 'Predeterminado ({{model}})',
-      modelHintSignals:
-        'Busca en la web con este modelo: elija uno cuyo proveedor pueda buscar (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instrucciones',
       restore: 'Restaurar el predeterminado',
       skills: 'Habilidades',
@@ -1142,7 +1140,7 @@ export const crmEsES: CrmWording = {
       opportunities: 'Seguimiento de oportunidades',
       approvals: 'Revisión de aprobaciones',
       tasks: 'Preparación de tareas',
-      signals: 'Investigación de empresas',
+      signals: 'Señales de empresas',
       capture: 'Relleno de formularios',
     },
     followUp: {
@@ -1166,10 +1164,9 @@ export const crmEsES: CrmWording = {
     by: {
       organise: 'Organizado por {{agent}}',
       propose: 'Propuesto por {{agent}}',
-      searchOrganise: 'Buscado por {{search}}, organizado por {{agent}}',
     },
     leads:
-      'Lee un lead con sus tareas, comentarios y correos, y lo que Investigación de empresas ha encontrado en la web sobre su empresa, y recomienda hacer seguimiento, ponerlo en maduración, convertirlo o cerrarlo como no válido, con una calificación y el siguiente paso. También propone cómo fusionar leads duplicados.',
+      'Lee un lead con sus tareas, comentarios y correos, y lo que encuentra en la web sobre su empresa, y recomienda hacer seguimiento, ponerlo en maduración, convertirlo o cerrarlo como no válido, con una calificación y el siguiente paso. También propone cómo fusionar leads duplicados.',
     opportunities:
       'Lee una oportunidad con su empresa, contactos, tareas, comentarios, aprobaciones y correos, compara sus condiciones con los estándares de aprobación y recomienda avanzarla, mantenerla, pausarla o darla por perdida, con las aprobaciones que hay que enviar y el siguiente paso.',
     approvals:
@@ -1177,9 +1174,9 @@ export const crmEsES: CrmWording = {
     tasks:
       'Prepara una tarea para su responsable la mañana del día de la tarea: qué debe conseguir, en qué punto está según las tareas, comentarios y correos del registro, quién está al otro lado, las preguntas que hacer, qué llevar, los riesgos y los puntos a tratar. Solo lo ven el responsable y los participantes de la tarea. También redacta el resultado de una tarea cuando se completa.',
     signals:
-      'Busca empresas en la web: busca los datos públicos de una empresa nueva, busca la empresa de un lead antes de su seguimiento y cada mañana revisa las empresas vigiladas o con una oportunidad abierta (financiación, contrataciones, directivos, noticias importantes, riesgos), anota cada señal en su página y avisa a los responsables.',
+      'Cada mañana revisa en la web las empresas vigiladas o con una oportunidad abierta (financiación, contrataciones, directivos, noticias importantes, riesgos), anota cada señal en su página y avisa a los responsables. También se puede revisar una empresa a mano en cualquier momento.',
     capture:
-      'Rellena el formulario de un lead o una oportunidad nuevos con lo que una persona pega o sube (un mensaje, un correo, un documento, una hoja de cálculo) y, al crear una empresa, con los datos públicos que una búsqueda web encuentra sobre ella. La persona lo revisa y lo guarda; nunca guarda nada por sí mismo.',
+      'Rellena el formulario de un lead o una oportunidad nuevos con lo que una persona pega o sube (un mensaje, un correo, un documento, una hoja de cálculo); al crear una empresa, busca en la web sus datos públicos y rellena el formulario con ellos. La persona lo revisa y lo guarda; nunca guarda nada por sí mismo.',
   },
   agentBackground: {
     description:

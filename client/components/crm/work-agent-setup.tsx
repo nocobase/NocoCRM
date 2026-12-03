@@ -192,13 +192,6 @@ export function WorkAgentSetup({
             ))}
           </SelectContent>
         </Select>
-        {/* The company research searches the web with its model, so the
-            provider must offer search; the others need no word. */}
-        {agent === 'signals' ? (
-          <FieldDescription>
-            {text('agents.setup.modelHintSignals')}
-          </FieldDescription>
-        ) : null}
       </Field>
       <Field>
         <div className='flex items-center justify-between gap-2'>

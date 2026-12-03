@@ -6,9 +6,10 @@ import type { WebPage } from './web-research.js';
 
 // A lead follow-up's web look-up of the lead's company (lead-evaluation.ts):
 // who it is, what changed there lately and whether it uses Loomstack, asked
-// once with the Company research agent's web search (company-signals.ts's
-// `lookUp`) before the follow-up's model, which cannot search, weighs the
-// lead. The answer cites the pages it read as [ref_n]; it is kept on the
+// once with the lead follow-up agent's own model searching the web
+// (company-signals.ts's `lookUp`; the Company research agent's until
+// 2026-12-03, when a follow-up's model could not search) before it weighs
+// the lead. The answer cites the pages it read as [ref_n]; it is kept on the
 // card with those pages, so a later follow-up that does not look the
 // company up again reads it as an earlier look-up.
 
@@ -55,8 +56,7 @@ export interface LeadResearch {
 }
 
 // Why a follow-up that should have looked the company up did not, shown on
-// its card: no model of the Company research agent can search, or the
-// search failed.
+// its card: the lead follow-up agent has no model, or the search failed.
 export type ResearchMiss = 'unavailable' | 'failed';
 
 // Whether this follow-up looks the company up: never for a revision (it

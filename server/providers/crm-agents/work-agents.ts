@@ -38,22 +38,12 @@ export type Work = (typeof WORKS)[number];
 export type ModelRef = { modelService: string; model: string };
 
 // The model every work asks first when its service is configured
-// (server/config/ai.ts): DeepSeek's fast one, the company research's too
+// (server/config/ai.ts): DeepSeek's fast one, the company signals' too
 // since 2026-10-19, when it searches through DeepSeek's Search API
 // (web-research.ts; Qwen's fast one led that work before). A model that
 // reasons at length (Qwen Max) spent minutes and thousands of tokens of
 // thinking on each follow-up, which the work does not need.
 const FIRST_MODEL = { provider: 'deepseek', model: 'deepseek-flash' };
-
-// The providers whose models can search the web (web-research.ts); a
-// DeepSeek service through DeepSeek's Search API since 2026-10-19.
-const SEARCHING = new Set([
-  'alibaba',
-  'deepseek',
-  'openai',
-  'anthropic',
-  'google',
-]);
 
 export const WORK_AGENTS: Record<
   Work,
@@ -62,7 +52,7 @@ export const WORK_AGENTS: Record<
   leads: {
     name: 'Lead follow-up',
     skill: 'lead-follow-up',
-    task: 'following leads up and proposing how to merge duplicate leads',
+    task: "following leads up, the lead's company looked up on the web first, and proposing how to merge duplicate leads",
   },
   opportunities: {
     name: 'Opportunity follow-up',
@@ -82,17 +72,20 @@ export const WORK_AGENTS: Record<
     skill: 'task-preparation',
     task: 'preparing tasks for their owners and writing up what came of a task',
   },
+  // Company research until 2026-12-03, when it also looked up a new
+  // company's particulars and a lead's company before its follow-up: each
+  // agent searches the web with its own model since, every model searching.
   signals: {
-    name: 'Company research',
+    name: 'Company signals',
     skill: 'company-signals',
-    task: "finding on the web what the team needs to know about the companies it sells to: a new company's particulars, a lead's company before its follow-up, and what happened lately at the companies it watches",
+    task: 'finding on the web what happened lately at the companies the team watches: funding, hiring, new executives, major news and risks',
   },
   // A new lead's, opportunity's or company's form filled from what a person
-  // pasted or uploaded, or from what the company research found on the web.
+  // pasted or uploaded, or, a new company's, from what it finds on the web.
   capture: {
     name: 'Form capture',
     skill: 'form-capture',
-    task: "filling a new record's form (a lead's, an opportunity's, a company's) from what a person pasted or uploaded, or from what a web search found, for that person to check and save",
+    task: "filling a new record's form (a lead's, an opportunity's, a company's) from what a person pasted or uploaded, or from what it found searching the web for a new company, for that person to check and save",
   },
 };
 
@@ -254,25 +247,18 @@ export async function chatModels(
 }
 
 // The model a work asks while nobody chose one: DeepSeek's fast one, else
-// the first chat model, the company research's among those that can search
-// first; null while no service offers a chat model.
+// the first chat model (every model searches the web: the company
+// signals' once preferred those that could); null while no service offers
+// a chat model.
 function defaultModel(
   models: readonly (ModelRef & { provider: string })[],
-  work: Work,
 ): ModelRef | null {
-  const usable =
-    work === 'signals'
-      ? [
-          ...models.filter((model) => SEARCHING.has(model.provider)),
-          ...models.filter((model) => !SEARCHING.has(model.provider)),
-        ]
-      : models;
   const first =
-    usable.find(
+    models.find(
       (model) =>
         model.provider === FIRST_MODEL.provider &&
         model.model === FIRST_MODEL.model,
-    ) ?? usable[0];
+    ) ?? models[0];
   return first
     ? { modelService: first.modelService, model: first.model }
     : null;
@@ -299,7 +285,7 @@ export async function workAgentRun(
         model.modelService === chosen.modelService &&
         model.model === chosen.model,
     );
-  const model = offered ? chosen : defaultModel(models, work);
+  const model = offered ? chosen : defaultModel(models);
   if (!model) return null;
   return {
     model,

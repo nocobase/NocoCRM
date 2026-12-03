@@ -483,7 +483,7 @@ const wording = {
     },
     // The company signals' check (company-signals.ts), its runs the checks.
     signals: {
-      title: ['Company research', '公司情报'],
+      title: ['Company signals', '公司信号'],
       // In the agents' slots (company-signals.ts, overview).
       stats: {
         runs: ['Checks', '检查次数'],
@@ -557,10 +557,6 @@ const wording = {
       ],
       model: ['Model', '模型'],
       defaultModel: ['Default ({{model}})', '默认（{{model}}）'],
-      modelHintSignals: [
-        'It searches the web with this model: choose one whose provider can search (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
-        '它用这个模型联网搜索：请选择能搜索的服务商的模型（DeepSeek、OpenAI、Anthropic、Google、Ollama Cloud）。',
-      ],
       instructions: ['Instructions', '指令'],
       restore: ['Restore the default', '恢复默认'],
       skills: ['Skills', '技能'],
@@ -1761,7 +1757,7 @@ const wording = {
       opportunities: ['Opportunity follow-up', '商机跟进'],
       approvals: ['Approval review', '审批辅助'],
       tasks: ['Task preparation', '任务准备'],
-      signals: ['Company research', '公司情报'],
+      signals: ['Company signals', '公司信号'],
       // Filling a new record's form when a person asks
       // (crm-agents/work-agents.ts).
       capture: ['Form capture', '表单整理'],
@@ -1804,15 +1800,10 @@ const wording = {
     by: {
       organise: ['Organised by {{agent}}', '由 {{agent}} 整理'],
       propose: ['Proposed by {{agent}}', '由 {{agent}} 提出'],
-      // A new company's: the web search's agent, then the form's.
-      searchOrganise: [
-        'Searched by {{search}}, organised by {{agent}}',
-        '由 {{search}} 搜索，{{agent}} 整理',
-      ],
     },
     leads: [
-      'Reads a lead with its tasks, comments and mail, and what Company research found about its company on the web, and recommends following up, nurturing, converting or closing it as invalid, with a grade and the next step. It also proposes how to merge duplicate leads.',
-      '读取线索及其任务、评论和邮件，以及公司情报联网查到的线索公司信息，给出继续跟进、放入培育、转化或无效的建议，附等级和下一步；也负责提出重复线索的合并方案。',
+      'Reads a lead with its tasks, comments and mail, and what it finds about its company on the web, and recommends following up, nurturing, converting or closing it as invalid, with a grade and the next step. It also proposes how to merge duplicate leads.',
+      '读取线索及其任务、评论和邮件，并联网查找线索公司的信息，给出继续跟进、放入培育、转化或无效的建议，附等级和下一步；也负责提出重复线索的合并方案。',
     ],
     opportunities: [
       'Reads a deal with its company, contacts, tasks, comments, approvals and mail, checks its terms against the approval standards, and recommends advancing, keeping at it, pausing or losing it, with the approvals to submit and the next step.',
@@ -1827,12 +1818,12 @@ const wording = {
       '在任务当天早上为负责人做准备：任务要达成什么、从记录的任务、评论和邮件看进展到哪一步、对方都有谁、要问的问题、要带的材料、风险和要点。只有任务负责人和参与人能看到。也负责完成任务时整理任务结果。',
     ],
     signals: [
-      "Looks companies up on the web: finds a new company's public particulars, looks up a lead's company before its follow-up, and each morning checks the companies with an open deal or marked as watched for funding, hiring, new executives, major news and risks, noting each on the company's page and telling the people selling to it.",
-      '联网了解客户公司：新建公司时查找公开资料；跟进线索前查线索的公司；每天早上查看有进行中商机或被关注公司的最新动态（融资、招聘、高管变动、重大动态、风险），记在公司页上并通知负责人。',
+      "Each morning checks on the web the companies with an open deal or marked as watched for funding, hiring, new executives, major news and risks, noting each on the company's page and telling the people selling to it. A company can also be checked by hand at any time.",
+      '每天早上联网查看有进行中商机或被关注公司的最新动态（融资、招聘、高管变动、重大动态、风险），记在公司页上并通知负责人；也可以随时手动检查一家公司。',
     ],
     capture: [
-      "Fills a new lead's or opportunity's form from what a person pastes or uploads (a message, an email, a document, a spreadsheet), and a new company's from the public particulars a web search finds about it. The person checks and saves it; it never saves anything itself.",
-      '把用户粘贴或上传的内容（消息、邮件、文档、表格）整理到新建线索或商机的表单里；新建公司时，按联网搜到的这家公司的公开资料填写表单。由用户核对后保存，它自己从不保存。',
+      "Fills a new lead's or opportunity's form from what a person pastes or uploads (a message, an email, a document, a spreadsheet), and, for a new company, searches the web for its public particulars and fills the form from them. The person checks and saves it; it never saves anything itself.",
+      '把用户粘贴或上传的内容（消息、邮件、文档、表格）整理到新建线索或商机的表单里；新建公司时，联网查找这家公司的公开资料并填写表单。由用户核对后保存，它自己从不保存。',
     ],
   },
   // The agent whose model and instructions the CRM's background work

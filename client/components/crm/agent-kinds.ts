@@ -26,7 +26,8 @@ export const AGENTS: readonly AgentName[] = [
 
 // Each agent's address under /agents: the kind of record it works on, the
 // company work's `companies` (its address was `signals` until 2026-10-16,
-// when the agent became Company research; that address leads there).
+// when the agent became Company research, Company signals since
+// 2026-12-03; that address leads there).
 export const SLUGS: Record<AgentName, string> = {
   leads: 'leads',
   opportunities: 'opportunities',

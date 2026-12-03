@@ -11,6 +11,7 @@ import {
   recordUse,
   sourceOf,
 } from './ai-model.js';
+import type { Work } from '../crm-agents/work-agents.js';
 import { agentOn, agentSwitches, AGENT_TRIGGERS, captureOn } from './agents.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
 import {
@@ -168,20 +169,35 @@ function dayIn(at: Date, timeZone: string): string {
 export const companySignalsToken: ServiceToken<CompanySignals> =
   createServiceToken<CompanySignals>('crm.companySignals');
 
+// The work whose agent's model searches the web, its use recorded as that
+// agent's: the companies' news the company signals', a new company's
+// particulars the form capture's, a lead's company the lead follow-up's
+// (each the Company research agent's until 2026-12-03).
+export type SearchWork = Extract<Work, 'signals' | 'capture' | 'leads'>;
+type Searcher = WebSearcher & { work: SearchWork };
+
 export class CompanySignals {
   constructor(
     private readonly service: CrmService,
-    // The search the checks ask, read when asked so a configuration change
-    // applies at the next restart without wiring; null when there is none.
-    private readonly searcher: () =>
-      WebSearcher | null | Promise<WebSearcher | null>,
+    // The search a work's agent asks, read when asked so a configuration
+    // change applies at the next restart without wiring; null when there is
+    // none.
+    private readonly searcher: (
+      work: SearchWork,
+    ) => WebSearcher | null | Promise<WebSearcher | null>,
     private readonly options: {
       container?: ServiceResolver;
     } = {},
   ) {}
 
+  // Whether the company signals' check can search: its agent has a model.
   async available(): Promise<boolean> {
-    return (await this.searcher()) !== null;
+    return (await this.searcher('signals')) !== null;
+  }
+
+  private async searcherOf(work: SearchWork): Promise<Searcher | null> {
+    const searcher = await this.searcher(work);
+    return searcher ? { ...searcher, work } : null;
   }
 
   // A company's signals, newest first, for whoever may read the company.
@@ -343,7 +359,8 @@ export class CompanySignals {
   ): Promise<{ done: ReturnType<CompanySignals['profile']> }> {
     await conditions(actor, 'companies', 'create');
     if (!input.name.trim()) throw new CrmError('required', 400, 'name');
-    if (!(await this.searcher())) throw new CrmError('signalsUnavailable', 409);
+    if (!(await this.searcherOf('capture')))
+      throw new CrmError('signalsUnavailable', 409);
     return { done: this.profile(actor, input, false) };
   }
 
@@ -360,7 +377,7 @@ export class CompanySignals {
     if (!name) throw new CrmError('required', 400, 'name');
     const capturing = await captureOn(this.service, 'companies');
     if (organise && !capturing) throw new CrmError('captureOff', 409);
-    const searcher = await this.searcher();
+    const searcher = await this.searcherOf('capture');
     if (!searcher) throw new CrmError('signalsUnavailable', 409);
     const settings = await this.service.settings();
     // In the language the name was typed in, as a capture writes in its
@@ -493,10 +510,10 @@ export class CompanySignals {
   }
 
   // A lead follow-up's look-up of its company (lead-research.ts), asked
-  // with this agent's search and recorded as its use; null when no model
-  // searches. A failed search throws its WebSearchError.
+  // with the lead follow-up agent's model and recorded as its use; null when
+  // there is none. A failed search throws its WebSearchError.
   async lookUp(question: string): Promise<WebAnswer | null> {
-    const searcher = await this.searcher();
+    const searcher = await this.searcherOf('leads');
     if (!searcher) return null;
     return this.ask(searcher, question);
   }
@@ -516,7 +533,7 @@ export class CompanySignals {
     companyId: string,
   ): Promise<{ done: Promise<CheckResult> }> {
     await this.service.get(actor, 'companies', companyId, undefined, 'update');
-    const searcher = await this.searcher();
+    const searcher = await this.searcherOf('signals');
     if (!searcher) throw new CrmError('signalsUnavailable', 409);
     const company = await this.company(companyId);
     if (!company) throw new CrmError('notFound', 404);
@@ -543,7 +560,7 @@ export class CompanySignals {
     budgetMs = SCAN_BUDGET_MS,
     clock: () => number = Date.now,
   ): Promise<SignalPass> {
-    const searcher = await this.searcher();
+    const searcher = await this.searcherOf('signals');
     const pass: SignalPass = {
       available: Boolean(searcher),
       checked: 0,
@@ -618,7 +635,7 @@ export class CompanySignals {
 
   // One company searched, logged as a check whatever came of it.
   private async check(
-    searcher: WebSearcher,
+    searcher: Searcher,
     company: Row,
     now: Date,
     by: { trigger: 'daily' | 'asked'; actorId: string | null },
@@ -669,7 +686,7 @@ export class CompanySignals {
   // to the people who sell to it. The ones worth acting on reach its open
   // deals through their daily pass (deal-signals.ts), not from here.
   private async search(
-    searcher: WebSearcher,
+    searcher: Searcher,
     company: Row,
     now: Date,
     checkId: string,
@@ -867,7 +884,7 @@ export class CompanySignals {
   }
 
   private async ask(
-    searcher: WebSearcher,
+    searcher: Searcher,
     prompt: string,
     search = true,
     system = '',
@@ -885,7 +902,7 @@ export class CompanySignals {
           inputTokens: answer.usage.inputTokens,
           outputTokens: answer.usage.outputTokens,
         } as Parameters<typeof recordUse>[2],
-        sourceOf('signals'),
+        sourceOf(searcher.work),
       ).catch(() => undefined);
     return answer;
   }

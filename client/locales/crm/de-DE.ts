@@ -324,7 +324,7 @@ export const crmDeDE: CrmWording = {
       title: 'Aufgabenvorbereitung',
     },
     signals: {
-      title: 'Unternehmensrecherche',
+      title: 'Unternehmenssignale',
       stats: {
         runs: 'Prüfungen',
         accepted: 'Gefundene Signale',
@@ -371,8 +371,6 @@ export const crmDeDE: CrmWording = {
       modelsSummary: '{{count}} Modelle · Standard {{model}}',
       model: 'Modell',
       defaultModel: 'Standard ({{model}})',
-      modelHintSignals:
-        'Mit diesem Modell sucht er im Web: Wählen Sie eines, dessen Anbieter suchen kann (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Anweisungen',
       restore: 'Standard wiederherstellen',
       skills: 'Skills',
@@ -1149,7 +1147,7 @@ export const crmDeDE: CrmWording = {
       opportunities: 'Verkaufschancen-Nachfassen',
       approvals: 'Genehmigungsprüfung',
       tasks: 'Aufgabenvorbereitung',
-      signals: 'Unternehmensrecherche',
+      signals: 'Unternehmenssignale',
       capture: 'Formularerfassung',
     },
     followUp: {
@@ -1174,10 +1172,9 @@ export const crmDeDE: CrmWording = {
     by: {
       organise: 'Aufbereitet von {{agent}}',
       propose: 'Vorgeschlagen von {{agent}}',
-      searchOrganise: 'Recherchiert von {{search}}, aufbereitet von {{agent}}',
     },
     leads:
-      'Liest einen Lead mit seinen Aufgaben, Kommentaren und E-Mails sowie dem, was die Unternehmensrecherche im Web über sein Unternehmen gefunden hat, und empfiehlt, weiter nachzufassen, ihn in Pflege zu nehmen, zu konvertieren oder als ungültig zu schließen – mit einer Bewertung und dem nächsten Schritt. Außerdem schlägt er vor, wie doppelte Leads zusammengeführt werden.',
+      'Liest einen Lead mit seinen Aufgaben, Kommentaren und E-Mails sowie dem, was er im Web über sein Unternehmen findet, und empfiehlt, weiter nachzufassen, ihn in Pflege zu nehmen, zu konvertieren oder als ungültig zu schließen – mit einer Bewertung und dem nächsten Schritt. Außerdem schlägt er vor, wie doppelte Leads zusammengeführt werden.',
     opportunities:
       'Liest eine Verkaufschance mit ihrem Unternehmen, ihren Kontakten, Aufgaben, Kommentaren, Genehmigungen und E-Mails, prüft ihre Konditionen anhand der Genehmigungsstandards und empfiehlt, sie voranzutreiben, weiterzuverfolgen, zu pausieren oder als verloren zu markieren – mit den einzureichenden Genehmigungen und dem nächsten Schritt.',
     approvals:
@@ -1185,9 +1182,9 @@ export const crmDeDE: CrmWording = {
     tasks:
       'Bereitet eine Aufgabe am Morgen ihres Tages für den Verantwortlichen vor: was sie erreichen soll, wo die Dinge laut den Aufgaben, Kommentaren und E-Mails des Datensatzes stehen, wer auf der anderen Seite beteiligt ist, die zu stellenden Fragen, was mitzubringen ist, die Risiken und die zu besprechenden Punkte. Nur der Verantwortliche und die Teilnehmer der Aufgabe sehen sie. Außerdem hält er das Ergebnis einer Aufgabe fest, wenn sie erledigt ist.',
     signals:
-      'Recherchiert Unternehmen im Web: sucht die öffentlichen Angaben eines neuen Unternehmens, recherchiert vor der Nachverfolgung eines Leads dessen Unternehmen und prüft jeden Morgen beobachtete Unternehmen und solche mit offener Verkaufschance (Finanzierung, Einstellungen, Führungswechsel, wichtige Meldungen, Risiken), hält jedes Signal auf der Unternehmensseite fest und informiert die Verantwortlichen.',
+      'Prüft jeden Morgen im Web beobachtete Unternehmen und solche mit offener Verkaufschance (Finanzierung, Einstellungen, Führungswechsel, wichtige Meldungen, Risiken), hält jedes Signal auf der Unternehmensseite fest und informiert die Verantwortlichen. Ein Unternehmen lässt sich auch jederzeit von Hand prüfen.',
     capture:
-      'Füllt das Formular eines neuen Leads oder einer neuen Verkaufschance aus dem, was jemand einfügt oder hochlädt (eine Nachricht, eine E-Mail, ein Dokument, eine Tabelle), und beim Anlegen eines Unternehmens aus den öffentlichen Angaben, die eine Websuche zu ihm findet. Die Person prüft und speichert es; er selbst speichert nie etwas.',
+      'Füllt das Formular eines neuen Leads oder einer neuen Verkaufschance aus dem, was jemand einfügt oder hochlädt (eine Nachricht, eine E-Mail, ein Dokument, eine Tabelle); beim Anlegen eines Unternehmens sucht er im Web nach dessen öffentlichen Angaben und füllt das Formular damit. Die Person prüft und speichert es; er selbst speichert nie etwas.',
   },
   agentBackground: {
     description:

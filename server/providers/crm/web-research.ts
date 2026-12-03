@@ -10,25 +10,19 @@ import {
 import { z } from 'zod';
 
 // Asking a model with the web at hand, for what the CRM looks up there: the
-// company signals, a company's profile and a lead's company
-// (company-signals.ts), with the model their agent was given, whichever it
-// is. The model is given a search tool; each search goes through the
-// Agents plugin's native web search (`ModelGateway.search`), which uses the
-// model service's own provider and credentials from the Models page: a
-// DeepSeek service through DeepSeek's Search API, an OpenAI, Anthropic or
-// Google one through its provider's search. The pages a search returns are
+// company signals, a new company's particulars and a lead's company
+// (company-signals.ts), with the model of the agent whose work it is,
+// whichever it is. The model is given a search tool; each search goes
+// through the Agents plugin's native web search (`ModelGateway.search`),
+// which uses the model service's own provider and credentials from the
+// Models page, every model searching. The pages a search returns are
 // numbered here and the model cites them as [ref_n]; a link the CRM keeps
 // is always one of them, never one the model wrote (asked for links, it
 // made up plausible ones).
 //
-// An Alibaba (Qwen) service searches too, but its findings come without the
-// pages they are from (the plugin marks them unverified), so nothing it
-// finds can be cited: a question that found nothing else fails, saying
-// so. A provider the plugin does not search with (a local Ollama, an
-// OpenAI-compatible or custom endpoint) fails the same way; an Ollama
-// service on ollama.com searches through Ollama's web search API, which
-// this application's patch of the plugin adds (patches/, until the plugin
-// ships it).
+// Findings the plugin marks unverified (no pages they are from) cannot be
+// cited, so a question that found nothing else fails, saying so; a model
+// the plugin cannot search with fails at its first search.
 
 // One question's limit, its searches and the answer together.
 export const SEARCH_MS = 2 * 60_000;
@@ -287,7 +281,7 @@ export async function searchWeb(
   if (search && !pages.length) {
     if (unverified)
       throw new WebSearchError(
-        `The model ${searcher.model} found nothing that can be cited: its provider (Alibaba Qwen) returns search findings without the pages they are from. Give the agent a DeepSeek, OpenAI, Anthropic, Google or Ollama Cloud model.`,
+        `The model ${searcher.model} found nothing that can be cited: its search returned findings without the pages they are from.`,
         false,
       );
     if (failure) throw failure;

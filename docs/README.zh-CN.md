@@ -23,7 +23,7 @@
   <a href="../README.MD">English</a> · <strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja-JP.md">日本語</a> · <a href="README.ko-KR.md">한국어</a> · <a href="README.de-DE.md">Deutsch</a> · <a href="README.fr-FR.md">Français</a> · <a href="README.es-ES.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ru-RU.md">Русский</a> · <a href="README.id-ID.md">Bahasa Indonesia</a> · <a href="README.vi-VN.md">Tiếng Việt</a>
 </p>
 
-NocoCRM 是基于 [NocoBase](https://www.nocobase.com) 的开源 B2B 销售 CRM。它内置 6 个销售 Agent，并集成邮箱与 WhatsApp：自动跟进线索与商机，即时回复来信，审批时帮你分析。Agent 给建议，人来拍板。
+NocoCRM 是基于 [NocoBase](https://www.nocobase.com) 的开源 B2B 销售 CRM。它内置 7 个销售 Agent，并集成邮箱与 WhatsApp：自动跟进线索与商机，即时回复来信，审批时帮你分析。Agent 给建议，人来拍板。
 
 https://github.com/user-attachments/assets/1941589c-4597-41d6-b4e3-5f5ca807b213
 
@@ -31,9 +31,9 @@ https://github.com/user-attachments/assets/1941589c-4597-41d6-b4e3-5f5ca807b213
 
 - **自动跟进。** 新线索、新商机、客户回信、任务完成、每天早晨的巡检，Agent 都会自动触发，读完上下文后把下一步建议送进收件箱，写明结论、把握和依据。只有你采纳后才修改记录。
 - **全渠道归到一条时间线。** 每个人连接自己的邮箱（Gmail、Microsoft 365 或任意 IMAP/SMTP 邮箱），公司连接 WhatsApp Business 号码。来信自动匹配到线索和联系人，回复起草好，由你的账号发出。
-- **6 个销售 Agent。** 每个页面都能对话的销售专家，加上在后台工作的线索跟进、商机跟进、审批辅助、任务准备和公司情报，各有触发条件、技能和运行记录。
+- **7 个销售 Agent。** 每个页面都能对话的销售专家，加上在后台工作的线索跟进、商机跟进、审批辅助、任务准备、公司信号和表单整理，各有触发条件、技能和运行记录。
 - **智能建档。** 粘贴一封邮件、一段聊天或一张名片，AI 对照已有记录，整理成线索或商机，由你确认后保存；新建公司只要写上名字，AI 会联网补全公司资料。重复的线索会被找出并合并。
-- **公司动态。** 每天早上，公司情报联网查找有在谈商机或被关注的公司的新闻：融资、招聘、高管变动、业务动向和风险，附上来源。重要的动态会触发这些商机的跟进。
+- **公司动态。** 每天早上，公司信号联网查找有在谈商机或被关注的公司的新闻：融资、招聘、高管变动、业务动向和风险，附上来源。重要的动态会触发这些商机的跟进。
 - **审批不再卡壳。** 审批 Agent 对照你的规则和历史同类，核算折扣和条款，给审批人起草建议和审批意见。
 - **从线索到成交。** 线索、公司、联系人、商机、任务、审批和报表，带商机看板、任务日历和覆盖所有记录的搜索（⌘K / Ctrl+K），按角色由服务端逐条控制记录权限。
 - **按你的方式定制。** 用几句话把价格、折扣上限和跟进节奏写进业务指导，每个 Agent 都照着做；每个 Agent 的工作方法是一个可以修改的技能。源码开放，其余的交给编程 Agent 来改。

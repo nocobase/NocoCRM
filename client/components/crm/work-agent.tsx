@@ -10,15 +10,11 @@ import { useWorkAgentName, type Work } from './work-agent-name.js';
 export function AgentSentence({
   textKey,
   name,
-  others = {},
   nameClassName = 'font-medium text-foreground',
   asAgent = true,
 }: {
   textKey: string;
   name: string;
-  // Other agents the sentence names, by their placeholders (`{{search}}`),
-  // each set off as `{{agent}}` is.
-  others?: Readonly<Record<string, string>>;
   // The name in bold black among the words, by default; in a button, a
   // chip or a tooltip, their own colour.
   nameClassName?: string;
@@ -27,73 +23,42 @@ export function AgentSentence({
   asAgent?: boolean;
 }): ReactElement {
   const { text } = useCrmText();
-  // Each name's place marked by a character of its own (U+E000 the agent's,
-  // the others' after it, from the private use area no text holds), the
-  // words split around them.
-  const names = [name, ...Object.values(others)];
-  const marks: Record<string, string> = { agent: '' };
-  Object.keys(others).forEach((key, index) => {
-    marks[key] = String.fromCharCode(0xe001 + index);
-  });
-  const words = String(text(textKey, marks));
-  const parts: (string | number)[] = [];
-  let rest = '';
-  for (const char of words) {
-    const at = char.charCodeAt(0) - 0xe000;
-    if (at >= 0 && at < names.length) {
-      parts.push(rest, at);
-      rest = '';
-    } else rest += char;
-  }
-  parts.push(rest);
+  // The name's place marked by a character no text holds (U+E000, from the
+  // private use area), the words split around it.
+  const [before = '', after = ''] = String(
+    text(textKey, { agent: '\ue000' }),
+  ).split('\ue000');
   return (
     <span>
-      {parts.map((part) => {
-        if (typeof part === 'string') return part;
-        const agent = names[part] ?? '';
-        return (
-          <span key={part} className={nameClassName}>
-            {asAgent ? text('agentWork.words.actor', { agent }) : agent}
-          </span>
-        );
-      })}
+      {before}
+      <span className={nameClassName}>
+        {asAgent ? text('agentWork.words.actor', { agent: name }) : name}
+      </span>
+      {after}
     </span>
   );
 }
 
 // "By <agent> Agent" with what it does, beside a dialog's own AI action:
-// the captures' heading and the merge proposal; the company's, which a
-// search starts, names the agent that searched too. Nothing without the
-// agent; without the one that searched, the agent alone.
+// the captures' heading (a new company's, which the agent searched the web
+// for too) and the merge proposal. Nothing without the agent.
 export function WorkAgentLabel({
   work,
   does = 'organise',
-  searchedBy,
   className = '',
 }: {
   work: Work;
   // What it does in the dialog: organises, or proposes (the merge).
   does?: 'organise' | 'propose';
-  // The agent whose web search it organises (a new company's).
-  searchedBy?: Work;
   className?: string;
 }): ReactElement | null {
   const name = useWorkAgentName(work);
-  const searcher = useWorkAgentName(searchedBy ?? work);
   if (!name) return null;
   return (
     <span
       className={`inline-flex items-center gap-1 text-xs text-muted-foreground ${className}`}
     >
-      {searchedBy && searcher ? (
-        <AgentSentence
-          textKey='agentWork.by.searchOrganise'
-          name={name}
-          others={{ search: searcher }}
-        />
-      ) : (
-        <AgentSentence textKey={`agentWork.by.${does}`} name={name} />
-      )}
+      <AgentSentence textKey={`agentWork.by.${does}`} name={name} />
     </span>
   );
 }

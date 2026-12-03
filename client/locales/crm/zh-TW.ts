@@ -305,7 +305,7 @@ export const crmZhTW: CrmWording = {
       title: '任務準備',
     },
     signals: {
-      title: '公司情報',
+      title: '公司訊號',
       stats: {
         runs: '檢查次數',
         accepted: '發現訊號',
@@ -350,8 +350,6 @@ export const crmZhTW: CrmWording = {
       modelsSummary: '{{count}} 個模型 · 預設 {{model}}',
       model: '模型',
       defaultModel: '預設（{{model}}）',
-      modelHintSignals:
-        '它用這個模型上網搜尋：請選擇能搜尋的服務商的模型（DeepSeek、OpenAI、Anthropic、Google、Ollama Cloud）。',
       instructions: '指令',
       restore: '恢復預設',
       skills: '技能',
@@ -1084,7 +1082,7 @@ export const crmZhTW: CrmWording = {
       opportunities: '商機跟進',
       approvals: '審批輔助',
       tasks: '任務準備',
-      signals: '公司情報',
+      signals: '公司訊號',
       capture: '表單整理',
     },
     followUp: {
@@ -1108,10 +1106,9 @@ export const crmZhTW: CrmWording = {
     by: {
       organise: '由 {{agent}} 整理',
       propose: '由 {{agent}} 提出',
-      searchOrganise: '由 {{search}} 搜尋，{{agent}} 整理',
     },
     leads:
-      '讀取線索及其任務、評論和郵件，以及公司情報上網查到的線索公司資訊，提出繼續跟進、放入培育、轉換或無效的建議，附等級和下一步；也負責提出重複線索的合併方案。',
+      '讀取線索及其任務、評論和郵件，並上網查找線索公司的資訊，提出繼續跟進、放入培育、轉換或無效的建議，附等級和下一步；也負責提出重複線索的合併方案。',
     opportunities:
       '讀取商機及其公司、聯絡人、任務、評論、審批和郵件，依審批標準核對商務條款，提出推進、繼續、暫停或輸單的建議，以及需要提交的審批和下一步。',
     approvals:
@@ -1119,9 +1116,9 @@ export const crmZhTW: CrmWording = {
     tasks:
       '在任務當天早上為負責人做準備：任務要達成什麼、從記錄的任務、評論和郵件看進展到哪一步、對方有哪些人、要問的問題、要帶的資料、風險和要點。只有任務負責人和參與人能看到。也負責完成任務時整理任務結果。',
     signals:
-      '上網了解客戶公司：新增公司時查找公開資料；跟進線索前查線索的公司；每天早上查看有進行中商機或被關注公司的最新動態（融資、招聘、高管變動、重大動態、風險），記在公司頁上並通知負責人。',
+      '每天早上上網查看有進行中商機或被關注公司的最新動態（融資、招聘、高管變動、重大動態、風險），記在公司頁上並通知負責人；也可以隨時手動檢查一家公司。',
     capture:
-      '把使用者貼上或上傳的內容（訊息、郵件、文件、表格）整理到新增線索或商機的表單裡；新增公司時，依上網搜到的這家公司的公開資料填寫表單。由使用者核對後儲存，它自己從不儲存。',
+      '把使用者貼上或上傳的內容（訊息、郵件、文件、表格）整理到新增線索或商機的表單裡；新增公司時，上網查找這家公司的公開資料並填寫表單。由使用者核對後儲存，它自己從不儲存。',
   },
   agentBackground: {
     description:

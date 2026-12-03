@@ -48,7 +48,7 @@ const PROFILE_FIELDS = [
 
 // "New company" with the AI (server/providers/crm/company-profile.ts): the
 // person names the company, adds what they know if they like, and the
-// Company signals agent looks it up on the web, filling the company form
+// Form capture agent looks it up on the web, filling the company form
 // with what it finds: its website, industry, size, revenue, headquarters
 // and an introduction, beside the pages it read and the companies already
 // in the CRM by that name. Nothing is saved until the person creates it.
@@ -210,11 +210,7 @@ export function CompanyCaptureDialog({
               disabled={Boolean(busy)}
               onSwitch={onForm}
             />
-            <WorkAgentLabel
-              work='capture'
-              searchedBy='signals'
-              className='ml-auto'
-            />
+            <WorkAgentLabel work='capture' className='ml-auto' />
           </div>
         </DialogHeader>
         {!profile ? (

@@ -1339,8 +1339,8 @@ export class LeadEvaluator {
       });
       if (!session) throw new Error('No model to ask');
       // The company looked up on the web first when due (lead-research.ts),
-      // with the Company research agent's search, since the follow-up's
-      // model searches nothing; a run that does not search reads the last
+      // this agent's own model searching (the Company research agent's
+      // until 2026-12-03); a run that does not search reads the last
       // look-up while it is recent.
       const history = await researchHistory(this.service, leadId, id);
       const target = lookUpTarget(lead);

@@ -367,8 +367,6 @@ export const crmFrFR: CrmWording = {
       modelsSummary: '{{count}} modèles · par défaut {{model}}',
       model: 'Modèle',
       defaultModel: 'Par défaut ({{model}})',
-      modelHintSignals:
-        'Il cherche sur le web avec ce modèle : choisissez-en un dont le fournisseur sait chercher (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instructions',
       restore: 'Rétablir la valeur par défaut',
       skills: 'Compétences',
@@ -1137,7 +1135,7 @@ export const crmFrFR: CrmWording = {
       opportunities: 'Suivi des opportunités',
       approvals: 'Revue des approbations',
       tasks: 'Préparation des tâches',
-      signals: "Recherche d'entreprises",
+      signals: "Signaux d'entreprise",
       capture: 'Saisie de formulaires',
     },
     followUp: {
@@ -1161,10 +1159,9 @@ export const crmFrFR: CrmWording = {
     by: {
       organise: 'Organisé par {{agent}}',
       propose: 'Proposé par {{agent}}',
-      searchOrganise: 'Recherché par {{search}}, organisé par {{agent}}',
     },
     leads:
-      "Lit un prospect avec ses tâches, commentaires et e-mails, ainsi que ce que Recherche d'entreprises a trouvé sur le web à propos de son entreprise, et recommande de le suivre, de le mettre en maturation, de le convertir ou de le clôturer comme non valide, avec une note et l'étape suivante. Il propose aussi comment fusionner les prospects en double.",
+      "Lit un prospect avec ses tâches, commentaires et e-mails, ainsi que ce qu'il trouve sur le web à propos de son entreprise, et recommande de le suivre, de le mettre en maturation, de le convertir ou de le clôturer comme non valide, avec une note et l'étape suivante. Il propose aussi comment fusionner les prospects en double.",
     opportunities:
       "Lit une affaire avec son entreprise, ses contacts, tâches, commentaires, approbations et e-mails, vérifie ses conditions au regard des standards d'approbation, et recommande de la faire avancer, de poursuivre, de la suspendre ou de la déclarer perdue, avec les approbations à soumettre et l'étape suivante.",
     approvals:
@@ -1172,9 +1169,9 @@ export const crmFrFR: CrmWording = {
     tasks:
       "Prépare une tâche pour son responsable le matin du jour prévu : ce qu'elle doit permettre d'obtenir, où en sont les choses d'après les tâches, commentaires et e-mails de la fiche, qui sont les interlocuteurs, les questions à poser, ce qu'il faut apporter, les risques et les points à aborder. Seuls le responsable et les participants de la tâche la voient. Il rédige aussi le résultat d'une tâche lorsqu'elle est terminée.",
     signals:
-      "Recherche les entreprises sur le web : trouve les informations publiques d'une nouvelle entreprise, recherche l'entreprise d'un prospect avant son suivi et, chaque matin, vérifie les entreprises suivies ou ayant une affaire en cours (levées de fonds, recrutements, dirigeants, actualités majeures, risques), note chaque signal sur sa page et prévient les responsables.",
+      'Chaque matin, vérifie sur le web les entreprises suivies ou ayant une affaire en cours (levées de fonds, recrutements, dirigeants, actualités majeures, risques), note chaque signal sur sa page et prévient les responsables. Une entreprise peut aussi être vérifiée à la main à tout moment.',
     capture:
-      "Remplit le formulaire d'un nouveau prospect ou d'une nouvelle opportunité à partir de ce qu'une personne colle ou importe (un message, un e-mail, un document, un tableur) et, à la création d'une entreprise, à partir des informations publiques qu'une recherche web trouve sur elle. La personne le vérifie et l'enregistre ; il n'enregistre jamais rien lui-même.",
+      "Remplit le formulaire d'un nouveau prospect ou d'une nouvelle opportunité à partir de ce qu'une personne colle ou importe (un message, un e-mail, un document, un tableur) ; à la création d'une entreprise, il cherche ses informations publiques sur le web et en remplit le formulaire. La personne le vérifie et l'enregistre ; il n'enregistre jamais rien lui-même.",
   },
   agentBackground: {
     description:

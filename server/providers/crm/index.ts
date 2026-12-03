@@ -191,18 +191,20 @@ export default class CrmProvider extends ServiceProvider<Application> {
           this.app.container,
         ),
     );
-    // The companies' news looked up on the web (company-signals.ts), with
-    // the Company research agent's model, whichever it is: the model answers
-    // and searches through the Agents plugin's native web search with its
-    // model service's own credentials (web-research.ts); none while there
-    // is no model at all.
+    // The web looked up (company-signals.ts) with the model of the agent
+    // whose work it is, whichever it is: the companies' news the Company
+    // signals agent's, a new company's particulars the Form capture
+    // agent's, a lead's company the Lead follow-up agent's. The model
+    // answers and searches through the Agents plugin's native web search
+    // with its model service's own credentials (web-research.ts); none
+    // while there is no model at all.
     this.app.container.singleton(
       companySignalsToken,
       () =>
         new CompanySignals(
           this.app.container.resolve(crmToken),
-          async (): Promise<WebSearcher | null> => {
-            const model = await crmModel(this.app.container, 'signals').catch(
+          async (work): Promise<WebSearcher | null> => {
+            const model = await crmModel(this.app.container, work).catch(
               () => null,
             );
             if (!model) return null;

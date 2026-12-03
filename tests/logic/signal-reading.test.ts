@@ -267,7 +267,7 @@ describe("the search through the Agents plugin's native web search", () => {
     expect(JSON.stringify(second?.prompt)).toContain('Acme raised 10 million.');
   });
 
-  it('fails, for good, a question that found only findings without pages (Qwen)', async () => {
+  it('fails, for good, a question that found only findings without pages', async () => {
     const model = new MockLanguageModelV4({
       doGenerate: [searching('Acme'), answering('{"events":[]}')],
     });
@@ -286,7 +286,7 @@ describe("the search through the Agents plugin's native web search", () => {
     );
     expect(failure).toBeInstanceOf(WebSearchError);
     expect((failure as WebSearchError).transient).toBe(false);
-    expect((failure as WebSearchError).message).toContain('Alibaba Qwen');
+    expect((failure as WebSearchError).message).toContain('without the pages');
     // The model saw the findings marked as uncitable.
     expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain(
       'nothing here can be cited',

@@ -23,7 +23,7 @@
   <a href="../README.MD">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja-JP.md">日本語</a> · <a href="README.ko-KR.md">한국어</a> · <a href="README.de-DE.md">Deutsch</a> · <a href="README.fr-FR.md">Français</a> · <a href="README.es-ES.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ru-RU.md">Русский</a> · <strong>Bahasa Indonesia</strong> · <a href="README.vi-VN.md">Tiếng Việt</a>
 </p>
 
-NocoCRM adalah CRM penjualan B2B open source yang dibangun di atas [NocoBase](https://www.nocobase.com). Dilengkapi 6 agen penjualan dan terhubung dengan email serta WhatsApp Anda: menindaklanjuti prospek dan peluang, langsung membalas pesan, dan meninjau persetujuan bersama Anda. Agen memberi saran, Anda yang memutuskan.
+NocoCRM adalah CRM penjualan B2B open source yang dibangun di atas [NocoBase](https://www.nocobase.com). Dilengkapi 7 agen penjualan dan terhubung dengan email serta WhatsApp Anda: menindaklanjuti prospek dan peluang, langsung membalas pesan, dan meninjau persetujuan bersama Anda. Agen memberi saran, Anda yang memutuskan.
 
 https://github.com/user-attachments/assets/004dc069-299b-43e4-b515-825e9e71de55
 
@@ -31,9 +31,9 @@ https://github.com/user-attachments/assets/004dc069-299b-43e4-b515-825e9e71de55
 
 - **Tindak lanjut otomatis.** Prospek atau peluang baru, balasan pelanggan, tugas yang selesai, pemeriksaan pagi: agen membaca seluruh konteks lalu menaruh langkah berikutnya di kotak masuk Anda, lengkap dengan keputusan, tingkat keyakinan, dan alasannya. Data baru berubah setelah Anda menerimanya.
 - **Semua kanal dalam satu linimasa.** Setiap orang menghubungkan kotak suratnya sendiri (Gmail, Microsoft 365, atau server IMAP/SMTP apa pun), dan perusahaan menghubungkan nomor WhatsApp Business-nya. Pesan dicocokkan ke prospek dan kontak, dan balasan disiapkan untuk dikirim dari akun Anda sendiri.
-- **6 agen penjualan.** Sales Expert untuk diajak bicara di halaman mana pun, ditambah lima agen yang bekerja di latar belakang: tindak lanjut prospek, tindak lanjut peluang, tinjauan persetujuan, persiapan tugas, dan riset perusahaan, masing-masing dengan pemicu, keahlian, dan catatan eksekusinya.
+- **7 agen penjualan.** Sales Expert untuk diajak bicara di halaman mana pun, ditambah enam agen yang bekerja di latar belakang: tindak lanjut prospek, tindak lanjut peluang, tinjauan persetujuan, persiapan tugas, sinyal perusahaan, dan pengisian formulir, masing-masing dengan pemicu, keahlian, dan catatan eksekusinya.
 - **Pencatatan cerdas.** Tempel email, percakapan, atau kartu nama: AI mencocokkannya dengan data yang ada dan mengubahnya menjadi prospek atau peluang untuk Anda tinjau sebelum disimpan. Untuk perusahaan baru cukup tulis namanya, AI melengkapi datanya dari web. Prospek ganda ditemukan dan digabungkan.
-- **Sinyal perusahaan.** Setiap pagi, riset perusahaan mencari berita di web tentang perusahaan yang punya peluang terbuka atau yang Anda pantau: pendanaan, perekrutan, pergantian pimpinan, langkah bisnis, dan risiko, lengkap dengan sumbernya. Sinyal penting memicu tindak lanjut peluang terbukanya.
+- **Sinyal perusahaan.** Setiap pagi, agen sinyal perusahaan mencari berita di web tentang perusahaan yang punya peluang terbuka atau yang Anda pantau: pendanaan, perekrutan, pergantian pimpinan, langkah bisnis, dan risiko, lengkap dengan sumbernya. Sinyal penting memicu tindak lanjut peluang terbukanya.
 - **Persetujuan tidak lagi macet.** Agen persetujuan memeriksa diskon atau ketentuan terhadap aturan dan keputusan Anda sebelumnya, lalu menyusun rekomendasi dan komentar untuk pemberi persetujuan.
 - **Seluruh siklus penjualan.** Prospek, perusahaan, kontak, peluang, tugas, persetujuan, dan laporan, dengan papan peluang, kalender tugas, pencarian di semua data (⌘K / Ctrl+K), dan peran yang ditegakkan server untuk setiap data.
 - **Bisa disesuaikan.** Tulis harga, batas diskon, dan ritme tindak lanjut sebagai panduan bisnis dalam teks biasa, dan setiap agen mengikutinya; cara kerja setiap agen adalah keahlian yang bisa Anda ubah. Kode sumbernya terbuka, jadi sisanya bisa diubah oleh agen pemrograman.

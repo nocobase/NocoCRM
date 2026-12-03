@@ -272,11 +272,13 @@ const waMedia = new Map<string, string>();
 // answer the next send with: Meta's error code.
 const waSent: { url: string; body: unknown }[] = [];
 let waRefuse: number | undefined;
-// What the faked web search answers, and how it was asked.
+// What the faked web search answers, and how it was asked: its questions,
+// and the work whose agent's model searched.
 const web = {
   on: true,
   answers: [] as { text: string; pages: Record<string, unknown>[] }[],
   calls: [] as { search: boolean }[],
+  works: [] as string[],
 };
 // A model asked with the Agents plugin's web search, faked: each question
 // takes the next answer `next` gives, its pages what the search returns
@@ -758,7 +760,10 @@ beforeAll(async () => {
   >);
   // The company signals with the web search faked: each question answers
   // the next of `web.answers`.
-  signals = new CompanySignals(service, () => (web.on ? webSearcher() : null));
+  signals = new CompanySignals(service, (work) => {
+    web.works.push(work);
+    return web.on ? webSearcher() : null;
+  });
   container.instance(companySignalsToken, signals);
   // WhatsApp: credentials sealed by a stand-in for the secrets service, media
   // stored as CRM files, Meta's Cloud API faked for media.
@@ -1990,12 +1995,15 @@ describe('CRM API security and domain rules', () => {
     // Checked now: the answer came back as prose, so it is reshaped without
     // searching, its refs still naming the first answer's pages.
     web.calls = [];
+    web.works = [];
     web.answers.push(
       { text: 'Signal Co raised a Series B [ref_1].', pages },
       { text: JSON.stringify({ events }), pages: [] },
     );
     const { found } = await signals.checkNow(actor('rep'), companyId);
     expect(web.calls).toEqual([{ search: true }, { search: false }]);
+    // With the Company signals agent's model.
+    expect(web.works).toEqual(['signals']);
     expect(found.map((f) => [f.type, f.sources.map((p) => p.url)])).toEqual([
       ['funding', ['https://n.example.cn/b']],
     ]);
@@ -2148,6 +2156,7 @@ describe('CRM API security and domain rules', () => {
       await service.list(actor('admin'), 'companies', { pageSize: 1 })
     ).total;
     web.calls = [];
+    web.works = [];
     web.answers.push({
       text: JSON.stringify({
         name: 'Profile Co Ltd',
@@ -2186,6 +2195,8 @@ describe('CRM API security and domain rules', () => {
     expect(response.status).toBe(200);
     const { data } = (await response.json()) as { data: Row };
     expect(web.calls).toEqual([{ search: true }]);
+    // Searched with the Form capture agent's own model.
+    expect(web.works).toEqual(['capture']);
     // Each value of its field's kind; what is not, left out.
     expect(data.input).toEqual({
       name: 'Profile Co Ltd',
@@ -4446,7 +4457,7 @@ describe('CRM lead evaluation', () => {
   });
 
   // The company looked up on the web before the follow-up when due
-  // (lead-research.ts), with the Company research agent's search: what it
+  // (lead-research.ts), the lead follow-up agent's own model searching: what it
   // found goes to the follow-up and stays on the card, a value from it is
   // offered only with a page it read, and a later follow-up reads it
   // rather than searching again until the company changes.
@@ -4489,11 +4500,13 @@ describe('CRM lead evaluation', () => {
         ],
       });
       const searches: string[] = [];
+      const works: string[] = [];
       let searching: 'answer' | 'fail' | 'none' = 'answer';
       container.instance(
         companySignalsToken,
-        new CompanySignals(service, () =>
-          searching === 'none'
+        new CompanySignals(service, (work) => {
+          works.push(work);
+          return searching === 'none'
             ? null
             : fakeSearcher(
                 () => ({
@@ -4508,8 +4521,8 @@ describe('CRM lead evaluation', () => {
                   fail: searching === 'fail',
                 }),
                 (question) => searches.push(question),
-              ),
-        ),
+              );
+        }),
       );
       const evaluator = new LeadEvaluator(service, container);
       const lead = await service.save(actor('rep'), 'leads', {
@@ -4528,6 +4541,8 @@ describe('CRM lead evaluation', () => {
       // A new lead: looked up, the answer given to the follow-up.
       const first = await run('created');
       expect(searches).toHaveLength(1);
+      // With the lead follow-up agent's own model.
+      expect(works).toEqual(['leads']);
       expect(searches[0]).toContain(
         'Look up this company on the web: 调研精工',
       );
@@ -7623,7 +7638,7 @@ describe('demo dataset', () => {
     ).filter((row) => !signalsBefore.has(toText(row.id)));
     expect(demoSignals).toHaveLength(9);
     // Each came from a daily check, logged as a check logs it, so the
-    // Agents page's Company research counts its runs; the company
+    // Agents page's Company signals counts its runs; the company
     // remembers it as its last check.
     const demoChecks = await database
       .query()
@@ -13152,7 +13167,7 @@ describe("The assistant's conversations on the Agents plugin", () => {
       // Its method skill by name, the library holding none here.
       skills: [{ id: '', name: 'lead-follow-up' }],
     });
-    expect(names.signals?.name).toBe('Company research');
+    expect(names.signals?.name).toBe('Company signals');
     // The form capture, which fills a new record's form, by its own skill.
     expect(names.capture).toMatchObject({
       name: 'Form capture',

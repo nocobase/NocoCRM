@@ -23,7 +23,7 @@
   <a href="../README.MD">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja-JP.md">日本語</a> · <a href="README.ko-KR.md">한국어</a> · <a href="README.de-DE.md">Deutsch</a> · <a href="README.fr-FR.md">Français</a> · <a href="README.es-ES.md">Español</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ru-RU.md">Русский</a> · <a href="README.id-ID.md">Bahasa Indonesia</a> · <strong>Tiếng Việt</strong>
 </p>
 
-NocoCRM là CRM bán hàng B2B mã nguồn mở, xây dựng trên [NocoBase](https://www.nocobase.com). Có sẵn 6 agent bán hàng và kết nối email, WhatsApp của bạn: theo dõi khách hàng tiềm năng và cơ hội, trả lời tin nhắn ngay lập tức, cùng bạn xem xét phê duyệt. Agent đề xuất, bạn quyết định.
+NocoCRM là CRM bán hàng B2B mã nguồn mở, xây dựng trên [NocoBase](https://www.nocobase.com). Có sẵn 7 agent bán hàng và kết nối email, WhatsApp của bạn: theo dõi khách hàng tiềm năng và cơ hội, trả lời tin nhắn ngay lập tức, cùng bạn xem xét phê duyệt. Agent đề xuất, bạn quyết định.
 
 https://github.com/user-attachments/assets/f79d109f-ce33-47ac-b08e-b6a55373ef5f
 
@@ -31,9 +31,9 @@ https://github.com/user-attachments/assets/f79d109f-ce33-47ac-b08e-b6a55373ef5f
 
 - **Tự động theo dõi.** Khách hàng tiềm năng hay cơ hội mới, phản hồi của khách hàng, công việc vừa xong, lượt kiểm tra buổi sáng: agent đọc toàn bộ bối cảnh rồi đưa bước tiếp theo vào hộp thư của bạn, kèm kết luận, mức độ chắc chắn và lý do. Bản ghi chỉ thay đổi khi bạn chấp nhận.
 - **Mọi kênh trên một dòng thời gian.** Mỗi người kết nối hộp thư của riêng mình (Gmail, Microsoft 365 hoặc bất kỳ máy chủ IMAP/SMTP nào), công ty kết nối số WhatsApp Business. Tin nhắn được gắn với khách hàng tiềm năng và liên hệ, câu trả lời được soạn sẵn để gửi từ chính tài khoản của bạn.
-- **6 agent bán hàng.** Sales Expert để trò chuyện ở bất kỳ trang nào, cùng năm agent làm việc ở chế độ nền: theo dõi khách hàng tiềm năng, theo dõi cơ hội, xem xét phê duyệt, chuẩn bị công việc và nghiên cứu công ty, mỗi agent có điều kiện kích hoạt, kỹ năng và nhật ký chạy riêng.
+- **7 agent bán hàng.** Sales Expert để trò chuyện ở bất kỳ trang nào, cùng sáu agent làm việc ở chế độ nền: theo dõi khách hàng tiềm năng, theo dõi cơ hội, xem xét phê duyệt, chuẩn bị công việc, tín hiệu công ty và điền biểu mẫu, mỗi agent có điều kiện kích hoạt, kỹ năng và nhật ký chạy riêng.
 - **Tạo hồ sơ thông minh.** Dán một email, một đoạn chat hay một danh thiếp, AI đối chiếu với các bản ghi sẵn có và chuyển thành khách hàng tiềm năng hoặc cơ hội để bạn xem lại trước khi lưu. Với công ty mới, chỉ cần nhập tên, AI tìm trên web để điền thông tin. Khách hàng tiềm năng trùng lặp được tìm ra và gộp lại.
-- **Tín hiệu từ công ty.** Mỗi sáng, nghiên cứu công ty tìm trên web tin tức về các công ty đang có cơ hội mở hoặc bạn đang theo dõi: gọi vốn, tuyển dụng, thay đổi lãnh đạo, động thái kinh doanh và rủi ro, kèm nguồn. Tín hiệu quan trọng sẽ kích hoạt việc theo dõi các cơ hội đang mở của công ty đó.
+- **Tín hiệu từ công ty.** Mỗi sáng, agent tín hiệu công ty tìm trên web tin tức về các công ty đang có cơ hội mở hoặc bạn đang theo dõi: gọi vốn, tuyển dụng, thay đổi lãnh đạo, động thái kinh doanh và rủi ro, kèm nguồn. Tín hiệu quan trọng sẽ kích hoạt việc theo dõi các cơ hội đang mở của công ty đó.
 - **Phê duyệt không còn bị tắc.** Agent phê duyệt đối chiếu mức chiết khấu hay điều khoản với quy tắc và các quyết định trước đây của bạn, rồi soạn đề xuất và ý kiến cho người phê duyệt.
 - **Trọn chu trình bán hàng.** Khách hàng tiềm năng, công ty, liên hệ, cơ hội, công việc, phê duyệt và báo cáo, có bảng cơ hội, lịch công việc, tìm kiếm trên mọi bản ghi (⌘K / Ctrl+K), với vai trò được máy chủ áp dụng cho từng bản ghi.
 - **Tùy biến theo ý bạn.** Viết giá, hạn mức chiết khấu và nhịp theo dõi thành hướng dẫn nghiệp vụ bằng văn bản thường, mọi agent đều làm theo; cách làm việc của mỗi agent là một kỹ năng bạn có thể chỉnh sửa. Mã nguồn mở, phần còn lại cứ để agent lập trình sửa.

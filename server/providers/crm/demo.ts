@@ -2216,7 +2216,7 @@ async function populate(
   // as a check would have left them: real, neutral events a search found
   // on them, with their real sources and dates. Each company's signals of
   // one day came from one daily check, logged as the check logs it
-  // (crmSignalChecks, which the Agents page's Company research counts as
+  // (crmSignalChecks, which the Agents page's Company signals counts as
   // its runs) and remembered as the company's last check.
   const checks = new Map<string, string>();
   for (const signal of project.signals) {

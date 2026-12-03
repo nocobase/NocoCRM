@@ -155,22 +155,3 @@ it('names the agent in a sentence as one, with no avatar, and a button by its na
   );
   expect(button.container.textContent).toBe('Run Lead follow-up');
 });
-
-it("names the agent that searched beside the one that organised, a new company's", () => {
-  names = {
-    capture: { name: 'Form capture', nameText: null },
-    signals: { name: 'Company research', nameText: null },
-  };
-  const { container, unmount } = render(
-    <WorkAgentLabel work='capture' searchedBy='signals' />,
-  );
-  expect(container.textContent).toBe(
-    'Searched by Company research Agent, organised by Form capture Agent',
-  );
-  expect(container.querySelectorAll('.font-medium')).toHaveLength(2);
-  unmount();
-  // Without the agent that searched, the one that organised alone.
-  names = { capture: { name: 'Form capture', nameText: null } };
-  const alone = render(<WorkAgentLabel work='capture' searchedBy='signals' />);
-  expect(alone.container.textContent).toBe('Organised by Form capture Agent');
-});

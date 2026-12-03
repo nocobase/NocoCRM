@@ -317,7 +317,7 @@ export const crmViVN: CrmWording = {
       title: 'Chuẩn bị công việc',
     },
     signals: {
-      title: 'Nghiên cứu công ty',
+      title: 'Tín hiệu công ty',
       stats: {
         runs: 'Lượt kiểm tra',
         accepted: 'Tín hiệu tìm thấy',
@@ -364,8 +364,6 @@ export const crmViVN: CrmWording = {
       modelsSummary: '{{count}} mô hình · mặc định {{model}}',
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
-      modelHintSignals:
-        'Nó tìm kiếm trên web bằng mô hình này: hãy chọn mô hình của nhà cung cấp có thể tìm kiếm (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Chỉ dẫn',
       restore: 'Khôi phục mặc định',
       skills: 'Kỹ năng',
@@ -1123,7 +1121,7 @@ export const crmViVN: CrmWording = {
       opportunities: 'Theo dõi cơ hội',
       approvals: 'Xem xét phê duyệt',
       tasks: 'Chuẩn bị công việc',
-      signals: 'Nghiên cứu công ty',
+      signals: 'Tín hiệu công ty',
       capture: 'Điền biểu mẫu',
     },
     followUp: {
@@ -1147,10 +1145,9 @@ export const crmViVN: CrmWording = {
     by: {
       organise: 'Được {{agent}} sắp xếp',
       propose: 'Do {{agent}} đề xuất',
-      searchOrganise: 'Do {{search}} tìm kiếm, được {{agent}} sắp xếp',
     },
     leads:
-      'Đọc khách hàng tiềm năng cùng các công việc, bình luận và email của nó, cùng những gì Nghiên cứu công ty tìm thấy trên web về công ty của khách hàng tiềm năng, rồi đề xuất tiếp tục theo dõi, nuôi dưỡng, chuyển đổi hoặc đóng do không hợp lệ, kèm xếp hạng và bước tiếp theo. Nó cũng đề xuất cách gộp các khách hàng tiềm năng trùng lặp.',
+      'Đọc khách hàng tiềm năng cùng các công việc, bình luận và email của nó, cùng những gì nó tìm thấy trên web về công ty của khách hàng tiềm năng, rồi đề xuất tiếp tục theo dõi, nuôi dưỡng, chuyển đổi hoặc đóng do không hợp lệ, kèm xếp hạng và bước tiếp theo. Nó cũng đề xuất cách gộp các khách hàng tiềm năng trùng lặp.',
     opportunities:
       'Đọc cơ hội cùng công ty, liên hệ, công việc, bình luận, phê duyệt và email của nó, đối chiếu các điều khoản với tiêu chuẩn phê duyệt, rồi đề xuất thúc đẩy, tiếp tục, tạm dừng hoặc đánh dấu thua, kèm các phê duyệt cần gửi và bước tiếp theo.',
     approvals:
@@ -1158,9 +1155,9 @@ export const crmViVN: CrmWording = {
     tasks:
       'Chuẩn bị công việc cho người phụ trách vào sáng ngày thực hiện: công việc cần đạt được gì, tình hình hiện tại dựa trên các công việc, bình luận và email của bản ghi, ai ở phía đối tác, các câu hỏi cần hỏi, những gì cần mang theo, các rủi ro và các điểm cần trao đổi. Chỉ người phụ trách và người tham gia công việc nhìn thấy. Nó cũng ghi lại kết quả của công việc khi công việc hoàn thành.',
     signals:
-      'Tra cứu công ty trên web: tìm thông tin công khai của công ty mới, tra cứu công ty của khách hàng tiềm năng trước khi theo dõi, và mỗi sáng kiểm tra các công ty đang theo dõi hoặc có cơ hội đang mở (gọi vốn, tuyển dụng, thay đổi lãnh đạo, tin quan trọng, rủi ro), ghi từng tín hiệu lên trang công ty và báo cho người phụ trách.',
+      'Mỗi sáng kiểm tra trên web các công ty đang theo dõi hoặc có cơ hội đang mở (gọi vốn, tuyển dụng, thay đổi lãnh đạo, tin quan trọng, rủi ro), ghi từng tín hiệu lên trang công ty và báo cho người phụ trách. Cũng có thể kiểm tra thủ công một công ty bất cứ lúc nào.',
     capture:
-      'Điền biểu mẫu khách hàng tiềm năng hoặc cơ hội mới từ nội dung một người dán hoặc tải lên (tin nhắn, email, tài liệu, bảng tính), và khi tạo công ty, từ thông tin công khai về công ty đó mà tìm kiếm trên web tìm được. Người đó kiểm tra và lưu; nó không bao giờ tự lưu.',
+      'Điền biểu mẫu khách hàng tiềm năng hoặc cơ hội mới từ nội dung một người dán hoặc tải lên (tin nhắn, email, tài liệu, bảng tính); khi tạo công ty, nó tìm thông tin công khai của công ty đó trên web và điền vào biểu mẫu. Người đó kiểm tra và lưu; nó không bao giờ tự lưu.',
   },
   agentBackground: {
     description:

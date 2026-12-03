@@ -319,7 +319,7 @@ export const crmPtBR: CrmWording = {
       title: 'Preparação de tarefas',
     },
     signals: {
-      title: 'Pesquisa de empresas',
+      title: 'Sinais de empresas',
       stats: {
         runs: 'Verificações',
         accepted: 'Sinais encontrados',
@@ -366,8 +366,6 @@ export const crmPtBR: CrmWording = {
       modelsSummary: '{{count}} modelos · padrão {{model}}',
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
-      modelHintSignals:
-        'Ele pesquisa na web com este modelo: escolha um cujo provedor saiba pesquisar (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instruções',
       restore: 'Restaurar o padrão',
       skills: 'Habilidades',
@@ -1135,7 +1133,7 @@ export const crmPtBR: CrmWording = {
       opportunities: 'Acompanhamento de oportunidades',
       approvals: 'Revisão de aprovações',
       tasks: 'Preparação de tarefas',
-      signals: 'Pesquisa de empresas',
+      signals: 'Sinais de empresas',
       capture: 'Preenchimento de formulários',
     },
     followUp: {
@@ -1159,10 +1157,9 @@ export const crmPtBR: CrmWording = {
     by: {
       organise: 'Organizado por {{agent}}',
       propose: 'Proposto por {{agent}}',
-      searchOrganise: 'Pesquisado por {{search}}, organizado por {{agent}}',
     },
     leads:
-      'Lê um lead com suas tarefas, comentários e e-mails, e o que a Pesquisa de empresas encontrou na web sobre a empresa dele, e recomenda acompanhar, colocar em nutrição, converter ou encerrar como inválido, com uma classificação e o próximo passo. Também propõe como mesclar leads duplicados.',
+      'Lê um lead com suas tarefas, comentários e e-mails, e o que encontra na web sobre a empresa dele, e recomenda acompanhar, colocar em nutrição, converter ou encerrar como inválido, com uma classificação e o próximo passo. Também propõe como mesclar leads duplicados.',
     opportunities:
       'Lê um negócio com sua empresa, contatos, tarefas, comentários, aprovações e e-mails, compara suas condições com os padrões de aprovação e recomenda avançar, continuar, pausar ou dar como perdido, com as aprovações a enviar e o próximo passo.',
     approvals:
@@ -1170,9 +1167,9 @@ export const crmPtBR: CrmWording = {
     tasks:
       'Prepara uma tarefa para o responsável na manhã do dia dela: o que ela deve alcançar, em que pé estão as coisas segundo as tarefas, comentários e e-mails do registro, quem está do outro lado, as perguntas a fazer, o que levar, os riscos e os pontos a abordar. Só o responsável e os participantes da tarefa veem. Também redige o resultado de uma tarefa quando ela é concluída.',
     signals:
-      'Pesquisa empresas na web: busca os dados públicos de uma nova empresa, pesquisa a empresa de um lead antes do acompanhamento e, toda manhã, verifica as empresas acompanhadas ou com oportunidade aberta (captação, contratações, executivos, notícias importantes, riscos), registra cada sinal na página da empresa e avisa os responsáveis.',
+      'Toda manhã, verifica na web as empresas acompanhadas ou com oportunidade aberta (captação, contratações, executivos, notícias importantes, riscos), registra cada sinal na página da empresa e avisa os responsáveis. Uma empresa também pode ser verificada manualmente a qualquer momento.',
     capture:
-      'Preenche o formulário de um novo lead ou oportunidade com o que uma pessoa cola ou envia (uma mensagem, um e-mail, um documento, uma planilha) e, ao criar uma empresa, com os dados públicos que uma pesquisa na web encontra sobre ela. A pessoa confere e salva; nunca salva nada por conta própria.',
+      'Preenche o formulário de um novo lead ou oportunidade com o que uma pessoa cola ou envia (uma mensagem, um e-mail, um documento, uma planilha); ao criar uma empresa, pesquisa os dados públicos dela na web e preenche o formulário com eles. A pessoa confere e salva; nunca salva nada por conta própria.',
   },
   agentBackground: {
     description:

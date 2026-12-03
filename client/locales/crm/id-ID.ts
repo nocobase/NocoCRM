@@ -318,7 +318,7 @@ export const crmIdID: CrmWording = {
       title: 'Persiapan tugas',
     },
     signals: {
-      title: 'Riset perusahaan',
+      title: 'Sinyal perusahaan',
       stats: {
         runs: 'Pemeriksaan',
         accepted: 'Sinyal ditemukan',
@@ -365,8 +365,6 @@ export const crmIdID: CrmWording = {
       modelsSummary: '{{count}} model · bawaan {{model}}',
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
-      modelHintSignals:
-        'Ia mencari di web dengan model ini: pilih model dari penyedia yang bisa mencari (DeepSeek, OpenAI, Anthropic, Google, Ollama Cloud).',
       instructions: 'Instruksi',
       restore: 'Pulihkan bawaan',
       skills: 'Skill',
@@ -1133,7 +1131,7 @@ export const crmIdID: CrmWording = {
       opportunities: 'Tindak lanjut peluang',
       approvals: 'Peninjauan persetujuan',
       tasks: 'Persiapan tugas',
-      signals: 'Riset perusahaan',
+      signals: 'Sinyal perusahaan',
       capture: 'Pengisian formulir',
     },
     followUp: {
@@ -1157,10 +1155,9 @@ export const crmIdID: CrmWording = {
     by: {
       organise: 'Disusun oleh {{agent}}',
       propose: 'Diusulkan oleh {{agent}}',
-      searchOrganise: 'Dicari oleh {{search}}, disusun oleh {{agent}}',
     },
     leads:
-      'Membaca prospek beserta tugas, komentar, dan emailnya, serta temuan Riset perusahaan tentang perusahaannya di web, lalu menyarankan untuk menindaklanjuti, membina, mengonversi, atau menutupnya sebagai tidak valid, disertai peringkat dan langkah berikutnya. Agent ini juga mengusulkan cara menggabungkan prospek duplikat.',
+      'Membaca prospek beserta tugas, komentar, dan emailnya, serta apa yang ditemukannya di web tentang perusahaannya, lalu menyarankan untuk menindaklanjuti, membina, mengonversi, atau menutupnya sebagai tidak valid, disertai peringkat dan langkah berikutnya. Agent ini juga mengusulkan cara menggabungkan prospek duplikat.',
     opportunities:
       'Membaca kesepakatan beserta perusahaan, kontak, tugas, komentar, persetujuan, dan emailnya, memeriksa ketentuannya terhadap standar persetujuan, lalu menyarankan untuk memajukan, melanjutkan, menunda, atau melepaskannya, disertai persetujuan yang perlu diajukan dan langkah berikutnya.',
     approvals:
@@ -1168,9 +1165,9 @@ export const crmIdID: CrmWording = {
     tasks:
       'Menyiapkan tugas untuk penanggung jawabnya pada pagi hari tugas: apa yang ingin dicapai, sejauh mana perkembangannya menurut tugas, komentar, dan email pada data, siapa saja di pihak lain, pertanyaan yang perlu diajukan, apa yang perlu dibawa, risiko, dan poin yang dibahas. Hanya penanggung jawab dan peserta tugas yang dapat melihatnya. Agent ini juga menuliskan hasil tugas setelah tugas selesai.',
     signals:
-      'Mencari informasi perusahaan di web: mencari data publik perusahaan baru, mencari perusahaan prospek sebelum tindak lanjutnya, dan setiap pagi memeriksa perusahaan yang dipantau atau memiliki peluang terbuka (pendanaan, perekrutan, pergantian eksekutif, berita penting, risiko), mencatat tiap sinyal di halaman perusahaan dan memberi tahu penanggung jawabnya.',
+      'Setiap pagi memeriksa di web perusahaan yang dipantau atau memiliki peluang terbuka (pendanaan, perekrutan, pergantian eksekutif, berita penting, risiko), mencatat tiap sinyal di halaman perusahaan dan memberi tahu penanggung jawabnya. Perusahaan juga dapat diperiksa secara manual kapan saja.',
     capture:
-      'Mengisi formulir prospek atau peluang baru dari apa yang ditempel atau diunggah seseorang (pesan, email, dokumen, spreadsheet), dan saat membuat perusahaan, dari data publik yang ditemukan pencarian web tentang perusahaan itu. Orang tersebut memeriksa dan menyimpannya; Agent ini tidak pernah menyimpan apa pun sendiri.',
+      'Mengisi formulir prospek atau peluang baru dari apa yang ditempel atau diunggah seseorang (pesan, email, dokumen, spreadsheet); saat membuat perusahaan, Agent ini mencari data publik perusahaan itu di web dan mengisi formulir dengannya. Orang tersebut memeriksa dan menyimpannya; Agent ini tidak pernah menyimpan apa pun sendiri.',
   },
   agentBackground: {
     description:

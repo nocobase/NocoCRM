@@ -120,9 +120,9 @@ export async function deliverSignalCheck(
   const ok = 'found' in outcome;
   const text = ok
     ? outcome.found.length
-      ? `The Company research agent searched the web for ${about} and found ${toText(outcome.found.length)} new signal(s), now on the company's Signals tab:\n${JSON.stringify(outcome.found).slice(0, RESULT_LIMIT)}\nTell the person in a few lines what they mean for the business, in their language, and propose what to do about them in a plan if anything should be done.`
-      : `The Company research agent searched the web for ${about} and found nothing new. Tell the person briefly.`
-    : `The Company research agent could not search the web for ${about} (${outcome.error instanceof Error ? outcome.error.message : 'failed'}). Nothing changed; tell the person briefly.`;
+      ? `The Company signals agent searched the web for ${about} and found ${toText(outcome.found.length)} new signal(s), now on the company's Signals tab:\n${JSON.stringify(outcome.found).slice(0, RESULT_LIMIT)}\nTell the person in a few lines what they mean for the business, in their language, and propose what to do about them in a plan if anything should be done.`
+      : `The Company signals agent searched the web for ${about} and found nothing new. Tell the person briefly.`
+    : `The Company signals agent could not search the web for ${about} (${outcome.error instanceof Error ? outcome.error.message : 'failed'}). Nothing changed; tell the person briefly.`;
   await agents.tx.run((tx) =>
     agents.conversations.deliver(tx, watch.conversationId, {
       notice: {
@@ -140,7 +140,7 @@ export async function deliverSignalCheck(
         actor: {
           kind: 'system',
           id: 'crm-ai-work',
-          name: 'Company research',
+          name: 'Company signals',
         },
         text,
         payload: {
@@ -289,8 +289,8 @@ export async function deliverCompanyProfile(
 ): Promise<void> {
   const ok = 'input' in outcome;
   const text = ok
-    ? `The Company research agent looked "${name}" up on the web for the company you are to create. The company form's values it found: ${JSON.stringify(outcome.input)}. Fields it was unsure of: ${JSON.stringify(outcome.uncertain)}. Pages it read: ${JSON.stringify(outcome.sources.slice(0, 5))}. Companies by that name the person can already see: ${JSON.stringify(outcome.duplicates)}.\nIf one of those is the company, say so and do not create another; otherwise propose the plan that creates it with these values (with what the person asked for besides), saying in its summary which fields were unsure and that they come from the web.`
-    : `The Company research agent could not look "${name}" up on the web (${outcome.error instanceof Error ? outcome.error.message : 'failed'}). Propose the company with what you know instead, saying the web found nothing.`;
+    ? `The Form capture agent looked "${name}" up on the web for the company you are to create. The company form's values it found: ${JSON.stringify(outcome.input)}. Fields it was unsure of: ${JSON.stringify(outcome.uncertain)}. Pages it read: ${JSON.stringify(outcome.sources.slice(0, 5))}. Companies by that name the person can already see: ${JSON.stringify(outcome.duplicates)}.\nIf one of those is the company, say so and do not create another; otherwise propose the plan that creates it with these values (with what the person asked for besides), saying in its summary which fields were unsure and that they come from the web.`
+    : `The Form capture agent could not look "${name}" up on the web (${outcome.error instanceof Error ? outcome.error.message : 'failed'}). Propose the company with what you know instead, saying the web found nothing.`;
   await agents.tx.run((tx) =>
     agents.conversations.deliver(tx, conversationId, {
       notice: {
@@ -304,7 +304,7 @@ export async function deliverCompanyProfile(
         actor: {
           kind: 'system',
           id: 'crm-ai-work',
-          name: 'Company research',
+          name: 'Form capture',
         },
         text,
         payload: {
