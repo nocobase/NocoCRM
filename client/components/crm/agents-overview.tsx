@@ -336,7 +336,7 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
         </div>
         {/* The figures of the last 30 days and when it last ran, one line. */}
         <div className='mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground'>
-          <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
             <span>{text('agents.lastMonth')}</span>
             {/* The period set apart from its figures. */}
             <span aria-hidden className='h-3 w-px bg-border' />
