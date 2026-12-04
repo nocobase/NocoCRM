@@ -382,6 +382,7 @@ export const crmZhTW: CrmWording = {
       allowChat: '允許對話',
       allowCapture: '允許 AI 整理',
       manualOnly: '僅手動',
+      noModelHint: '管理員設定好 AI 模型服務後，Agent 才能對話和工作。',
       lastRun: '上次執行：{{time}}',
       neverRun: '尚未執行',
       captureWhere: '在新增線索、商機和公司時使用',

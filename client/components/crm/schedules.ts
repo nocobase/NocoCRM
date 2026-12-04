@@ -1,4 +1,7 @@
-import { useMemo } from 'react';
+import { useApiClient } from '@nocobase/app-client';
+import { useCan } from '@nocobase/app-plugin-authorization/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useAdminQueryKey } from '../../pages/settings/common/hooks.js';
 
@@ -37,4 +40,124 @@ export interface Schedule {
 export function useSchedulesKey(): readonly string[] {
   const base = useAdminQueryKey();
   return useMemo(() => [...base, 'schedules'], [base]);
+}
+
+// The scheduler task each work agent's daily pass runs as (CrmProvider).
+export const DAILY_SCHEDULES: Readonly<Partial<Record<string, string>>> = {
+  leads: 'crm.lead-signals',
+  opportunities: 'crm.deal-signals',
+  tasks: 'crm.task-preparation',
+  signals: 'crm.company-signals',
+};
+
+/** Every schedule the Scheduler plugin lists, as its Schedules page reads them. */
+export async function fetchSchedules(
+  apiClient: ReturnType<typeof useApiClient>,
+): Promise<{ data: Schedule[]; meta: { total: number } }> {
+  return apiClient.request<{ data: Schedule[]; meta: { total: number } }>({
+    path: 'scheduler/schedules',
+    query: { pageSize: 100 },
+  });
+}
+
+// An agent's switches as `PUT aiAgents/:agent/switches` answers them.
+interface Switches {
+  readonly enabled: boolean;
+  readonly triggers: Readonly<Record<string, boolean>>;
+}
+
+/**
+ * Keeps a work agent's daily scheduler task in step with the agent: enabled
+ * while the agent and its daily trigger are on, paused otherwise (since
+ * 2026-12-04). Before, switching either off left the task enabled with its
+ * target disabled, and the Schedules page counted it among the tasks
+ * needing attention. Only whoever may manage the schedules changes it; the
+ * scheduler offers no server call for it, so the page that changed the
+ * switch does.
+ */
+export function useFollowDailySchedule(): (
+  agent: string,
+  switches: Switches | undefined,
+) => Promise<void> {
+  const align = useAlignSchedules();
+  return useCallback(
+    async (agent, switches) => {
+      if (switches) await align({ [agent]: switches });
+    },
+    [align],
+  );
+}
+
+/**
+ * Aligns every work agent's daily scheduler task with its switches once,
+ * when the Agents page opens for whoever may manage the schedules (since
+ * 2026-12-04): the tasks are enabled when the scheduler first registers
+ * them, while the daily triggers are off until an administrator switches
+ * them on, so a new installation would otherwise list them as needing
+ * attention. A task paused or enabled by hand on the Schedules page is set
+ * back to what its agent's switches say.
+ */
+export function useAlignDailySchedules(
+  switches: Readonly<Record<string, Switches | undefined>> | undefined,
+): void {
+  const align = useAlignSchedules();
+  // Once the permission is known: it loads after the page does.
+  const { can } = useCan({
+    resource: { type: 'settings', id: 'scheduler.schedules' },
+    action: 'manage',
+  });
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || !switches || !can) return;
+    done.current = true;
+    void align(switches).catch(() => {
+      // The Schedules page shows the task as it is; nothing to tell here.
+    });
+  }, [align, can, switches]);
+}
+
+// Enables or pauses the daily tasks of the agents given, as their switches
+// say, then reads the schedules again.
+function useAlignSchedules(): (
+  switches: Readonly<Record<string, Switches | undefined>>,
+) => Promise<void> {
+  const { can } = useCan({
+    resource: { type: 'settings', id: 'scheduler.schedules' },
+    action: 'manage',
+  });
+  const apiClient = useApiClient();
+  const queryClient = useQueryClient();
+  const schedulesKey = useSchedulesKey();
+  return useCallback(
+    async (switches) => {
+      const agents = Object.keys(switches).filter(
+        (agent) => DAILY_SCHEDULES[agent] && switches[agent],
+      );
+      if (!can || !agents.length) return;
+      const schedules = (
+        await queryClient.fetchQuery({
+          queryKey: schedulesKey,
+          queryFn: () => fetchSchedules(apiClient),
+          staleTime: 0,
+        })
+      ).data;
+      let changed = false;
+      for (const agent of agents) {
+        const own = switches[agent];
+        const on = Boolean(own?.enabled && own.triggers.daily !== false);
+        const schedule = schedules.find(
+          (row) => row.key === DAILY_SCHEDULES[agent],
+        );
+        if (!schedule || schedule.enabled === on) continue;
+        await apiClient.request({
+          path: `scheduler/schedules/${encodeURIComponent(schedule.id)}/${on ? 'enable' : 'disable'}`,
+          method: 'POST',
+        });
+        changed = true;
+      }
+      if (changed)
+        await queryClient.invalidateQueries({ queryKey: schedulesKey });
+    },
+    [apiClient, can, queryClient, schedulesKey],
+  );
 }

@@ -399,6 +399,8 @@ export const crmIdID: CrmWording = {
       allowChat: 'Izinkan percakapan',
       allowCapture: 'Izinkan penyusunan dengan AI',
       manualOnly: 'Hanya manual',
+      noModelHint:
+        'Agen dapat mengobrol dan bekerja setelah administrator menyiapkan layanan model AI.',
       lastRun: 'Terakhir berjalan {{time}}',
       neverRun: 'Belum pernah berjalan',
       captureWhere: 'Saat membuat prospek, peluang, dan perusahaan',

@@ -119,6 +119,10 @@ export const Workspace = z
       description:
         'Whether the pages offer the assistant: the AI can answer and an administrator has not switched the assistant off.',
     }),
+    assistantSwitch: z.boolean().meta({
+      description:
+        "Whether an administrator has left the assistant switched on, whether or not the CRM's AI can answer.",
+    }),
     assistantModels: z.array(z.string()).meta({
       description:
         'The models a conversation with the assistant may answer with, as `service/model`, the one a new conversation starts on first.',

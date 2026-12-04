@@ -405,6 +405,8 @@ export const crmDeDE: CrmWording = {
       allowChat: 'Unterhaltungen erlauben',
       allowCapture: 'KI-Aufbereitung erlauben',
       manualOnly: 'Nur manuell',
+      noModelHint:
+        'Die Agenten können chatten und arbeiten, sobald ein Administrator einen KI-Modelldienst eingerichtet hat.',
       lastRun: 'Zuletzt ausgeführt {{time}}',
       neverRun: 'Noch nicht ausgeführt',
       captureWhere: 'Beim Anlegen von Leads, Verkaufschancen und Unternehmen',

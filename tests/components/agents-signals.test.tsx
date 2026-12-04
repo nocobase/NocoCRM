@@ -163,6 +163,16 @@ vi.mock('../../client/components/crm/schedules.js', async (importOriginal) => ({
   // Keyed by the signed-in account, which no provider gives here.
   useSchedulesKey: () => ['schedules'],
 }));
+// The same key as the daily task's follower reads it, inside that module.
+vi.mock(
+  '../../client/pages/settings/common/hooks.js',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../../client/pages/settings/common/hooks.js')
+    >()),
+    useAdminQueryKey: () => ['admin'],
+  }),
+);
 vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useApiClient: () => ({ request: vi.fn() }),
@@ -461,9 +471,12 @@ it('draws every agent as a card at /agents, each opening its page', () => {
     link.getAttribute('href'),
   );
   // The business guidance first, a button of the page's for whoever
-  // manages the settings, then the agents' cards.
+  // manages the settings, then the banner's way to the model services, none
+  // being set up here, then the agents' cards: the assistant's too.
   expect(cards).toEqual([
     '/agents/guidance',
+    '/settings/models',
+    '/agents/assistant',
     '/agents/leads',
     '/agents/opportunities',
     '/agents/approvals',
@@ -502,8 +515,8 @@ it('draws every agent as a card at /agents, each opening its page', () => {
   expect(api).toHaveBeenLastCalledWith('aiAgents/leads/switches', 'PUT', {
     enabled: false,
   });
-  // No assistant while the AI cannot run.
-  expect(screen.queryByText('Sales Expert')).toBeNull();
+  // The assistant too while the AI cannot run.
+  expect(screen.getByText('Sales Expert')).toBeTruthy();
 });
 
 it("shows the form capture's page as its setup alone", () => {
@@ -539,6 +552,43 @@ it("opens the company work's tab from its former address", () => {
     { wrapper },
   );
   expect(screen.getByText('Settings')).toBeTruthy();
+});
+
+it('shows one banner over the cards while no model is set up, the cards as their switches say', () => {
+  assistantMeta = { assistant: false, chat: false, assistantSwitch: true };
+  try {
+    render(
+      <MemoryRouter initialEntries={['/agents']}>
+        <AgentsPage />
+      </MemoryRouter>,
+      { wrapper },
+    );
+    const card = within(
+      screen
+        .getByText('Sales Expert')
+        .closest('[data-slot="card"]') as HTMLElement,
+    );
+    // On as its switch says, the cards saying nothing of the model.
+    expect(card.getByText('On')).toBeTruthy();
+    expect(card.queryByText('Off')).toBeNull();
+    expect(
+      screen
+        .getByRole('switch', { name: 'Allow conversations' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
+    // One banner over every card says why, leading whoever manages the
+    // settings to the model services.
+    const banner = within(screen.getByRole('alert'));
+    expect(banner.getByText('No AI model is set up yet')).toBeTruthy();
+    expect(
+      banner
+        .getByRole('button', { name: 'Set up models' })
+        .getAttribute('href'),
+    ).toBe('/settings/models');
+    expect(screen.getAllByText('No AI model is set up yet')).toHaveLength(1);
+  } finally {
+    assistantMeta = {};
+  }
 });
 
 it('switches the assistant from its card, which names no model and starts no conversation', () => {

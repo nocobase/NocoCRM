@@ -400,6 +400,8 @@ export const crmEsES: CrmWording = {
       allowChat: 'Permitir conversaciones',
       allowCapture: 'Permitir organizar con IA',
       manualOnly: 'Solo manual',
+      noModelHint:
+        'Los agentes pueden conversar y trabajar cuando un administrador configure un servicio de modelos de IA.',
       lastRun: 'Última ejecución {{time}}',
       neverRun: 'Aún no se ha ejecutado',
       captureWhere: 'Al crear leads, oportunidades y empresas',

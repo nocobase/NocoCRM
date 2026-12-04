@@ -1,11 +1,7 @@
 import { Fragment, useMemo, useState, type ReactElement } from 'react';
 import { usePageBreadcrumb, useApiClient } from '@nocobase/app-client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation } from 'react-router';
 import {
   Ban,
@@ -57,7 +53,12 @@ import {
 } from '../components/crm/work-agent-name.js';
 import { WorkAgentSetup } from '../components/crm/work-agent-setup.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
-import { useSchedulesKey, type Schedule } from '../components/crm/schedules.js';
+import {
+  DAILY_SCHEDULES,
+  fetchSchedules,
+  useFollowDailySchedule,
+  useSchedulesKey,
+} from '../components/crm/schedules.js';
 import {
   AGENTS,
   CAPTURE_SLUG,
@@ -91,19 +92,10 @@ import GuidancePage from './crm-guidance.js';
 // 2026-12-02; /agent-work/<agent> before leads nowhere now,
 // /crm/agents/<agent> leads here.
 
-// The scheduler task that starts each agent's daily trigger
-// (server/providers/crm/index.ts). Its switch on the scheduled tasks page
-// and the daily trigger's here are one: shown on only while both are, the
-// trigger off by default, its task reading as disabled meanwhile. Switched
-// on here, a task paused on the scheduled tasks page is enabled too,
-// through the scheduler's API, for whoever may open that page; switched
-// off, the trigger alone goes off.
-const DAILY_SCHEDULES: Partial<Record<AgentName, string>> = {
-  leads: 'crm.lead-signals',
-  opportunities: 'crm.deal-signals',
-  tasks: 'crm.task-preparation',
-  signals: 'crm.company-signals',
-};
+// The daily trigger's switch here and its scheduler task's on the Schedules
+// page are one: shown on only while both are, and switched here, the task
+// follows (useFollowDailySchedule in components/crm/schedules.ts).
+
 // The method skill each agent works by (ai/skills).
 const SKILLS: Record<Work, string> = {
   leads: 'lead-follow-up',
@@ -326,56 +318,36 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
     action: 'manage',
   });
   const apiClient = useApiClient();
-  const queryClient = useQueryClient();
   const schedulesKey = useSchedulesKey();
   const scheduleKey = DAILY_SCHEDULES[agent];
   // The schedules the Scheduler plugin lists; its Schedules page reads them
   // too.
   const schedules = useQuery({
     queryKey: schedulesKey,
-    queryFn: () =>
-      apiClient.request<{
-        data: Schedule[];
-        meta: { total: number };
-      }>({ path: 'scheduler/schedules', query: { pageSize: 100 } }),
+    queryFn: () => fetchSchedules(apiClient),
     retry: false,
     enabled: Boolean(scheduleKey && canSchedules),
   });
   const schedule = canSchedules
     ? schedules.data?.data.find((row) => row.key === scheduleKey)
     : undefined;
+  const followSchedule = useFollowDailySchedule();
   const save = async (input: Data): Promise<void> => {
     setSaving(true);
     setError(undefined);
     try {
-      await api(`aiAgents/${agent}/switches`, 'PUT', input);
+      const answer = await api<{
+        data: Record<
+          string,
+          { enabled: boolean; triggers: Record<string, boolean> } | undefined
+        >;
+      }>(`aiAgents/${agent}/switches`, 'PUT', input);
+      // The daily pass's scheduler task follows the agent and its daily
+      // trigger, when either is what changed.
+      const triggers = input.triggers as Record<string, unknown> | undefined;
+      if (input.enabled !== undefined || triggers?.daily !== undefined)
+        await followSchedule(agent, answer.data[agent]);
       await refresh();
-      // The daily tasks' target state follows the agent's switch.
-      if (scheduleKey && canSchedules)
-        await queryClient.invalidateQueries({ queryKey: schedulesKey });
-    } catch (cause) {
-      setError(cause);
-    } finally {
-      setSaving(false);
-    }
-  };
-  // The daily trigger's switch, and on, its scheduler task enabled too
-  // should it be paused.
-  const switchDaily = async (on: boolean): Promise<void> => {
-    setSaving(true);
-    setError(undefined);
-    try {
-      await api(`aiAgents/${agent}/switches`, 'PUT', {
-        triggers: { daily: on },
-      });
-      if (on && schedule && !schedule.enabled)
-        await apiClient.request({
-          path: `scheduler/schedules/${encodeURIComponent(schedule.id)}/enable`,
-          method: 'POST',
-        });
-      await refresh();
-      if (canSchedules)
-        await queryClient.invalidateQueries({ queryKey: schedulesKey });
     } catch (cause) {
       setError(cause);
     } finally {
@@ -582,7 +554,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                       disabled={!admin || saving || !enabled}
                       onCheckedChange={(on) =>
                         void (trigger === 'daily'
-                          ? switchDaily(on)
+                          ? save({ triggers: { daily: on } })
                           : save({ triggers: { [trigger]: on } }))
                       }
                       aria-label={triggerLabel(trigger)}
@@ -830,7 +802,6 @@ function CapturePage(): ReactElement {
     text('agentWork.capture');
   const switches = meta?.agents?.capture;
   const enabled = switches?.enabled !== false;
-  const on = enabled && meta?.assistant === true;
   const [switchError, setSwitchError] = useState<unknown>();
   const setUp = admin && Boolean(agentName);
   const api = useCrmApi();
@@ -859,8 +830,8 @@ function CapturePage(): ReactElement {
         <span className='flex w-full flex-wrap items-center gap-2'>
           {name}
           {meta ? (
-            <Badge variant={on ? 'success' : 'muted'}>
-              {text(on ? 'agents.enabledTag' : 'agents.off')}
+            <Badge variant={enabled ? 'success' : 'muted'}>
+              {text(enabled ? 'agents.enabledTag' : 'agents.off')}
             </Badge>
           ) : null}
           {admin && meta ? (

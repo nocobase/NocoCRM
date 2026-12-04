@@ -57,6 +57,9 @@ export interface Metadata {
   // Whether the pages offer the assistant: the AI can answer and an
   // administrator has not switched it off.
   chat: boolean;
+  // Whether an administrator has left the assistant switched on, whether
+  // or not the AI can answer (the Agents page's switch).
+  assistantSwitch?: boolean;
   // The models a conversation with the assistant may answer with, as
   // `service/model`, the one a new conversation starts on first (an
   // administrator's choice on its page).

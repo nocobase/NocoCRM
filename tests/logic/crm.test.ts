@@ -11511,8 +11511,13 @@ describe('agents', () => {
       const meta = (await (await request('/workspace', 'rep')).json()).data as {
         assistant: boolean;
         chat: boolean;
+        assistantSwitch: boolean;
       };
-      expect(meta).toMatchObject({ assistant: true, chat: false });
+      expect(meta).toMatchObject({
+        assistant: true,
+        chat: false,
+        assistantSwitch: false,
+      });
       // A work agent's switch saved meanwhile keeps the assistant's; saved
       // as it was, so the task preparation's daily pass runs on as before.
       const daily = (await agentSwitches(service)).tasks.triggers.daily;

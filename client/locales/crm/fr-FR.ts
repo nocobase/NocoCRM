@@ -401,6 +401,8 @@ export const crmFrFR: CrmWording = {
       allowChat: 'Autoriser les conversations',
       allowCapture: "Autoriser l'organisation par l'IA",
       manualOnly: 'Manuel uniquement',
+      noModelHint:
+        'Les agents peuvent discuter et travailler dès qu’un administrateur a configuré un service de modèle d’IA.',
       lastRun: 'Dernière exécution {{time}}',
       neverRun: 'Pas encore exécuté',
       captureWhere:

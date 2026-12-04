@@ -398,6 +398,8 @@ export const crmViVN: CrmWording = {
       allowChat: 'Cho phép trò chuyện',
       allowCapture: 'Cho phép AI sắp xếp',
       manualOnly: 'Chỉ thủ công',
+      noModelHint:
+        'Các agent có thể trò chuyện và làm việc sau khi quản trị viên thiết lập dịch vụ mô hình AI.',
       lastRun: 'Lần chạy gần nhất {{time}}',
       neverRun: 'Chưa chạy lần nào',
       captureWhere: 'Khi tạo khách hàng tiềm năng, cơ hội và công ty',

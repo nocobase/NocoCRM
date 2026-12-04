@@ -620,6 +620,11 @@ const wording = {
       // The form capture's switch, for screen readers.
       allowCapture: ['Allow AI organise', '允许 AI 整理'],
       manualOnly: ['Manual only', '仅手动'],
+      // The banner over the cards while no model is set up.
+      noModelHint: [
+        'The agents can talk and work once an administrator sets up an AI model service.',
+        '管理员配置好 AI 模型服务后，Agent 才能对话和工作。',
+      ],
       lastRun: ['Last run {{time}}', '上次运行：{{time}}'],
       neverRun: ['Not run yet', '尚未运行'],
       // Where the form capture works, in place of a work agent's figures.

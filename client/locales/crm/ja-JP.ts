@@ -396,6 +396,8 @@ export const crmJaJP: CrmWording = {
       allowChat: '会話を許可',
       allowCapture: 'AI による整理を許可',
       manualOnly: '手動のみ',
+      noModelHint:
+        '管理者が AI モデルサービスを設定すると、エージェントが会話や作業をできるようになります。',
       lastRun: '前回の実行：{{time}}',
       neverRun: 'まだ実行されていません',
       captureWhere: 'リード・商談・会社の新規作成時に使用',

@@ -1,8 +1,15 @@
 import { useState, type ReactElement } from 'react';
 import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { Link } from 'react-router';
-import { Clock3 } from 'lucide-react';
+import { BrainCircuit, Clock3 } from 'lucide-react';
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from '../ui/alert.js';
 import { Badge } from '../ui/badge.js';
+import { Button } from '../ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
 import { Switch } from '../ui/switch.js';
 import {
@@ -29,6 +36,7 @@ import {
   type Overview,
 } from './agent-kinds.js';
 import { AgentSwitch } from './agent-switch.js';
+import { useAlignDailySchedules } from './schedules.js';
 import { useRunningAgents } from './waiting-count.js';
 import { useWorkAgentNames } from './work-agent-name.js';
 import { AssistantAvatar } from './assistant-avatar.js';
@@ -47,18 +55,20 @@ const GRID = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
 export function AgentsOverview(): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
+  // The daily tasks set as the agents' switches say, once a visit.
+  useAlignDailySchedules(meta?.agents);
   return (
     <>
-      {meta?.assistant === true ? (
-        <section className='space-y-3'>
-          <h2 className='text-sm font-medium text-muted-foreground'>
-            {text('agents.overview.chatTitle')}
-          </h2>
-          <div className={GRID}>
-            <AssistantCard />
-          </div>
-        </section>
-      ) : null}
+      {meta && meta.assistant !== true ? <NoModelBanner /> : null}
+      {/* Shown with no model set up too (since 2026-12-04). */}
+      <section className='space-y-3'>
+        <h2 className='text-sm font-medium text-muted-foreground'>
+          {text('agents.overview.chatTitle')}
+        </h2>
+        <div className={GRID}>
+          <AssistantCard />
+        </div>
+      </section>
       <section className='space-y-3'>
         <h2 className='text-sm font-medium text-muted-foreground'>
           {text('agents.overview.workTitle')}
@@ -71,6 +81,33 @@ export function AgentsOverview(): ReactElement {
         </div>
       </section>
     </>
+  );
+}
+
+// Over the cards while no AI model is set up (the metadata's `assistant`
+// off): one banner for every agent, whose cards keep their switches' state;
+// whoever manages the settings is led to the model services.
+function NoModelBanner(): ReactElement {
+  const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  return (
+    <Alert>
+      <BrainCircuit />
+      <AlertTitle>{text('agentChat.offline.noModel')}</AlertTitle>
+      <AlertDescription>{text('agents.overview.noModelHint')}</AlertDescription>
+      {meta?.settingsAccess === true ? (
+        <AlertAction>
+          <Button
+            variant='outline'
+            size='sm'
+            render={<Link to='/settings/models' />}
+            nativeButton={false}
+          >
+            {text('agentChat.manageAgents')}
+          </Button>
+        </AlertAction>
+      ) : null}
+    </Alert>
   );
 }
 
@@ -131,7 +168,8 @@ function AssistantCard(): ReactElement {
 }
 
 // The assistant's switch, for whoever manages the settings, left of its tag
-// (On, Off, or why it cannot answer), on its card and its page; the switch
+// (On, Off, or why it cannot answer once a model is set up), on its card and
+// its page; the switch
 // named for screen readers alone.
 export function AssistantControls({
   onError,
@@ -143,7 +181,9 @@ export function AssistantControls({
   const api = useCrmApi();
   const refresh = useRefresh();
   const [saving, setSaving] = useState(false);
-  const on = meta?.chat === true;
+  // Its own switch, apart from whether a model can answer (an older server
+  // sends only `chat`).
+  const on = meta?.assistantSwitch ?? meta?.chat === true;
   const admin = meta?.settingsAccess === true;
   const readiness = useAgentReadiness();
   const turn = async (enabled: boolean): Promise<void> => {
@@ -172,7 +212,9 @@ export function AssistantControls({
         <Badge className='shrink-0' variant='muted'>
           {text('agents.off')}
         </Badge>
-      ) : readiness.state === 'ready' ? (
+      ) : meta?.assistant !== true || readiness.state === 'ready' ? (
+        // With no model set up, On as its switch says: the Agents page's
+        // banner says why nothing answers.
         <Badge className='shrink-0' variant='success'>
           {text('agents.enabledTag')}
         </Badge>
@@ -190,8 +232,9 @@ export function AssistantControls({
 }
 
 // A work agent's card: on, on but started by hand only (every trigger
-// switched off), or off, with its switch beside that tag for whoever manages
-// the settings (agent-switch.tsx); its figures of the last 30 days (the
+// switched off), or off, as its switches say, whether or not a model is set
+// up (the page's banner says so, NoModelBanner), with its switch beside that
+// tag for whoever manages the settings (agent-switch.tsx); its figures of the last 30 days (the
 // company research's three, the others' runs and acceptance) and when it
 // last ran, on one line; its runs under way. Its name opens its page, the
 // whole card answering a click, the switch apart. Its triggers are listed on
@@ -331,8 +374,8 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
   );
 }
 
-// The form capture's card, last: on while switched on and the CRM's AI can
-// run, as it fills a form whenever a person asks, in New lead, New
+// The form capture's card, last: on while switched on (with no model set up
+// too, which the page's banner says), as it fills a form whenever a person asks, in New lead, New
 // opportunity and New company, its switch beside that tag for whoever
 // manages the settings (off, those dialogs open on their form); with no
 // figures or runs of its own, where the work agents' cards have them, it
@@ -358,7 +401,7 @@ function CaptureCard(): ReactElement {
         descriptionText: own.descriptionText ?? null,
       })) ||
     text('agentWork.capture');
-  const on = enabled && someForm && meta?.assistant === true;
+  const on = enabled && someForm;
   return (
     <Card
       className={`${FRAME} relative h-full transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring`}

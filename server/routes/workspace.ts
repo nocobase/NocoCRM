@@ -21,6 +21,7 @@ import { z } from 'zod';
 import {
   agentOverview,
   agentSwitches,
+  assistantSwitchedOn,
   chatEnabled,
   runningAgents,
   saveAgentSwitch,
@@ -224,6 +225,9 @@ export function registerWorkspaceRoutes(
           // offer the assistant: that, and its switch on.
           assistant: await service.assistantEnabled(),
           chat: await chatEnabled(service),
+          // The assistant's own switch, whatever the models: the Agents page
+          // shows it switched on while no model is set up yet.
+          assistantSwitch: await assistantSwitchedOn(service),
           // The models its conversations may answer with (an
           // administrator's choice on its page); none when the models
           // cannot be read, the pages then offering every one.

@@ -392,6 +392,8 @@ export const crmKoKR: CrmWording = {
       allowChat: '대화 허용',
       allowCapture: 'AI 정리 허용',
       manualOnly: '수동만',
+      noModelHint:
+        '관리자가 AI 모델 서비스를 설정하면 에이전트가 대화하고 작업할 수 있습니다.',
       lastRun: '마지막 실행: {{time}}',
       neverRun: '아직 실행되지 않음',
       captureWhere: '리드, 영업 기회, 회사를 새로 만들 때 사용',
