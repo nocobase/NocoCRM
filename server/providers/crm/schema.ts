@@ -537,7 +537,7 @@ export const defaultSettings: CrmSettings = {
   taskReminderMinutes: 30,
   closeReminderDays: 7,
   uncontactedDays: 2,
-  leadStaleDays: 14,
+  leadStaleDays: 7,
   staleDays: 14,
   nurtureReviewDays: 90,
   aiLanguage: 'en-US',

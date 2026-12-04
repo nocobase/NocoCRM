@@ -28,7 +28,7 @@ export interface GuidanceDays {
 // the twelve its own (texts/, guidance), English for any other; every
 // language says the same.
 export const crmGuidance = (
-  days: GuidanceDays = { uncontacted: 2, stale: 14, closing: 7 },
+  days: GuidanceDays = { uncontacted: 2, stale: 7, closing: 7 },
   language = 'en-US',
 ): string => {
   const { guidance } = aiTexts(aiLanguageOf(language));

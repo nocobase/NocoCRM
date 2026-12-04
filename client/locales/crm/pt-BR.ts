@@ -709,7 +709,7 @@ export const crmPtBR: CrmWording = {
       opened: 'Nova oportunidade: o Agent fez o acompanhamento.',
       uncontacted:
         'Novo lead não contatado em 2 dias: o Agent fez o acompanhamento.',
-      silent: 'Sem contato há 14 dias: o Agent fez o acompanhamento.',
+      silent: 'Sem contato há {{days}} dias: o Agent fez o acompanhamento.',
       nurtureDue:
         'Revisão da nutrição pendente: o Agent fez o acompanhamento novamente.',
       companyChanged:

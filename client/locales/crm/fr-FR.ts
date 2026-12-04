@@ -711,7 +711,8 @@ export const crmFrFR: CrmWording = {
       opened: "Nouvelle opportunité : l'Agent en a assuré le suivi.",
       uncontacted:
         "Nouveau prospect non contacté depuis 2 jours : l'Agent en a assuré le suivi.",
-      silent: "Aucun contact depuis 14 jours : l'Agent en a assuré le suivi.",
+      silent:
+        "Aucun contact depuis {{days}} jours : l'Agent en a assuré le suivi.",
       nurtureDue:
         "Réexamen de maturation à échéance : l'Agent a relancé le suivi.",
       companyChanged: "L'entreprise a changé : l'Agent a relancé le suivi.",

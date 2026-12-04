@@ -708,7 +708,7 @@ export const crmIdID: CrmWording = {
       opened: 'Peluang baru: Agent menindaklanjutinya.',
       uncontacted:
         'Prospek baru belum dihubungi dalam 2 hari: Agent menindaklanjutinya.',
-      silent: 'Tidak ada kontak dalam 14 hari: Agent menindaklanjutinya.',
+      silent: 'Tidak ada kontak dalam {{days}} hari: Agent menindaklanjutinya.',
       nurtureDue:
         'Tinjauan pembinaan jatuh tempo: Agent menindaklanjutinya lagi.',
       companyChanged: 'Perusahaan berubah: Agent menindaklanjutinya lagi.',

@@ -701,7 +701,7 @@ export const crmJaJP: CrmWording = {
       opened: '新規商談：Agent がフォローアップしました。',
       uncontacted:
         '2 日間連絡のない新規リード：Agent がフォローアップしました。',
-      silent: '14 日間連絡なし：Agent がフォローアップしました。',
+      silent: '{{days}} 日間連絡なし：Agent がフォローアップしました。',
       nurtureDue:
         'ナーチャリングの見直し時期：Agent が再度フォローアップしました。',
       companyChanged:

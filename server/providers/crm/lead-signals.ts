@@ -27,7 +27,7 @@ export interface LeadSignalDays {
   uncontacted: number;
   stale: number;
 }
-const DEFAULT_DAYS: LeadSignalDays = { uncontacted: 2, stale: 14 };
+const DEFAULT_DAYS: LeadSignalDays = { uncontacted: 2, stale: 7 };
 const SAME_SIGNAL_WITHIN = 7 * DAY;
 
 export interface LeadSignalPass {

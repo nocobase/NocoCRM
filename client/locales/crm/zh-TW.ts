@@ -680,7 +680,7 @@ export const crmZhTW: CrmWording = {
       created: '新線索，Agent 自動跟進。',
       opened: '新商機，Agent 自動跟進。',
       uncontacted: '新線索 2 天還沒聯絡，Agent 自動跟進。',
-      silent: '14 天沒有聯絡，Agent 自動跟進。',
+      silent: '{{days}} 天沒有聯絡，Agent 自動跟進。',
       nurtureDue: '培育複查到期，Agent 重新跟進。',
       companyChanged: '公司資訊有變化，Agent 重新跟進。',
       taskDone: '任務已完成，Agent 繼續跟進。',

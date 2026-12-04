@@ -716,7 +716,7 @@ export const crmDeDE: CrmWording = {
       opened: 'Neue Verkaufschance: Der Agent hat nachgefasst.',
       uncontacted:
         'Neuer Lead seit 2 Tagen nicht kontaktiert: Der Agent hat nachgefasst.',
-      silent: 'Kein Kontakt seit 14 Tagen: Der Agent hat nachgefasst.',
+      silent: 'Kein Kontakt seit {{days}} Tagen: Der Agent hat nachgefasst.',
       nurtureDue:
         'Pflege-Überprüfung fällig: Der Agent hat erneut nachgefasst.',
       companyChanged:

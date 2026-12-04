@@ -711,7 +711,8 @@ export const crmEsES: CrmWording = {
       opened: 'Oportunidad nueva: el Agent ha hecho el seguimiento.',
       uncontacted:
         'Lead nuevo sin contactar en 2 días: el Agent ha hecho el seguimiento.',
-      silent: 'Sin contacto en 14 días: el Agent ha hecho el seguimiento.',
+      silent:
+        'Sin contacto en {{days}} días: el Agent ha hecho el seguimiento.',
       nurtureDue:
         'Toca revisar la maduración: el Agent ha vuelto a hacer el seguimiento.',
       companyChanged:

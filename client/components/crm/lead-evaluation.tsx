@@ -746,7 +746,11 @@ export function VerdictPanel({
             )
             .join(' · '),
         })
-      : text(`evaluation.trigger.${entry.ai.trigger}`, { defaultValue: '' })
+      : text(`evaluation.trigger.${entry.ai.trigger}`, {
+          defaultValue: '',
+          // Silent: the stale days as now set.
+          days: meta.settings.leadStaleDays,
+        })
     : '';
   const instructor = meta.users.find(
     (u) => u.id === entry.ai.instructedById,

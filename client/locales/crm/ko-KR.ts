@@ -695,7 +695,7 @@ export const crmKoKR: CrmWording = {
       created: '새 리드: Agent가 후속 조치했습니다.',
       opened: '새 영업 기회: Agent가 후속 조치했습니다.',
       uncontacted: '2일 동안 연락하지 않은 새 리드: Agent가 후속 조치했습니다.',
-      silent: '14일 동안 연락 없음: Agent가 후속 조치했습니다.',
+      silent: '{{days}}일 동안 연락 없음: Agent가 후속 조치했습니다.',
       nurtureDue: '육성 검토 시기 도래: Agent가 다시 후속 조치했습니다.',
       companyChanged: '회사가 변경됨: Agent가 다시 후속 조치했습니다.',
       taskDone: '작업 완료: Agent가 다시 후속 조치했습니다.',

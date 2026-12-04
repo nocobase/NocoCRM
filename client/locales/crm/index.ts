@@ -1094,8 +1094,8 @@ const wording = {
         '新线索 2 天还没联系，Agent 自动跟进。',
       ],
       silent: [
-        'No contact in 14 days: the Agent followed it up.',
-        '14 天没有联系，Agent 自动跟进。',
+        'No contact in {{days}} days: the Agent followed it up.',
+        '{{days}} 天没有联系，Agent 自动跟进。',
       ],
       nurtureDue: [
         'Nurture review due: the Agent followed it up again.',

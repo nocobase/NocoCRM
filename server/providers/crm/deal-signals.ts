@@ -32,7 +32,7 @@ export interface DealSignalDays {
   stale: number;
   closing: number;
 }
-const DEFAULT_DAYS: DealSignalDays = { stale: 14, closing: 7 };
+const DEFAULT_DAYS: DealSignalDays = { stale: 7, closing: 7 };
 
 export type DealSignal = 'silent' | 'closeDue' | 'resumeDue' | 'companySignal';
 

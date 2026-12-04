@@ -7197,15 +7197,15 @@ describe('lead signals', () => {
         Date.parse(daysAgo(2)),
       ),
     ).toBe(undefined);
-    // Worked, no contact for fifteen days: silent; a cancelled task does
-    // not count as something happening.
+    // Worked, no contact for eight days, past the default seven: silent; a
+    // cancelled task does not count as something happening.
     expect(
       leadSignal(
         { status: 'working', createdAt: daysAgo(40) },
         [{ status: 'cancelled', dueAt: daysAgo(3) }],
         now,
         undefined,
-        Date.parse(daysAgo(15)),
+        Date.parse(daysAgo(8)),
       ),
     ).toBe('silent');
     expect(
@@ -7214,7 +7214,7 @@ describe('lead signals', () => {
         [],
         now,
         undefined,
-        Date.parse(daysAgo(10)),
+        Date.parse(daysAgo(5)),
       ),
     ).toBe(undefined);
     // Nurtured, its review task due: due.

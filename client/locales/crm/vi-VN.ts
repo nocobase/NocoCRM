@@ -703,7 +703,7 @@ export const crmViVN: CrmWording = {
       opened: 'Cơ hội mới: Agent đã theo dõi.',
       uncontacted:
         'Khách hàng tiềm năng mới chưa được liên hệ sau 2 ngày: Agent đã theo dõi.',
-      silent: 'Không có liên hệ trong 14 ngày: Agent đã theo dõi.',
+      silent: 'Không có liên hệ trong {{days}} ngày: Agent đã theo dõi.',
       nurtureDue: 'Đến hạn xem lại nuôi dưỡng: Agent đã theo dõi lại.',
       companyChanged: 'Công ty đã thay đổi: Agent đã theo dõi lại.',
       taskDone: 'Một công việc đã hoàn thành: Agent đã theo dõi lại.',
