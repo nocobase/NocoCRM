@@ -23,6 +23,14 @@ export const enUS: DemoContent = {
     shenzhen: 'Shenzhen',
     chengdu: 'Chengdu',
   },
+  prospect: {
+    name: 'Ecovacs Robotics',
+    domain: 'ecovacs',
+    website: 'https://www.ecovacs.com',
+    description:
+      'Ecovacs Robotics is a maker of home service robots headquartered in Suzhou, known for its robot vacuums and window-cleaning robots.\n\nWe saw its stand at a trade show and added the company from the exhibitor list; we do not know anyone there yet.',
+    address: 'Suzhou\nEcovacs Robotics headquarters',
+  },
   companies: [
     {
       name: 'Shanghai Electric',
@@ -587,6 +595,11 @@ export const enUS: DemoContent = {
       name: 'NARI Technology go-live commitment review',
       description:
         'NARI Technology wants the contract to state that "the inspection dashboard goes live within 6 weeks of signing", with a daily service-fee deduction for any delay.\n\nOur standard delivery takes 8 to 10 weeks. The implementation team\'s first estimate: if the customer provides the equipment registers of the pilot sites within a week of signing and assigns a dedicated contact, the dashboard can go live in 6 weeks, with the full inspection process moving to a second phase.\n\nThe implementation team needs to confirm the schedule, and the contract should spell out what the customer must provide.',
+    },
+    draftDiscount: {
+      name: 'Li Auto service centre platform discount request',
+      description:
+        "The proposal for Li Auto's service centre work order platform comes to RMB 400,000 with implementation. We plan to ask for a 12% discount on the licences, beyond the 10% a sales manager may approve, if the customer signs this quarter on a two-year term.\n\nTo add before submitting: the implementation team's effort estimate and the number of service centres in the first phase, which the customer is confirming.",
     },
   },
   projects: enProjects,

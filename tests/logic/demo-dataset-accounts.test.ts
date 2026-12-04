@@ -79,11 +79,11 @@ test('generates only sales accounts and keeps the importing administrator outsid
   expect((await demo.status()).counts).toMatchObject({
     accounts: 4,
     crmLeads: 40,
-    crmCompanies: 27,
+    crmCompanies: 28,
     crmContacts: 54,
     crmOpportunities: 64,
     crmTasks: tasks.length,
-    crmApprovals: 6,
+    crmApprovals: 7,
   });
   const users = await connection.query.selectFrom('user').selectAll().execute();
   expect(users).toHaveLength(5);

@@ -7587,10 +7587,10 @@ describe('demo dataset', () => {
     );
     // The team's twenty-four companies and the importer's three projects'
     // (SF Express is a lead alone).
-    expect(await count('companies')).toBe(before.companies + 27);
+    expect(await count('companies')).toBe(before.companies + 28);
     expect(await count('opportunities')).toBe(before.opportunities + 64);
     expect(await count('leads')).toBe(before.leads + 40);
-    expect(await count('approvals')).toBe(before.approvals + 6);
+    expect(await count('approvals')).toBe(before.approvals + 7);
     // The administrator importing it sells too: they own something of every
     // kind, so signing in as them shows work of their own.
     const ownedByImporter = async (entity: Entity) =>
@@ -7600,12 +7600,14 @@ describe('demo dataset', () => {
           pageSize: 500,
         })
       ).total;
-    expect(await ownedByImporter('companies')).toBe(9);
+    // Their projects' and the company they added from a trade show's list.
+    expect(await ownedByImporter('companies')).toBe(10);
     expect(await ownedByImporter('leads')).toBe(11);
     expect(await ownedByImporter('contacts')).toBeGreaterThan(0);
     expect(await ownedByImporter('opportunities')).toBeGreaterThan(0);
     expect(await ownedByImporter('tasks')).toBeGreaterThan(0);
-    expect(await ownedByImporter('approvals')).toBe(3);
+    // Their own, one of them still a draft to submit.
+    expect(await ownedByImporter('approvals')).toBe(4);
     // The AI's work waits on the importer, written by the import with no
     // model run: a new lead's follow-up, a deal's, a task's preparation and
     // two approvals' reviews; four more on the projects are handled, and
@@ -8303,7 +8305,7 @@ describe("a record's timeline and its tasks", () => {
       'fulfilled',
       'rejected',
     ]);
-    expect(await count('companies')).toBe(companies + 27);
+    expect(await count('companies')).toBe(companies + 28);
     await discardDemo();
     expect(await count('companies')).toBe(companies);
   });
@@ -8335,7 +8337,7 @@ describe("a record's timeline and its tasks", () => {
       .execute();
     // Under way no more: a new import takes it back.
     await importDemo();
-    expect(await count('companies')).toBe(companies + 27);
+    expect(await count('companies')).toBe(companies + 28);
     await expect(
       service.get(actor('manager'), 'companies', toText(left.id)),
     ).rejects.toMatchObject({ code: 'notFound' });

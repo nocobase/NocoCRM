@@ -156,10 +156,10 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
   expect((await status()).counts).toEqual(firstCounts);
   expect((await status()).counts).toMatchObject({
     crmLeads: 40,
-    crmCompanies: 27,
+    crmCompanies: 28,
     crmContacts: 54,
     crmOpportunities: 64,
-    crmApprovals: 6,
+    crmApprovals: 7,
   });
   expect((await sales.get(`${api}/leads`)).status()).toBe(200);
   expect(failures).toEqual([]);

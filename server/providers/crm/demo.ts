@@ -109,6 +109,8 @@ export const demoProfile = (mailbox: string): string =>
 // person's LinkedIn profile: met at an exhibition, found by outreach, or
 // introduced by a partner.
 const PROSPECTED = new Set(['exhibition', 'outbound', 'partner']);
+// The open deal left to drift (populateDemo): WuXi AppTec's.
+const DRIFTING_DEAL = 32;
 
 export const DEMO_MARKER = 'demo-dataset-v1';
 
@@ -1052,6 +1054,29 @@ async function populate(
       -20,
       toText(companies_[7].id),
     );
+    // A company the importer added yesterday from a trade show's list,
+    // nobody there known yet: the overview's companies with no contacts.
+    // Kept out of the companies above, whose people, deals and mail go by
+    // index.
+    await save(
+      'companies',
+      {
+        name: text.prospect.name,
+        ownerId: owner.id,
+        industry: 'manufacturing',
+        city: text.cities.suzhou,
+        state: provinceOf.suzhou,
+        country: 'CN',
+        status: 'prospect',
+        source: 'exhibition',
+        type: 'direct',
+        website: text.prospect.website,
+        linkedin: text.prospect.linkedin ?? null,
+        address: text.prospect.address,
+        description: text.prospect.description,
+      },
+      -1,
+    );
     // Chronology on automatically promoted companies follows the associated won deal.
     // The second round's, by their last deal won.
     const promoted = companies
@@ -1488,6 +1513,12 @@ async function populate(
       .filter(
         ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
       );
+    // Left to drift, so the overview's Needs attention has something to
+    // show: two nurtured leads and a deal with nothing planned ahead, their
+    // last contact over the stale days back.
+    // None has an AI run, which would read the plans it names.
+    const driftingLeads = new Set([24, 37]);
+    const driftingDeals = new Set([DRIFTING_DEAL]);
     // Which of the past matters took place with the customer (a comment of
     // it) and which were the team's own work (a task done).
     const cadenceExchange = [true, true, true, false, true, false];
@@ -1520,6 +1551,7 @@ async function populate(
             : null;
         if (n % 3 === 2 && openLeads.length) {
           const { lead, index } = openLeads[n % openLeads.length];
+          if (status === 'open' && driftingLeads.has(index)) continue;
           if (status === 'completed' && exchange && feedback)
             await comment(
               'leads',
@@ -1533,6 +1565,7 @@ async function populate(
           else await task(name, leadLinks(index), day, hour, status, feedback);
         } else {
           const { deal, index } = activeDeals[n % activeDeals.length];
+          if (status === 'open' && driftingDeals.has(index)) continue;
           const a = deals[index][0];
           if (status === 'completed' && exchange && feedback)
             await comment(
@@ -1659,6 +1692,21 @@ async function populate(
     },
     -1,
     -1,
+  );
+  // One of the importer's still a draft, on their Li Auto deal at proposal:
+  // the overview's approvals to submit.
+  await service.mutate(owner, (prepared, q) =>
+    saver(prepared, q)(
+      'approvals',
+      {
+        name: text.approvals.draftDiscount.name,
+        opportunityId: opportunities[40].id,
+        topic: 'discount',
+        approverId: managerActor.id,
+        description: text.approvals.draftDiscount.description,
+      },
+      -1,
+    ),
   );
 
   // The importing administrator's own projects, at real companies
@@ -2848,10 +2896,14 @@ async function populate(
       aboutDeal('competitorChosen', 23, 0, 35),
       // The second round's companies: their open deals, then three won.
       aboutDeal('quotation', 30, 0, 3),
-      aboutDeal('securityReview', 32, 1, 5),
+      // The deal left to drift: the customer's last word, over two weeks
+      // back.
+      aboutDeal('securityReview', DRIFTING_DEAL, 1, 17),
       aboutDeal('quotation', 33, 0, 6),
       aboutDeal('contractClause', 36, 0, 2),
-      aboutDeal('budgetPaused', 38, 0, 13),
+      // Bank of Chengdu's last word before its deal was paused, over the
+      // companies' stale days back: the overview's quiet company.
+      aboutDeal('budgetPaused', 38, 0, 16),
       aboutDeal('quotation', 40, 0, 4),
       aboutDeal('deploymentRequirements', 40, 1, 8),
       aboutDeal('trialFeedback', 42, 1, 5),

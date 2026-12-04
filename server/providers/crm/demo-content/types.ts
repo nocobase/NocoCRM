@@ -163,6 +163,9 @@ export interface DemoContent {
   readonly cities: Readonly<Record<DemoCity, string>>;
   // The eight companies, by index.
   readonly companies: readonly DemoCompany[];
+  // A company added from a trade show's list, with no contacts yet; its
+  // domain is unused.
+  readonly prospect: DemoCompany;
   // Each company's two contacts: the decision maker, then the technical one.
   readonly people: readonly (readonly [DemoPerson, DemoPerson])[];
   readonly contactJobTitles: readonly [string, string];
@@ -223,6 +226,8 @@ export interface DemoContent {
     readonly paymentTerms: DemoNamedText & { readonly comment: string };
     readonly contractTerms: DemoNamedText;
     readonly commitment: DemoNamedText;
+    // The importer's own, still a draft (demo.ts).
+    readonly draftDiscount: DemoNamedText;
   };
   // The importing administrator's own projects (projects-*.ts).
   readonly projects: DemoProjects;
