@@ -76,43 +76,6 @@ export const viVN: AiTexts = {
     leadSummary:
       'Tạo {{created}}, cập nhật {{updated}}; {{tasks}} công việc, {{comments}} bình luận',
   },
-  schedules: {
-    leadTarget: 'Kiểm tra tín hiệu khách hàng tiềm năng',
-    leadTargetDescription:
-      'AI theo dõi các khách hàng tiềm năng chưa được liên hệ, đã im lặng hoặc đến hạn xem lại nuôi dưỡng',
-    leadTitle: 'Kiểm tra khách hàng tiềm năng hằng ngày',
-    leadDescription:
-      'Mỗi ngày, các khách hàng tiềm năng đang mở được kiểm tra: khách hàng tiềm năng mới chưa được liên hệ, khách hàng tiềm năng đang xử lý đã im lặng, khách hàng tiềm năng đang nuôi dưỡng đến hạn xem lại (số ngày theo phần nhắc nhở trong cài đặt CRM). AI theo dõi mỗi khách hàng tiềm năng một lần, và kết quả chờ người phụ trách trong “Đề xuất AI”.',
-    dealTarget: 'Kiểm tra tín hiệu cơ hội',
-    dealTargetDescription:
-      'AI theo dõi các cơ hội đã im lặng, sắp đến hoặc đã qua ngày chốt dự kiến, hoặc đến hạn tiếp tục',
-    dealTitle: 'Kiểm tra cơ hội hằng ngày',
-    dealDescription:
-      'Mỗi ngày, các cơ hội đang mở được kiểm tra: cơ hội đã im lặng, cơ hội có ngày chốt dự kiến sắp đến hoặc đã qua, cơ hội tạm dừng đến hạn tiếp tục (số ngày theo phần nhắc nhở trong cài đặt CRM). AI theo dõi mỗi cơ hội một lần, và kết quả chờ người phụ trách trong “Đề xuất AI”.',
-    fileTarget: 'Dọn dẹp tệp',
-    fileTargetDescription:
-      'Xóa các tệp không còn bản ghi hay bình luận nào sử dụng',
-    fileTitle: 'Dọn dẹp tệp hằng ngày',
-    fileDescription:
-      'Mỗi ngày, các tệp được kiểm tra: tệp không nằm trong danh sách tệp của bản ghi nào và không đính kèm trong bình luận nào sẽ bị xóa khỏi hệ thống, kể cả tệp đã lưu trữ, sau 7 ngày kể từ lần đầu phát hiện không được dùng và khi đã tải lên được 7 ngày. Tệp được dùng lại trong thời gian đó sẽ được giữ lại.',
-    searchTarget: 'Dọn dẹp câu trả lời tìm kiếm',
-    searchTargetDescription:
-      'Xóa các cuộc trò chuyện được hỏi từ tìm kiếm toàn cục mà không ai hỏi tiếp và bị bỏ lại',
-    searchTitle: 'Dọn dẹp câu trả lời tìm kiếm hằng ngày',
-    searchDescription:
-      'Câu trả lời được hỏi từ tìm kiếm toàn cục chỉ hiện trong hộp thoại tìm kiếm và bị xóa khi rời đi; chỉ khi người dùng hỏi tiếp thì nó mới được giữ thành cuộc trò chuyện. Mỗi ngày, những câu trả lời bị bỏ lại (do đóng cửa sổ khi đang mở) từ một giờ trở lên sẽ bị xóa.',
-    taskTarget: 'Chuẩn bị công việc',
-    taskTargetDescription: 'AI chuẩn bị các công việc có giờ cụ thể trong ngày',
-    taskTitle: 'Chuẩn bị công việc hằng ngày',
-    taskDescription:
-      'Mỗi sáng, mỗi công việc còn lại trong hôm nay có giờ cụ thể và liên quan đến khách hàng tiềm năng, cơ hội hoặc công ty được chuẩn bị một lần: mục tiêu, tình hình hiện tại, những người ở phía đối tác, tin tức gần đây, các câu hỏi cần hỏi, những gì cần mang theo, các rủi ro và các điểm cần trao đổi. Chỉ người phụ trách và người tham gia công việc nhìn thấy.',
-    signalTarget: 'Tín hiệu công ty',
-    signalTargetDescription:
-      'AI tìm trên web những gì đã xảy ra với các công ty bạn bán hàng: gọi vốn, tuyển dụng, lãnh đạo, tin kinh doanh quan trọng và rủi ro',
-    signalTitle: 'Kiểm tra tín hiệu công ty hằng ngày',
-    signalDescription:
-      'Mỗi sáng, các công ty có cơ hội đang mở hoặc được đánh dấu theo dõi được tra cứu trên web, mỗi công ty tối đa một lần mỗi tuần và tối đa 20 công ty mỗi lượt. Mỗi tín hiệu tìm thấy được lưu trên công ty kèm nguồn, và người phụ trách công ty cùng người phụ trách các cơ hội đang mở của nó được thông báo. Cần một mô hình có thể tìm kiếm trên web.',
-  },
   guidance: {
     companyLabel: 'Tên công ty',
     profile: `# Hồ sơ công ty

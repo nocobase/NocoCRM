@@ -76,44 +76,6 @@ export const idID: AiTexts = {
     leadSummary:
       'Dibuat {{created}}, diperbarui {{updated}}; {{tasks}} tugas, {{comments}} komentar',
   },
-  schedules: {
-    leadTarget: 'Pemeriksaan sinyal prospek',
-    leadTargetDescription:
-      'AI menindaklanjuti prospek yang belum dihubungi, tidak aktif, atau jatuh tempo untuk tinjauan pembinaan',
-    leadTitle: 'Pemeriksaan prospek harian',
-    leadDescription:
-      'Setiap hari, prospek yang terbuka diperiksa: prospek baru yang belum dihubungi, prospek dalam proses yang tidak aktif, prospek dibina yang jatuh tempo untuk ditinjau (jumlah harinya mengikuti pengingat di pengaturan CRM). AI menindaklanjuti masing-masing sekali, dan hasilnya menunggu penanggung jawabnya di “Saran AI”.',
-    dealTarget: 'Pemeriksaan sinyal peluang',
-    dealTargetDescription:
-      'AI menindaklanjuti peluang yang tidak aktif, yang tanggal perkiraan penutupannya sudah dekat atau terlewat, atau yang waktunya dilanjutkan',
-    dealTitle: 'Pemeriksaan peluang harian',
-    dealDescription:
-      'Setiap hari, peluang yang terbuka diperiksa: peluang yang tidak aktif, peluang yang tanggal perkiraan penutupannya sudah dekat atau terlewat, peluang dijeda yang waktunya dilanjutkan (jumlah harinya mengikuti pengingat di pengaturan CRM). AI menindaklanjuti masing-masing sekali, dan hasilnya menunggu penanggung jawabnya di “Saran AI”.',
-    fileTarget: 'Pembersihan file',
-    fileTargetDescription:
-      'Menghapus file yang tidak lagi digunakan oleh data atau komentar mana pun',
-    fileTitle: 'Pembersihan file harian',
-    fileDescription:
-      'Setiap hari, file diperiksa: file yang tidak tercantum di file data mana pun dan tidak dilampirkan di komentar mana pun dihapus dari sistem, termasuk file yang tersimpan, 7 hari setelah pertama kali ditemukan tidak digunakan dan setelah berumur 7 hari. File yang digunakan lagi dalam masa itu tetap disimpan.',
-    searchTarget: 'Pembersihan jawaban pencarian',
-    searchTargetDescription:
-      'Menghapus percakapan yang ditanyakan dari pencarian global yang tidak dilanjutkan siapa pun dan tertinggal',
-    searchTitle: 'Pembersihan jawaban pencarian harian',
-    searchDescription:
-      'Jawaban yang ditanyakan dari pencarian global hanya tampil di dialog pencarian dan dihapus saat ditinggalkan; jawaban itu disimpan sebagai percakapan hanya jika orang tersebut terus bertanya. Setiap hari, jawaban yang tertinggal (jendela ditutup saat jawaban terbuka) selama satu jam atau lebih dihapus.',
-    taskTarget: 'Persiapan tugas',
-    taskTargetDescription:
-      'AI menyiapkan tugas hari ini yang memiliki jam tertentu',
-    taskTitle: 'Persiapan tugas harian',
-    taskDescription:
-      'Setiap pagi, setiap tugas yang masih akan berlangsung hari ini, memiliki jam tertentu, dan terkait prospek, peluang, atau perusahaan disiapkan sekali: tujuannya, sejauh mana perkembangannya, orang-orang di pihak lain, berita terbaru, pertanyaan yang perlu diajukan, apa yang perlu dibawa, risiko, dan poin yang dibahas. Hanya penanggung jawab dan peserta tugas yang dapat melihatnya.',
-    signalTarget: 'Sinyal perusahaan',
-    signalTargetDescription:
-      'AI mencari di web apa yang terjadi pada perusahaan yang menjadi sasaran penjualan Anda: pendanaan, perekrutan, eksekutif, berita bisnis besar, dan risiko',
-    signalTitle: 'Pemeriksaan sinyal perusahaan harian',
-    signalDescription:
-      'Setiap pagi, perusahaan yang memiliki peluang terbuka atau ditandai dipantau dicari di web, masing-masing maksimal sekali seminggu dan maksimal 20 per putaran. Setiap sinyal yang ditemukan disimpan di perusahaan beserta sumbernya, dan penanggung jawab perusahaan serta penanggung jawab peluang terbukanya diberi tahu. Memerlukan model yang dapat mencari di web.',
-  },
   guidance: {
     companyLabel: 'Nama perusahaan',
     profile: `# Profil perusahaan

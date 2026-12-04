@@ -76,43 +76,6 @@ export const esES: AiTexts = {
     leadSummary:
       'Creado el {{created}}, actualizado el {{updated}}; {{tasks}} tareas, {{comments}} comentarios',
   },
-  schedules: {
-    leadTarget: 'Comprobación de señales de leads',
-    leadTargetDescription:
-      'La IA hace el seguimiento de los leads sin contactar, sin actividad o con la revisión de maduración pendiente',
-    leadTitle: 'Comprobación diaria de leads',
-    leadDescription:
-      'Cada día se revisan los leads abiertos: un lead nuevo sin contactar, uno en seguimiento sin actividad, uno en maduración con la revisión pendiente (los días son los recordatorios de la configuración del CRM). La IA hace el seguimiento de cada uno una vez y el resultado queda a la espera de su responsable.',
-    dealTarget: 'Comprobación de señales de oportunidades',
-    dealTargetDescription:
-      'La IA hace el seguimiento de las oportunidades sin actividad, con la fecha de cierre prevista próxima o superada, o que deben reanudarse',
-    dealTitle: 'Comprobación diaria de oportunidades',
-    dealDescription:
-      'Cada día se revisan las oportunidades abiertas: una sin actividad, una cuya fecha de cierre prevista está próxima o ya ha pasado, una en pausa que debe reanudarse (los días son los recordatorios de la configuración del CRM). La IA hace el seguimiento de cada una una vez y el resultado queda a la espera de su responsable.',
-    fileTarget: 'Limpieza de adjuntos',
-    fileTargetDescription:
-      'Elimina los adjuntos que ya no usa ningún registro ni comentario',
-    fileTitle: 'Limpieza diaria de adjuntos',
-    fileDescription:
-      'Cada día se revisan los adjuntos: un archivo que ningún registro incluye entre sus adjuntos y que ningún comentario contiene se elimina del sistema, junto con el archivo almacenado, 7 días después de detectarse sin uso por primera vez y una vez que tiene 7 días de antigüedad. Si vuelve a usarse entretanto, se conserva.',
-    searchTarget: 'Limpieza de respuestas de búsqueda',
-    searchTargetDescription:
-      'Elimina las conversaciones iniciadas desde la búsqueda global que nadie continuó y quedaron abandonadas',
-    searchTitle: 'Limpieza diaria de respuestas de búsqueda',
-    searchDescription:
-      'Una respuesta pedida desde la búsqueda global solo se muestra en el diálogo de búsqueda y se elimina al salir; solo se conserva como conversación si la persona sigue preguntando. Cada día se eliminan las que llevan abandonadas una hora o más (por ejemplo, porque se cerró la ventana).',
-    taskTarget: 'Preparación de tareas',
-    taskTargetDescription: 'La IA prepara las tareas del día que tienen hora',
-    taskTitle: 'Preparación diaria de tareas',
-    taskDescription:
-      'Cada mañana se prepara una vez cada tarea aún pendiente hoy que tiene una hora y está relacionada con un lead, una oportunidad o una empresa: su objetivo, cómo están las cosas, las personas del otro lado, las novedades recientes, las preguntas que hacer, qué llevar, los riesgos y los puntos que tratar. Solo la ven el responsable y los participantes de la tarea.',
-    signalTarget: 'Señales de empresas',
-    signalTargetDescription:
-      'La IA busca en la web qué ha pasado en las empresas a las que vendes: financiación, contrataciones, directivos, noticias de negocio importantes y riesgos',
-    signalTitle: 'Comprobación diaria de señales de empresas',
-    signalDescription:
-      'Cada mañana se buscan en la web las empresas con una oportunidad abierta o marcadas como seguidas, cada una como máximo una vez por semana y como máximo 20 por pasada. Cada señal encontrada se guarda en la empresa con sus fuentes, y se avisa a su responsable y a los responsables de sus oportunidades abiertas. Requiere un modelo que pueda buscar en la web.',
-  },
   guidance: {
     companyLabel: 'Empresa',
     profile: `# Perfil de la empresa

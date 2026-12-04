@@ -76,44 +76,6 @@ export const deDE: AiTexts = {
     leadSummary:
       'Erstellt am {{created}}, aktualisiert am {{updated}}; {{tasks}} Aufgaben, {{comments}} Kommentare',
   },
-  schedules: {
-    leadTarget: 'Lead-Signalprüfung',
-    leadTargetDescription:
-      'Die KI fasst bei Leads nach, die nicht kontaktiert wurden, still geworden sind oder deren Pflege-Überprüfung fällig ist',
-    leadTitle: 'Tägliche Lead-Prüfung',
-    leadDescription:
-      'Täglich werden die offenen Leads geprüft: ein neuer Lead, der nicht kontaktiert wurde, ein Lead in Bearbeitung, der still geworden ist, ein Lead in Pflege, dessen Überprüfung fällig ist (die Tage sind die Erinnerungen in den CRM-Einstellungen). Die KI fasst bei jedem einmal nach, und das Ergebnis wartet auf die zuständige Person.',
-    dealTarget: 'Signalprüfung für Verkaufschancen',
-    dealTargetDescription:
-      'Die KI fasst bei Verkaufschancen nach, die still geworden sind, deren erwartetes Abschlussdatum naht oder überschritten ist oder die wieder aufgenommen werden sollen',
-    dealTitle: 'Tägliche Prüfung der Verkaufschancen',
-    dealDescription:
-      'Täglich werden die offenen Verkaufschancen geprüft: eine, die still geworden ist, eine, deren erwartetes Abschlussdatum naht oder überschritten ist, eine pausierte, die wieder aufgenommen werden soll (die Tage sind die Erinnerungen in den CRM-Einstellungen). Die KI fasst bei jeder einmal nach, und das Ergebnis wartet auf die zuständige Person.',
-    fileTarget: 'Bereinigung der Anhänge',
-    fileTargetDescription:
-      'Löscht die Anhänge, die kein Datensatz und kein Kommentar mehr verwendet',
-    fileTitle: 'Tägliche Bereinigung der Anhänge',
-    fileDescription:
-      'Täglich werden die Anhänge geprüft: Eine Datei, die kein Datensatz unter seinen Anhängen führt und kein Kommentar enthält, wird samt der gespeicherten Datei aus dem System gelöscht, 7 Tage nachdem sie erstmals als ungenutzt erkannt wurde und sobald sie 7 Tage alt ist. Eine zwischenzeitlich wieder verwendete Datei bleibt erhalten.',
-    searchTarget: 'Bereinigung der Suchantworten',
-    searchTargetDescription:
-      'Löscht die aus der globalen Suche gestellten Unterhaltungen, die niemand fortgesetzt hat und die liegen geblieben sind',
-    searchTitle: 'Tägliche Bereinigung der Suchantworten',
-    searchDescription:
-      'Eine Antwort auf eine Frage aus der globalen Suche erscheint nur im Suchdialog und wird beim Verlassen gelöscht; als Unterhaltung bleibt sie nur erhalten, wenn die Person weiterfragt. Täglich werden die gelöscht, die seit einer Stunde oder länger liegen geblieben sind (etwa weil das Fenster geschlossen wurde).',
-    taskTarget: 'Aufgabenvorbereitung',
-    taskTargetDescription:
-      'Die KI bereitet die heutigen Aufgaben mit Uhrzeit vor',
-    taskTitle: 'Tägliche Aufgabenvorbereitung',
-    taskDescription:
-      'Jeden Morgen wird jede heute noch anstehende Aufgabe mit Uhrzeit, die einen Lead, eine Verkaufschance oder ein Unternehmen betrifft, einmal vorbereitet: ihr Ziel, der Stand der Dinge, die Personen auf der Gegenseite, aktuelle Neuigkeiten, die zu stellenden Fragen, was mitzubringen ist, die Risiken und die zu besprechenden Punkte. Nur die zuständige Person und die Teilnehmenden der Aufgabe sehen sie.',
-    signalTarget: 'Unternehmenssignale',
-    signalTargetDescription:
-      'Die KI sucht im Web, was bei den Unternehmen passiert ist, an die Sie verkaufen: Finanzierung, Einstellungen, Führungskräfte, wichtige Geschäftsnachrichten und Risiken',
-    signalTitle: 'Tägliche Prüfung der Unternehmenssignale',
-    signalDescription:
-      'Jeden Morgen werden die Unternehmen mit einer offenen Verkaufschance oder mit Beobachtungsmarkierung im Web nachgeschlagen, jedes höchstens einmal pro Woche und höchstens 20 pro Durchlauf. Jedes gefundene Signal wird mit seinen Quellen beim Unternehmen gespeichert, und die zuständige Person sowie die Zuständigen seiner offenen Verkaufschancen werden benachrichtigt. Erfordert ein Modell, das im Web suchen kann.',
-  },
   guidance: {
     companyLabel: 'Unternehmen',
     profile: `# Unternehmensprofil

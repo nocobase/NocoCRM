@@ -75,40 +75,6 @@ export const zhCN: AiTexts = {
     leadSummary:
       '创建于 {{created}}，更新于 {{updated}}；任务 {{tasks}} 条，评论 {{comments}} 条',
   },
-  schedules: {
-    leadTarget: '线索巡检',
-    leadTargetDescription: 'AI 跟进长时间未联系、没有动静或培育复查到期的线索',
-    leadTitle: '线索每日巡检',
-    leadDescription:
-      '每天检查进行中的线索：新线索太久没联系、跟进中太久没有联系、培育复查到期（天数见 CRM 设置的提醒）。AI 对每条跟进一次，结果进线索负责人收件箱的「AI 建议」。',
-    dealTarget: '商机巡检',
-    dealTargetDescription:
-      'AI 跟进没有动静、临近或超过预计成交日期、暂停到期的商机',
-    dealTitle: '商机每日巡检',
-    dealDescription:
-      '每天检查进行中的商机：太久没有联系、预计成交日期临近或已过、暂停到了预计恢复日期（天数见 CRM 设置的提醒）。AI 对每个跟进一次，结果进商机负责人收件箱的「AI 建议」。',
-    fileTarget: '附件清理',
-    fileTargetDescription: '删除不再被任何记录或评论使用的附件',
-    fileTitle: '附件每日清理',
-    fileDescription:
-      '每天检查附件：不在任何记录的附件里、也不在任何评论里的文件，第一次发现后再过 7 天、且上传满 7 天，从系统中删除（包括存储的文件）。期间重新被使用的文件会保留。',
-    searchTarget: '搜索问答清理',
-    searchTargetDescription: '删除在全局搜索里问 AI、没有继续追问而遗留的对话',
-    searchTitle: '搜索问答每日清理',
-    searchDescription:
-      '在全局搜索里问 AI 的回答只在搜索弹窗里显示，离开时即删除，继续追问才保留为对话。每天删除其中因关闭窗口等原因遗留、超过 1 小时的对话。',
-    taskTarget: '任务准备',
-    taskTargetDescription: 'AI 为当天有具体时间的任务做准备',
-    taskTitle: '任务每日准备',
-    taskDescription:
-      '每天早上为当天还没开始、有具体时间、关联了线索、商机或公司的任务做一次准备：目标、进展、对方的人、近况、要问的问题、要带的材料、风险和要点。结果只有任务负责人和参与人能看到。',
-    signalTarget: '公司信号',
-    signalTargetDescription:
-      'AI 联网查看重点客户的新动态：融资、扩张招聘、高管变动、重大业务动态、风险',
-    signalTitle: '公司信号每日检查',
-    signalDescription:
-      '每天早上联网检查有进行中商机或被标记关注的公司，每家每周最多一次，每次最多 20 家。发现的信号带出处记在公司上，并通知公司和商机的负责人。需要能联网搜索的模型。',
-  },
   guidance: {
     companyLabel: '公司名称',
     profile: `# 公司定位
