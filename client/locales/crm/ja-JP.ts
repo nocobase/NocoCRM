@@ -615,6 +615,9 @@ export const crmJaJP: CrmWording = {
       commentEdited: 'コメントを編集しました',
       commentDeleted: 'コメントを削除しました',
       aiRevise: 'AI に提案の修正を依頼しました',
+      claimed: 'プールからリードを引き受けました',
+      released: 'リードをプールに戻しました',
+      recalled: 'リードをプールに回収しました',
       merged: 'リードを統合しました',
     },
     mergedMoved: 'タスク {{tasks}} 件とコメント {{comments}} 件を移動しました',
@@ -827,6 +830,7 @@ export const crmJaJP: CrmWording = {
     copied: 'コピーしました',
     statuses: {
       superseded: '置き換え済み',
+      pooled: 'リードがプールに戻ったため取り下げ',
       running: 'AI 作業中',
       pending: '対応待ち',
       accepted: '採用済み',
@@ -1073,6 +1077,29 @@ export const crmJaJP: CrmWording = {
   scopeTeam: 'チーム',
   newLeads: '今月の新規リード',
   convertedLeads: '今月のコンバート',
+  pooledLeads: 'リードプール',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'プール',
+    tag: 'このリードは現在プールにあります',
+    unassigned: '未割り当て',
+    claim: '引き受ける',
+    claimed: '引き受けました。このリードはあなたの担当です',
+    release: 'プールに戻す',
+    releaseTitle: 'このリードをプールに戻しますか？',
+    releaseDescription:
+      '{{name}} は担当者なしになり、営業担当なら誰でも引き受けられます。保留中の AI 提案は取り下げられます。',
+    reason: '理由',
+    reasonPlaceholder: '例：現時点でニーズなし、担当エリア外',
+    followUpBlocked:
+      'このリードはプールにあります。引き受けるとフォローアップできます。',
+    recallSetting: '停滞中のリードをリードプールに戻す',
+    recallSettingHint:
+      '毎日確認：{{days}} 日間接触がなく次の予定もないリードをプールに戻します。前日に担当者へ通知します。',
+    system: 'システム',
+    recalledWhy: '{{days}} 日間接触なし、次の予定なし',
+    releasedFrom: '元の担当者 {{name}}',
+  },
   staleLeads: '停滞中のリード',
   staleCompanies: '接触が途絶えた会社',
   amount: '金額',
@@ -1385,6 +1412,9 @@ export const crmJaJP: CrmWording = {
     noContacts: '連絡先がまだない会社',
     noOpenOpportunity: '見込みありまたは顧客で、進行中の商談なし',
     staleLeads: '{{days}} 日以上接触がなく、予定もなし',
+    pooledLeads: '担当者がいないリード。誰でも引き受けられます',
+    staleLeadsRecall:
+      '{{days}} 日以上接触がなく、予定もなし。毎日プールに戻ります',
     staleCompanies: '{{days}} 日以上接触なし',
     staleOpportunities: '{{days}} 日以上接触がなく、予定もなし',
     newLeads: '今月作成されたリード',
@@ -1573,6 +1603,8 @@ export const crmJaJP: CrmWording = {
       },
       lead: {
         convert: 'リードをコンバート',
+        claim: 'リードを引き受ける',
+        release: 'プールに戻す',
       },
       comment: {
         create: '{{entity}}にコメント',
@@ -1597,6 +1629,7 @@ export const crmJaJP: CrmWording = {
     comment: 'コメント',
     suggestion: '提案',
     nextTask: '次のタスク',
+    reason: '理由',
     mail: {
       from: '差出人',
       to: '宛先',
@@ -2402,6 +2435,20 @@ export const crmJaJP: CrmWording = {
             'リード、商談、会社、連絡先、タスク、承認の担当者が変わったとき。他の人のために新しく作成したレコードも含みます。',
           recipients: '新しい担当者。',
         },
+        leadPoolSoon: {
+          name: 'リードが明日プールに戻ります',
+          trigger:
+            '毎日の回収チェックで、明日停滞日数に達するリードが見つかったとき。当日に接触するかタスクを予定すれば回収されません。',
+          recipients: 'リードの担当者。',
+          rule: '「停滞中のリードをリードプールに戻す」がオンのときのみ（既定はオフ）。停滞ごとに 1 回だけ通知します。',
+        },
+        leadPooled: {
+          name: 'リードがプールに戻りました',
+          trigger:
+            '毎日の回収チェックが停滞中のリードを回収したとき、またはレコードの割り当て権限を持つ人がリードをプールに戻したとき。',
+          recipients: '元の担当者。',
+          rule: 'リードがプールに入るたびに 1 回だけ通知します。',
+        },
         taskInvited: {
           name: 'タスクへの追加',
           trigger: 'タスクの参加者に追加されたとき。',
@@ -2843,6 +2890,12 @@ export const crmJaJP: CrmWording = {
     aiInvalidResponse:
       'モデルから読み取れない応答が返されました。もう一度お試しください。',
     confirmationRequired: '実行する前に、この操作を確認してください。',
+    alreadyClaimed: '他の人が先に引き受けました。',
+    notInPool: 'このリードはプールにありません。',
+    inPool: 'このリードはすでにプールにあります。',
+    notPoolable: '変換済みまたは無効のリードはプールに戻せません。',
+    leadPooled:
+      'このリードはプールにあります。引き受けるとフォローアップできます。',
     fileTooLarge: 'アップロードが 20 MB を超えています。',
     importLimit: '一度にインポートできるのは 1～500 件のレコードです。',
     demoExists:

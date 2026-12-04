@@ -116,7 +116,10 @@ async function causedBy(
   event: string,
   at: string,
 ): Promise<string | null> {
-  if (!event || event === 'starting' || event === 'signal') return null;
+  // Nor for the lead pool's: the daily recall is nobody's doing, and its
+  // timeline says who gave a lead back (lead-pool.ts).
+  if (!event || ['starting', 'signal', 'pooled', 'poolSoon'].includes(event))
+    return null;
   let record: Row;
   try {
     record = await service.get(actor, asEntity(entity), recordId);

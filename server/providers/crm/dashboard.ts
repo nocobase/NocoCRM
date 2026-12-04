@@ -120,6 +120,12 @@ export async function dashboard(
   const taskMetrics = tasks.metrics as Row;
   const approvalMetrics = approvals.metrics as Row;
 
+  // The lead pool is the team's whichever scope is read: no one owns its
+  // leads, so "mine" would always count none (lead-pool.ts).
+  const pooledLeads = (
+    await service.list(actor, 'leads', { pool: 'true', pageSize: 1 })
+  ).total;
+
   // The three lists come one page each; the cards ask for the rest.
   const [todayList, overdueList, approvalList] = await Promise.all(
     agendaNames.map((name) => agenda(service, actor, name, options)),
@@ -237,6 +243,7 @@ export async function dashboard(
     attention: {
       uncontacted: leadMetrics.uncontacted,
       staleLeads: leadMetrics.stale,
+      pooledLeads,
       staleCompanies: companyMetrics.stale,
       staleOpportunities: dealMetrics.stale,
       noContacts: companyMetrics.noContacts,

@@ -610,6 +610,9 @@ export const crmKoKR: CrmWording = {
       commentEdited: '댓글을 수정했습니다',
       commentDeleted: '댓글을 삭제했습니다',
       aiRevise: 'AI에게 제안 수정을 요청했습니다',
+      claimed: '풀에서 리드를 가져왔습니다',
+      released: '리드를 풀로 돌려보냈습니다',
+      recalled: '리드를 풀로 회수했습니다',
       merged: '리드를 병합했습니다',
     },
     mergedMoved: '작업 {{tasks}}개와 댓글 {{comments}}개를 옮겼습니다',
@@ -815,6 +818,7 @@ export const crmKoKR: CrmWording = {
     copied: '복사됨',
     statuses: {
       superseded: '대체됨',
+      pooled: '철회됨: 리드가 풀로 돌아감',
       running: 'AI 작업 중',
       pending: '대기 중',
       accepted: '수락됨',
@@ -1061,6 +1065,29 @@ export const crmKoKR: CrmWording = {
   scopeTeam: '팀',
   newLeads: '이번 달 새 리드',
   convertedLeads: '이번 달 전환',
+  pooledLeads: '리드 풀',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: '풀',
+    tag: '이 리드는 현재 풀에 있습니다',
+    unassigned: '미배정',
+    claim: '가져오기',
+    claimed: '가져왔습니다. 이제 이 리드의 담당자입니다',
+    release: '풀로 돌려보내기',
+    releaseTitle: '이 리드를 풀로 돌려보낼까요?',
+    releaseDescription:
+      '{{name}}에 담당자가 없어지며 영업 담당자라면 누구나 가져갈 수 있습니다. 대기 중인 AI 제안은 철회됩니다.',
+    reason: '사유',
+    reasonPlaceholder: '예: 현재 수요 없음, 담당 지역 아님',
+    followUpBlocked:
+      '이 리드는 풀에 있습니다. 가져온 후 후속 조치할 수 있습니다.',
+    recallSetting: '정체된 리드를 리드 풀로 회수',
+    recallSettingHint:
+      '매일 확인: {{days}}일 동안 연락이 없고 예정된 일정도 없는 리드는 풀로 돌아가며, 전날 담당자에게 알립니다.',
+    system: '시스템',
+    recalledWhy: '{{days}}일간 연락 없음, 예정된 일정 없음',
+    releasedFrom: '원래 담당자 {{name}}',
+  },
   staleLeads: '정체된 리드',
   staleCompanies: '연락이 끊긴 회사',
   amount: '금액',
@@ -1368,6 +1395,9 @@ export const crmKoKR: CrmWording = {
     noContacts: '아직 연락처가 없는 회사',
     noOpenOpportunity: '검증됨 또는 고객이지만 진행 중인 영업 기회 없음',
     staleLeads: '{{days}}일 이상 연락 없음, 예정된 일 없음',
+    pooledLeads: '담당자가 없는 리드, 누구나 가져갈 수 있음',
+    staleLeadsRecall:
+      '{{days}}일 이상 연락 없음, 예정된 일 없음, 매일 풀로 회수',
     staleCompanies: '{{days}}일 이상 연락 없음',
     staleOpportunities: '{{days}}일 이상 연락 없음, 예정된 일 없음',
     newLeads: '이번 달 생성된 리드',
@@ -1555,6 +1585,8 @@ export const crmKoKR: CrmWording = {
       },
       lead: {
         convert: '리드 전환',
+        claim: '리드 가져오기',
+        release: '풀로 돌려보내기',
       },
       comment: {
         create: '{{entity}}에 댓글',
@@ -1579,6 +1611,7 @@ export const crmKoKR: CrmWording = {
     comment: '댓글',
     suggestion: '제안',
     nextTask: '다음 작업',
+    reason: '사유',
     mail: {
       from: '보낸 사람',
       to: '받는 사람',
@@ -2379,6 +2412,20 @@ export const crmKoKR: CrmWording = {
             '리드, 영업 기회, 회사, 연락처, 작업 또는 승인의 담당자가 바뀝니다. 다른 사람을 위해 새로 만든 레코드도 포함됩니다.',
           recipients: '새 담당자.',
         },
+        leadPoolSoon: {
+          name: '리드가 내일 풀로 돌아갑니다',
+          trigger:
+            '매일 회수 확인에서 다음 확인 때 정체될 리드를 찾았습니다. 그날 연락하거나 작업을 예정하면 회수되지 않습니다.',
+          recipients: '리드 담당자.',
+          rule: '정체된 리드 회수가 켜져 있을 때만(기본값 꺼짐). 정체될 때마다 한 번.',
+        },
+        leadPooled: {
+          name: '리드가 풀로 돌아갔습니다',
+          trigger:
+            '매일 회수 확인이 정체된 리드를 회수했거나, 레코드 배정 권한이 있는 사람이 리드를 풀로 돌려보냈습니다.',
+          recipients: '이전 담당자.',
+          rule: '리드가 풀에 들어갈 때마다 한 번.',
+        },
         taskInvited: {
           name: '작업에 추가됨',
           trigger: '누군가 작업 참여자로 추가됩니다.',
@@ -2814,6 +2861,11 @@ export const crmKoKR: CrmWording = {
     aiInvalidResponse:
       '모델이 읽을 수 없는 응답을 반환했습니다. 다시 시도하세요.',
     confirmationRequired: '실행하기 전에 이 작업을 확인하세요.',
+    alreadyClaimed: '다른 사람이 먼저 이 리드를 가져갔습니다.',
+    notInPool: '이 리드는 풀에 없습니다.',
+    inPool: '이 리드는 이미 풀에 있습니다.',
+    notPoolable: '전환되었거나 무효 처리된 리드는 풀로 보낼 수 없습니다.',
+    leadPooled: '이 리드는 풀에 있습니다. 가져온 후 후속 조치할 수 있습니다.',
     fileTooLarge: '업로드 크기가 20 MB를 초과합니다.',
     importLimit: '한 번에 1~500개의 레코드를 가져오세요.',
     demoExists:

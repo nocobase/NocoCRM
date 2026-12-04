@@ -284,13 +284,14 @@ beforeEach(async () => {
   await runtime.init('en-US');
 });
 
-function renderAt(path: string): void {
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+// Rendered again with the same router and cache, as the page is when the
+// chat's hooks answer anew.
+function renderAt(path: string): { rerender: () => void } {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const tree = () => (
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <I18nProvider runtime={runtime}>
           <Routes>
@@ -309,8 +310,10 @@ function renderAt(path: string): void {
           </Routes>
         </I18nProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const result = render(tree());
+  return { rerender: () => result.rerender(tree()) };
 }
 
 describe('the agent conversations', () => {
@@ -402,6 +405,65 @@ describe('the agent conversations', () => {
     ).toBeTruthy();
     // Inside its conversation the card does not link back to it.
     expect(within(card).queryByRole('link', { name: '来自对话' })).toBeNull();
+  });
+
+  it('shows a plan as soon as the tool call in the reply that proposed it answers', async () => {
+    state.open = [conversation('c1', '展会线索')];
+    const asked = message(
+      1,
+      'user',
+      '把周晓加成线索',
+      '2026-10-10T07:00:00.000Z',
+    );
+    // The reply has its place (and its seq) from the moment it begins.
+    const reply = message(2, 'assistant', '', '2026-10-10T07:00:01.000Z');
+    state.messages = [asked, { ...reply, parts: [] }];
+    const view = renderAt('/agent-chat/c1');
+    await waitFor(() =>
+      expect(
+        state.api.mock.calls.some(([path]) => String(path).startsWith('plans')),
+      ).toBe(true),
+    );
+    state.plans = [
+      {
+        id: 'p1',
+        title: '新增线索周晓',
+        summary: null,
+        status: 'pending',
+        revision: 1,
+        proposerUserId: 'root',
+        agentId: 'crm-assistant',
+        agentName: 'Sales Expert',
+        runId: 'r1',
+        conversationId: 'c1',
+        deciderUserId: null,
+        decidedAt: null,
+        failure: null,
+        expiresAt: '2099-01-01T00:00:00.000Z',
+        createdAt: '2026-10-10T07:00:05.000Z',
+        steps: [],
+        titles: {},
+      },
+    ];
+    state.messages = [
+      asked,
+      {
+        ...reply,
+        parts: [
+          {
+            type: 'tool-crm',
+            toolCallId: 't1',
+            state: 'output-available',
+            input: {},
+            output: {},
+          },
+        ],
+      },
+    ];
+    view.rerender();
+    expect(
+      await screen.findByRole('region', { name: '新增线索周晓' }),
+    ).toBeTruthy();
   });
 
   it('sends on Enter, never on Shift+Enter or while composing', async () => {

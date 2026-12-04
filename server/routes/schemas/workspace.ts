@@ -21,6 +21,10 @@ const SettingsShape = {
   closeReminderDays: z.number().int(),
   uncontactedDays: z.number().int(),
   leadStaleDays: z.number().int(),
+  leadPoolRecall: z.boolean().meta({
+    description:
+      'Whether a stalled lead returns to the lead pool each day, its owner told the day before.',
+  }),
   staleDays: z.number().int(),
   nurtureReviewDays: z.number().int(),
   aiLanguage: z.enum(aiLanguages),

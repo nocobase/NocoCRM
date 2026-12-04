@@ -185,6 +185,9 @@ export interface EvaluationEntry<V = Verdict> {
     research?: LeadResearch;
     // Why a look-up due this time was not made.
     researchMiss?: ResearchMiss;
+    // Withdrawn (superseded) as its lead went to the lead pool
+    // (lead-pool.ts).
+    pooled?: boolean;
     // A card redone as a person asked: the card it replaced, what they
     // asked and who.
     revises?: string;

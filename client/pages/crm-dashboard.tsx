@@ -28,6 +28,7 @@ import {
   Sun,
   Sunrise,
   Moon,
+  Waves,
 } from 'lucide-react';
 import { CrmFrame, Loading, ErrorNotice } from '../components/crm/common.js';
 import {
@@ -60,6 +61,13 @@ const attentionCards: {
     metric: 'uncontacted',
     icon: Clock,
     title: 'uncontactedCard',
+  },
+  // The lead pool: open leads nobody owns, for anyone to claim.
+  {
+    key: 'pooledLeads',
+    entity: 'leads',
+    metric: 'pool',
+    icon: Waves,
   },
   {
     key: 'staleLeads',
@@ -219,12 +227,22 @@ export default function DashboardPage(): ReactElement {
                       key={card.key}
                       title={toText(text(card.title ?? card.key))}
                       note={toText(
-                        text(`metricNotes.${card.key}`, {
-                          defaultValue: '',
-                          days: card.days
-                            ? meta?.settings[card.days]
-                            : undefined,
-                        }),
+                        // Stalled leads going back to the pool each day
+                        // say so.
+                        text(
+                          `metricNotes.${card.key}${
+                            card.key === 'staleLeads' &&
+                            meta?.settings.leadPoolRecall
+                              ? 'Recall'
+                              : ''
+                          }`,
+                          {
+                            defaultValue: '',
+                            days: card.days
+                              ? meta?.settings[card.days]
+                              : undefined,
+                          },
+                        ),
                       )}
                       icon={card.icon}
                       count={Number(attention[card.key] ?? 0)}

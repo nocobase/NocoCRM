@@ -86,6 +86,7 @@ import { AgentWords } from './work-agent.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
 import { DiscussButton } from './agent-chat/discuss-button.js';
 import { ReviseButton, RerunButton, RunButton } from './ai-buttons.js';
+import { statusKey } from './lead-pool-rules.js';
 
 // The AI's follow-up recommendation for a lead, as the server keeps it in the lead's
 // activity feed (server/providers/crm/ai-entries.ts).
@@ -214,6 +215,8 @@ export interface EvaluationEntry {
     keptContacts?: { index: number; contactId: string }[];
     enrichedById?: string;
     enrichedAt?: string;
+    // Withdrawn as its lead went to the lead pool (lead-pool.ts).
+    pooled?: boolean;
     // A card redone as a person asked: the card it replaced, what they
     // asked and who.
     revises?: string;
@@ -345,7 +348,7 @@ export function EvaluationStatus({
         })
       : entry.status === 'failed'
         ? text('evaluation.failed')
-        : text(`evaluation.statuses.${entry.status}`),
+        : text(`evaluation.statuses.${statusKey(entry.status, entry.ai)}`),
   );
   // As tall as the small buttons beside it (h-7), the main action's, and
   // in their type size.
@@ -417,6 +420,11 @@ export function EvaluationStatus({
           asks={request.available}
           busy={request.busy}
           onAsk={request.ask}
+          why={
+            request.blockedBy === 'pool'
+              ? text('pool.followUpBlocked')
+              : undefined
+          }
           label={words(entity, 'rerun', 'evaluation.askAgain')}
           hint={
             <AgentWords
@@ -441,10 +449,18 @@ export function EvaluateButton({
 }: {
   request: FollowUpRequest;
 }): ReactElement | null {
+  const { text } = useCrmText();
   if (!(request.available || request.needsModel) || request.asked) return null;
   // Shaped as the suggestion's chip it gives way to (EvaluationStatus).
   return (
-    <RunButton asks={request.available} busy={request.busy} onAsk={request.ask}>
+    <RunButton
+      asks={request.available}
+      busy={request.busy}
+      onAsk={request.ask}
+      why={
+        request.blockedBy === 'pool' ? text('pool.followUpBlocked') : undefined
+      }
+    >
       <AgentWords
         inButton
         work={request.entity}
@@ -1722,7 +1738,7 @@ export function EvaluationFeedEntry({
             : undefined
         }
       >
-        {text(`evaluation.statuses.${status}`)}
+        {text(`evaluation.statuses.${statusKey(status, ai)}`)}
       </Badge>
     </>
   );

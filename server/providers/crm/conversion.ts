@@ -83,6 +83,10 @@ export async function convertLead(
   );
   if (editable.status === 'converted')
     throw new CrmError('convertedReadOnly', 409);
+  // A lead in the lead pool is claimed by whoever converts it: the company,
+  // contact and opportunity it makes need an owner (lead-pool.ts).
+  if (!editable.ownerId)
+    await service.save(actor, 'leads', { ownerId: actor.id }, id, tx);
   // Only copy fields the person converting the lead may actually read.
   const lead = await service.get(actor, 'leads', id, tx);
   const companyInput: Row = {

@@ -56,7 +56,7 @@ export function InlineField({
   entity,
   record,
   field,
-  editable,
+  editable: editableRecord,
   lookup = {},
   label,
   choices: choiceOverride,
@@ -71,6 +71,7 @@ export function InlineField({
   hint = false,
   longText = 'inline',
   named = false,
+  emptyLabel,
 }: {
   entity: Entity;
   record: CrmRecord;
@@ -109,9 +110,16 @@ export function InlineField({
   // Folded, the text opens with the field's name, as a record's intro under
   // its heading does, where no label stands beside it.
   named?: boolean;
+  // A pick's empty choice, where it means something ("Unassigned" for a
+  // lead's owner) rather than "Select…".
+  emptyLabel?: string;
 }): ReactElement {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
+  // The owner is changed only by someone who may assign records, as in the
+  // record's form (form.tsx): the server refuses anyone else's choice.
+  const editable =
+    editableRecord && (field.key !== 'ownerId' || Boolean(meta?.assign));
   const api = useCrmApi();
   const refresh = useRefresh();
   const [editing, setEditing] = useState(startOpen);
@@ -220,6 +228,8 @@ export function InlineField({
   };
 
   const titled = size !== 'field';
+  // Spelled whole, as Tailwind finds its classes in the source.
+  const titleSize = size === 'heading' ? 'text-xl' : 'text-2xl';
   const titleType =
     size === 'heading'
       ? 'font-heading text-xl font-semibold tracking-tight md:text-xl'
@@ -357,8 +367,12 @@ export function InlineField({
     // a record's particulars do on theirs: the words alone did not say the
     // heading can be changed. Shown only then, so the parts of a heading
     // ("name / company") keep their spacing.
+    // The pencil's middle on the middle of the title's lowercase letters
+    // (`align-middle`: the baseline plus half the x-height), measured in the
+    // title's own type: the heading around it may be smaller (a lead's is
+    // the body's), which put it a pixel low there.
     return (
-      <span className='group/title'>
+      <span className={`group/title ${titleSize}`}>
         {trigger}
         <button
           type='button'
@@ -516,6 +530,7 @@ export function InlineField({
             if (!open) setEditing(false);
           }}
           choices={choices}
+          emptyLabel={emptyLabel}
           onChange={(v) => {
             setDraft(v);
             void save(v);
@@ -549,10 +564,11 @@ export function InlineField({
           aria-label={label}
           rows={1}
           maxLength={TEXT_LIMIT}
-          // The title's own box: its padding (in the theme's spacing) less
-          // the 1px border, and its line height, so opening the editor
-          // moves no text.
-          className={`min-h-0 w-auto max-w-full min-w-24 resize-none overflow-hidden rounded-md px-[calc(--spacing(2)-1px)] py-[calc(--spacing(1.5)-1px)] ${titleType}`}
+          // The title's own box: its padding (in the theme's spacing; 1px
+          // above and below, `py-px` on the text) less the 1px border, and
+          // its line height, so opening the editor moves no text and keeps
+          // it level with the Back button beside it.
+          className={`min-h-0 w-auto max-w-full min-w-24 resize-none overflow-hidden rounded-md px-[calc(--spacing(2)-1px)] py-0 ${titleType}`}
           value={draft}
           disabled={saving}
           ref={fitHeight}

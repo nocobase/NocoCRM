@@ -97,7 +97,19 @@ const LEAD_GENDERS = [
   'male',
   'female',
   'male',
+  // The third round, the lead pool's, from 38 (POOL_ROUND).
+  'female',
+  'male',
+  'female',
+  'male',
+  'female',
+  'male',
 ] as const;
+
+// The third round of leads, the lead pool's (pool-*.ts), from this index:
+// kept out of the work the first two rounds share (the cadence's
+// rotation), its story staged on its own (populateDemo).
+const POOL_ROUND = 38;
 
 // A demo person's LinkedIn profile, by their mailbox: the people are made
 // up, so the address is one no real profile has (nococrm-demo-…), as their
@@ -222,7 +234,12 @@ export interface DemoChats {
 // and works from its fictional company's business guidance, with the
 // reminders' days the settings have. The import sets only those still at
 // their shipped default, so an administrator's own choice stands.
-type DemoSetting = 'currency' | 'timeZone' | 'aiLanguage' | 'businessGuidance';
+type DemoSetting =
+  | 'currency'
+  | 'timeZone'
+  | 'aiLanguage'
+  | 'businessGuidance'
+  | 'leadPoolRecall';
 const demoSettings = (
   language: DemoLanguage,
   settings: CrmSettings,
@@ -230,6 +247,9 @@ const demoSettings = (
   currency: 'CNY',
   timeZone: language === 'zh-CN' ? 'Asia/Shanghai' : 'America/New_York',
   aiLanguage: language,
+  // The daily recall is on: the dataset has leads it took back to the
+  // pool and owners it warned (POOL_ROUND).
+  leadPoolRecall: true,
   businessGuidance: demoGuidance(
     {
       uncontacted: settings.uncontactedDays,
@@ -683,6 +703,21 @@ async function populate(
   function leadOwner(i: number): Actor {
     return [sellerActors[0], sellerActors[1], managerActor, owner][i % 4];
   }
+  // The third round's owners, by place from POOL_ROUND: none for the two
+  // new leads in the pool; the first seller's and the importer's, which the
+  // recall took back (the importer's at its last pass, so they find it
+  // unread); the importer's and the second seller's, which it warned of.
+  const poolOwners: (Actor | undefined)[] = [
+    undefined,
+    undefined,
+    sellerActors[0],
+    owner,
+    owner,
+    sellerActors[1],
+  ];
+  // The lead pool's notices, sent with the team's month of notifications
+  // (tellTeam): each warning the day before a recall, and each recall.
+  const poolNotices: { at: string; message: CrmMessage }[] = [];
   const companies_: Row[] = [];
   const contacts: Row[][] = [];
   const opportunities: Row[] = [];
@@ -913,6 +948,14 @@ async function populate(
     ['new', 'employeeReferral', -1],
     ['working', 'marketing', -13],
     ['nurturing', 'website', -35],
+    // The third round, the lead pool's (POOL_ROUND): two new leads nobody
+    // was given, two the recall took back, two whose owners it warned.
+    ['new', 'website', -1],
+    ['new', 'marketing', -3],
+    ['working', 'exhibition', -20],
+    ['nurturing', 'search', -26],
+    ['working', 'partner', -14],
+    ['working', 'outbound', -11],
   ];
   // The province of each demo city (ISO 3166-2, as the region field
   // stores it), so a demo record carries the whole region: country,
@@ -1140,6 +1183,14 @@ async function populate(
       ['realEstate', 'beijing'],
       ['education', 'beijing'],
       ['hospitality', 'hangzhou'],
+      // The third round: Mindray, Trip.com, Hikvision, Meituan, BYD, China
+      // Merchants Bank.
+      ['healthcare', 'shenzhen'],
+      ['hospitality', 'shanghai'],
+      ['technology', 'hangzhou'],
+      ['technology', 'beijing'],
+      ['automotive', 'shenzhen'],
+      ['financialServices', 'shenzhen'],
     ];
     for (let i = 0; i < leadSpecs.length; i++) {
       const [status, source, day] = leadSpecs[i];
@@ -1153,7 +1204,12 @@ async function populate(
             company,
             status,
             source,
-            ownerId: leadOwner(i).id,
+            // The third round's own owners (poolOwners): none for the two
+            // in the pool from the start.
+            ownerId:
+              i >= POOL_ROUND
+                ? (poolOwners[i - POOL_ROUND]?.id ?? null)
+                : leadOwner(i).id,
             email: `${mailbox}@lead-${i + 1}.example`,
             phone: i % 4 === 0 ? null : phone(40 + i),
             linkedin: PROSPECTED.has(source) ? demoProfile(mailbox) : null,
@@ -1182,6 +1238,147 @@ async function populate(
           day,
         ),
       );
+    }
+    await stagePool();
+    // The lead pool's story (POOL_ROUND), as the daily recall (lead-pool.ts)
+    // would have left it by now, by its own rule (leadStalled) and with its
+    // notices' keys, so its next pass sends none of them again: the two new
+    // leads in the pool since they came in; two leads it took back at a
+    // pass of its (08:30), the second at its last, their owners warned at
+    // the pass before; and two
+    // whose owners it warned at its last pass that they go back at the
+    // next. Each quiet spell starts with a contact, a comment by the owner.
+    async function stagePool(): Promise<void> {
+      const staleHours = settings.leadStaleDays * 24;
+      const hours = (iso: string, h: number): string =>
+        new Date(Date.parse(iso) + h * 3600000).toISOString();
+      const todaysPass = at(0, 8, 30);
+      const lastPass = todaysPass <= started ? todaysPass : at(-1, 8, 30);
+      const contact = async (
+        lead: Row,
+        authorId: string,
+        when: string,
+      ): Promise<void> => {
+        const id = toText(lead.id);
+        await q
+          .insertInto('crmHistory')
+          .values({
+            id: randomUUID(),
+            entity: 'leads',
+            recordId: id,
+            actorId: authorId,
+            action: 'comment',
+            changes: JSON.stringify({
+              text: `${text.leadTaskMatters.completed}\n\n${text.leadTaskFeedback}`,
+            }),
+            createdAt: when,
+          })
+          .execute();
+        // Created two days before its quiet spell at the latest, however
+        // long the stalled days are.
+        const created = new Date(lead.createdAt as string | Date).getTime();
+        const latest = Date.parse(when) - 2 * 86400000;
+        if (created > latest) {
+          const date = new Date(latest).toISOString();
+          await q
+            .updateTable('crmLeads')
+            .set({ createdAt: date, updatedAt: date })
+            .where('id', '=', id)
+            .execute();
+          await q
+            .updateTable('crmHistory')
+            .set({ createdAt: date })
+            .where('entity', '=', 'leads')
+            .where('recordId', '=', id)
+            .where('action', '=', 'created')
+            .execute();
+        }
+      };
+      const notice = (
+        lead: Row,
+        recipientId: string,
+        event: 'poolSoon' | 'pooled',
+        round: string,
+        when: string,
+      ): void => {
+        const id = toText(lead.id);
+        poolNotices.push({
+          at: when,
+          message: {
+            entity: 'leads',
+            recordId: id,
+            recipientId,
+            event,
+            key: `lead-pool:${id}:${event}:${recipientId}:${round}`,
+          },
+        });
+      };
+      // In the pool since they came in.
+      for (const index of [POOL_ROUND, POOL_ROUND + 1])
+        await q
+          .updateTable('crmLeads')
+          .set({ pooledAt: toText(at(leadSpecs[index][2])) })
+          .where('id', '=', toText(leads[index].id))
+          .execute();
+      // Taken back at a pass: quiet for the stalled days and `over` hours
+      // more by then, so the pass before found it stalled by this one.
+      for (const [index, recalled, over] of [
+        [POOL_ROUND + 2, at(-4, 8, 30), 17.5],
+        [POOL_ROUND + 3, lastPass, 21.5],
+      ] as const) {
+        const lead = leads[index];
+        const former = poolOwners[index - POOL_ROUND]!.id;
+        const quietSince = hours(recalled, -(staleHours + over));
+        await contact(lead, former, quietSince);
+        await q
+          .updateTable('crmLeads')
+          .set({ ownerId: null, pooledAt: recalled, updatedAt: recalled })
+          .where('id', '=', toText(lead.id))
+          .execute();
+        await q
+          .insertInto('crmHistory')
+          .values({
+            id: randomUUID(),
+            entity: 'leads',
+            recordId: toText(lead.id),
+            actorId: 'system',
+            action: 'recalled',
+            fromValue: null,
+            toValue: null,
+            changes: JSON.stringify({
+              days: settings.leadStaleDays,
+              ownerId: former,
+            }),
+            previous: null,
+            source: null,
+            origin: null,
+            createdAt: recalled,
+          })
+          .execute();
+        notice(
+          lead,
+          former,
+          'poolSoon',
+          String(Date.parse(quietSince)),
+          hours(recalled, -24),
+        );
+        notice(lead, former, 'pooled', recalled, recalled);
+      }
+      // Warned at the last pass: quiet for all but the last 23 hours of the
+      // stalled days then, so stalled by the next.
+      for (const index of [POOL_ROUND + 4, POOL_ROUND + 5]) {
+        const lead = leads[index];
+        const holder = poolOwners[index - POOL_ROUND]!.id;
+        const quietSince = hours(lastPass, -(staleHours - 23));
+        await contact(lead, holder, quietSince);
+        notice(
+          lead,
+          holder,
+          'poolSoon',
+          String(Date.parse(quietSince)),
+          lastPass,
+        );
+      }
     }
     // A task is named by what is to be done, without the customer's name:
     // the record it is linked to shows beside it wherever it is listed.
@@ -1508,7 +1705,9 @@ async function populate(
       .filter(
         ({ index }) => !['won', 'lost', 'paused'].includes(deals[index][2]),
       );
+    // Not the third round, whose story is its own (stagePool).
     const openLeads = leads
+      .slice(0, POOL_ROUND)
       .map((lead, index) => ({ lead, index }))
       .filter(
         ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
@@ -3105,6 +3304,9 @@ async function populate(
         rows.push(...(await read(all.slice(start, start + 400))));
       return rows;
     };
+
+    // The lead pool's warnings and recalls (stagePool).
+    for (const { at: when, message } of poolNotices) tell(when, message);
 
     // A task with an hour, reminded of before it starts.
     const reminder = (await service.settings()).taskReminderMinutes;

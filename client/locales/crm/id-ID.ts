@@ -621,6 +621,9 @@ export const crmIdID: CrmWording = {
       commentEdited: 'mengedit komentar',
       commentDeleted: 'menghapus komentar',
       aiRevise: 'meminta AI merevisi saran',
+      claimed: 'mengambil prospek dari kolam',
+      released: 'mengembalikan prospek ke kolam',
+      recalled: 'menarik prospek ke kolam',
       merged: 'menggabungkan prospek',
     },
     mergedMoved: '{{tasks}} tugas dan {{comments}} komentar dipindahkan',
@@ -832,6 +835,7 @@ export const crmIdID: CrmWording = {
     copied: 'Disalin',
     statuses: {
       superseded: 'Digantikan',
+      pooled: 'Ditarik: prospek kembali ke kolam',
       running: 'AI bekerja',
       pending: 'Menunggu',
       accepted: 'Diterima',
@@ -1081,6 +1085,29 @@ export const crmIdID: CrmWording = {
   scopeTeam: 'Tim',
   newLeads: 'Prospek baru bulan ini',
   convertedLeads: 'Dikonversi bulan ini',
+  pooledLeads: 'Kolam prospek',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Kolam',
+    tag: 'Prospek ini ada di kolam',
+    unassigned: 'Belum ditugaskan',
+    claim: 'Ambil',
+    claimed: 'Diambil: prospek ini sekarang milik Anda',
+    release: 'Kembalikan ke kolam',
+    releaseTitle: 'Kembalikan prospek ini ke kolam?',
+    releaseDescription:
+      '{{name}} tidak lagi punya penanggung jawab, dan siapa pun di tim penjualan bisa mengambilnya. Saran AI yang menunggu ditarik.',
+    reason: 'Alasan',
+    reasonPlaceholder: 'Misalnya: belum ada kebutuhan, bukan wilayah saya',
+    followUpBlocked:
+      'Prospek ini ada di kolam. Ambil dulu untuk menindaklanjutinya.',
+    recallSetting: 'Prospek yang macet kembali ke kolam prospek',
+    recallSettingHint:
+      'Diperiksa setiap hari: prospek tanpa kontak selama {{days}} hari dan tanpa rencana kembali ke kolam; penanggung jawabnya diberi tahu sehari sebelumnya.',
+    system: 'Sistem',
+    recalledWhy: 'Tanpa kontak {{days}} hari, tanpa rencana',
+    releasedFrom: 'milik {{name}}',
+  },
   staleLeads: 'Prospek mandek',
   staleCompanies: 'Perusahaan yang sepi',
   amount: 'Jumlah',
@@ -1390,6 +1417,10 @@ export const crmIdID: CrmWording = {
     noContacts: 'Perusahaan yang belum punya kontak',
     noOpenOpportunity: 'Terkualifikasi atau pelanggan, tanpa peluang terbuka',
     staleLeads: 'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana',
+    pooledLeads:
+      'Prospek terbuka tanpa penanggung jawab, siapa pun bisa mengambil',
+    staleLeadsRecall:
+      'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana; kembali ke kolam setiap hari',
     staleCompanies: 'Tidak ada kontak selama {{days}}+ hari',
     staleOpportunities:
       'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana',
@@ -1583,6 +1614,8 @@ export const crmIdID: CrmWording = {
       },
       lead: {
         convert: 'Konversi prospek',
+        claim: 'Ambil prospek',
+        release: 'Kembalikan ke kolam',
       },
       comment: {
         create: 'Komentari {{entity}}',
@@ -1607,6 +1640,7 @@ export const crmIdID: CrmWording = {
     comment: 'Komentar',
     suggestion: 'Saran',
     nextTask: 'Tugas berikutnya',
+    reason: 'Alasan',
     mail: {
       from: 'Dari',
       to: 'Kepada',
@@ -1620,8 +1654,8 @@ export const crmIdID: CrmWording = {
     execute_one: 'Jalankan 1 perubahan',
     execute_other: 'Jalankan {{count}} perubahan',
     void: 'Abaikan',
-    expiresIn_one: 'kedaluwarsa dalam 1 jam',
-    expiresIn_other: 'kedaluwarsa dalam {{count}} jam',
+    expiresIn_one: 'Kedaluwarsa dalam 1 jam',
+    expiresIn_other: 'Kedaluwarsa dalam {{count}} jam',
     carryingOut: 'Menjalankan…',
     gone: 'Perubahan yang disarankan ini sudah tidak ada.',
     executed: '“{{title}}” dijalankan',
@@ -2420,6 +2454,20 @@ export const crmIdID: CrmWording = {
             'Prospek, peluang, perusahaan, kontak, tugas, atau persetujuan mendapat penanggung jawab baru, termasuk data baru yang dibuat untuk orang lain.',
           recipients: 'Penanggung jawab baru.',
         },
+        leadPoolSoon: {
+          name: 'Prospek kembali ke kolam besok',
+          trigger:
+            'Pemeriksaan harian menemukan prospek yang akan macet pada pemeriksaan berikutnya. Kontak atau tugas terencana hari itu mencegahnya.',
+          recipients: 'Penanggung jawab prospek.',
+          rule: 'Hanya saat prospek macet kembali ke kolam (nonaktif secara bawaan). Sekali untuk setiap masa macet.',
+        },
+        leadPooled: {
+          name: 'Prospek dikembalikan ke kolam',
+          trigger:
+            'Pemeriksaan harian menarik prospek yang macet, atau orang yang boleh menugaskan data mengembalikan prospek ke kolam.',
+          recipients: 'Penanggung jawab sebelumnya.',
+          rule: 'Sekali setiap kali prospek masuk kolam.',
+        },
         taskInvited: {
           name: 'Ditambahkan ke tugas',
           trigger: 'Seseorang ditambahkan ke peserta tugas.',
@@ -2868,6 +2916,13 @@ export const crmIdID: CrmWording = {
     aiInvalidResponse:
       'Model mengembalikan respons yang tidak dapat dibaca. Coba lagi.',
     confirmationRequired: 'Konfirmasikan tindakan ini sebelum menjalankannya.',
+    alreadyClaimed: 'Orang lain sudah mengambil prospek ini lebih dulu.',
+    notInPool: 'Prospek ini tidak ada di kolam.',
+    inPool: 'Prospek ini sudah ada di kolam.',
+    notPoolable:
+      'Prospek yang sudah dikonversi atau tidak valid tidak bisa masuk kolam.',
+    leadPooled:
+      'Prospek ini ada di kolam. Ambil dulu untuk menindaklanjutinya.',
     fileTooLarge: 'Unggahan melebihi 20 MB.',
     importLimit: 'Impor antara 1 dan 500 data sekaligus.',
     demoExists:

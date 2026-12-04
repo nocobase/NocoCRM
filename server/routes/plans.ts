@@ -207,7 +207,7 @@ export function registerPlanRoutes(
       summary: 'Change a step of a plan',
       operationId: 'revisePlanStep',
       description:
-        'Lays the values over those of a waiting step that creates or updates a record, rehearses the whole plan again and moves its revision on; a value the step would be refused for is refused now (`PLAN_STEP_REFUSED`, the step in `metadata.field`).',
+        'Lays the values over those of a waiting step that creates or updates a record (for a step releasing a lead to the pool, `values.reason` rewords its reason), rehearses the whole plan again and moves its revision on; a value the step would be refused for is refused now (`PLAN_STEP_REFUSED`, the step in `metadata.field`).',
       responses: {
         '200': dataResponse(PlanSchema, 'The plan as revised.'),
         ...apiErrorResponses,

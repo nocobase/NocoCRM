@@ -74,6 +74,8 @@ describe('the CRM notification templates', () => {
     );
     expect(crmNotificationTemplateIds).toEqual([
       'crm.record-assigned',
+      'crm.lead-pool-soon',
+      'crm.lead-pooled',
       'crm.task-invited',
       'crm.task-removed',
       'crm.task-cancelled',

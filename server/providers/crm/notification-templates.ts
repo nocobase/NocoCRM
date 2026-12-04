@@ -143,6 +143,30 @@ const scenarios: readonly Scenario[] = [
     sample: samples.lead,
   },
   {
+    event: 'poolSoon',
+    id: 'crm.lead-pool-soon',
+    category: 'Records',
+    categoryKey: 'records',
+    name: 'Lead returns to the pool tomorrow',
+    trigger:
+      "The daily lead pool recall finds a lead that will have stalled by its next pass: no contact for the stalled leads' days and nothing planned. A contact or a planned task that day keeps it.",
+    recipients: "The lead's owner.",
+    businessRule: `Sent while Settings → General → Defaults → Stalled leads return to the lead pool is on (off by default) and Record change notifications is on. Once each time the lead goes quiet. ${ALWAYS}`,
+    sample: samples.lead,
+  },
+  {
+    event: 'pooled',
+    id: 'crm.lead-pooled',
+    category: 'Records',
+    categoryKey: 'records',
+    name: 'Lead returned to the pool',
+    trigger:
+      'The daily lead pool recall takes back a stalled lead, or someone who may assign records gives a lead back to the pool.',
+    recipients: 'The owner the lead had.',
+    businessRule: `${switchRule('Record change notifications')} Once each time the lead enters the pool.`,
+    sample: samples.lead,
+  },
+  {
     event: 'invited',
     id: 'crm.task-invited',
     category: 'Tasks',

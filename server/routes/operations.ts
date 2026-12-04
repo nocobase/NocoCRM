@@ -17,6 +17,7 @@ import { organiseFeedback, recordOutcome } from '../providers/crm/feedback.js';
 import { crmToken } from '../providers/crm/index.js';
 import { captureLeads } from '../providers/crm/lead-capture.js';
 import { latestEvaluation } from '../providers/crm/lead-evaluation.js';
+import { claimLead, releaseLead } from '../providers/crm/lead-pool.js';
 import {
   leadDuplicates,
   mergeLeads,
@@ -60,6 +61,7 @@ import {
   OrganiseFeedbackInput,
   ProposeMergeInput,
   RecordOutcomeInput,
+  ReleaseLeadInput,
 } from './schemas/operations.js';
 import { RecordParams, RecordSchemas } from './schemas/records.js';
 import { DEFAULT_TIME_ZONE } from '../providers/crm/zone-time.js';
@@ -299,6 +301,88 @@ export function registerOperationRoutes(
         service.opportunityOpened?.(actor, toText(lead.convertedOpportunityId));
       return c.json({ data: lead });
     },
+  );
+
+  // The lead pool (lead-pool.ts): claiming a lead nobody owns, and giving
+  // one back with a reason.
+  router.post(
+    '/leads/:leadId/claim',
+    describeRoute({
+      tags: leadTags,
+      summary: 'Claim a lead from the lead pool',
+      operationId: 'claimLead',
+      // Declared as the change it is, so an agent is refused it and proposes
+      // it in a plan the person confirms (crmGuard); the service decides who
+      // may claim: anyone who sells.
+      ...runCommand(recordAction('leads', 'edit'), {
+        command: 'leads claim',
+      }),
+      description:
+        "The lead, in the pool (open, with no owner), becomes the caller's. Anyone who sells and may see the lead may claim it. Of two claiming at once, one gets it.",
+      responses: {
+        '200': dataResponse(RecordSchemas.leads, 'The claimed lead.'),
+        ...apiErrorResponses,
+        '400': apiErrorResponse(
+          400,
+          "The lead is not in the pool (`NOT_IN_POOL`): it is closed, or already the caller's.",
+        ),
+        '409': apiErrorResponse(
+          409,
+          'Someone claimed the lead first (`ALREADY_CLAIMED`).',
+        ),
+        '403': apiErrorResponse(
+          403,
+          'The caller does not sell, so may not own a lead.',
+        ),
+        '404': notFound('lead'),
+      },
+    }),
+    apiValidator('param', RecordParams.leads),
+    async (c) =>
+      c.json({
+        data: await claimLead(
+          service,
+          c.get('actor'),
+          toText(c.req.valid('param').leadId),
+        ),
+      }),
+  );
+  router.post(
+    '/leads/:leadId/release',
+    describeRoute({
+      tags: leadTags,
+      summary: 'Give a lead back to the lead pool',
+      operationId: 'releaseLead',
+      ...runCommand(recordAction('leads', 'edit'), {
+        command: 'leads release',
+      }),
+      description:
+        "The lead's owner gives it back to the pool, saying why; someone who may assign records may give back anyone's, and its owner is told. The AI's suggestions waiting on the owner are withdrawn.",
+      responses: {
+        '200': dataResponse(RecordSchemas.leads, 'The lead, now in the pool.'),
+        ...apiErrorResponses,
+        '400': apiErrorResponse(
+          400,
+          'No reason was given, the lead is in the pool already (`IN_POOL`), or it is converted or invalid (`NOT_POOLABLE`).',
+        ),
+        '403': apiErrorResponse(
+          403,
+          "The lead is someone else's and the caller may not assign records.",
+        ),
+        '404': notFound('lead'),
+      },
+    }),
+    apiValidator('param', RecordParams.leads),
+    apiValidator('json', ReleaseLeadInput),
+    async (c) =>
+      c.json({
+        data: await releaseLead(
+          service,
+          c.get('actor'),
+          toText(c.req.valid('param').leadId),
+          c.req.valid('json').reason,
+        ),
+      }),
   );
 
   // The AI's follow-up of a lead (lead-evaluation.ts): the newest, asking

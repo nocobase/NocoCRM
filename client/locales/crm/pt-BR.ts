@@ -621,6 +621,9 @@ export const crmPtBR: CrmWording = {
       commentEdited: 'editou um comentário',
       commentDeleted: 'removeu um comentário',
       aiRevise: 'pediu à IA que revisasse a sugestão',
+      claimed: 'assumiu o lead do pool',
+      released: 'devolveu o lead ao pool',
+      recalled: 'devolveu o lead ao pool',
       merged: 'mesclou o lead',
     },
     mergedMoved: '{{tasks}} tarefas e {{comments}} comentários transferidos',
@@ -835,6 +838,7 @@ export const crmPtBR: CrmWording = {
     copied: 'Copiado',
     statuses: {
       superseded: 'Substituída',
+      pooled: 'Retirada: o lead voltou ao pool',
       running: 'IA trabalhando',
       pending: 'Aguardando',
       accepted: 'Aceita',
@@ -1084,6 +1088,29 @@ export const crmPtBR: CrmWording = {
   scopeTeam: 'Equipe',
   newLeads: 'Novos leads este mês',
   convertedLeads: 'Convertidos este mês',
+  pooledLeads: 'Pool de leads',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Pool',
+    tag: 'Este lead está no pool',
+    unassigned: 'Não atribuído',
+    claim: 'Assumir',
+    claimed: 'Assumido: agora o lead é seu',
+    release: 'Devolver ao pool',
+    releaseTitle: 'Devolver este lead ao pool?',
+    releaseDescription:
+      '{{name}} ficará sem responsável e qualquer vendedor poderá assumi-lo. As sugestões da IA pendentes são retiradas.',
+    reason: 'Motivo',
+    reasonPlaceholder:
+      'Por exemplo: sem necessidade no momento, fora da minha região',
+    followUpBlocked: 'Este lead está no pool. Assuma-o para acompanhá-lo.',
+    recallSetting: 'Leads parados voltam ao pool de leads',
+    recallSettingHint:
+      'Verificado diariamente: um lead sem contato há {{days}} dias e sem nada planejado volta ao pool; o responsável é avisado no dia anterior.',
+    system: 'Sistema',
+    recalledWhy: 'Sem contato há {{days}} dias, nada planejado',
+    releasedFrom: 'de {{name}}',
+  },
   staleLeads: 'Leads parados',
   staleCompanies: 'Empresas sem contato',
   amount: 'Valor',
@@ -1395,6 +1422,9 @@ export const crmPtBR: CrmWording = {
     noContacts: 'Empresas ainda sem contatos',
     noOpenOpportunity: 'Qualificadas ou clientes, sem oportunidade em aberto',
     staleLeads: 'Sem contato há {{days}}+ dias, nada planejado',
+    pooledLeads: 'Leads abertos sem responsável, para quem quiser assumir',
+    staleLeadsRecall:
+      'Sem contato há {{days}}+ dias, nada planejado; voltam ao pool diariamente',
     staleCompanies: 'Sem contato há {{days}}+ dias',
     staleOpportunities: 'Sem contato há {{days}}+ dias, nada planejado',
     newLeads: 'Leads criados este mês',
@@ -1586,6 +1616,8 @@ export const crmPtBR: CrmWording = {
       },
       lead: {
         convert: 'Converter lead',
+        claim: 'Assumir lead',
+        release: 'Devolver ao pool',
       },
       comment: {
         create: 'Comentar {{entity}}',
@@ -1610,6 +1642,7 @@ export const crmPtBR: CrmWording = {
     comment: 'Comentário',
     suggestion: 'Sugestão',
     nextTask: 'Próxima tarefa',
+    reason: 'Motivo',
     mail: {
       from: 'De',
       to: 'Para',
@@ -1623,8 +1656,8 @@ export const crmPtBR: CrmWording = {
     execute_one: 'Executar 1 alteração',
     execute_other: 'Executar {{count}} alterações',
     void: 'Ignorar',
-    expiresIn_one: 'expira em 1 hora',
-    expiresIn_other: 'expira em {{count}} horas',
+    expiresIn_one: 'Expira em 1 hora',
+    expiresIn_other: 'Expira em {{count}} horas',
     carryingOut: 'Executando…',
     gone: 'Estas alterações sugeridas não existem mais.',
     executed: 'Executado: “{{title}}”',
@@ -2421,6 +2454,20 @@ export const crmPtBR: CrmWording = {
             'Um lead, uma oportunidade, uma empresa, um contato, uma tarefa ou uma aprovação ganha um novo responsável, incluindo um registro novo criado para outra pessoa.',
           recipients: 'O novo responsável.',
         },
+        leadPoolSoon: {
+          name: 'O lead volta amanhã ao pool',
+          trigger:
+            'A verificação diária encontra um lead que estará parado na próxima execução. Um contato ou uma tarefa planejada nesse dia evita isso.',
+          recipients: 'O responsável pelo lead.',
+          rule: 'Somente enquanto leads parados voltam ao pool (desativado por padrão). Uma vez a cada período parado.',
+        },
+        leadPooled: {
+          name: 'Lead devolvido ao pool',
+          trigger:
+            'A verificação diária recolhe um lead parado, ou alguém que pode atribuir registros devolve um lead ao pool.',
+          recipients: 'O responsável que o lead tinha.',
+          rule: 'Uma vez cada vez que o lead entra no pool.',
+        },
         taskInvited: {
           name: 'Adicionado a uma tarefa',
           trigger: 'Alguém é adicionado aos participantes de uma tarefa.',
@@ -2866,6 +2913,11 @@ export const crmPtBR: CrmWording = {
     aiInvalidResponse:
       'O modelo retornou uma resposta ilegível. Tente novamente.',
     confirmationRequired: 'Confirme esta ação antes de executá-la.',
+    alreadyClaimed: 'Outra pessoa assumiu este lead antes.',
+    notInPool: 'Este lead não está no pool.',
+    inPool: 'Este lead já está no pool.',
+    notPoolable: 'Um lead convertido ou inválido não pode ir ao pool.',
+    leadPooled: 'Este lead está no pool. Assuma-o para acompanhá-lo.',
     fileTooLarge: 'O arquivo enviado excede 20 MB.',
     importLimit: 'Importe entre 1 e 500 registros por vez.',
     demoExists:

@@ -24,11 +24,14 @@ export function RunButton({
   asks,
   busy,
   onAsk,
+  why,
   children,
 }: {
   asks: boolean;
   busy: boolean;
   onAsk: () => void;
+  // Why it cannot be run, where that is not the missing model.
+  why?: ReactNode;
   // Its words: the agent's run word.
   children: ReactNode;
 }): ReactElement {
@@ -54,7 +57,7 @@ export function RunButton({
     <Tooltip>
       <TooltipTrigger render={button} />
       <TooltipContent side='bottom' className='max-w-64'>
-        <NeedsModel />
+        {why ?? <NeedsModel />}
       </TooltipContent>
     </Tooltip>
   );
@@ -68,6 +71,7 @@ export function RerunButton({
   onAsk,
   label,
   hint,
+  why,
 }: {
   asks: boolean;
   busy: boolean;
@@ -76,6 +80,8 @@ export function RerunButton({
   label: string;
   // Its full name on hover.
   hint: ReactNode;
+  // Why it cannot be run, where that is not the missing model.
+  why?: ReactNode;
 }): ReactElement {
   const { text } = useCrmText();
   return (
@@ -98,7 +104,7 @@ export function RerunButton({
           {text('evaluation.rerun')}
         </TooltipTrigger>
         <TooltipContent side='bottom' className='max-w-64'>
-          {asks ? hint : <NeedsModel />}
+          {asks ? hint : (why ?? <NeedsModel />)}
         </TooltipContent>
       </Tooltip>
     </>

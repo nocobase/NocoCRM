@@ -11,6 +11,12 @@ export const scheduleTexts = {
   leadTitle: 'Daily lead check',
   leadDescription:
     "Every day, the open leads are checked: a new lead left uncontacted, a working one gone quiet, a nurtured one due for review (the days are the CRM settings' reminders). The AI follows each up once, and the result waits on its owner.",
+  poolTarget: 'Lead pool recall',
+  poolTargetDescription:
+    'Returns stalled leads to the lead pool, telling their owners the day before',
+  poolTitle: 'Daily lead pool recall',
+  poolDescription:
+    "Every morning, while Settings → Defaults → Stalled leads return to the lead pool is on: a lead being worked or nurtured with no contact for the stalled leads' days and nothing planned goes back to the lead pool, at most 200 a pass, and its owner is told; an owner whose lead will have stalled by the next pass is told the day before. Anyone who sells may claim a lead from the pool.",
   dealTarget: 'Opportunity signal check',
   dealTargetDescription:
     'The AI follows up opportunities gone quiet, near or past their expected close date, or due to resume',

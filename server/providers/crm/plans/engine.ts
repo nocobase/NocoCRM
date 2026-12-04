@@ -8,6 +8,7 @@ import type { QueryAdapter, Row } from '@nocobase/db';
 import { readEntry } from '../ai-entries.js';
 import type { Actor, ActorOrigin } from '../authorization.js';
 import { convertLead } from '../conversion.js';
+import { claimLead, releaseLead } from '../lead-pool.js';
 import {
   afterCreate,
   afterUpdate,
@@ -24,7 +25,7 @@ import {
 } from '../schema.js';
 import type { CrmService } from '../service.js';
 import type { TaskPreparer } from '../task-preparation.js';
-import { resolveTitles } from '../titles.js';
+import { resolveTitles, titleOf } from '../titles.js';
 import { jsonValue } from '../values.js';
 
 /**
@@ -45,6 +46,8 @@ type PlanOp =
   | 'record.create'
   | 'record.update'
   | 'lead.convert'
+  | 'lead.claim'
+  | 'lead.release'
   | 'comment.create'
   | 'task.recordOutcome'
   | 'approval.submit'
@@ -576,13 +579,23 @@ export class CrmPlans {
     const target = plan.steps.find((step) => step.position === input.position);
     if (
       !target ||
-      (target.op !== 'record.create' && target.op !== 'record.update')
+      (target.op !== 'record.create' &&
+        target.op !== 'record.update' &&
+        target.op !== 'lead.release')
     )
       throw new CrmError('invalidInput', 400, 'position');
-    const params = {
-      ...target.params,
-      values: { ...object(target.params.values), ...input.values },
-    };
+    // A release's reason is the one thing of it the person may reword; a
+    // record's values, any of them.
+    const params =
+      target.op === 'lead.release'
+        ? {
+            ...target.params,
+            reason: toText(input.values.reason ?? target.params.reason),
+          }
+        : {
+            ...target.params,
+            values: { ...object(target.params.values), ...input.values },
+          };
     const steps: PlanStepInput[] = plan.steps.map((step) => ({
       op: step.op,
       ...(step.ref ? { ref: step.ref } : {}),
@@ -1004,6 +1017,26 @@ export class CrmPlans {
           );
         return checkOf('leads', before, { status: 'converted' });
       }
+      // The lead pool (lead-pool.ts): the person takes a lead nobody owns,
+      // or gives one back with the reason the next owner reads.
+      case 'lead.claim': {
+        const id = toText(params.leadId);
+        const before = await this.service.get(actor, 'leads', id, query);
+        await claimLead(this.service, actor, id, query);
+        return checkOf('leads', before, { ownerId: actor.id });
+      }
+      case 'lead.release': {
+        const id = toText(params.leadId);
+        const before = await this.service.get(actor, 'leads', id, query);
+        await releaseLead(this.service, actor, id, params.reason, query);
+        const check = checkOf('leads', before, { ownerId: null });
+        check.changes.push({
+          field: 'reason',
+          from: null,
+          to: toText(params.reason).trim(),
+        });
+        return check;
+      }
       case 'comment.create': {
         const entity = asEntity(toText(params.entity));
         const id = toText(params.id);
@@ -1293,6 +1326,10 @@ function conflictKeys(step: Pick<PlanStepInput, 'op' | 'params'>): string[] {
     case 'lead.convert':
       keys.push(known('leads', p.leadId, 'status'));
       break;
+    case 'lead.claim':
+    case 'lead.release':
+      keys.push(known('leads', p.leadId, 'ownerId'));
+      break;
     case 'approval.submit':
     case 'approval.withdraw':
     case 'approval.decide':
@@ -1331,7 +1368,9 @@ function checkOf(entity: Entity, before: Row, values: Row): StepCheck {
   return {
     entity,
     id: toText(before.id),
-    name: toText(before.name),
+    // A lead by its title, as everywhere else ("Name / Company"); the other
+    // records' titles need their company looked up, so their own name.
+    name: entity === 'leads' ? titleOf(entity, before) : toText(before.name),
     changes: Object.entries(values)
       .filter(
         ([field, to]) =>

@@ -949,6 +949,9 @@ const wording = {
       commentEdited: ['edited a comment', '编辑了评论'],
       commentDeleted: ['removed a comment', '删除了一条评论'],
       aiRevise: ['asked the AI to revise the suggestion', '让 AI 修改建议'],
+      claimed: ['claimed the lead from the pool', '从公海领取了线索'],
+      released: ['released the lead to the pool', '把线索放回公海'],
+      recalled: ['returned the lead to the pool', '把线索收回公海'],
       merged: ['merged in the lead', '合并了线索'],
     },
     // What a merge moved over, after the lead merged in.
@@ -1292,6 +1295,7 @@ const wording = {
     copied: ['Copied', '已复制'],
     statuses: {
       superseded: ['Replaced', '已被新建议替代'],
+      pooled: ['Withdrawn: the lead went to the pool', '线索已放回公海'],
       running: ['AI working', 'AI 跟进中'],
       pending: ['Waiting', '待处理'],
       accepted: ['Accepted', '已采纳'],
@@ -1304,7 +1308,7 @@ const wording = {
     ],
   },
   all: ['All', '全部'],
-  mine: ['Mine', '我负责的'],
+  mine: ['Mine', '我的'],
   // A task I own or take part in.
   involved: ['Mine', '我的'],
   // An approval the reader decides.
@@ -1665,10 +1669,49 @@ const wording = {
   overall: ['Sales performance', '销售表现'],
   leadConversionRate: ['Lead conversion rate', '线索转化率'],
   teamSection: ['Team', '团队'],
-  scopeMine: ['Mine', '我负责的'],
+  scopeMine: ['Mine', '我的'],
   scopeTeam: ['Team', '团队'],
   newLeads: ['New leads this month', '本月新增线索'],
   convertedLeads: ['Converted this month', '本月转化'],
+  pooledLeads: ['Lead pool', '公海线索'],
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: ['Pool', '公海'],
+    tag: ['This lead is in the pool', '此线索目前在公海'],
+    // Where an owner's name would be: nobody has the lead.
+    unassigned: ['Unassigned', '未分配'],
+    claim: ['Claim', '领取'],
+    claimed: ['Claimed: the lead is yours now', '已领取，线索归你负责'],
+    release: ['Release to pool', '放回公海'],
+    releaseTitle: ['Release this lead to the pool?', '把线索放回公海？'],
+    releaseDescription: [
+      '{{name}} will have no owner, and anyone who sells can claim it. AI suggestions waiting on it are withdrawn.',
+      '{{name}} 将没有负责人，所有销售都可以领取；线索上待处理的 AI 建议会失效。',
+    ],
+    reason: ['Reason', '原因'],
+    reasonPlaceholder: [
+      'For example: no need for now, not in my region',
+      '例如：客户暂无需求、不在我的区域',
+    ],
+    followUpBlocked: [
+      'This lead is in the pool. Claim it to follow it up.',
+      '线索在公海里，领取后才能跟进。',
+    ],
+    recallSetting: [
+      'Stalled leads return to the lead pool',
+      '停滞线索自动收回公海',
+    ],
+    recallSettingHint: [
+      'Checked daily: a lead with no contact for {{days}} days and nothing planned goes back to the pool, its owner told the day before.',
+      '每天检查一次：{{days}} 天没联系、也没安排下一步的线索收回公海，前一天提醒负责人。',
+    ],
+    system: ['System', '系统'],
+    recalledWhy: [
+      'No contact for {{days}} days, nothing planned',
+      '{{days}} 天没联系，也没安排下一步',
+    ],
+    releasedFrom: ["{{name}}'s lead", '原负责人 {{name}}'],
+  },
   staleLeads: ['Stalled leads', '停滞线索'],
   staleCompanies: ['Quiet companies', '公司久未联系'],
   amount: ['Amount', '金额'],
@@ -2178,6 +2221,14 @@ const wording = {
       'No contact for {{days}}+ days, nothing planned',
       '{{days}} 天没联系，也没安排下一步',
     ],
+    pooledLeads: [
+      'Open leads nobody owns, for anyone to claim',
+      '没有负责人，谁都可以领取',
+    ],
+    staleLeadsRecall: [
+      'No contact for {{days}}+ days, nothing planned; back to the pool daily',
+      '{{days}} 天没联系，也没安排下一步，每天收回公海',
+    ],
     staleCompanies: ['No contact for {{days}}+ days', '{{days}} 天没联系'],
     staleOpportunities: [
       'No contact for {{days}}+ days, nothing planned',
@@ -2471,7 +2522,11 @@ const wording = {
         create: ['New {{entity}}', '新建{{entity}}'],
         update: ['Update {{entity}}', '修改{{entity}}'],
       },
-      lead: { convert: ['Convert lead', '转化线索'] },
+      lead: {
+        convert: ['Convert lead', '转化线索'],
+        claim: ['Claim lead', '领取线索'],
+        release: ['Release to pool', '放回公海'],
+      },
       comment: { create: ['Comment on {{entity}}', '评论{{entity}}'] },
       task: { recordOutcome: ['Record the outcome of', '记录任务结果'] },
       approval: {
@@ -2495,6 +2550,7 @@ const wording = {
     comment: ['Comment', '评论'],
     suggestion: ['Suggestion', 'AI 建议'],
     nextTask: ['Next task', '下一步任务'],
+    reason: ['Reason', '原因'],
     mail: {
       from: ['From', '发件人'],
       to: ['To', '收件人'],
@@ -2511,8 +2567,8 @@ const wording = {
     execute_one: ['Carry out 1 change', '执行 1 项改动'],
     execute_other: ['Carry out {{count}} changes', '执行 {{count}} 项改动'],
     void: ['Ignore', '忽略'],
-    expiresIn_one: ['expires in 1 hour', '1 小时后过期'],
-    expiresIn_other: ['expires in {{count}} hours', '{{count}} 小时后过期'],
+    expiresIn_one: ['Expires in 1 hour', '1 小时后过期'],
+    expiresIn_other: ['Expires in {{count}} hours', '{{count}} 小时后过期'],
     carryingOut: ['Carrying out…', '执行中…'],
     gone: [
       'These suggested changes no longer exist.',
@@ -3568,6 +3624,20 @@ const wording = {
     confirmationRequired: [
       'Confirm this action before executing it.',
       '执行前请确认此操作。',
+    ],
+    alreadyClaimed: [
+      'Someone else claimed this lead first.',
+      '已被其他人领取。',
+    ],
+    notInPool: ['This lead is not in the pool.', '这条线索不在公海里。'],
+    inPool: ['This lead is already in the pool.', '这条线索已经在公海里。'],
+    notPoolable: [
+      'A converted or invalid lead cannot go to the pool.',
+      '已转化或已作废的线索不能放回公海。',
+    ],
+    leadPooled: [
+      'This lead is in the pool. Claim it to follow it up.',
+      '线索在公海里，领取后才能跟进。',
     ],
     fileTooLarge: ['The upload exceeds 20 MB.', '上传文件超过 20 MB。'],
     importLimit: [

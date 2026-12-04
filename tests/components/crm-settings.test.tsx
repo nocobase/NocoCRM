@@ -53,6 +53,45 @@ vi.mock('@nocobase/app-plugin-i18n/client', () => ({
   useAppLocale: () => ({ locales: [], locale: 'en-US' }),
 }));
 
+// The scheduler, as the lead pool's recall task follows its setting
+// through it: whoever manages the settings may manage the schedules here.
+const scheduler = vi.hoisted(() => ({ recallEnabled: true }));
+const request = vi.fn(async ({ path }: { path: string; method?: string }) =>
+  path === 'scheduler/schedules'
+    ? {
+        data: [
+          {
+            id: 's-recall',
+            key: 'crm.lead-pool-recall',
+            enabled: scheduler.recallEnabled,
+          },
+        ],
+        meta: { total: 1 },
+      }
+    : { data: {} },
+);
+vi.mock('@nocobase/app-plugin-authorization/client', () => ({
+  useCan: () => ({ can: true }),
+}));
+vi.mock('@nocobase/app-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
+  useApiClient: () => ({ request }),
+}));
+vi.mock(
+  '../../client/pages/settings/common/hooks.js',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('../../client/pages/settings/common/hooks.js')
+    >()),
+    useAdminQueryKey: () => ['admin'],
+  }),
+);
+const posts = () =>
+  request.mock.calls
+    .map(([input]) => input)
+    .filter((input) => input.method === 'POST')
+    .map((input) => input.path);
+
 const { default: SettingsPage } =
   await import('../../client/pages/crm-settings.js');
 const { default: GuidancePage } =
@@ -100,7 +139,44 @@ describe('the settings page', () => {
     expect(state.api.mock.lastCall?.[2]).not.toHaveProperty('currency');
   });
 
-  it("keeps no switch in the defaults card, the ask box's being on the assistant's page", () => {
+  it('pauses the lead pool recall task while its setting is off, and enables it when switched on', async () => {
+    const user = userEvent.setup();
+    scheduler.recallEnabled = true;
+    request.mockClear();
+    state.api.mockReset();
+    state.api.mockResolvedValue({ data: {} });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/settings/general']}>
+          <SettingsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // Off by default: the task, enabled when registered, is paused.
+    await waitFor(() =>
+      expect(posts()).toEqual(['scheduler/schedules/s-recall/disable']),
+    );
+    scheduler.recallEnabled = false;
+    await user.click(
+      screen.getByRole('switch', { name: crmEn.pool.recallSetting }),
+    );
+    // In the defaults card, saved by its Save.
+    const card = document.getElementById('settings-business') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: crmEn.save }));
+    expect(state.api).toHaveBeenCalledWith(
+      'systemSettings',
+      'PUT',
+      expect.objectContaining({ leadPoolRecall: true }),
+    );
+    await waitFor(() =>
+      expect(posts()).toEqual([
+        'scheduler/schedules/s-recall/disable',
+        'scheduler/schedules/s-recall/enable',
+      ]),
+    );
+  });
+
+  it("keeps only the lead pool's switch in the defaults card, the ask box's being on the assistant's page", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/settings/general']}>
@@ -110,7 +186,11 @@ describe('the settings page', () => {
     );
     const card = document.getElementById('settings-business') as HTMLElement;
     expect(within(card).getByText(crmEn.business)).toBeTruthy();
-    expect(within(card).queryByRole('switch')).toBeNull();
+    expect(
+      within(card)
+        .getAllByRole('switch')
+        .map((item) => item.getAttribute('aria-label')),
+    ).toEqual([crmEn.pool.recallSetting]);
   });
 
   it('shows the shipped business guidance, saves one written over it, and restores the default', async () => {

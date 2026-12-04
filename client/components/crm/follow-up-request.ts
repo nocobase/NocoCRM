@@ -14,6 +14,9 @@ export interface FollowUpRequest {
   // The record's to ask about but no model to ask: the buttons stay,
   // greyed (ai-buttons.tsx).
   readonly needsModel: boolean;
+  // Why it may not be asked although there is a model: a lead in the lead
+  // pool, followed up once someone claims it. The buttons stay, greyed.
+  readonly blockedBy?: 'pool';
   readonly asked: boolean;
   readonly busy: boolean;
   readonly ask: () => void;
@@ -23,6 +26,8 @@ export function useFollowUpRequest(
   recordId: string,
   onError: (error: unknown) => void,
   allowed = true,
+  // A lead in the lead pool, which has no owner for the AI to work as.
+  pooled = false,
 ): FollowUpRequest {
   const { data: meta } = useMetadata();
   const api = useCrmApi();
@@ -37,8 +42,9 @@ export function useFollowUpRequest(
   );
   return {
     entity,
-    available: Boolean(meta?.assistant) && allowed,
-    needsModel: Boolean(meta) && !meta?.assistant && allowed,
+    available: Boolean(meta?.assistant) && allowed && !pooled,
+    needsModel: Boolean(meta) && (!meta?.assistant || pooled) && allowed,
+    blockedBy: pooled && meta?.assistant ? 'pool' : undefined,
     asked: Boolean(entry),
     busy: busy || entry?.status === 'running',
     ask: () => {

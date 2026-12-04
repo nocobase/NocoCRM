@@ -663,6 +663,30 @@ export const adminWording = {
         ],
         recipients: ['The new owner.', '新负责人。'],
       },
+      leadPoolSoon: {
+        name: ['Lead returns to the pool tomorrow', '线索明天将收回公海'],
+        trigger: [
+          'The daily recall finds a lead that will have stalled by its next pass. A contact or a planned task that day keeps it.',
+          '每日收回检查发现线索明天就满停滞天数。当天联系一次或安排一个任务，就不会被收回。',
+        ],
+        recipients: ["The lead's owner.", '线索负责人。'],
+        rule: [
+          'Only while stalled leads return to the lead pool (off by default). Once each time the lead goes quiet.',
+          '仅在打开「停滞线索自动收回公海」时发送（默认关闭）。每轮停滞只提醒一次。',
+        ],
+      },
+      leadPooled: {
+        name: ['Lead returned to the pool', '线索已收回公海'],
+        trigger: [
+          'The daily recall takes back a stalled lead, or someone who may assign records releases a lead to the pool.',
+          '每日收回检查收回了停滞的线索，或有分配权限的人把线索放回公海。',
+        ],
+        recipients: ['The owner the lead had.', '线索原负责人。'],
+        rule: [
+          'Once each time the lead enters the pool.',
+          '线索每次进公海只通知一次。',
+        ],
+      },
       taskInvited: {
         name: ['Added to a task', '被加入任务'],
         trigger: [

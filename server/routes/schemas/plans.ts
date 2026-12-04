@@ -13,6 +13,13 @@ import { InputSchemas } from './records.js';
 // parameters are those of the command it stands for, so the fields an agent
 // reads in a command's help are the ones it writes into a plan.
 
+// A model's streamed text now and then arrives with a character broken in
+// two, a U+FFFD in its place (seen with DeepSeek's Chinese): the plan's
+// own words are refused then, so the agent writes them again rather than
+// the card showing the broken glyph.
+const UNBROKEN = 'Holds a broken character (U+FFFD); write the text again.';
+const unbroken = (text: string): boolean => !text.includes('\uFFFD');
+
 const ref = z.string().max(40).optional().meta({
   description:
     "A name later steps use in place of the id of the record this step creates; `$1`, `$2` … (the step's place) work too.",
@@ -60,6 +67,24 @@ const convertStep = z.strictObject({
     leadId: id('lead'),
     conversion: ConvertLeadInput.omit({ followUp: true }),
     followUp,
+  }),
+});
+// The lead pool (lead-pool.ts): taking a lead nobody owns, and giving one
+// back with a reason.
+const claimStep = z.strictObject({
+  op: z.literal('lead.claim'),
+  ref,
+  params: z.strictObject({ leadId: id('lead') }),
+});
+const releaseStep = z.strictObject({
+  op: z.literal('lead.release'),
+  ref,
+  params: z.strictObject({
+    leadId: id('lead'),
+    reason: z.string().trim().min(1).max(500).refine(unbroken, UNBROKEN).meta({
+      description:
+        'Why the lead goes back to the pool; whoever claims it next reads it.',
+    }),
   }),
 });
 const commentStep = z.strictObject({
@@ -151,6 +176,8 @@ export const PlanStepInput = z
     createStep,
     updateStep,
     convertStep,
+    claimStep,
+    releaseStep,
     commentStep,
     outcomeStep,
     approvalStep('approval.submit'),
@@ -162,10 +189,10 @@ export const PlanStepInput = z
   .meta({ ref: 'CrmPlanStepInput' });
 
 export const CreatePlanInput = z.strictObject({
-  title: z.string().trim().min(1).max(255).meta({
+  title: z.string().trim().min(1).max(255).refine(unbroken, UNBROKEN).meta({
     description: 'What the plan does, in a line the person reads on its card.',
   }),
-  summary: z.string().max(5000).optional().meta({
+  summary: z.string().max(5000).refine(unbroken, UNBROKEN).optional().meta({
     description: 'Why, in a few sentences, with what it is based on.',
   }),
   steps: z.array(PlanStepInput).min(1).max(50).meta({

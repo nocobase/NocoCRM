@@ -618,6 +618,9 @@ export const crmViVN: CrmWording = {
       commentEdited: 'đã sửa một bình luận',
       commentDeleted: 'đã gỡ một bình luận',
       aiRevise: 'đã yêu cầu AI sửa đề xuất',
+      claimed: 'đã nhận khách hàng tiềm năng từ kho chung',
+      released: 'đã trả khách hàng tiềm năng về kho chung',
+      recalled: 'đã thu hồi khách hàng tiềm năng về kho chung',
       merged: 'đã gộp khách hàng tiềm năng vào',
     },
     mergedMoved: 'Đã chuyển sang {{tasks}} công việc và {{comments}} bình luận',
@@ -823,6 +826,7 @@ export const crmViVN: CrmWording = {
     copied: 'Đã sao chép',
     statuses: {
       superseded: 'Đã thay thế',
+      pooled: 'Đã rút: khách hàng tiềm năng về kho chung',
       running: 'AI đang xử lý',
       pending: 'Đang chờ',
       accepted: 'Đã chấp nhận',
@@ -1072,6 +1076,30 @@ export const crmViVN: CrmWording = {
   scopeTeam: 'Nhóm',
   newLeads: 'Khách hàng tiềm năng mới tháng này',
   convertedLeads: 'Đã chuyển đổi tháng này',
+  pooledLeads: 'Kho khách hàng chung',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Kho chung',
+    tag: 'Khách hàng tiềm năng này đang ở kho chung',
+    unassigned: 'Chưa phân công',
+    claim: 'Nhận',
+    claimed: 'Đã nhận: khách hàng tiềm năng này giờ do bạn phụ trách',
+    release: 'Trả về kho chung',
+    releaseTitle: 'Trả khách hàng tiềm năng này về kho chung?',
+    releaseDescription:
+      '{{name}} sẽ không còn người phụ trách và bất kỳ nhân viên kinh doanh nào cũng có thể nhận. Các đề xuất AI đang chờ sẽ bị rút lại.',
+    reason: 'Lý do',
+    reasonPlaceholder:
+      'Ví dụ: hiện chưa có nhu cầu, không thuộc khu vực của tôi',
+    followUpBlocked:
+      'Khách hàng tiềm năng này đang ở kho chung. Hãy nhận để theo dõi.',
+    recallSetting: 'Khách hàng tiềm năng bị đình trệ trả về kho chung',
+    recallSettingHint:
+      'Kiểm tra hằng ngày: khách hàng tiềm năng không liên hệ {{days}} ngày và chưa có kế hoạch sẽ trả về kho chung; người phụ trách được báo trước một ngày.',
+    system: 'Hệ thống',
+    recalledWhy: 'Không liên hệ {{days}} ngày, chưa có kế hoạch',
+    releasedFrom: 'của {{name}}',
+  },
   staleLeads: 'Khách hàng tiềm năng đình trệ',
   staleCompanies: 'Công ty lâu không liên lạc',
   amount: 'Số tiền',
@@ -1386,6 +1414,9 @@ export const crmViVN: CrmWording = {
     noOpenOpportunity:
       'Đủ điều kiện hoặc là khách hàng, không có cơ hội đang mở',
     staleLeads: 'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch',
+    pooledLeads: 'Chưa có người phụ trách, ai cũng có thể nhận',
+    staleLeadsRecall:
+      'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch; trả về kho chung hằng ngày',
     staleCompanies: 'Không liên lạc từ {{days}} ngày trở lên',
     staleOpportunities:
       'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch',
@@ -1577,6 +1608,8 @@ export const crmViVN: CrmWording = {
       },
       lead: {
         convert: 'Chuyển đổi khách hàng tiềm năng',
+        claim: 'Nhận khách hàng tiềm năng',
+        release: 'Trả về kho chung',
       },
       comment: {
         create: 'Bình luận về {{entity}}',
@@ -1601,6 +1634,7 @@ export const crmViVN: CrmWording = {
     comment: 'Bình luận',
     suggestion: 'Đề xuất',
     nextTask: 'Công việc tiếp theo',
+    reason: 'Lý do',
     mail: {
       from: 'Từ',
       to: 'Đến',
@@ -1614,8 +1648,8 @@ export const crmViVN: CrmWording = {
     execute_one: 'Thực hiện 1 thay đổi',
     execute_other: 'Thực hiện {{count}} thay đổi',
     void: 'Bỏ qua',
-    expiresIn_one: 'hết hạn sau 1 giờ',
-    expiresIn_other: 'hết hạn sau {{count}} giờ',
+    expiresIn_one: 'Hết hạn sau 1 giờ',
+    expiresIn_other: 'Hết hạn sau {{count}} giờ',
     carryingOut: 'Đang thực hiện…',
     gone: 'Các thay đổi được đề xuất này không còn tồn tại.',
     executed: 'Đã thực hiện “{{title}}”',
@@ -2408,6 +2442,20 @@ export const crmViVN: CrmWording = {
             'Khách hàng tiềm năng, cơ hội, công ty, liên hệ, công việc hoặc phê duyệt có người phụ trách mới, kể cả bản ghi mới được tạo cho người khác.',
           recipients: 'Người phụ trách mới.',
         },
+        leadPoolSoon: {
+          name: 'Khách hàng tiềm năng sẽ trả về kho chung vào ngày mai',
+          trigger:
+            'Lần kiểm tra hằng ngày thấy khách hàng tiềm năng sẽ bị đình trệ ở lần kiểm tra sau. Liên hệ hoặc lên lịch một tác vụ trong ngày sẽ giữ lại.',
+          recipients: 'Người phụ trách khách hàng tiềm năng.',
+          rule: 'Chỉ khi bật thu hồi khách hàng tiềm năng bị đình trệ (mặc định tắt). Một lần cho mỗi đợt đình trệ.',
+        },
+        leadPooled: {
+          name: 'Khách hàng tiềm năng đã trả về kho chung',
+          trigger:
+            'Lần kiểm tra hằng ngày thu hồi khách hàng tiềm năng bị đình trệ, hoặc người có quyền phân công trả khách hàng tiềm năng về kho chung.',
+          recipients: 'Người phụ trách trước đó.',
+          rule: 'Một lần mỗi khi khách hàng tiềm năng vào kho chung.',
+        },
         taskInvited: {
           name: 'Được thêm vào công việc',
           trigger:
@@ -2853,6 +2901,13 @@ export const crmViVN: CrmWording = {
     aiProviderError: 'Nhà cung cấp mô hình trả về lỗi.',
     aiInvalidResponse: 'Mô hình trả về phản hồi không đọc được. Hãy thử lại.',
     confirmationRequired: 'Hãy xác nhận thao tác này trước khi thực hiện.',
+    alreadyClaimed: 'Người khác đã nhận khách hàng tiềm năng này trước.',
+    notInPool: 'Khách hàng tiềm năng này không ở kho chung.',
+    inPool: 'Khách hàng tiềm năng này đã ở kho chung.',
+    notPoolable:
+      'Khách hàng tiềm năng đã chuyển đổi hoặc không hợp lệ không thể về kho chung.',
+    leadPooled:
+      'Khách hàng tiềm năng này đang ở kho chung. Hãy nhận để theo dõi.',
     fileTooLarge: 'Tệp tải lên vượt quá 20 MB.',
     importLimit: 'Mỗi lần nhập từ 1 đến 500 bản ghi.',
     demoExists: 'Dữ liệu mẫu đã được nhập. Hãy xóa trước khi nhập lại.',

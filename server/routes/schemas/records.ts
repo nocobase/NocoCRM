@@ -174,6 +174,14 @@ function filterShape(entity: Entity): Record<string, z.ZodType> {
     ...(entity === 'approvals'
       ? { involvedId: id('Asked for or decided by this user.') }
       : {}),
+    ...(entity === 'leads'
+      ? {
+          pool: z.enum(['true', '']).optional().meta({
+            description:
+              'Only the leads in the lead pool: open, with no owner.',
+          }),
+        }
+      : {}),
     ...(entity === 'contacts'
       ? {
           // Empty is every contact: the list page sends its filters

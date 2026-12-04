@@ -121,6 +121,60 @@ export function useAlignDailySchedules(
 function useAlignSchedules(): (
   switches: Readonly<Record<string, Switches | undefined>>,
 ) => Promise<void> {
+  const setSchedules = useSetSchedules();
+  return useCallback(
+    (switches) => {
+      const wanted: Record<string, boolean> = {};
+      for (const [agent, own] of Object.entries(switches)) {
+        const key = DAILY_SCHEDULES[agent];
+        if (key && own)
+          wanted[key] = Boolean(own.enabled && own.triggers.daily !== false);
+      }
+      return setSchedules(wanted);
+    },
+    [setSchedules],
+  );
+}
+
+// The lead pool's daily recall (lead-pool.ts), which follows the setting
+// `leadPoolRecall` as an agent's daily task follows its switches: paused
+// while the setting is off (the default), so the Schedules page does not
+// count it among the tasks needing attention.
+export const RECALL_SCHEDULE = 'crm.lead-pool-recall';
+
+/**
+ * Keeps the lead pool's recall task in step with its setting: once when the
+ * settings page has loaded them, for whoever may manage the schedules, and
+ * through the function it returns after each save.
+ */
+export function useFollowRecallSchedule(
+  on: boolean | undefined,
+): (on: boolean) => Promise<void> {
+  const setSchedules = useSetSchedules();
+  const { can } = useCan({
+    resource: { type: 'settings', id: 'scheduler.schedules' },
+    action: 'manage',
+  });
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || on === undefined || !can) return;
+    done.current = true;
+    void setSchedules({ [RECALL_SCHEDULE]: on }).catch(() => {
+      // The Schedules page shows the task as it is; nothing to tell here.
+    });
+  }, [can, on, setSchedules]);
+  return useCallback(
+    (next) => setSchedules({ [RECALL_SCHEDULE]: next }),
+    [setSchedules],
+  );
+}
+
+// Enables or pauses the scheduler tasks given by key, those not already so,
+// then reads the schedules again; nothing for someone who may not manage
+// them.
+function useSetSchedules(): (
+  wanted: Readonly<Record<string, boolean>>,
+) => Promise<void> {
   const { can } = useCan({
     resource: { type: 'settings', id: 'scheduler.schedules' },
     action: 'manage',
@@ -129,11 +183,9 @@ function useAlignSchedules(): (
   const queryClient = useQueryClient();
   const schedulesKey = useSchedulesKey();
   return useCallback(
-    async (switches) => {
-      const agents = Object.keys(switches).filter(
-        (agent) => DAILY_SCHEDULES[agent] && switches[agent],
-      );
-      if (!can || !agents.length) return;
+    async (wanted) => {
+      const keys = Object.keys(wanted);
+      if (!can || !keys.length) return;
       const schedules = (
         await queryClient.fetchQuery({
           queryKey: schedulesKey,
@@ -142,12 +194,9 @@ function useAlignSchedules(): (
         })
       ).data;
       let changed = false;
-      for (const agent of agents) {
-        const own = switches[agent];
-        const on = Boolean(own?.enabled && own.triggers.daily !== false);
-        const schedule = schedules.find(
-          (row) => row.key === DAILY_SCHEDULES[agent],
-        );
+      for (const key of keys) {
+        const on = wanted[key];
+        const schedule = schedules.find((row) => row.key === key);
         if (!schedule || schedule.enabled === on) continue;
         await apiClient.request({
           path: `scheduler/schedules/${encodeURIComponent(schedule.id)}/${on ? 'enable' : 'disable'}`,

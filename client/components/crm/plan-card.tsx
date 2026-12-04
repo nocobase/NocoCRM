@@ -265,9 +265,21 @@ function PlanStep({
     { entity: text(`entity.${entity}`) },
   );
   const removed = step.status === 'removed' || (selectable && !kept);
-  // The values a step that creates or updates a record writes may be changed.
+  // The values a step that creates or updates a record writes may be
+  // changed, and a release's reason.
   const editable =
-    !removed && (step.op === 'record.create' || step.op === 'record.update');
+    !removed &&
+    (step.op === 'record.create' ||
+      step.op === 'record.update' ||
+      step.op === 'lead.release');
+  // Of a release, only the reason, which is no field of the lead: edited
+  // as a required line of text of its own (lead-pool.ts).
+  const fieldOf = (key: string): Field | undefined =>
+    step.op === 'lead.release' && key === 'reason'
+      ? { key, type: 'text', required: true }
+      : fields.find((f) => f.key === key);
+  const revisable = (key: string): boolean =>
+    editable && (step.op !== 'lead.release' || key === 'reason');
   return (
     <li
       className={`flex gap-2.5 rounded-md border border-border bg-card p-3 ${removed ? 'opacity-55' : ''}`}
@@ -282,50 +294,59 @@ function PlanStep({
           aria-label={text('plans.keepStep', { step: step.position })}
         />
       ) : null}
-      <div className='min-w-0 flex-1'>
-        <div className='flex flex-wrap items-center gap-x-1.5 text-sm'>
-          <span
-            className={`text-muted-foreground ${removed ? 'line-through' : ''}`}
-          >
-            {what}
-          </span>
-          {check?.name ? (
-            recordId ? (
+      {/* What the step does and to which record, then what it changes,
+          in one grid: the verb heads the label column and the record's
+          name the value column, so the name and the values below it share
+          a left edge whatever the labels' language. */}
+      <div className='grid min-w-0 flex-1 grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 text-sm'>
+        <span
+          className={`text-muted-foreground ${removed ? 'line-through' : ''} ${check?.name ? '' : 'col-span-2'}`}
+        >
+          {what}
+        </span>
+        {check?.name ? (
+          <span className='min-w-0 break-words'>
+            {recordId ? (
               <RecordLink
                 entity={entity}
                 record={{ id: recordId, name: check.name }}
               />
             ) : (
-              <span className='font-medium break-words'>{check.name}</span>
-            )
-          ) : null}
-        </div>
+              <span className='font-medium'>{check.name}</span>
+            )}
+          </span>
+        ) : null}
         {check?.mail ? (
-          <StepMail mail={check.mail} step={step} removed={removed} />
+          <div className='col-span-2 min-w-0'>
+            <StepMail mail={check.mail} step={step} removed={removed} />
+          </div>
         ) : null}
         {check?.changes.length ? (
-          <dl className='mt-2 flex flex-col gap-1 text-sm'>
-            {check.changes.map((change) => (
-              <div
-                key={change.field}
-                className='flex items-baseline gap-3 break-words'
-              >
-                <dt className='w-24 shrink-0 text-muted-foreground'>
-                  {['comment', 'suggestion', 'nextTask'].includes(change.field)
+          <dl className='contents'>
+            {check.changes.map((change, index) => (
+              <div key={change.field} className='contents'>
+                <dt
+                  className={`text-muted-foreground ${index === 0 ? 'mt-1' : ''}`}
+                >
+                  {['comment', 'suggestion', 'nextTask', 'reason'].includes(
+                    change.field,
+                  )
                     ? text(`plans.${change.field}`)
                     : text(fieldLabelKey(entity, change.field), {
                         defaultValue: change.field,
                       })}
                 </dt>
-                <dd className='min-w-0 flex-1'>
+                <dd
+                  className={`min-w-0 break-words ${index === 0 ? 'mt-1' : ''}`}
+                >
                   <StepValue
                     entity={entity}
-                    field={fields.find((f) => f.key === change.field)}
+                    field={fieldOf(change.field)}
                     name={change.field}
                     from={change.from}
                     to={change.to}
                     titles={titles}
-                    onRevise={editable ? onRevise : undefined}
+                    onRevise={revisable(change.field) ? onRevise : undefined}
                   />
                 </dd>
               </div>

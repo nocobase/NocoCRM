@@ -123,6 +123,8 @@ export interface ListOptions {
   dueTo?: string;
   // Everything but this status: a picker that must not offer converted leads.
   excludeStatus?: string;
+  // "true": the leads in the lead pool, which no one owns (lead-pool.ts).
+  pool?: string;
   // Tasks a user runs or takes part in: their own agenda.
   involvedId?: string;
   // The order rows come in: a column this reader may read, a leading minus
@@ -219,7 +221,7 @@ export function deletionChecks(entity: Entity): [Entity, string][] {
 }
 
 // The roles that may own records; see save().
-const sellerRoles = ['sales-representative', 'sales-manager'];
+export const sellerRoles = ['sales-representative', 'sales-manager'];
 
 // A comment's stored changes: its text and, when it has any, the colleagues it
 // mentions and the files attached to it (ids of `crmFiles`).
@@ -451,6 +453,7 @@ export class CrmService {
     for (const key of [
       ...Object.values(notificationSwitches),
       'assistantDock',
+      'leadPoolRecall',
     ] as const)
       if (typeof value[key] !== 'boolean')
         throw new CrmError('invalidInput', 400, key);
@@ -797,6 +800,10 @@ export class CrmService {
         select = select.where(key, '=', options[key]);
     if (options.status && definition.statusField)
       select = select.where(definition.statusField, '=', options.status);
+    if (options.pool === 'true' && entity === 'leads')
+      select = select
+        .where('ownerId', 'is', null)
+        .where('status', 'in', ['new', 'working', 'nurturing']);
     // One status or several, comma-separated (a WhatsApp customer is
     // linked to neither a converted nor an invalid lead).
     if (options.excludeStatus && definition.statusField)
@@ -1461,7 +1468,16 @@ export class CrmService {
                     : Object.fromEntries(
                         Object.entries(
                           object(jsonValue(event.changes) ?? {}),
-                        ).filter(([key]) => readable.includes(key)),
+                        ).filter(
+                          ([key]) =>
+                            readable.includes(key) ||
+                            // The lead pool's particulars, which are no
+                            // field of the lead: why it was released, how
+                            // long it was quiet before the recall
+                            // (lead-pool.ts).
+                            (event.action === 'released' && key === 'reason') ||
+                            (event.action === 'recalled' && key === 'days'),
+                        ),
                       ),
                 // Null for entries written before earlier values were kept.
                 previous:
@@ -1753,6 +1769,25 @@ export class CrmService {
       createdById: previous?.createdById ?? actor.id,
     };
     if (entity === 'approvals') input.ownerId = previous?.ownerId ?? actor.id;
+    // A lead saved without an owner is in the lead pool (lead-pool.ts):
+    // only someone who may assign records puts it there this way (the owner
+    // releases theirs with a reason instead), and only an open lead; a
+    // pooled lead stays pooled through an edit that leaves its owner alone.
+    const pooling =
+      entity === 'leads' &&
+      (input.ownerId === undefined ||
+        input.ownerId === null ||
+        input.ownerId === '');
+    if (pooling) {
+      input.ownerId = null;
+      if (!['new', 'working', 'nurturing'].includes(toText(input.status)))
+        throw new CrmError('required', 400, 'ownerId');
+      if (previous?.ownerId && !(await capability(actor, 'assign')))
+        throw new CrmError('forbidden', 403);
+      if (!previous && !(await capability(actor, 'assign')))
+        throw new CrmError('forbidden', 403);
+      if (previous?.ownerId || !previous) input.pooledAt = now;
+    } else if (entity === 'leads') input.pooledAt = null;
     // An opportunity saved without a name (through the API, a plan, an
     // import or a conversion that names none) is called as the forms suggest:
     // its company's name and "opportunity", in the CRM's working language.
@@ -1778,8 +1813,9 @@ export class CrmService {
           ? array(u.roles).length
           : sellerRoles.some((r) => array(u.roles).includes(r))),
     );
-    if (!owner) throw new CrmError('invalidOwner', 400, 'ownerId');
+    if (!owner && !pooling) throw new CrmError('invalidOwner', 400, 'ownerId');
     if (
+      !pooling &&
       input.ownerId !== actor.id &&
       input.ownerId !== previous?.ownerId &&
       !(await capability(actor, 'assign'))
@@ -3062,7 +3098,7 @@ export class CrmService {
   }
   // Runs work once the current transaction has committed; a caller that
   // supplied its own transaction without a hook gets it run at once.
-  private afterCommit(actor: Actor, work: () => Promise<unknown>): void {
+  afterCommit(actor: Actor, work: () => Promise<unknown>): void {
     if (actor.after) actor.after(() => work().then(() => undefined));
     else void work();
   }
@@ -3145,6 +3181,26 @@ export class CrmService {
       key: `signal:${signalId}:${recipientId}`,
     });
   }
+  // A lead entering the lead pool (lead-pool.ts), to the owner it had:
+  // `pooled` once it is there (recalled, or released by someone else),
+  // `poolSoon` the day before the daily recall takes it. `round` makes the
+  // message once: when it entered the pool, or the quiet spell warned of.
+  async notifyPool(
+    leadId: string,
+    recipientId: string,
+    event: 'pooled' | 'poolSoon',
+    actorId: string,
+    round: string,
+  ): Promise<boolean> {
+    return this.sendMessage('recordChanges', {
+      entity: 'leads',
+      recordId: leadId,
+      recipientId,
+      actorId,
+      event,
+      key: `lead-pool:${leadId}:${event}:${recipientId}:${round}`,
+    });
+  }
   // A task about to start, to its owner and each internal participant; the
   // key is the reminder's identity, so a scan that sees the same task again
   // queues nothing new.
@@ -3172,7 +3228,7 @@ export class CrmService {
     // Each message is sent once this transaction has committed; a
     // message to whoever made the change is not sent.
     const messages: [string, string][] = [];
-    if (previous?.ownerId !== record.ownerId)
+    if (record.ownerId && previous?.ownerId !== record.ownerId)
       messages.push([toText(record.ownerId), 'assigned']);
     if (entity === 'tasks') {
       const before = array(previous?.internalParticipants);

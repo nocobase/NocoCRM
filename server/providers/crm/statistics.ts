@@ -37,6 +37,27 @@ export function taskOverdue(task: CrmRecord, now: Date): boolean {
   return Boolean(task.dueAt) && new Date(toText(task.dueAt)) < now;
 }
 
+// A stalled lead: being worked or nurtured, nothing planned ahead, and
+// quiet (no exchange, else since it was created) for longer than the
+// stalled days. The overview's card, the list's, and the lead pool's daily
+// recall (lead-pool.ts) all count by this, so they agree.
+export function leadStalled(
+  lead: Row,
+  last: ReadonlyMap<string, number>,
+  upcoming: ReadonlySet<string>,
+  now: number,
+  staleDays: number,
+): boolean {
+  if (!['working', 'nurturing'].includes(toText(lead.status))) return false;
+  const id = toText(lead.id);
+  if (upcoming.has(id)) return false;
+  const latest = Math.max(
+    last.get(id) ?? 0,
+    new Date(lead.createdAt as string | Date).getTime() || 0,
+  );
+  return now - latest > staleDays * 86400000;
+}
+
 export async function statistics(
   service: CrmService,
   actor: Actor,
@@ -76,17 +97,21 @@ export async function statistics(
     const query = service.database.query();
     const last = await lastExchanges(query, 'leads');
     const upcoming = await upcomingTasks(query, 'leads', now);
+    // A lead in the lead pool waits for someone to claim it, which its own
+    // count says; it is no one's to contact or to have let go quiet.
+    const inPool = (r: CrmRecord): boolean =>
+      !r.ownerId && ['new', 'working', 'nurturing'].includes(toText(r.status));
+    const pool = records.filter(inPool);
     // Every new lead nobody has talked to yet is waiting on someone; there
     // is no grace period.
     const uncontacted = records.filter(
-      (r) => r.status === 'new' && !last.has(r.id),
+      (r) => r.status === 'new' && !last.has(r.id) && !inPool(r),
     );
-    const stale = records.filter((r) => {
-      if (!['working', 'nurturing'].includes(toText(r.status))) return false;
-      if (upcoming.has(r.id)) return false;
-      const latest = Math.max(last.get(r.id) ?? 0, +new Date(r.createdAt));
-      return +now - latest > settings.leadStaleDays * 86400000;
-    });
+    const stale = records.filter(
+      (r) =>
+        !inPool(r) &&
+        leadStalled(r, last, upcoming, +now, settings.leadStaleDays),
+    );
     // Invalid leads were never a chance to convert, so they leave the base.
     const eligible = count((r) => r.status !== 'invalid');
     // Month counts are two plain numbers rather than a monthly rate: leads
@@ -104,6 +129,7 @@ export async function statistics(
     Object.assign(total, {
       uncontacted: uncontacted.length,
       stale: stale.length,
+      pool: pool.length,
       newThisMonth: newThisMonth.length,
       convertedThisMonth: convertedThisMonth.length,
       conversionRate: eligible
@@ -114,6 +140,7 @@ export async function statistics(
     members = {
       uncontacted: uncontacted.map((r) => r.id),
       stale: stale.map((r) => r.id),
+      pool: pool.map((r) => r.id),
       newThisMonth: newThisMonth.map((r) => r.id),
       convertedThisMonth: convertedThisMonth.map((r) => r.id),
     };

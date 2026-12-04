@@ -85,6 +85,8 @@ import {
   Sparkles,
   SquareCheckBig,
   Trash2,
+  Undo2,
+  HandHelping,
   UserRound,
   X,
   type LucideIcon,
@@ -156,6 +158,16 @@ import {
   VerdictPanel,
   type EvaluationEntry,
 } from '../components/crm/lead-evaluation.js';
+import {
+  ClaimButton,
+  PoolTag,
+  ReleaseDialog,
+} from '../components/crm/lead-pool.js';
+import {
+  canClaim,
+  canRelease,
+  inPool,
+} from '../components/crm/lead-pool-rules.js';
 import { UploadZone } from '../components/crm/attachments.js';
 import {
   AttachButton,
@@ -433,7 +445,11 @@ function LeadDetail({ id }: { id: string }): ReactElement {
     id,
     setError,
     Boolean(detail?.permissions.edit && detail.record.status !== 'converted'),
+    // In the lead pool, nobody's for the AI to work as: once claimed.
+    inPool(detail?.record),
   );
+  // Giving the lead back to the lead pool, its reason asked first.
+  const [releasing, setReleasing] = useState(false);
   if (isLoading || !meta) return <Loading />;
   if (!detail)
     return (
@@ -601,7 +617,16 @@ function LeadDetail({ id }: { id: string }): ReactElement {
   // asking the AI to follow it up, converting it (the main action, last
   // before "More"), and the rarer deleting in "More" (opening to the right
   // edge's left).
-  const leadActions = (
+  const pooled = inPool(record);
+  const leadActions = pooled ? (
+    // In the lead pool: said beside the heading, and claimed from here.
+    // Nothing else is done with it until someone has claimed it: following
+    // it up and converting it are its owner's.
+    <>
+      <PoolTag />
+      {canClaim(meta) && <ClaimButton leadId={toText(id)} variant='contrast' />}
+    </>
+  ) : (
     <>
       <EvaluateButton request={followUp} />
       {editable && (
@@ -612,8 +637,10 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       )}
     </>
   );
-  // Deleting, in a "More" menu at the end of the heading's line.
-  const leadMore = detail.permissions.delete && (
+  // Giving it back to the pool and deleting, in a "More" menu at the end
+  // of the heading's line.
+  const releasable = canRelease(meta, record);
+  const leadMore = (detail.permissions.delete || releasable) && (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={text('moreActions')}
@@ -626,19 +653,29 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       </DropdownMenuTrigger>
       {/* As wide as its longest item: the trigger is a small icon. */}
       <DropdownMenuContent align='end' className='w-max'>
-        <DropdownMenuItem
-          variant='destructive'
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2 />
-          {text('deleteRecord', { entity: text('entity.leads') })}
-        </DropdownMenuItem>
+        {releasable && (
+          <DropdownMenuItem onClick={() => setReleasing(true)}>
+            <Undo2 />
+            {text('pool.release')}
+          </DropdownMenuItem>
+        )}
+        {detail.permissions.delete && (
+          <DropdownMenuItem
+            variant='destructive'
+            onClick={() => setConfirmDelete(true)}
+          >
+            <Trash2 />
+            {text('deleteRecord', { entity: text('entity.leads') })}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
   // Atop the particulars, where the AI's latest follow-up stands, which
-  // opens it in the timeline.
-  const leadStatus = (
+  // opens it in the timeline. Not while the lead is in the pool: the
+  // follow-up was its former owner's, and the next is the claimer's (its
+  // entries stay on the timeline).
+  const leadStatus = pooled ? null : (
     <EvaluationStatus
       recordId={id}
       request={followUp}
@@ -704,7 +741,37 @@ function LeadDetail({ id }: { id: string }): ReactElement {
             {/* Who has the lead and where it stands head the next group. */}
             <InfoGroup title={text('leadGroups.general')}>
               <InfoRow field='ownerId' label={text('fields.ownerId')}>
-                {inline('ownerId')}
+                {/* Nobody's (the header says it is in the pool): whoever may
+                    assign records chooses the owner, as any empty field
+                    asks for its value; anyone else reads "Unassigned". */}
+                {pooled && !(editable && meta.assign) ? (
+                  // In the row's padding and type, as a value read only is.
+                  <span className='block px-2 py-1.5 text-sm text-muted-foreground'>
+                    {text('pool.unassigned')}
+                  </span>
+                ) : meta.assign && (releasable || pooled) ? (
+                  // Someone who may assign records picks "Unassigned" to
+                  // give an open lead back to the pool: through the same
+                  // dialog as "Release to pool", which asks why and tells
+                  // its owner, not a quiet edit. A pooled lead's empty
+                  // owner reads the same.
+                  <InlineField
+                    entity='leads'
+                    record={record}
+                    field={{ ...field('ownerId'), required: false }}
+                    editable={editable}
+                    lookup={names}
+                    label={text('fields.ownerId')}
+                    hint
+                    emptyLabel={toText(text('pool.unassigned'))}
+                    onSave={async (value) => {
+                      if (value == null) setReleasing(true);
+                      else await patch({ ownerId: value });
+                    }}
+                  />
+                ) : (
+                  inline('ownerId')
+                )}
               </InfoRow>
               <InfoRow field='status' label={text('fields.status')}>
                 <LeadStatusField
@@ -881,6 +948,13 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       }
     >
       {form && <RecordForm {...form} onClose={() => setForm(undefined)} />}
+      {releasing && (
+        <ReleaseDialog
+          leadId={toText(id)}
+          name={toText(contextName)}
+          onClose={() => setReleasing(false)}
+        />
+      )}
       {convert && (
         <ConvertDialog lead={record} onClose={() => setConvert(false)} />
       )}
@@ -1263,8 +1337,11 @@ function DetailBack({ entity }: { entity: Entity }): ReactElement {
             variant='ghost'
             size='icon'
             aria-label={label}
-            // Level with the heading's first line, past its own padding.
-            className='mt-1 -ml-2 shrink-0 text-muted-foreground hover:text-foreground'
+            // Level with the heading's first line, past its own padding:
+            // the arrow's middle on the middle of the lowercase letters, as
+            // the heading's pencil (inline.tsx), not of the capitals, which
+            // reads high.
+            className='mt-1.5 -ml-2 shrink-0 text-muted-foreground hover:text-foreground'
             onClick={() => {
               const steps =
                 location.key === 'default'
@@ -3049,7 +3126,14 @@ const eventIcons: Record<string, LucideIcon> = {
   whatsapp: MessageCircle,
   merged: Merge,
   mail: Mail,
+  // The lead pool (lead-pool.ts): claimed from it, given back to it.
+  claimed: HandHelping,
+  released: Undo2,
+  recalled: Undo2,
 };
+// The lead pool's entries, which carry their own particulars: who had the
+// lead and why it went back (lead-pool.ts).
+const poolEvents = new Set(['claimed', 'released', 'recalled']);
 
 // An update that changed a deal's contacts alone (who, or their roles):
 // under the Contacts tab's icon, as files are under the clip.
@@ -3075,6 +3159,33 @@ const filesOnly = (event: Data): boolean => {
     Boolean((event.previous as Data | undefined)?.attachments !== undefined)
   );
 };
+
+// A lead pool entry's particulars after its verb: whose lead it was when
+// someone else gave it back, and why; for the daily recall, how long it had
+// been quiet.
+function PoolEvent({ event }: { event: Data }): ReactElement | null {
+  const { text } = useCrmText();
+  const { data: meta } = useMetadata();
+  const changes = (event.changes as Data | undefined) ?? {};
+  const owner = meta?.users.find((u) => u.id === changes.ownerId)?.name;
+  if (event.action === 'recalled')
+    return (
+      <span className='min-w-0 truncate text-muted-foreground'>
+        {text('pool.recalledWhy', { days: Number(changes.days ?? 0) })}
+      </span>
+    );
+  if (event.action !== 'released') return null;
+  return (
+    <span className='min-w-0 truncate'>
+      {owner && changes.ownerId !== event.actorId ? (
+        <span className='mr-1.5 text-muted-foreground'>
+          {text('pool.releasedFrom', { name: owner })}
+        </span>
+      ) : null}
+      「{toText(changes.reason).replace(/\s+/g, ' ')}」
+    </span>
+  );
+}
 
 // Status and stage moves, which the timeline draws as field updates.
 const moves = new Set(['status', 'stage']);
@@ -3520,6 +3631,9 @@ export function HistoryFeed({
                                     fallback='feed.ai'
                                     bare
                                   />
+                                ) : event.action === 'recalled' ? (
+                                  // The daily recall, the system's doing.
+                                  text('pool.system')
                                 ) : ai ? (
                                   AI_WORKS.includes(entity as Work) ? (
                                     <AgentWords
@@ -3661,6 +3775,7 @@ export function HistoryFeed({
                                 event.action !== 'mail' &&
                                 event.action !== 'whatsapp' &&
                                 event.action !== 'signal' &&
+                                !poolEvents.has(toText(event.action)) &&
                                 !taskEvent &&
                                 !approvalEvent && (
                                   <HistoryChanges
@@ -3681,6 +3796,9 @@ export function HistoryFeed({
                                 their words, cut where the line ends. */}
                               {event.action === 'merged' ? (
                                 <MergedLead changes={event.changes} />
+                              ) : null}
+                              {poolEvents.has(toText(event.action)) ? (
+                                <PoolEvent event={event} />
                               ) : null}
                               {event.action === 'aiRevise' ? (
                                 <span className='min-w-0 truncate'>
@@ -4082,11 +4200,13 @@ function CommentComposer({
     // gap below its own so entries pass under it.
     <div className='sticky top-[var(--crm-tabs-h,3.75rem)] z-[9] grid gap-2 bg-background pb-5 @3xl:top-0'>
       {/* The writer's avatar before the box, drawn as the account menu's:
-          the first letter of each of the name's first two words. */}
+          the first letter of each of the name's first two words, in the
+          comments' avatars' proportion (CommentAvatar: 11px in 24px, here
+          18px in 40px). */}
       <div className='flex items-start gap-3'>
         <span
           aria-hidden
-          className='grid size-10 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium text-muted-foreground'
+          className='grid size-10 shrink-0 place-items-center rounded-full bg-muted text-lg font-medium text-muted-foreground'
         >
           {initials(me)}
         </span>

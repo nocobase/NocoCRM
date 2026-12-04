@@ -502,16 +502,24 @@ export function RecordForm({
         writable &&
         (writable.fields === '*' || writable.fields.includes(f.key)),
     ) ?? [];
+  // A new lead from someone who may assign records may go straight to the
+  // lead pool: its owner is optional, the empty choice reads "Unassigned",
+  // and the server keeps it ownerless (lead-pool.ts). An edit keeps the
+  // owner required: giving a lead back asks why, through "Release to pool".
+  const ownerOptional = entity === 'leads' && !id && Boolean(meta?.assign);
+  const own = ownerOptional
+    ? listed.map((f) => (f.key === 'ownerId' ? { ...f, required: false } : f))
+    : listed;
   // A task's description says what its title means, so it comes right under
   // the title.
   const fields =
     entity === 'tasks'
       ? [
-          ...listed.filter((f) => f.key === 'name'),
-          ...listed.filter((f) => f.key === 'description'),
-          ...listed.filter((f) => f.key !== 'name' && f.key !== 'description'),
+          ...own.filter((f) => f.key === 'name'),
+          ...own.filter((f) => f.key === 'description'),
+          ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
         ]
-      : listed;
+      : own;
   // A form the AI filled (review given) highlights the required fields it
   // could not fill, until they are filled.
   // A new lead opens with the fields a salesperson fills first; the rest
@@ -779,6 +787,11 @@ export function RecordForm({
           choices={choices(field)}
           // A currency stands inside its amount's field, as wide as its code.
           compact={field.key === 'currency'}
+          emptyLabel={
+            ownerOptional && field.key === 'ownerId'
+              ? toText(text('pool.unassigned'))
+              : undefined
+          }
           disabled={
             (field.key === 'ownerId' && !meta?.assign) ||
             (!id &&
@@ -1537,8 +1550,10 @@ export function RecordForm({
             {grid}
             <DialogFooter>
               {/* A new lead or opportunity: whether the AI follows it up at
-                  once. */}
-              {(entity === 'leads' || entity === 'opportunities') &&
+                  once. Not a lead left unassigned, which goes to the pool
+                  and waits for whoever claims it. */}
+              {(entity === 'opportunities' ||
+                (entity === 'leads' && Boolean(input.ownerId))) &&
               !recordId &&
               !onSubmit ? (
                 <FollowUpOption

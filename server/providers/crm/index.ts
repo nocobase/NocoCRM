@@ -20,6 +20,7 @@ import { notificationServiceToken } from '@nocobase/app-plugin-notification/serv
 import { schedulerServiceToken } from '@nocobase/app-plugin-scheduler/server/tokens';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import { scanLeadSignals } from './lead-signals.js';
+import { recallStalledLeads } from './lead-pool.js';
 import { sweepFiles } from './file-sweep.js';
 import { sweepSearchAnswers } from '../crm-agents/search-answers.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
@@ -330,6 +331,44 @@ export default class CrmProvider extends ServiceProvider<Application> {
         description: words.leadDescription,
         schedule: { cron: '0 9 * * *', timezone },
         target: { type: 'app.crm-lead-signals', config: {} },
+      });
+      // The lead pool's daily recall (lead-pool.ts): the stalled leads back
+      // to the pool, their owners told the day before, while the setting is
+      // on. Half an hour before the lead check, which leaves pooled leads
+      // alone.
+      scheduler.registerTarget({
+        type: 'app.crm-lead-pool-recall',
+        title: words.poolTarget,
+        validate: isObject,
+        // Disabled while the setting is off, so a firing is skipped; the
+        // settings page also pauses the task then (useFollowRecallSchedule),
+        // so the Schedules page does not count it as needing attention.
+        describe: async () => ({
+          targetLabel: words.poolTarget,
+          description: words.poolTargetDescription,
+          state: (await service.settings()).leadPoolRecall
+            ? 'ready'
+            : 'disabled',
+        }),
+        start: async () => {
+          const pass = await recallStalledLeads(service);
+          return {
+            state: 'completed',
+            outcome: 'succeeded',
+            result: {
+              checked: pass.checked,
+              warned: pass.warned,
+              recalled: pass.recalled,
+            },
+          };
+        },
+      });
+      scheduler.defineSchedule({
+        key: 'crm.lead-pool-recall',
+        title: words.poolTitle,
+        description: words.poolDescription,
+        schedule: { cron: '30 8 * * *', timezone },
+        target: { type: 'app.crm-lead-pool-recall', config: {} },
       });
       // The same look over the open deals (deal-signals.ts), at the same
       // hour.

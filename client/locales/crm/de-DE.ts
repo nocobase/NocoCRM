@@ -628,6 +628,9 @@ export const crmDeDE: CrmWording = {
       commentEdited: 'bearbeitete einen Kommentar',
       commentDeleted: 'entfernte einen Kommentar',
       aiRevise: 'bat die KI, den Vorschlag zu überarbeiten',
+      claimed: 'hat den Lead aus dem Pool übernommen',
+      released: 'hat den Lead in den Pool zurückgegeben',
+      recalled: 'hat den Lead in den Pool zurückgeholt',
       merged: 'führte einen Lead hiermit zusammen',
     },
     mergedMoved: '{{tasks}} Aufgaben und {{comments}} Kommentare übertragen',
@@ -846,6 +849,7 @@ export const crmDeDE: CrmWording = {
     copied: 'Kopiert',
     statuses: {
       superseded: 'Ersetzt',
+      pooled: 'Zurückgezogen: Der Lead ging in den Pool',
       running: 'KI arbeitet',
       pending: 'Wartend',
       accepted: 'Angenommen',
@@ -1096,6 +1100,29 @@ export const crmDeDE: CrmWording = {
   scopeTeam: 'Team',
   newLeads: 'Neue Leads in diesem Monat',
   convertedLeads: 'In diesem Monat konvertiert',
+  pooledLeads: 'Lead-Pool',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Pool',
+    tag: 'Dieser Lead ist im Pool',
+    unassigned: 'Nicht zugewiesen',
+    claim: 'Übernehmen',
+    claimed: 'Übernommen: Der Lead gehört jetzt Ihnen',
+    release: 'In den Pool zurückgeben',
+    releaseTitle: 'Diesen Lead in den Pool zurückgeben?',
+    releaseDescription:
+      '{{name}} hat dann keinen Verantwortlichen mehr, und alle im Vertrieb können ihn übernehmen. Offene KI-Vorschläge werden zurückgezogen.',
+    reason: 'Grund',
+    reasonPlaceholder: 'Zum Beispiel: derzeit kein Bedarf, nicht meine Region',
+    followUpBlocked:
+      'Dieser Lead liegt im Pool. Übernehmen Sie ihn, um nachzufassen.',
+    recallSetting: 'Stagnierende Leads gehen zurück in den Lead-Pool',
+    recallSettingHint:
+      'Täglich geprüft: Ein Lead ohne Kontakt seit {{days}} Tagen und ohne Geplantes geht zurück in den Pool; der Verantwortliche wird am Vortag benachrichtigt.',
+    system: 'System',
+    recalledWhy: 'Seit {{days}} Tagen kein Kontakt, nichts geplant',
+    releasedFrom: 'von {{name}}',
+  },
   staleLeads: 'Stagnierende Leads',
   staleCompanies: 'Inaktive Unternehmen',
   amount: 'Betrag',
@@ -1415,6 +1442,9 @@ export const crmDeDE: CrmWording = {
     noContacts: 'Unternehmen noch ohne Kontakte',
     noOpenOpportunity: 'Qualifiziert oder Kunde, keine offene Verkaufschance',
     staleLeads: 'Seit {{days}}+ Tagen kein Kontakt, nichts geplant',
+    pooledLeads: 'Offene Leads ohne Verantwortlichen, für alle zum Übernehmen',
+    staleLeadsRecall:
+      'Seit {{days}}+ Tagen kein Kontakt, nichts geplant; täglich zurück in den Pool',
     staleCompanies: 'Seit {{days}}+ Tagen kein Kontakt',
     staleOpportunities: 'Seit {{days}}+ Tagen kein Kontakt, nichts geplant',
     newLeads: 'In diesem Monat erstellte Leads',
@@ -1609,6 +1639,8 @@ export const crmDeDE: CrmWording = {
       },
       lead: {
         convert: 'Lead konvertieren',
+        claim: 'Lead übernehmen',
+        release: 'In den Pool zurückgeben',
       },
       comment: {
         create: 'Kommentieren: {{entity}}',
@@ -1633,6 +1665,7 @@ export const crmDeDE: CrmWording = {
     comment: 'Kommentar',
     suggestion: 'Vorschlag',
     nextTask: 'Nächste Aufgabe',
+    reason: 'Grund',
     mail: {
       from: 'Von',
       to: 'An',
@@ -1646,8 +1679,8 @@ export const crmDeDE: CrmWording = {
     execute_one: '1 Änderung ausführen',
     execute_other: '{{count}} Änderungen ausführen',
     void: 'Ignorieren',
-    expiresIn_one: 'läuft in 1 Stunde ab',
-    expiresIn_other: 'läuft in {{count}} Stunden ab',
+    expiresIn_one: 'Läuft in 1 Stunde ab',
+    expiresIn_other: 'Läuft in {{count}} Stunden ab',
     carryingOut: 'Wird ausgeführt…',
     gone: 'Diese vorgeschlagenen Änderungen existieren nicht mehr.',
     executed: '„{{title}}“ ausgeführt',
@@ -2457,6 +2490,20 @@ export const crmDeDE: CrmWording = {
             'Ein Lead, eine Verkaufschance, ein Unternehmen, ein Kontakt, eine Aufgabe oder eine Genehmigung erhält einen neuen Verantwortlichen, auch ein für jemand anderen neu erstellter Datensatz.',
           recipients: 'Der neue Verantwortliche.',
         },
+        leadPoolSoon: {
+          name: 'Lead geht morgen zurück in den Pool',
+          trigger:
+            'Die tägliche Prüfung findet einen Lead, der beim nächsten Lauf stagniert. Ein Kontakt oder eine geplante Aufgabe an diesem Tag verhindert das.',
+          recipients: 'Der Verantwortliche des Leads.',
+          rule: 'Nur wenn stagnierende Leads in den Lead-Pool zurückgehen (standardmäßig aus). Einmal pro Stagnation.',
+        },
+        leadPooled: {
+          name: 'Lead zurück im Pool',
+          trigger:
+            'Die tägliche Prüfung holt einen stagnierenden Lead zurück, oder jemand, der Datensätze zuweisen darf, gibt einen Lead in den Pool zurück.',
+          recipients: 'Der bisherige Verantwortliche des Leads.',
+          rule: 'Einmal, jedes Mal wenn der Lead in den Pool kommt.',
+        },
         taskInvited: {
           name: 'Zu einer Aufgabe hinzugefügt',
           trigger: 'Jemand wird zu den Teilnehmern einer Aufgabe hinzugefügt.',
@@ -2912,6 +2959,13 @@ export const crmDeDE: CrmWording = {
       'Das Modell hat eine unlesbare Antwort zurückgegeben. Versuchen Sie es erneut.',
     confirmationRequired:
       'Bestätigen Sie diese Aktion, bevor sie ausgeführt wird.',
+    alreadyClaimed: 'Jemand anderes hat diesen Lead zuerst übernommen.',
+    notInPool: 'Dieser Lead ist nicht im Pool.',
+    inPool: 'Dieser Lead ist bereits im Pool.',
+    notPoolable:
+      'Ein konvertierter oder ungültiger Lead kann nicht in den Pool.',
+    leadPooled:
+      'Dieser Lead liegt im Pool. Übernehmen Sie ihn, um nachzufassen.',
     fileTooLarge: 'Der Upload überschreitet 20 MB.',
     importLimit: 'Importieren Sie zwischen 1 und 500 Datensätze auf einmal.',
     demoExists:

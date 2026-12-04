@@ -1,4 +1,5 @@
 import { enMore } from './more-en-US.js';
+import { enPool } from './pool-en-US.js';
 import type { DemoContent } from './types.js';
 import { enMail, enMailSenders } from './mail-en-US.js';
 import { enAiRuns } from './ai-runs-en-US.js';
@@ -467,6 +468,8 @@ export const enUS: DemoContent = {
       address: 'Pudong New Area, Shanghai\nZPMC, after-sales service',
     },
     ...enMore.leads,
+    // The third round, the lead pool's (pool-en-US.ts), from 38.
+    ...enPool.leads,
   ],
   leadJobTitles: ['IT Manager', 'Head of IT'],
   taskDescription:

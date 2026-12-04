@@ -13,9 +13,10 @@ export const CRM_ERROR_DOMAIN = 'crm';
 export const reasonOf = (code: string): string =>
   code.replace(/([a-z0-9])([A-Z])/gu, '$1_$2').toUpperCase();
 
-// A conflict with what someone else just did; every other 409 the services
-// throw is a state the request may not change, a 400 FAILED_PRECONDITION.
-const ABORTED = new Set(['conflict']);
+// A conflict with what someone else just did (a lead another person claimed
+// a moment before, lead-pool.ts); every other 409 the services throw is a
+// state the request may not change, a 400 FAILED_PRECONDITION.
+const ABORTED = new Set(['conflict', 'alreadyClaimed']);
 
 // The status the CRM's own status stands for.
 function statusOf(error: CrmError): ApiErrorStatus {

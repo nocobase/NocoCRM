@@ -70,6 +70,8 @@ Steps (\`op\` and its \`params\`):
 | \`record.create\` | \`entity\`, \`values\` (the fields of \`crm <entity> create\`), optional \`followUp\` |
 | \`record.update\` | \`entity\`, \`id\`, \`values\`: only the fields that change |
 | \`lead.convert\` | \`leadId\`, \`conversion\` (the fields of \`crm leads convert\`) |
+| \`lead.claim\` | \`leadId\`: a lead in the lead pool (open, with no owner) becomes the person's; only for someone who sells |
+| \`lead.release\` | \`leadId\`, \`reason\` (required, the next owner reads it): the person's own open lead goes back to the lead pool; anyone's for someone who may assign records |
 | \`comment.create\` | \`entity\`, \`id\`, \`text\` (Markdown), optional \`mentions\` (user ids) |
 | \`task.recordOutcome\` | \`taskId\`, optional \`outcome\` |
 | \`approval.submit\`, \`approval.withdraw\` | \`approvalId\`, optional \`comment\` |

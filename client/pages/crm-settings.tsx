@@ -1,7 +1,7 @@
 import { PageContainer } from '../components/page-container.js';
 import { PageHeader } from '../components/page-header.js';
 import { toText } from '../components/crm/api.js';
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '../components/ui/button.js';
 import { Input } from '../components/ui/input.js';
 import { Switch } from '../components/ui/switch.js';
@@ -23,6 +23,7 @@ import {
   useRefresh,
   type CrmSettings,
 } from '../components/crm/api.js';
+import { useFollowRecallSchedule } from '../components/crm/schedules.js';
 interface SettingsResponse {
   settings: CrmSettings;
 }
@@ -30,7 +31,10 @@ interface SettingsResponse {
 // The assistant's ask box at the bottom of the pages (assistantDock) was
 // switched here until 2026-12-03; it is on the assistant's page now
 // (assistant-model-setup.tsx).
-const BUSINESS = ['currency', 'timeZone', 'aiLanguage'] as const;
+const BUSINESS_FIELDS = ['currency', 'timeZone', 'aiLanguage'] as const;
+// The defaults card also holds whether stalled leads go back to the lead
+// pool each day: how the team works, not a reminder to anyone.
+const BUSINESS = [...BUSINESS_FIELDS, 'leadPoolRecall'] as const;
 const REMINDER_DAYS = [
   'taskReminderMinutes',
   'closeReminderDays',
@@ -76,6 +80,8 @@ function SettingsForm({
   // The card being saved, and the card saved last.
   const [saving, setSaving] = useState<string>();
   const [saved, setSaved] = useState<string>();
+  // The lead pool's daily recall runs only while its setting is on.
+  const followRecall = useFollowRecallSchedule(stored.leadPoolRecall === true);
   const set = (key: keyof CrmSettings, value: unknown): void => {
     setSettings((s) => ({ ...s, [key]: value }));
     setSaved(undefined);
@@ -103,6 +109,12 @@ function SettingsForm({
                 );
                 await api('systemSettings', 'PUT', changes);
                 setStored((current) => ({ ...current, ...changes }));
+                if ('leadPoolRecall' in changes)
+                  await followRecall(changes.leadPoolRecall === true).catch(
+                    () => {
+                      // The Schedules page shows the task as it is.
+                    },
+                  );
                 await refresh();
                 setSaved(card);
               } catch (e) {
@@ -118,7 +130,11 @@ function SettingsForm({
       </div>
     );
   };
-  const fields = (keys: readonly (keyof CrmSettings)[]): ReactElement => (
+  // The fields two across; `extra` takes the next cell after them.
+  const fields = (
+    keys: readonly (keyof CrmSettings)[],
+    extra?: ReactNode,
+  ): ReactElement => (
     <div className='grid gap-4 sm:grid-cols-2'>
       {keys.map((key) => (
         <label key={key} className='grid gap-2 text-sm'>
@@ -190,6 +206,7 @@ function SettingsForm({
           )}
         </label>
       ))}
+      {extra}
     </div>
   );
   return (
@@ -209,7 +226,28 @@ function SettingsForm({
           <CardTitle>{text('business')}</CardTitle>
         </CardHeader>
         <CardContent className='space-y-6'>
-          {fields(BUSINESS)}
+          {fields(
+            BUSINESS_FIELDS,
+            // Whether the stalled leads go back to the lead pool each day
+            // (lead-pool.ts), by the stalled days set under Reminders: a
+            // field as its neighbours are, its name above and the switch
+            // where a select would be, its rule beside it.
+            <div className='grid content-start gap-2 text-sm'>
+              {text('pool.recallSetting')}
+              <div className='flex min-h-9 items-center gap-3'>
+                <Switch
+                  checked={settings.leadPoolRecall === true}
+                  onCheckedChange={(on) => set('leadPoolRecall', on)}
+                  aria-label={toText(text('pool.recallSetting'))}
+                />
+                <span className='text-xs text-muted-foreground'>
+                  {text('pool.recallSettingHint', {
+                    days: settings.leadStaleDays,
+                  })}
+                </span>
+              </div>
+            </div>,
+          )}
           {saveCard('business', BUSINESS)}
         </CardContent>
       </Card>

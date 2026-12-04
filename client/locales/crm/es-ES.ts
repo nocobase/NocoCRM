@@ -622,6 +622,9 @@ export const crmEsES: CrmWording = {
       commentEdited: 'ha editado un comentario',
       commentDeleted: 'ha eliminado un comentario',
       aiRevise: 'ha pedido a la IA que revise la sugerencia',
+      claimed: 'reclamó el lead de la bolsa',
+      released: 'devolvió el lead a la bolsa',
+      recalled: 'devolvió el lead a la bolsa',
       merged: 'ha fusionado el lead',
     },
     mergedMoved:
@@ -840,6 +843,7 @@ export const crmEsES: CrmWording = {
     copied: 'Copiado',
     statuses: {
       superseded: 'Reemplazada',
+      pooled: 'Retirada: el lead volvió a la bolsa',
       running: 'IA trabajando',
       pending: 'En espera',
       accepted: 'Aceptada',
@@ -1092,6 +1096,29 @@ export const crmEsES: CrmWording = {
   scopeTeam: 'Equipo',
   newLeads: 'Leads nuevos este mes',
   convertedLeads: 'Convertidos este mes',
+  pooledLeads: 'Bolsa de leads',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Bolsa',
+    tag: 'Este lead está en la bolsa',
+    unassigned: 'Sin asignar',
+    claim: 'Reclamar',
+    claimed: 'Reclamado: ahora el lead es tuyo',
+    release: 'Devolver a la bolsa',
+    releaseTitle: '¿Devolver este lead a la bolsa?',
+    releaseDescription:
+      '{{name}} se quedará sin responsable y cualquier vendedor podrá reclamarlo. Las sugerencias de la IA pendientes se retiran.',
+    reason: 'Motivo',
+    reasonPlaceholder: 'Por ejemplo: sin necesidad por ahora, fuera de mi zona',
+    followUpBlocked:
+      'Este lead está en la bolsa. Reclámalo para darle seguimiento.',
+    recallSetting: 'Los leads estancados vuelven a la bolsa de leads',
+    recallSettingHint:
+      'Se revisa a diario: un lead sin contacto en {{days}} días y sin nada planificado vuelve a la bolsa; su responsable recibe aviso el día antes.',
+    system: 'Sistema',
+    recalledWhy: 'Sin contacto en {{days}} días, nada planificado',
+    releasedFrom: 'de {{name}}',
+  },
   staleLeads: 'Leads estancados',
   staleCompanies: 'Empresas sin actividad',
   amount: 'Importe',
@@ -1407,6 +1434,9 @@ export const crmEsES: CrmWording = {
     noContacts: 'Empresas que aún no tienen contactos',
     noOpenOpportunity: 'Cualificadas o clientes, sin oportunidad abierta',
     staleLeads: 'Sin contacto desde hace {{days}}+ días, nada planificado',
+    pooledLeads: 'Leads abiertos sin responsable, para quien los reclame',
+    staleLeadsRecall:
+      'Sin contacto desde hace {{days}}+ días, nada planificado; vuelven a la bolsa cada día',
     staleCompanies: 'Sin contacto desde hace {{days}}+ días',
     staleOpportunities:
       'Sin contacto desde hace {{days}}+ días, nada planificado',
@@ -1601,6 +1631,8 @@ export const crmEsES: CrmWording = {
       },
       lead: {
         convert: 'Convertir lead',
+        claim: 'Reclamar lead',
+        release: 'Devolver a la bolsa',
       },
       comment: {
         create: 'Comentar en {{entity}}',
@@ -1625,6 +1657,7 @@ export const crmEsES: CrmWording = {
     comment: 'Comentario',
     suggestion: 'Sugerencia',
     nextTask: 'Siguiente tarea',
+    reason: 'Motivo',
     mail: {
       from: 'De',
       to: 'Para',
@@ -1638,8 +1671,8 @@ export const crmEsES: CrmWording = {
     execute_one: 'Aplicar 1 cambio',
     execute_other: 'Aplicar {{count}} cambios',
     void: 'Ignorar',
-    expiresIn_one: 'caduca en 1 hora',
-    expiresIn_other: 'caduca en {{count}} horas',
+    expiresIn_one: 'Caduca en 1 hora',
+    expiresIn_other: 'Caduca en {{count}} horas',
     carryingOut: 'Aplicando…',
     gone: 'Estos cambios sugeridos ya no existen.',
     executed: 'Se ha aplicado “{{title}}”',
@@ -2440,6 +2473,20 @@ export const crmEsES: CrmWording = {
             'Un lead, una oportunidad, una empresa, un contacto, una tarea o una aprobación pasa a tener un nuevo responsable, incluido un registro nuevo creado para otra persona.',
           recipients: 'El nuevo responsable.',
         },
+        leadPoolSoon: {
+          name: 'El lead vuelve mañana a la bolsa',
+          trigger:
+            'La revisión diaria encuentra un lead que estará estancado en la próxima pasada. Un contacto o una tarea planificada ese día lo evita.',
+          recipients: 'El responsable del lead.',
+          rule: 'Solo mientras los leads estancados vuelven a la bolsa (desactivado por defecto). Una vez cada vez que el lead se estanca.',
+        },
+        leadPooled: {
+          name: 'Lead devuelto a la bolsa',
+          trigger:
+            'La revisión diaria recupera un lead estancado, o alguien que puede asignar registros devuelve un lead a la bolsa.',
+          recipients: 'El responsable que tenía el lead.',
+          rule: 'Una vez cada vez que el lead entra en la bolsa.',
+        },
         taskInvited: {
           name: 'Añadido a una tarea',
           trigger: 'Se añade a alguien a los participantes de una tarea.',
@@ -2885,6 +2932,11 @@ export const crmEsES: CrmWording = {
     aiInvalidResponse:
       'El modelo ha devuelto una respuesta ilegible. Inténtalo de nuevo.',
     confirmationRequired: 'Confirma esta acción antes de ejecutarla.',
+    alreadyClaimed: 'Otra persona reclamó este lead antes.',
+    notInPool: 'Este lead no está en la bolsa.',
+    inPool: 'Este lead ya está en la bolsa.',
+    notPoolable: 'Un lead convertido o no válido no puede ir a la bolsa.',
+    leadPooled: 'Este lead está en la bolsa. Reclámalo para darle seguimiento.',
     fileTooLarge: 'El archivo supera los 20 MB.',
     importLimit: 'Importa entre 1 y 500 registros a la vez.',
     demoExists:

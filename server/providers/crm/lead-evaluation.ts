@@ -1089,6 +1089,13 @@ export class LeadEvaluator {
   ): Promise<EvaluationEntry | null> {
     if (!(await this.available())) return null;
     const lead = await this.service.get(by, 'leads', leadId);
+    // A lead in the lead pool has no owner to work as or to decide on the
+    // card: it is followed up once someone claims it (lead-pool.ts).
+    if (
+      !lead.ownerId &&
+      !['converted', 'invalid'].includes(toText(lead.status))
+    )
+      throw new CrmError('leadPooled', 409);
     const id = randomUUID();
     const now = Date.now();
     const createdAt = new Date(now).toISOString();
@@ -1250,6 +1257,14 @@ export class LeadEvaluator {
       await this.finish(entryId, 'failed', {
         ...readEntry(row).ai,
         error: 'notFound',
+      });
+      return;
+    }
+    // Gone to the lead pool since it was asked for (lead-pool.ts).
+    if (!lead.ownerId) {
+      await this.finish(entryId, 'superseded', {
+        ...readEntry(row).ai,
+        pooled: true,
       });
       return;
     }

@@ -278,6 +278,16 @@ export const ConversionPreview = z
   .catchall(z.unknown())
   .meta({ ref: 'CrmConversionPreview' });
 
+// Giving a lead back to the lead pool (lead-pool.ts).
+export const ReleaseLeadInput = z
+  .strictObject({
+    reason: z.string().min(1).max(500).meta({
+      description:
+        'Why the lead goes back to the pool, kept on its timeline (for example "No need for now").',
+    }),
+  })
+  .meta({ ref: 'CrmReleaseLeadInput' });
+
 export const ConvertLeadInput = z.strictObject({
   companyId: z.string().nullable().optional().meta({
     description: 'An existing company; a new one is created without it.',

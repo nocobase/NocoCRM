@@ -1,4 +1,5 @@
 import { zhMore } from './more-zh-CN.js';
+import { zhPool } from './pool-zh-CN.js';
 import type { DemoContent } from './types.js';
 import { zhMail, zhMailSenders } from './mail-zh-CN.js';
 import { zhAiRuns } from './ai-runs-zh-CN.js';
@@ -456,6 +457,8 @@ export const zhCN: DemoContent = {
       address: '上海市浦东新区\n振华重工',
     },
     ...zhMore.leads,
+    // The third round, the lead pool's (pool-zh-CN.ts), from 38.
+    ...zhPool.leads,
   ],
   leadJobTitles: ['信息化主管', 'IT 负责人'],
   taskDescription:

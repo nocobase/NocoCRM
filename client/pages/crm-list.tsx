@@ -107,6 +107,8 @@ import {
 } from '../components/crm/list-state.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
 import { TaskList } from '../components/crm/task-list.js';
+import { ClaimButton } from '../components/crm/lead-pool.js';
+import { canClaim, inPool } from '../components/crm/lead-pool-rules.js';
 
 // A calendar cell lists this many before asking to show the rest.
 const CALENDAR_DAY_LIMIT = 5;
@@ -124,9 +126,11 @@ function shiftMonth(month: string, by: number): string {
 
 // The choices of whose records a list page shows (the header's segmented
 // control); objects not listed have none.
-type Scope = 'all' | 'mine' | 'involved';
+// Leads also have the lead pool: the open leads nobody owns, for anyone who
+// sells to claim (lead-pool.tsx).
+type Scope = 'all' | 'mine' | 'involved' | 'pool';
 const scopes: Partial<Record<string, readonly Scope[]>> = {
-  leads: ['all', 'mine'],
+  leads: ['all', 'mine', 'pool'],
   opportunities: ['all', 'mine'],
   companies: ['all', 'mine'],
   contacts: ['all', 'mine'],
@@ -143,6 +147,7 @@ const scopes: Partial<Record<string, readonly Scope[]>> = {
 const METRIC_TITLES: Partial<Record<string, string>> = {
   'leads.uncontacted': 'uncontactedCard',
   'leads.stale': 'staleLeads',
+  'leads.pool': 'pooledLeads',
   'leads.newThisMonth': 'newLeads',
   'companies.stale': 'staleCompanies',
   'opportunities.stale': 'staleOpportunities',
@@ -458,6 +463,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     approverId,
     participantId: entity === 'tasks' ? participantId : '',
     involvedId: whose === 'involved' ? toText(meta?.userId) : '',
+    pool: whose === 'pool' ? 'true' : '',
     page: toText(page),
     pageSize: String(PAGE_SIZE),
   });
@@ -475,6 +481,8 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   // Tasks, unsorted by the reader, come soonest first, those with no time
   // last.
   else if (entity === 'tasks') listParams.set('orderBy', 'dueAt');
+  // The pool, the latest to arrive first.
+  else if (whose === 'pool') listParams.set('orderBy', '-pooledAt');
   const path = `${toText(entity)}?${listParams.toString()}`;
   const query = useQuery({
     queryKey: [...scopeKey, path],
@@ -927,7 +935,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           <TabsList aria-label={text('listScope')}>
             {scopes[entity].map((value) => (
               <TabsTrigger key={value} value={value}>
-                {text(value === 'all' ? 'team' : value)}
+                {text(
+                  value === 'all'
+                    ? 'team'
+                    : value === 'pool'
+                      ? 'pool.tab'
+                      : value,
+                )}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -1183,6 +1197,21 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                                     <Status value={record.status} />
                                     <Badge>{text('yourDecision')}</Badge>
                                   </span>
+                                ) : key === 'ownerId' &&
+                                  entity === 'leads' &&
+                                  inPool(record) ? (
+                                  // No owner, and the claim.
+                                  <span className='flex items-center gap-2'>
+                                    <span className='text-muted-foreground'>
+                                      {text('pool.unassigned')}
+                                    </span>
+                                    {canClaim(meta) && (
+                                      <ClaimButton
+                                        leadId={toText(record.id)}
+                                        size='xs'
+                                      />
+                                    )}
+                                  </span>
                                 ) : (
                                   <Value
                                     record={record}
@@ -1280,7 +1309,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                     // under the pointer it lifts as the template's cards do, on
                     // the hover grey with a firmer shadow, and its empty space
                     // opens the record as a list row's does.
-                    className={`cursor-pointer gap-0 rounded-lg shadow-xs ring-1 ring-foreground/5 dark:ring-border [--card-spacing:--spacing(3)] transition-[opacity,translate,box-shadow,background-color] duration-700 hover:-translate-y-0.5 hover:bg-hover hover:shadow-md hover:duration-150 motion-reduce:hover:translate-y-0 ${toText(
+                    className={`relative cursor-pointer gap-0 rounded-lg shadow-xs ring-1 ring-foreground/5 dark:ring-border [--card-spacing:--spacing(3)] transition-[opacity,translate,box-shadow,background-color] duration-700 hover:-translate-y-0.5 hover:bg-hover hover:shadow-md hover:duration-150 motion-reduce:hover:translate-y-0 ${toText(
                       dragging === record.id ? 'opacity-40' : '',
                     )} ${toText(
                       landed === record.id
@@ -1323,6 +1352,15 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                       );
                     }}
                   >
+                    {/* A pooled lead: a thick bar in the primary along
+                      the card's top, so the column shows at a glance which
+                      of its leads nobody has. */}
+                    {entity === 'leads' && inPool(record) && (
+                      <span
+                        aria-hidden
+                        className='absolute inset-x-0 top-0 h-[2.5px] bg-primary'
+                      />
+                    )}
                     <CardContent className='space-y-1.5 px-4'>
                       {/* The card's own record: its page. */}
                       <RecordDrawerContext.Provider value={undefined}>
@@ -1345,10 +1383,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                         <p className='flex items-center gap-1.5'>
                           <UserRound className='size-3.5 shrink-0' />
                           <span className='truncate'>
-                            {
-                              meta?.users.find((u) => u.id === record.ownerId)
-                                ?.name
-                            }
+                            {entity === 'leads' && inPool(record)
+                              ? text('pool.unassigned')
+                              : meta?.users.find((u) => u.id === record.ownerId)
+                                  ?.name}
                           </span>
                         </p>
                         {entity === 'companies' && Boolean(record.industry) && (

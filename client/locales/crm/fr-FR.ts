@@ -624,6 +624,9 @@ export const crmFrFR: CrmWording = {
       commentEdited: 'a modifié un commentaire',
       commentDeleted: 'a supprimé un commentaire',
       aiRevise: "a demandé à l'IA de réviser la suggestion",
+      claimed: 'a pris le prospect dans le vivier',
+      released: 'a remis le prospect dans le vivier',
+      recalled: 'a remis le prospect dans le vivier',
       merged: 'a fusionné le prospect',
     },
     mergedMoved: '{{tasks}} tâches et {{comments}} commentaires transférés',
@@ -836,6 +839,7 @@ export const crmFrFR: CrmWording = {
     copied: 'Copié',
     statuses: {
       superseded: 'Remplacée',
+      pooled: 'Retirée : le prospect est retourné au vivier',
       running: 'IA en cours',
       pending: 'En attente',
       accepted: 'Acceptée',
@@ -1086,6 +1090,30 @@ export const crmFrFR: CrmWording = {
   scopeTeam: 'Équipe',
   newLeads: 'Nouveaux prospects ce mois-ci',
   convertedLeads: 'Convertis ce mois-ci',
+  pooledLeads: 'Vivier de prospects',
+  // The lead pool (lead-pool.tsx).
+  pool: {
+    tab: 'Vivier',
+    tag: 'Ce prospect est dans le vivier',
+    unassigned: 'Non attribué',
+    claim: 'Prendre',
+    claimed: 'Pris : ce prospect est maintenant à vous',
+    release: 'Remettre dans le vivier',
+    releaseTitle: 'Remettre ce prospect dans le vivier ?',
+    releaseDescription:
+      '{{name}} n’aura plus de responsable et tout commercial pourra le prendre. Les suggestions de l’IA en attente sont retirées.',
+    reason: 'Raison',
+    reasonPlaceholder:
+      'Par exemple : pas de besoin pour l’instant, hors de ma zone',
+    followUpBlocked:
+      'Ce prospect est dans le vivier. Prenez-le pour le suivre.',
+    recallSetting: 'Les prospects au point mort retournent dans le vivier',
+    recallSettingHint:
+      'Vérifié chaque jour : un prospect sans contact depuis {{days}} jours et sans rien de prévu retourne dans le vivier ; son responsable est prévenu la veille.',
+    system: 'Système',
+    recalledWhy: 'Aucun contact depuis {{days}} jours, rien de prévu',
+    releasedFrom: 'de {{name}}',
+  },
   staleLeads: 'Prospects au point mort',
   staleCompanies: 'Entreprises sans contact récent',
   amount: 'Montant',
@@ -1404,6 +1432,9 @@ export const crmFrFR: CrmWording = {
     noContacts: 'Entreprises sans aucun contact',
     noOpenOpportunity: 'Qualifiées ou clientes, sans opportunité en cours',
     staleLeads: 'Aucun contact depuis {{days}} jours ou plus, rien de prévu',
+    pooledLeads: 'Prospects ouverts sans responsable, à prendre',
+    staleLeadsRecall:
+      'Aucun contact depuis {{days}} jours ou plus, rien de prévu ; retour au vivier chaque jour',
     staleCompanies: 'Aucun contact depuis {{days}} jours ou plus',
     staleOpportunities:
       'Aucun contact depuis {{days}} jours ou plus, rien de prévu',
@@ -1598,6 +1629,8 @@ export const crmFrFR: CrmWording = {
       },
       lead: {
         convert: 'Convertir le prospect',
+        claim: 'Prendre le prospect',
+        release: 'Remettre dans le vivier',
       },
       comment: {
         create: 'Commenter : {{entity}}',
@@ -1622,6 +1655,7 @@ export const crmFrFR: CrmWording = {
     comment: 'Commentaire',
     suggestion: 'Suggestion',
     nextTask: 'Tâche suivante',
+    reason: 'Raison',
     mail: {
       from: 'De',
       to: 'À',
@@ -1636,8 +1670,8 @@ export const crmFrFR: CrmWording = {
     execute_one: 'Appliquer 1 modification',
     execute_other: 'Appliquer {{count}} modifications',
     void: 'Ignorer',
-    expiresIn_one: 'expire dans 1 heure',
-    expiresIn_other: 'expire dans {{count}} heures',
+    expiresIn_one: 'Expire dans 1 heure',
+    expiresIn_other: 'Expire dans {{count}} heures',
     carryingOut: 'Application…',
     gone: "Ces modifications suggérées n'existent plus.",
     executed: '« {{title}} » appliqué',
@@ -2445,6 +2479,20 @@ export const crmFrFR: CrmWording = {
             "Un prospect, une opportunité, une entreprise, un contact, une tâche ou une approbation change de responsable, y compris une nouvelle fiche créée pour quelqu'un d'autre.",
           recipients: 'Le nouveau responsable.',
         },
+        leadPoolSoon: {
+          name: 'Le prospect retourne demain dans le vivier',
+          trigger:
+            'La vérification quotidienne trouve un prospect qui sera au point mort au prochain passage. Un contact ou une tâche prévue ce jour-là l’évite.',
+          recipients: 'Le responsable du prospect.',
+          rule: 'Uniquement si les prospects au point mort retournent dans le vivier (désactivé par défaut). Une fois par période sans contact.',
+        },
+        leadPooled: {
+          name: 'Prospect remis dans le vivier',
+          trigger:
+            'La vérification quotidienne reprend un prospect au point mort, ou une personne pouvant attribuer des fiches remet un prospect dans le vivier.',
+          recipients: 'Le responsable qu’avait le prospect.',
+          rule: 'Une fois chaque fois que le prospect entre dans le vivier.',
+        },
         taskInvited: {
           name: 'Ajouté à une tâche',
           trigger: "Quelqu'un est ajouté aux participants d'une tâche.",
@@ -2895,6 +2943,12 @@ export const crmFrFR: CrmWording = {
     aiProviderError: 'Le fournisseur du modèle a renvoyé une erreur.',
     aiInvalidResponse: 'Le modèle a renvoyé une réponse illisible. Réessayez.',
     confirmationRequired: "Confirmez cette action avant de l'exécuter.",
+    alreadyClaimed: 'Quelqu’un d’autre a pris ce prospect avant vous.',
+    notInPool: 'Ce prospect n’est pas dans le vivier.',
+    inPool: 'Ce prospect est déjà dans le vivier.',
+    notPoolable:
+      'Un prospect converti ou invalide ne peut pas aller dans le vivier.',
+    leadPooled: 'Ce prospect est dans le vivier. Prenez-le pour le suivre.',
     fileTooLarge: 'Le fichier dépasse 20 Mo.',
     importLimit: 'Importez entre 1 et 500 fiches à la fois.',
     demoExists:

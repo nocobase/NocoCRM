@@ -159,6 +159,15 @@ const field = (
   relation?: Field['relation'],
 ): Field => ({ key, type, required, options, relation });
 const owner: Field = field('ownerId', 'relation', true, undefined, 'users');
+// A lead's owner may be empty: such a lead is in the lead pool, for anyone
+// who sells to claim (lead-pool.ts). Every other record has one.
+const leadOwner: Field = field(
+  'ownerId',
+  'relation',
+  false,
+  undefined,
+  'users',
+);
 const source: Field = field('source', 'select', true, sources);
 const attachments: Field = field('attachments', 'files');
 const company: Field = field(
@@ -215,7 +224,7 @@ export const definitions: Record<Entity, EntityDefinition> = {
       // As a contact's, and carried to the contact a conversion creates;
       // optional on a lead.
       field('gender', 'select', false, ['male', 'female', 'unknown']),
-      owner,
+      leadOwner,
       source,
       field('status', 'select', true, [
         'new',
@@ -428,6 +437,8 @@ export const systemFields: string[] = [
 ];
 export const extraFields: Partial<Record<Entity, string[]>> = {
   leads: [
+    // When the lead last entered the pool; empty while it has an owner.
+    'pooledAt',
     'convertedAt',
     'convertedCompanyId',
     'convertedContactId',
@@ -457,6 +468,10 @@ export interface CrmSettings {
   // many days: stalled on the
   // dashboard, followed up by the daily checks.
   leadStaleDays: number;
+  // Whether a stalled lead (the rule above) returns to the lead pool each
+  // day, its owner told the day before (lead-pool.ts); off, it is only
+  // shown as stalled.
+  leadPoolRecall: boolean;
   staleDays: number;
   // How many days after nurturing a lead its review comes, when the
   // customer named no time (lead-evaluation.ts).
@@ -538,6 +553,7 @@ export const defaultSettings: CrmSettings = {
   closeReminderDays: 7,
   uncontactedDays: 2,
   leadStaleDays: 7,
+  leadPoolRecall: false,
   staleDays: 14,
   nurtureReviewDays: 90,
   aiLanguage: 'en-US',

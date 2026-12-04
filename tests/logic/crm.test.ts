@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import CrmProvider from '../../server/providers/crm/index.js';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
-import { statistics } from '../../server/providers/crm/statistics.js';
+import {
+  leadStalled,
+  statistics,
+} from '../../server/providers/crm/statistics.js';
 import { dashboard } from '../../server/providers/crm/dashboard.js';
 import { reports } from '../../server/providers/crm/reports.js';
 import {
@@ -97,6 +100,11 @@ import {
   convertLead,
 } from '../../server/providers/crm/conversion.js';
 import { crmToken } from '../../server/providers/crm/index.js';
+import {
+  claimLead,
+  recallStalledLeads,
+  releaseLead,
+} from '../../server/providers/crm/lead-pool.js';
 import { crmRoutes } from '../../server/routes/crm.js';
 import { whatsappWebhookRoutes } from '../../server/routes/whatsapp.js';
 import {
@@ -7571,12 +7579,15 @@ describe('demo dataset', () => {
     expect(status.settings).toEqual([
       'timeZone',
       'aiLanguage',
+      'leadPoolRecall',
       'businessGuidance',
     ]);
     expect(await service.settings()).toMatchObject({
       currency: 'EUR',
       timeZone: 'Asia/Shanghai',
       aiLanguage: 'zh-CN',
+      // The lead pool's daily recall, whose work the dataset shows.
+      leadPoolRecall: true,
     });
     // The fictional company's guidance over the shipped template, with the
     // settings' reminders' days.
@@ -7589,7 +7600,8 @@ describe('demo dataset', () => {
     // (SF Express is a lead alone).
     expect(await count('companies')).toBe(before.companies + 28);
     expect(await count('opportunities')).toBe(before.opportunities + 64);
-    expect(await count('leads')).toBe(before.leads + 40);
+    // With the lead pool's six (POOL_ROUND in demo.ts).
+    expect(await count('leads')).toBe(before.leads + 46);
     expect(await count('approvals')).toBe(before.approvals + 7);
     // The administrator importing it sells too: they own something of every
     // kind, so signing in as them shows work of their own.
@@ -7602,7 +7614,67 @@ describe('demo dataset', () => {
       ).total;
     // Their projects' and the company they added from a trade show's list.
     expect(await ownedByImporter('companies')).toBe(10);
-    expect(await ownedByImporter('leads')).toBe(11);
+    expect(await ownedByImporter('leads')).toBe(12);
+    // The lead pool's (POOL_ROUND in demo.ts): four leads in it, two of
+    // them taken back by the daily recall, which wrote their lines; and two
+    // quiet leads, the importer's among them, stalled by its next pass.
+    const pool = await service.list(actor('admin'), 'leads', {
+      pool: 'true',
+      pageSize: 100,
+    });
+    expect(pool.data.map((lead) => lead.name).sort()).toEqual(
+      ['唐思雨', '韩子轩', '许嘉怡', '梁浩然'].sort(),
+    );
+    expect(pool.data.every((lead) => lead.pooledAt)).toBe(true);
+    const recalls = await database
+      .query()
+      .selectFrom('crmHistory')
+      .select(['recordId', 'actorId'])
+      .where('action', '=', 'recalled')
+      .where(
+        'recordId',
+        'in',
+        pool.data.map((lead) => lead.id),
+      )
+      .execute();
+    expect(recalls).toHaveLength(2);
+    expect(recalls.every((line) => line.actorId === 'system')).toBe(true);
+    // One of them the importer's, so their inbox has a recall too.
+    const recalledFrom = await database
+      .query()
+      .selectFrom('crmHistory')
+      .select('changes')
+      .where('action', '=', 'recalled')
+      .where(
+        'recordId',
+        'in',
+        recalls.map((line) => line.recordId),
+      )
+      .execute();
+    expect(
+      recalledFrom.map(
+        (line) =>
+          (typeof line.changes === 'string'
+            ? (JSON.parse(line.changes) as { ownerId?: string })
+            : (line.changes as { ownerId?: string })
+          )?.ownerId,
+      ),
+    ).toContain('admin');
+    const quietLeads = (
+      await service.list(actor('admin'), 'leads', { pageSize: 500 })
+    ).data.filter((lead) => ['沈雅琪', '程立伟'].includes(toText(lead.name)));
+    expect(quietLeads.map((lead) => lead.ownerId)).toContain('admin');
+    const last = await lastExchanges(database.query(), 'leads');
+    const upcoming = await upcomingTasks(database.query(), 'leads');
+    const staleDays = (await service.settings()).leadStaleDays;
+    for (const lead of quietLeads) {
+      expect(
+        leadStalled(lead, last, upcoming, Date.now() - 86400000, staleDays),
+      ).toBe(false);
+      expect(
+        leadStalled(lead, last, upcoming, Date.now() + 86400000, staleDays),
+      ).toBe(true);
+    }
     expect(await ownedByImporter('contacts')).toBeGreaterThan(0);
     expect(await ownedByImporter('opportunities')).toBeGreaterThan(0);
     expect(await ownedByImporter('tasks')).toBeGreaterThan(0);
@@ -8211,11 +8283,46 @@ describe('demo dataset', () => {
         'approved',
         'signal',
         'assigned',
+        // The lead pool's: the day-before warnings and the recalls.
+        'poolSoon',
+        'pooled',
       ]),
     );
     expect(month.every((message) => demoRecordIds.has(message.recordId))).toBe(
       true,
     );
+    // The importer is among those whose lead the recall took back, at its
+    // last pass, and among those warned that a quiet lead of theirs goes
+    // back at the next; both still unread (the warning before the recall
+    // too when it came since yesterday), and keyed as the recall's own
+    // pass keys them, so the pass sends no second.
+    const importerPool = month.filter(
+      (message) =>
+        (message.event === 'poolSoon' || message.event === 'pooled') &&
+        message.recipientId === 'admin',
+    );
+    expect(importerPool.map((message) => message.event).sort()).toEqual([
+      'poolSoon',
+      'poolSoon',
+      'pooled',
+    ]);
+    for (const message of importerPool)
+      expect(message.key).toMatch(
+        /^lead-pool:[^:]+:(poolSoon:admin:\d+|pooled:admin:[\d-]+T[\d:.]+Z)$/u,
+      );
+    const unreadOf = (event: string): string[] =>
+      importerPool
+        .filter(
+          (message) =>
+            message.event === event &&
+            dated.find((entry) => entry.key === message.key)?.readAt === null,
+        )
+        .map((message) => message.recordId);
+    const recalledLead = unreadOf('pooled');
+    expect(recalledLead).toHaveLength(1);
+    expect(
+      unreadOf('poolSoon').filter((id) => !recalledLead.includes(id)),
+    ).toHaveLength(1);
     expect(
       month.some(
         (message) =>
@@ -15068,5 +15175,542 @@ describe('WhatsApp', () => {
     );
     await whatsapp.process(new Date());
     expect(await lines()).toHaveLength(1);
+  });
+});
+
+describe('the lead pool', () => {
+  const pooledLead = async (name: string) => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name,
+      source: 'website',
+      status: 'working',
+    });
+    await releaseLead(service, actor('rep'), lead.id, 'Not my region');
+    return lead;
+  };
+  const historyOf = (recordId: string, action: string) =>
+    database
+      .query()
+      .selectFrom('crmHistory')
+      .selectAll()
+      .where('recordId', '=', recordId)
+      .where('action', '=', action)
+      .execute();
+
+  it('lets only someone who may assign records create a lead without an owner', async () => {
+    await expect(
+      service.save(actor('rep'), 'leads', {
+        name: 'Ownerless by a rep',
+        source: 'website',
+        ownerId: null,
+      }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    const lead = await service.save(actor('manager'), 'leads', {
+      name: 'Ownerless by a manager',
+      source: 'website',
+      ownerId: null,
+    });
+    expect(lead.ownerId).toBeFalsy();
+    expect(lead.pooledAt).toBeTruthy();
+    // Only an open lead: an invalid one always has an owner.
+    await expect(
+      service.save(
+        actor('manager'),
+        'leads',
+        { status: 'invalid', invalidReason: 'spam' },
+        lead.id,
+      ),
+    ).rejects.toMatchObject({ code: 'required' });
+  });
+
+  it('releases with a reason, and tells the owner when someone else released it', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Released lead',
+      source: 'website',
+    });
+    await expect(
+      releaseLead(service, actor('rep'), lead.id, '  '),
+    ).rejects.toMatchObject({ code: 'required' });
+    // Someone else's lead, without the assign capability.
+    await expect(
+      releaseLead(service, actor('other'), lead.id, 'Mine now'),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    const released = await releaseLead(
+      service,
+      actor('manager'),
+      lead.id,
+      'Rep is on leave',
+    );
+    expect(released.ownerId).toBeFalsy();
+    expect(released.pooledAt).toBeTruthy();
+    const [line] = await historyOf(lead.id, 'released');
+    expect(line?.actorId).toBe('manager');
+    expect(JSON.parse(toText(line?.changes))).toEqual({
+      reason: 'Rep is on leave',
+      ownerId: 'rep',
+    });
+    // The timeline reads the reason too, though it is no field of the lead.
+    const { data: timeline } = await service.historyOf(
+      actor('manager'),
+      'leads',
+      lead.id,
+    );
+    expect(
+      timeline.find((entry) => entry.action === 'released')?.changes,
+    ).toMatchObject({ reason: 'Rep is on leave', ownerId: 'rep' });
+    await vi.waitFor(() =>
+      expect(
+        sentAbout(lead.id).filter(([event]) => event === 'pooled'),
+      ).toEqual([
+        [
+          'pooled',
+          'rep',
+          `lead-pool:${lead.id}:pooled:rep:${toText(released.pooledAt)}`,
+        ],
+      ]),
+    );
+    await expect(
+      releaseLead(service, actor('manager'), lead.id, 'Again'),
+    ).rejects.toMatchObject({ code: 'inPool' });
+  });
+
+  it('withdraws the AI cards waiting on the owner when the lead is released', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Carded lead',
+      source: 'website',
+    });
+    const cardId = randomUUID();
+    await database
+      .query()
+      .insertInto('crmHistory')
+      .values({
+        id: cardId,
+        entity: 'leads',
+        recordId: lead.id,
+        actorId: 'rep',
+        action: 'ai',
+        aiStatus: 'pending',
+        ai: JSON.stringify({ kind: 'evaluation' }),
+        createdAt: new Date().toISOString(),
+      } as never)
+      .execute();
+    await releaseLead(service, actor('rep'), lead.id, 'Wrong market');
+    const card = await database
+      .query()
+      .selectFrom('crmHistory')
+      .select(['aiStatus', 'ai'])
+      .where('id', '=', cardId)
+      .executeTakeFirstOrThrow();
+    expect(card.aiStatus).toBe('superseded');
+    expect(JSON.parse(toText(card.ai))).toEqual({
+      kind: 'evaluation',
+      pooled: true,
+    });
+  });
+
+  it('lets one of two people claiming at once have the lead', async () => {
+    const lead = await pooledLead('Contested lead');
+    const results = await Promise.allSettled([
+      claimLead(service, actor('rep'), lead.id),
+      claimLead(service, actor('other'), lead.id),
+    ]);
+    const won = results.filter((r) => r.status === 'fulfilled');
+    const lost = results.filter((r) => r.status === 'rejected');
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect((lost[0] as PromiseRejectedResult).reason).toMatchObject({
+      code: 'alreadyClaimed',
+    });
+    const claimed = await service.get(actor('admin'), 'leads', lead.id);
+    expect(['rep', 'other']).toContain(claimed.ownerId);
+    expect(claimed.pooledAt).toBeFalsy();
+    expect(await historyOf(lead.id, 'claimed')).toHaveLength(1);
+  });
+
+  it('claims and releases through the routes', async () => {
+    const lead = await pooledLead('Routed lead');
+    const claim = `/leads/${lead.id}/claim`;
+    expect((await request(claim, undefined, 'POST', {})).status).toBe(401);
+    expect((await request(claim, 'outsider', 'POST', {})).status).toBe(403);
+    // Someone who may read leads but does not sell.
+    expect((await request(claim, 'admin', 'POST', {})).status).toBe(403);
+    const ok = await request(claim, 'other', 'POST', {});
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).data.ownerId).toBe('other');
+    const taken = await request(claim, 'rep', 'POST', {});
+    expect(taken.status).toBe(409);
+    expect((await taken.json()).error.reason).toBe('ALREADY_CLAIMED');
+    const release = `/leads/${lead.id}/release`;
+    expect(
+      (await request(release, undefined, 'POST', { reason: 'x' })).status,
+    ).toBe(401);
+    expect((await request(release, 'other', 'POST', {})).status).toBe(400);
+    expect(
+      (await request(release, 'rep', 'POST', { reason: 'Not mine' })).status,
+    ).toBe(403);
+    expect(
+      (await request(release, 'other', 'POST', { reason: 'Too far' })).status,
+    ).toBe(200);
+    // The pool's list: open leads with no owner.
+    const pool = await (
+      await request('/leads?pool=true&pageSize=100&orderBy=-pooledAt', 'rep')
+    ).json();
+    expect((pool.data as CrmRecord[]).map((r) => r.id)).toContain(lead.id);
+    expect((pool.data as CrmRecord[]).every((r) => !r.ownerId)).toBe(true);
+  });
+
+  it('counts pooled leads as the pool, not as stalled or uncontacted', async () => {
+    const lead = await service.save(actor('manager'), 'leads', {
+      name: 'Counted pooled lead',
+      source: 'website',
+      ownerId: null,
+    });
+    const stats = await statistics(service, actor('manager'), 'leads', {});
+    const members = stats.members as Record<string, string[]>;
+    expect(members.pool).toContain(lead.id);
+    expect(members.uncontacted).not.toContain(lead.id);
+    expect(members.stale).not.toContain(lead.id);
+  });
+
+  it('refuses the AI a follow-up on a pooled lead', async () => {
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    try {
+      const container = new ServiceContainer();
+      fakeModel(container, { recommendation: 'follow' });
+      const evaluator = new LeadEvaluator(service, container);
+      const lead = await pooledLead('Unfollowed lead');
+      await expect(
+        evaluator.request(actor('manager'), lead.id),
+      ).rejects.toMatchObject({ code: 'leadPooled' });
+    } finally {
+      enabled.mockRestore();
+    }
+  });
+
+  it('gives a pooled lead to whoever converts it', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Converted pooled lead',
+      company: 'Pooled Works',
+      source: 'website',
+      status: 'working',
+    });
+    await releaseLead(service, actor('rep'), lead.id, 'Handing over');
+    // A rep edits only their own leads: they claim it first.
+    await expect(
+      convertLead(service, actor('other'), lead.id, {}),
+    ).rejects.toMatchObject({ code: 'notFound' });
+    const converted = await convertLead(service, actor('manager'), lead.id, {});
+    expect(converted.ownerId).toBe('manager');
+    expect(converted.status).toBe('converted');
+  });
+
+  it('recalls stalled leads while the setting is on, warning the owner the day before', async () => {
+    const stale = await service.save(actor('rep'), 'leads', {
+      name: 'Long quiet lead',
+      source: 'website',
+      status: 'working',
+    });
+    const soon = await service.save(actor('rep'), 'leads', {
+      name: 'Nearly quiet lead',
+      source: 'website',
+      status: 'working',
+    });
+    const now = new Date();
+    const days = (await service.settings()).leadStaleDays;
+    const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+    // The oldest quiet in the database, so a recall of one takes it.
+    await database
+      .query()
+      .updateTable('crmLeads')
+      .set({ createdAt: '1990-01-01T00:00:00.000Z' })
+      .where('id', '=', stale.id)
+      .execute();
+    await database
+      .query()
+      .updateTable('crmLeads')
+      .set({ createdAt: ago(days * 86_400_000 - 12 * 3_600_000) })
+      .where('id', '=', soon.id)
+      .execute();
+    // Off (its default; the demo dataset imported earlier turns it on):
+    // nothing happens.
+    await service.saveSettings(actor('admin'), { leadPoolRecall: false });
+    expect(await recallStalledLeads(service, now, 1)).toEqual({
+      checked: 0,
+      warned: 0,
+      recalled: 0,
+    });
+    await service.saveSettings(actor('admin'), { leadPoolRecall: true });
+    try {
+      const pass = await recallStalledLeads(service, now, 1);
+      expect(pass.recalled).toBe(1);
+      const recalled = await service.get(actor('admin'), 'leads', stale.id);
+      expect(recalled.ownerId).toBeFalsy();
+      expect(recalled.pooledAt).toBeTruthy();
+      const [line] = await historyOf(stale.id, 'recalled');
+      expect(line?.actorId).toBe('system');
+      expect(JSON.parse(toText(line?.changes))).toEqual({
+        days,
+        ownerId: 'rep',
+      });
+      const { data: timeline } = await service.historyOf(
+        actor('admin'),
+        'leads',
+        stale.id,
+      );
+      expect(
+        timeline.find((entry) => entry.action === 'recalled')?.changes,
+      ).toMatchObject({ days });
+      expect(
+        sentAbout(stale.id).filter(([event]) => event === 'pooled'),
+      ).toHaveLength(1);
+      // The other lead's owner is told once, however often the pass runs.
+      expect(
+        sentAbout(soon.id).filter(([event]) => event === 'poolSoon'),
+      ).toHaveLength(1);
+      expect(
+        (await service.get(actor('admin'), 'leads', soon.id)).ownerId,
+      ).toBe('rep');
+      await recallStalledLeads(service, now, 0);
+      expect(
+        sentAbout(soon.id).filter(([event]) => event === 'poolSoon'),
+      ).toHaveLength(1);
+    } finally {
+      await service.saveSettings(actor('admin'), { leadPoolRecall: false });
+    }
+  });
+});
+
+describe('the lead pool in plans', () => {
+  // An agent's run acting for `user` with the actions listed.
+  const asRun = (
+    path: string,
+    actions: string[],
+    method = 'GET',
+    body?: unknown,
+    user = 'rep',
+  ): Promise<Response> =>
+    router.request(path, {
+      method,
+      headers: {
+        'x-test-user': user,
+        'x-test-run-actions': actions.join(','),
+        'Content-Type': 'application/json',
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const propose = (user: string, steps: unknown[]) =>
+    asRun(
+      '/plans',
+      ['crm.plans/create'],
+      'POST',
+      { title: 'Lead pool', steps },
+      user,
+    );
+  const pooled = async (name: string) => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name,
+      company: 'Pool Works',
+      source: 'website',
+      status: 'working',
+    });
+    await releaseLead(service, actor('rep'), lead.id, 'Not my region');
+    return lead;
+  };
+
+  it('refuses an agent claiming or releasing directly: it proposes a plan', async () => {
+    const lead = await pooled('Directly claimed lead');
+    const claim = await asRun(
+      `/leads/${lead.id}/claim`,
+      ['crm.leads/edit'],
+      'POST',
+      {},
+    );
+    expect(claim.status).toBe(400);
+    expect((await claim.json()).error.reason).toBe('PLAN_REQUIRED');
+    // Reading leads alone does not reach it.
+    const reading = await asRun(
+      `/leads/${lead.id}/claim`,
+      ['crm.leads/view'],
+      'POST',
+      {},
+    );
+    expect(reading.status).toBe(403);
+    const release = await asRun(
+      `/leads/${lead.id}/release`,
+      ['crm.leads/edit'],
+      'POST',
+      { reason: 'x' },
+    );
+    expect(release.status).toBe(400);
+    expect((await release.json()).error.reason).toBe('PLAN_REQUIRED');
+    expect(
+      (await service.get(actor('admin'), 'leads', lead.id)).ownerId,
+    ).toBeFalsy();
+  });
+
+  it('claims a pooled lead once the person confirms the plan', async () => {
+    const lead = await pooled('Planned claim');
+    const proposed = await propose('other', [
+      { op: 'lead.claim', params: { leadId: lead.id } },
+    ]);
+    expect(proposed.status).toBe(201);
+    const plan = (await proposed.json()).data as PlanOutcome['plan'];
+    expect(plan.steps[0]?.check).toMatchObject({
+      entity: 'leads',
+      id: lead.id,
+      // By its title, with its company, as the lead reads everywhere.
+      name: 'Planned claim / Pool Works',
+      changes: [{ field: 'ownerId', from: null, to: 'other' }],
+    });
+    // Rehearsed and rolled back: still in the pool.
+    expect(
+      (await service.get(actor('admin'), 'leads', lead.id)).ownerId,
+    ).toBeFalsy();
+    const executed = await request(
+      `/plans/${plan.id}/execute`,
+      'other',
+      'POST',
+      {
+        revision: plan.revision,
+      },
+    );
+    expect(executed.status).toBe(200);
+    expect((await executed.json()).data.status).toBe('executed');
+    expect((await service.get(actor('admin'), 'leads', lead.id)).ownerId).toBe(
+      'other',
+    );
+    const claimed = await database
+      .query()
+      .selectFrom('crmHistory')
+      .select(['actorId', 'origin'])
+      .where('recordId', '=', lead.id)
+      .where('action', '=', 'claimed')
+      .executeTakeFirstOrThrow();
+    expect(claimed.actorId).toBe('other');
+    expect(JSON.parse(toText(claimed.origin))).toMatchObject({
+      kind: 'plan',
+      planId: plan.id,
+    });
+  });
+
+  it('refuses a plan whose words hold a character the model broke', async () => {
+    const lead = await pooled('Broken words');
+    const broken = 'Next ��.';
+    for (const body of [
+      {
+        title: broken,
+        steps: [{ op: 'lead.claim', params: { leadId: lead.id } }],
+      },
+      {
+        title: 'Lead pool',
+        summary: broken,
+        steps: [{ op: 'lead.claim', params: { leadId: lead.id } }],
+      },
+    ]) {
+      const response = await asRun(
+        '/plans',
+        ['crm.plans/create'],
+        'POST',
+        body,
+        'other',
+      );
+      expect(response.status).toBe(400);
+      expect(JSON.stringify(await response.json())).toContain('U+FFFD');
+    }
+    const release = await propose('rep', [
+      { op: 'lead.release', params: { leadId: lead.id, reason: broken } },
+    ]);
+    expect(release.status).toBe(400);
+  });
+
+  it('refuses a claim the person may not make when the plan is rehearsed', async () => {
+    const lead = await pooled('Unclaimable by an administrator');
+    // An administrator reads leads but does not sell.
+    const refused = await propose('admin', [
+      { op: 'lead.claim', params: { leadId: lead.id } },
+    ]);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      error: {
+        reason: 'PLAN_STEP_REFUSED',
+        fieldViolations: [{ field: 'steps.1' }],
+      },
+    });
+  });
+
+  it('releases the person’s own lead with its reason once confirmed', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Planned release',
+      source: 'website',
+      status: 'nurturing',
+    });
+    // The reason is required.
+    expect(
+      (
+        await propose('rep', [
+          { op: 'lead.release', params: { leadId: lead.id } },
+        ])
+      ).status,
+    ).toBe(400);
+    // Someone else's lead, without the assign capability.
+    const theirs = await propose('other', [
+      { op: 'lead.release', params: { leadId: lead.id, reason: 'Not mine' } },
+    ]);
+    expect(await theirs.json()).toMatchObject({
+      error: { reason: 'PLAN_STEP_REFUSED' },
+    });
+    const proposed = await propose('rep', [
+      {
+        op: 'lead.release',
+        params: { leadId: lead.id, reason: 'Moving to the north region' },
+      },
+    ]);
+    expect(proposed.status).toBe(201);
+    const plan = (await proposed.json()).data as PlanOutcome['plan'];
+    expect(plan.steps[0]?.check?.changes).toEqual([
+      { field: 'ownerId', from: 'rep', to: null },
+      { field: 'reason', from: null, to: 'Moving to the north region' },
+    ]);
+    expect((await service.get(actor('admin'), 'leads', lead.id)).ownerId).toBe(
+      'rep',
+    );
+    // The person rewords the reason on the card; an empty one is refused.
+    const reword = (revision: number, reason: string) =>
+      request(`/plans/${plan.id}/steps/1`, 'rep', 'PATCH', {
+        revision,
+        values: { reason },
+      });
+    expect((await reword(plan.revision, '  ')).status).toBe(400);
+    const reworded = await reword(plan.revision, 'Moving to the north office');
+    expect(reworded.status).toBe(200);
+    const revised = (await reworded.json()).data as PlanOutcome['plan'];
+    expect(revised.steps[0]?.check?.changes).toContainEqual({
+      field: 'reason',
+      from: null,
+      to: 'Moving to the north office',
+    });
+    expect(
+      (
+        await request(`/plans/${plan.id}/execute`, 'rep', 'POST', {
+          revision: revised.revision,
+        })
+      ).status,
+    ).toBe(200);
+    const released = await service.get(actor('admin'), 'leads', lead.id);
+    expect(released.ownerId).toBeFalsy();
+    expect(released.pooledAt).toBeTruthy();
+    const line = await database
+      .query()
+      .selectFrom('crmHistory')
+      .select('changes')
+      .where('recordId', '=', lead.id)
+      .where('action', '=', 'released')
+      .executeTakeFirstOrThrow();
+    expect(JSON.parse(toText(line.changes))).toEqual({
+      reason: 'Moving to the north office',
+      ownerId: 'rep',
+    });
   });
 });

@@ -191,6 +191,21 @@ export function Conversation({
     last?.parts.length ?? 0,
   )}`;
   const planCount = shownPlans.length;
+  // A plan is proposed by a tool call inside the reply, whose message took
+  // its place (and its seq) when the reply began: look again as each of its
+  // tool calls answers and when its stream ends, so the card follows the
+  // proposal rather than waiting for the next poll.
+  const toolAnswers =
+    last?.parts.filter(
+      (part) =>
+        (part.type.startsWith('tool-') || part.type === 'dynamic-tool') &&
+        'state' in part &&
+        part.state === 'output-available',
+    ).length ?? 0;
+  const finished = stream?.finished;
+  useEffect(() => {
+    if (conversationId && (toolAnswers || finished)) void refetchPlans();
+  }, [conversationId, toolAnswers, finished, refetchPlans]);
   useLayoutEffect(() => {
     const box = scrollRef.current;
     if (box && atBottom) box.scrollTop = box.scrollHeight;
@@ -477,7 +492,9 @@ export function Conversation({
               <Skeleton className='ml-auto h-10 w-1/2 rounded-xl' />
             </div>
           ) : (
-            <div ref={contentRef} className='flex flex-col gap-4'>
+            // As far apart as a message's time and copy row is tall, which
+            // shows in the gap on hover (SentAt).
+            <div ref={contentRef} className='flex flex-col gap-6'>
               <AutoLoadMore
                 hasMore={messages.hasMore}
                 loading={messages.loadingOlder}
@@ -737,24 +754,38 @@ export function AgentReply({
   at?: string;
 }): ReactElement {
   return (
-    <div className='group/message grid min-w-0 gap-0.5'>
-      <div className='min-w-0 text-sm leading-6 [&_li]:my-1 [&_ol]:my-2 [&_p]:my-2 [&_ul]:my-2'>
+    // The text alone sets its height: the first and last paragraphs keep
+    // no margin outside it, and the time and copy row, shown on hover,
+    // lies in the gap under it (SentAt), so a card or a message after it
+    // sits as close as any other.
+    <div className='group/message relative min-w-0'>
+      <div className='min-w-0 text-sm leading-6 [&_li]:my-1 [&_ol]:my-2 [&_p]:my-2 [&_ul]:my-2 [&>div>:first-child]:mt-0 [&>div>:last-child]:mb-0'>
         <Markdown>{content}</Markdown>
       </div>
-      {at ? <SentAt at={at} content={content} /> : null}
+      {at ? (
+        <SentAt
+          at={at}
+          content={content}
+          className='absolute top-full left-0'
+        />
+      ) : null}
     </div>
   );
 }
 
 // Under a message while it is hovered (or a control in it focused): when
 // it was sent, in the CRM's own date format, and a button copying its text,
-// which says so a moment once it has.
+// which says so a moment once it has. Laid in the gap under the message
+// (`className` places it), as tall as the conversation's gap between
+// messages, so it holds no room while unseen.
 function SentAt({
   at,
   content,
+  className = '',
 }: {
   at: string;
   content: string;
+  className?: string;
 }): ReactElement {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
@@ -766,7 +797,9 @@ function SentAt({
   }, [copied]);
   const label = toText(text(copied ? 'agentChat.copied' : 'agentChat.copy'));
   return (
-    <span className='flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100'>
+    <span
+      className={`flex h-6 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100 ${className}`}
+    >
       <time dateTime={at} className='tabular-nums'>
         {localDate(at, language, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE)}
       </time>
@@ -801,12 +834,21 @@ function UserBubble({
 }): ReactElement {
   const { text } = useCrmText();
   return (
-    <div className='group/message ml-auto flex max-w-[85%] flex-col items-end gap-1'>
+    <div className='group/message relative ml-auto flex max-w-[85%] flex-col items-end gap-1'>
       <span className='sr-only'>{text('agentChat.you')}</span>
       <div className='rounded-xl bg-muted px-3 py-2 text-sm break-words whitespace-pre-wrap'>
         {content}
       </div>
-      {footer ?? (at ? <SentAt at={at} content={content} /> : null)}
+      {/* A message that failed says so under it, in the flow; one sent
+          has its time and copy button in the gap below (SentAt). */}
+      {footer ??
+        (at ? (
+          <SentAt
+            at={at}
+            content={content}
+            className='absolute top-full right-0'
+          />
+        ) : null)}
     </div>
   );
 }
