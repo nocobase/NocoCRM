@@ -2934,7 +2934,9 @@ function CommentThread({
 }
 
 // A comment's or a reply's author by their initials, above the thread's
-// line.
+// line. Every avatar's initials are the account menu's proportion of its
+// circle (12px in 34px, 0.353), written against the circle's own size so a
+// preset's spacing keeps it.
 function CommentAvatar({
   name,
   className = '',
@@ -2945,7 +2947,7 @@ function CommentAvatar({
   return (
     <span
       aria-hidden
-      className={`relative grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[0.6875rem] font-medium text-muted-foreground ${className}`}
+      className={`relative grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[length:calc(var(--spacing)*6*0.353)] font-medium text-muted-foreground ${className}`}
     >
       {initials(name)}
     </span>
@@ -4200,13 +4202,12 @@ function CommentComposer({
     // gap below its own so entries pass under it.
     <div className='sticky top-[var(--crm-tabs-h,3.75rem)] z-[9] grid gap-2 bg-background pb-5 @3xl:top-0'>
       {/* The writer's avatar before the box, drawn as the account menu's:
-          the first letter of each of the name's first two words, in the
-          comments' avatars' proportion (CommentAvatar: 11px in 24px, here
-          18px in 40px). */}
+          the first letter of each of the name's first two words, in its
+          proportion (CommentAvatar). */}
       <div className='flex items-start gap-3'>
         <span
           aria-hidden
-          className='grid size-10 shrink-0 place-items-center rounded-full bg-muted text-lg font-medium text-muted-foreground'
+          className='grid size-10 shrink-0 place-items-center rounded-full bg-muted text-[length:calc(var(--spacing)*10*0.353)] font-medium text-muted-foreground'
         >
           {initials(me)}
         </span>
