@@ -20,7 +20,7 @@ The Vitest configuration resolves the installed `@nocobase/app-client` package r
 
 Tailwind lists plugin files when Vite starts, so restart `pnpm dev` after installing a plugin, or its classes are missing until then.
 
-See `README.MD` for the quick start, and `docs/guide.md` for the demo data, configuration and deployment.
+See `README.MD` for the quick start, and the NocoCRM documentation on docs.nocobase.com (`https://docs.nocobase.com/apps/crm/`, also in Simplified Chinese and Japanese) for the demo data, configuration and deployment; the repository keeps no guide of its own since the documentation was published.
 
 The sidebar's footer (`client/layouts/components/sidebar-footer.tsx`) shows the application's name and version from what the server publishes, `app.displayName` and `app.version`, read from the `package.json` beside the running server, and otherwise from the `package.json` the client was built from (its two fields alone, inlined by Vite), because a host that starts the application elsewhere, as NocoBase Studio's app host does, publishes neither and the footer read v0.0.0.
 

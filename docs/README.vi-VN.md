@@ -73,9 +73,9 @@ Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1
 
 Thêm một dịch vụ mô hình cùng khóa của nó trong **Cài đặt → AI → Mô hình**, chẳng hạn DeepSeek, OpenAI, Claude, Gemini hoặc Qwen. Trợ lý và các agent cần nó; mọi tính năng khác vẫn chạy được khi không có.
 
-[Hướng dẫn](guide.md) (tiếng Anh) trình bày các bước tiếp theo, tài khoản mẫu, vai trò, cấu hình (AI, email, WhatsApp, cơ sở dữ liệu), triển khai và phát triển.
+[Tài liệu NocoCRM](https://docs.nocobase.com/apps/crm/) (tiếng Anh) trình bày các bước đầu tiên, dữ liệu mẫu, vai trò, các Agent, email, WhatsApp và phần cài đặt.
 
-Triển khai thực tế, xem [Triển khai](guide.md#deployment); dùng PostgreSQL và MySQL, xem [Cấu hình](guide.md#configuration).
+Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/crm/development) và [Nâng cấp](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Giấy phép
 

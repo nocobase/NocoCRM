@@ -73,9 +73,9 @@ Buka alamat `Local:` yang ditampilkan `pnpm dev`, biasanya `http://127.0.0.1:130
 
 Tambahkan layanan model beserta kuncinya di **Pengaturan → AI → Model**, misalnya DeepSeek, OpenAI, Claude, Gemini, atau Qwen. Asisten dan para agen memerlukannya; fitur lainnya tetap berjalan tanpanya.
 
-[Panduan](guide.md) (bahasa Inggris) membahas langkah selanjutnya, akun demo, peran, konfigurasi (AI, email, WhatsApp, basis data), deployment, dan pengembangan.
+[Dokumentasi NocoCRM](https://docs.nocobase.com/apps/crm/) (bahasa Inggris) membahas langkah pertama, data demo, peran, para Agent, email, WhatsApp, dan pengaturan.
 
-Untuk produksi, lihat [Deployment](guide.md#deployment); untuk PostgreSQL dan MySQL, lihat [Konfigurasi](guide.md#configuration).
+Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/crm/development) dan [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Lisensi
 
