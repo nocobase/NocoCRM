@@ -73,9 +73,9 @@ Abre la dirección `Local:` que muestra `pnpm dev`, normalmente `http://127.0.0.
 
 Añade un servicio de modelos con su clave en **Configuración → AI → Modelos**, por ejemplo DeepSeek, OpenAI, Claude, Gemini o Qwen. El asistente y los agentes lo necesitan; todo lo demás funciona sin él.
 
-La [guía](guide.md) (en inglés) cubre los siguientes pasos, las cuentas de demostración, los roles, la configuración (IA, correo, WhatsApp, bases de datos), el despliegue y el desarrollo.
+La [documentación de NocoCRM](https://docs.nocobase.com/apps/crm/) (en inglés) cubre los primeros pasos, los datos de demostración, los roles, los agentes, el correo, WhatsApp y los ajustes.
 
-Para producción, consulta [Despliegue](guide.md#deployment); para PostgreSQL y MySQL, consulta [Configuración](guide.md#configuration).
+Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/crm/development) y [Actualización](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Licencia
 

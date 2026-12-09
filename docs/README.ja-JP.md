@@ -73,9 +73,9 @@ APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 
 **設定 → AI → モデル** で、DeepSeek、OpenAI、Claude、Gemini、Qwen などのモデルサービスをキーとともに追加します。アシスタントとエージェントに必要です。それ以外の機能はなくても動きます。
 
-[ガイド](guide.md)（英語）では、その後の手順、デモアカウント、ロール、設定（AI、メール、WhatsApp、データベース）、デプロイ、開発を説明しています。
+[NocoCRM のドキュメント](https://docs.nocobase.com/ja-JP/apps/crm/)では、最初の手順、デモデータ、ロール、Agent、メール、WhatsApp、設定を説明しています。
 
-本番環境へのデプロイは[デプロイ](guide.md#deployment)、PostgreSQL や MySQL で動かす場合は[設定](guide.md#configuration)を参照してください。
+本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/crm/get-started#サーバーにデプロイする)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/crm/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/crm/upgrading)を参照してください。
 
 ## ライセンス
 

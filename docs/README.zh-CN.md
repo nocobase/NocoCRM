@@ -73,9 +73,9 @@ APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 
 在 **设置 → AI → 模型服务** 里添加一个模型服务并填入密钥，比如 DeepSeek、OpenAI、Claude、Gemini 或通义千问。助手和各个 Agent 需要它，其他功能都不需要。
 
-[使用指南](guide.md)（英文）介绍上手步骤、演示账号、角色、配置（AI、邮件、WhatsApp、数据库）、部署和开发。
+[NocoCRM 文档](https://docs.nocobase.com/zh-CN/apps/crm/)介绍上手步骤、演示数据、角色、Agent、邮件、WhatsApp 和设置。
 
-正式部署见[部署](guide.md#deployment)；使用 PostgreSQL 或 MySQL 见[配置](guide.md#configuration)。
+正式部署见[部署到服务器](https://docs.nocobase.com/zh-CN/apps/crm/get-started#部署到服务器)；修改代码或升级到新版本见[开发](https://docs.nocobase.com/zh-CN/apps/crm/development)和[升级](https://docs.nocobase.com/zh-CN/apps/crm/upgrading)。
 
 ## 许可证
 

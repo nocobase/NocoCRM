@@ -73,9 +73,9 @@ Ohne diese Einstellung ist die Standardsprache Englisch. `APP_DEFAULT_LOCALE` gi
 
 Fügen Sie unter **Einstellungen → AI → Modelle** einen Modelldienst mit seinem Schlüssel hinzu, etwa DeepSeek, OpenAI, Claude, Gemini oder Qwen. Der Assistent und die Agenten brauchen ihn; alles andere funktioniert ohne.
 
-Der [Leitfaden](guide.md) (Englisch) beschreibt die nächsten Schritte, die Demokonten, Rollen, die Konfiguration (KI, E-Mail, WhatsApp, Datenbanken), das Deployment und die Entwicklung.
+Die [NocoCRM-Dokumentation](https://docs.nocobase.com/apps/crm/) (Englisch) beschreibt die ersten Schritte, die Demodaten, Rollen, die Agents, E-Mail, WhatsApp und die Einstellungen.
 
-Für den Produktivbetrieb siehe [Deployment](guide.md#deployment); für PostgreSQL und MySQL siehe [Konfiguration](guide.md#configuration).
+Für den Produktivbetrieb siehe [Auf einem Server bereitstellen](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); zum Ändern des Codes und zum Wechsel auf eine neue Version siehe [Entwicklung](https://docs.nocobase.com/apps/crm/development) und [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Lizenz
 
