@@ -193,6 +193,7 @@ export const crmJaJP: CrmWording = {
     scopeCompany: '{{name}}とのメール',
     scopeContacts: '連絡先 {{count}} 件',
     scopeDomain: '@{{domain}} の全員',
+    updateFailed: 'メッセージを更新できませんでした。',
     scopeAnd: '、',
     scopeDeal: 'この商談の連絡先 {{count}} 件とのメール',
     scopeDealCompany: '会社の連絡先 {{count}} 件とのメール',
@@ -1503,7 +1504,7 @@ export const crmJaJP: CrmWording = {
     model: 'モデル',
     removePin: '{{label}} を削除',
     notSetUp:
-      'アシスタントは利用できません。設定 → AI → モデルでモデルサービスを設定するよう管理者に依頼してください。',
+      'アシスタントは利用できません。システム設定 → AI → モデルでモデルサービスを設定するよう管理者に依頼してください。',
     demoSite: 'このデモサイトではアシスタントに質問できません。',
     sendFailed: '質問を送信できませんでした。もう一度お試しください。',
     uploadFailed: '「{{name}}」をアップロードできませんでした。',
@@ -1532,7 +1533,7 @@ export const crmJaJP: CrmWording = {
     nothingOpen: '会話を選択するか、新しく開始してください',
     noAgent: 'Agent がまだありません',
     noAgentDescription:
-      '設定 → AI → モデルでモデルサービスを設定してください。',
+      'システム設定 → AI → モデルでモデルサービスを設定してください。',
     manageAgents: 'モデルを設定',
     send: '送信',
     sending: '送信中…',
@@ -2569,7 +2570,7 @@ export const crmJaJP: CrmWording = {
     checkNow: '今すぐチェック',
     checking: 'ウェブをチェックしています…',
     unavailable:
-      'ウェブでのチェックにはモデルサービスが必要です。設定 → AI → モデルで設定してください。',
+      'ウェブでのチェックにはモデルサービスが必要です。システム設定 → AI → モデルで設定してください。',
     foundSome: '新しいシグナルが見つかりました: {{count}} 件。',
     foundNone: '新しい情報は見つかりませんでした。',
     empty:
@@ -2869,9 +2870,9 @@ export const crmJaJP: CrmWording = {
     selfApproval: 'ほかに承認できる人がいる場合は、自分を承認者に選べません。',
     approvalOpportunity: '承認は、編集権限のある商談に対してのみ申請できます。',
     invalidApprover:
-      '承認できるユーザーの中から承認者を選択してください（設定 → 承認プロセスで設定）。',
+      '承認できるユーザーの中から承認者を選択してください（システム設定 → 承認プロセスで設定）。',
     signalsUnavailable:
-      'ウェブで会社をチェックするにはモデルサービスが必要です。設定 → AI → モデルで設定してください。',
+      'ウェブで会社をチェックするにはモデルサービスが必要です。システム設定 → AI → モデルで設定してください。',
     signalsFailed:
       'ウェブ検索に失敗しました。しばらくしてからもう一度お試しください。',
     noApprovers:

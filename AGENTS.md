@@ -17,9 +17,9 @@ The Workflow plugin is not a dependency of this application: template 1.0.0-beta
 
 ## Default template scope
 
-Default is the clean application starting point. It registers product capabilities but no `app-plugin-*-example` plugins, example pages, application sample services, or sample APIs. Keep runnable demonstrations in `app-template-examples`. Application-owned business server routes start empty; Users supplies the standard Permission Set role scope. The application owns the localized homepage. The Users and Authorization plugins register their respective settings pages, and the notification plugins register the inbox and the notification pages.
+Default is the clean application starting point. It registers product capabilities but no `app-plugin-*-example` plugins, example pages, application sample services, or sample APIs. Application-owned business server routes start empty; Users supplies the standard Permission Set role scope. The application owns the localized homepage. The Users and Authorization plugins register their respective settings pages, and the notification plugins register the inbox and the notification pages.
 
-`database/main/` contains required permission initialization only; application-owned business migrations and seeds start empty. Do not add article history, demo seeds, or compatibility copies from Examples to this template. Existing installations retain their own executed migration sources when upgrading; see the [upgrade migration rules](.agents/skills/nocobase-app-upgrade/references/edge-cases.md#migrations).
+`database/main/` contains required permission initialization only; application-owned business migrations and seeds start empty. Do not add article history, demo seeds, or compatibility copies to this template. Existing installations retain their own executed migration sources when upgrading; see the [upgrade migration rules](.agents/skills/nocobase-app-upgrade/references/edge-cases.md#migrations).
 
 ## Keeping this file small
 
@@ -55,8 +55,10 @@ client/components/ui/     shadcn/ui primitives; add with the CLI, never hand-wri
 client/hooks/             Hooks shared across features
 client/locales/           Every user-visible string; system/ holds the template's copy
 client/service-provider.ts Client startup: services that boot with the application
+client/overrides/         Pages taken over from plugins; index.ts is generated
 server/routes/            HTTP endpoints
 server/providers/         Services and their lifecycle
+server/overrides/         API routes taken over from plugins or the framework; index.ts is generated
 database/main/migrations/      Schema changes
 database/main/seeds/           Required initial data
 database/main/collections/     Generated Collection artifacts; regenerate, never edit
@@ -102,7 +104,9 @@ Put a package your **server** code (`server/`, `database/`, `cli/`) imports in `
 
 A preinstalled plugin provides Skills before it is registered. Check its Client, Server and CLI registrations before relying on runtime features. See the [plugin lifecycle](.agents/skills/nocobase-app-development/references/plugins.md).
 
-**Read a plugin's Skill before building what it already does.** Building a permission system, a notification sender, or a job scheduler by hand when a registered plugin already provides one is the most expensive mistake available here. Register and update plugins with `pnpm nocobase plugin register` and `pnpm nocobase plugin update`; customize a plugin's page through its options or an explicitly registered route component override, never by redeclaring its route. `.agents/skills/` is generated output; never edit a file there. See [plugins](.agents/skills/nocobase-app-development/references/plugins.md).
+**Read a plugin's Skill before building what it already does.** Building a permission system, a notification sender, or a job scheduler by hand when a registered plugin already provides one is the most expensive mistake available here. Register and update plugins with `pnpm nocobase plugin register` and `pnpm nocobase plugin update`; customize a plugin's page through its options or by ejecting it, never by redeclaring its route. `.agents/skills/` is generated output; never edit a file there. See [plugins](.agents/skills/nocobase-app-development/references/plugins.md).
+
+**Change a page or an API route a plugin or the framework provides only through `client/overrides/` and `server/overrides/`.** Eject it with `pnpm nocobase plugin eject`, or write a route override by hand under `server/overrides/_app/`; the `index.ts` in each directory is generated. See [plugin overrides](.agents/skills/nocobase-app-development/references/plugin-overrides.md).
 
 ### Running the application
 
@@ -120,7 +124,7 @@ For any UI work, start with [the frontend workflow](.agents/skills/nocobase-app-
 
 `client/routing/`, `client/layouts/`, `client/theme/`, the server entry points, the `package.json` scripts that call `nocobase`, and the tsconfigs are the scaffolding the template provides. It is still this application's own source — it shipped to the user and they may change it — but it is the part the template evolves, so an edit there is what a future upgrade has to reconcile.
 
-Prefer the mechanism the system already provides. Declare a page in `client/routes.ts` and add `navigation` when it needs a menu entry; pages load data through `useApiClient`. A page uses `authz` to restrict access; a plugin page is customized through an option or an override. Before editing the shell to add a menu, check the route and its `navigation` declaration.
+Prefer the mechanism the system already provides. Declare a page in `client/routes.ts` and add `navigation` when it needs a menu entry; pages load data through `useApiClient`. A page uses `authz` to restrict access; a plugin page or API route is customized through an option or by ejecting it. Before editing the shell to add a menu, check the route and its `navigation` declaration.
 
 When the built-in mechanism genuinely cannot express what is being asked, changing this structure is a legitimate answer — not a last resort to apologize for. Do it deliberately, and leave the next agent enough to work with:
 

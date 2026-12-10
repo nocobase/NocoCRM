@@ -194,6 +194,7 @@ export const crmPtBR: CrmWording = {
     scopeCompany: 'Seus e-mails com {{name}}',
     scopeContacts: '{{count}} contatos',
     scopeDomain: 'todos em @{{domain}}',
+    updateFailed: 'Não foi possível atualizar a mensagem.',
     scopeAnd: ' e ',
     scopeDeal: 'Seus e-mails com os {{count}} contatos da oportunidade',
     scopeDealCompany: 'Seus e-mails com os {{count}} contatos da empresa',
@@ -1516,7 +1517,7 @@ export const crmPtBR: CrmWording = {
     model: 'Modelo',
     removePin: 'Remover {{label}}',
     notSetUp:
-      'O assistente não está disponível. Peça a um administrador para configurar um serviço de modelo em Configurações → AI → Modelos.',
+      'O assistente não está disponível. Peça a um administrador para configurar um serviço de modelo em Configurações do sistema → AI → Modelos.',
     demoSite: 'Neste site de demonstração o assistente não recebe perguntas.',
     sendFailed: 'A pergunta não foi enviada. Tente novamente.',
     uploadFailed: 'Não foi possível enviar "{{name}}".',
@@ -1545,7 +1546,7 @@ export const crmPtBR: CrmWording = {
     nothingOpen: 'Escolha uma conversa ou inicie uma nova',
     noAgent: 'Nenhum Agent ainda',
     noAgentDescription:
-      'Configure um serviço de modelos em Configurações → AI → Modelos.',
+      'Configure um serviço de modelos em Configurações do sistema → AI → Modelos.',
     manageAgents: 'Configurar modelos',
     send: 'Enviar',
     sending: 'Enviando…',
@@ -2592,7 +2593,7 @@ export const crmPtBR: CrmWording = {
     checkNow: 'Verificar agora',
     checking: 'Verificando na web…',
     unavailable:
-      'A verificação na web precisa de um serviço de modelo, configurado em Configurações → AI → Modelos.',
+      'A verificação na web precisa de um serviço de modelo, configurado em Configurações do sistema → AI → Modelos.',
     foundSome: 'Novos sinais encontrados: {{count}}.',
     foundNone: 'Nada de novo encontrado.',
     empty:
@@ -2893,9 +2894,9 @@ export const crmPtBR: CrmWording = {
     approvalOpportunity:
       'Uma aprovação só pode ser criada para uma oportunidade que você pode editar.',
     invalidApprover:
-      'Escolha um aprovador entre quem pode aprovar, definido em Configurações → Processo de aprovação.',
+      'Escolha um aprovador entre quem pode aprovar, definido em Configurações do sistema → Processo de aprovação.',
     signalsUnavailable:
-      'Verificar uma empresa na web precisa de um serviço de modelo, configurado em Configurações → AI → Modelos.',
+      'Verificar uma empresa na web precisa de um serviço de modelo, configurado em Configurações do sistema → AI → Modelos.',
     signalsFailed: 'A pesquisa na web falhou. Tente novamente mais tarde.',
     noApprovers:
       'Nenhuma pessoa indicada aqui está ativa e tem a permissão Decidir aprovações, portanto nenhuma solicitação poderia ser enviada.',

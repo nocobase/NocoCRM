@@ -588,26 +588,10 @@ const koKR: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: '비즈니스 구성' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: '할당된 역할',
-    backToSource: '이전 페이지로 돌아가기',
-    disableTitle: '사용자 "{{name}}"을(를) 사용 중지할까요?',
-    disableHint: '이 사용자는 로그인할 수 없게 되며 기존 세션이 종료됩니다.',
-    enableTitle: '사용자 "{{name}}"을(를) 사용하도록 설정할까요?',
-    enableHint: '이 사용자가 다시 로그인할 수 있게 됩니다.',
-    revokeTitle: '"{{name}}"의 세션을 종료할까요?',
-    revokeHint: '이 사용자는 다시 로그인해야 합니다.',
-    noAssignedRoles: '할당된 역할 없음',
-    roleFilterIncomplete: '역할 범위와 역할을 모두 선택하거나 필터를 지우세요.',
-    userSearch: '이름, 사용자 이름 또는 이메일 검색',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
-    userActionSaved: {
-      disable: '사용자 "{{name}}"을(를) 사용 중지했습니다',
-      enable: '사용자 "{{name}}"을(를) 사용하도록 설정했습니다',
-      revokeSessions: '"{{name}}"의 활성 세션을 종료했습니다',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

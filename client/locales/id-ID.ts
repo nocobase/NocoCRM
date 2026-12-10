@@ -594,28 +594,10 @@ const idID: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: 'Konfigurasi bisnis' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: 'Peran yang ditetapkan',
-    backToSource: 'Kembali ke halaman sebelumnya',
-    disableTitle: 'Nonaktifkan pengguna "{{name}}"?',
-    disableHint:
-      'Pengguna ini tidak akan dapat masuk dan sesi yang ada akan berakhir.',
-    enableTitle: 'Aktifkan pengguna "{{name}}"?',
-    enableHint: 'Pengguna ini akan dapat masuk lagi.',
-    revokeTitle: 'Cabut sesi "{{name}}"?',
-    revokeHint: 'Pengguna ini harus masuk lagi.',
-    noAssignedRoles: 'Tidak ada peran yang ditetapkan',
-    roleFilterIncomplete:
-      'Pilih cakupan peran dan peran sekaligus, atau hapus filter.',
-    userSearch: 'Cari nama, nama pengguna, atau email',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Kelola akun, akses, dan sesi aktif.',
-    userActionSaved: {
-      disable: 'Pengguna "{{name}}" dinonaktifkan',
-      enable: 'Pengguna "{{name}}" diaktifkan',
-      revokeSessions: 'Sesi aktif "{{name}}" dicabut',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

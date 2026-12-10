@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// The patched Agents plugin (patches/@nocobase__app-plugin-agents@2.0.0-beta.24.patch):
+// The patched Agents plugin (patches/@nocobase__app-plugin-agents@2.0.0-beta.28.patch):
 // Ollama's web search API for an Ollama service on ollama.com, until the
 // plugin ships its own. Read from the installed files, which the patch
 // changed; a plugin version the patch no longer applies to fails the

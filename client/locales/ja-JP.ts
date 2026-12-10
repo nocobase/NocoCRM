@@ -593,28 +593,10 @@ const jaJP: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: '業務設定' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: '割り当て済みのロール',
-    backToSource: '前のページに戻る',
-    disableTitle: 'ユーザー「{{name}}」を無効にしますか？',
-    disableHint:
-      'このユーザーはログインできなくなり、既存のセッションは終了します。',
-    enableTitle: 'ユーザー「{{name}}」を有効にしますか？',
-    enableHint: 'このユーザーは再びログインできるようになります。',
-    revokeTitle: '「{{name}}」のセッションを取り消しますか？',
-    revokeHint: 'このユーザーは再ログインが必要になります。',
-    noAssignedRoles: '割り当てられたロールなし',
-    roleFilterIncomplete:
-      'ロールの範囲とロールの両方を選ぶか、フィルターをクリアしてください。',
-    userSearch: '名前、ユーザー名、メールアドレスを検索',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription: 'アカウント、アクセス、有効なセッションを管理します。',
-    userActionSaved: {
-      disable: 'ユーザー「{{name}}」を無効にしました',
-      enable: 'ユーザー「{{name}}」を有効にしました',
-      revokeSessions: '「{{name}}」のアクティブなセッションを取り消しました',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

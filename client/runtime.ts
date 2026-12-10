@@ -4,9 +4,10 @@ import { defineAppRuntime } from '@nocobase/app-client/runtime';
 
 import { headerActionOverrides, headerActions } from './header-actions.js';
 import locales from './locales/index.js';
+import ejectedPages from './overrides/index.js';
 import plugins from './plugins.js';
 import reactProviders from './react-providers.js';
-import routeComponentOverrides from './route-overrides.js';
+import crmPageOverrides from './route-overrides.js';
 import { createApplicationRoutes } from './routes.js';
 import serviceProviders from './service-provider.js';
 
@@ -35,7 +36,9 @@ const appRuntime = defineAppRuntime({
   headerActions,
   headerActionOverrides,
   excludedRouteIds,
-  routeComponentOverrides,
+  // Plugin pages this application took over with `nocobase plugin eject` (the module is generated), then the CRM's
+  // hand-written replacements (route-overrides.ts), which wrap a plugin's own page rather than copy it.
+  routeComponentOverrides: [...ejectedPages, ...crmPageOverrides],
 });
 
 export default appRuntime;

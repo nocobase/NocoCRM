@@ -194,6 +194,7 @@ export const crmEsES: CrmWording = {
     scopeCompany: 'Tu correo con {{name}}',
     scopeContacts: '{{count}} contactos',
     scopeDomain: 'todos los de @{{domain}}',
+    updateFailed: 'No se pudo actualizar el mensaje.',
     scopeAnd: ' y ',
     scopeDeal: 'Tu correo con los {{count}} contactos de la oportunidad',
     scopeDealCompany: 'Tu correo con los {{count}} contactos de la empresa',
@@ -1531,7 +1532,7 @@ export const crmEsES: CrmWording = {
     model: 'Modelo',
     removePin: 'Quitar {{label}}',
     notSetUp:
-      'El asistente no está disponible. Pide a un administrador que configure un servicio de modelo en Configuración → AI → Modelos.',
+      'El asistente no está disponible. Pide a un administrador que configure un servicio de modelo en Configuración del sistema → AI → Modelos.',
     demoSite: 'En este sitio de demostración el asistente no recibe preguntas.',
     sendFailed: 'La pregunta no se ha enviado. Inténtalo de nuevo.',
     uploadFailed: 'No se ha podido subir "{{name}}".',
@@ -1560,7 +1561,7 @@ export const crmEsES: CrmWording = {
     nothingOpen: 'Elige una conversación o inicia una nueva',
     noAgent: 'Aún no hay ningún Agent',
     noAgentDescription:
-      'Configure un servicio de modelos en Configuración → AI → Modelos.',
+      'Configure un servicio de modelos en Configuración del sistema → AI → Modelos.',
     manageAgents: 'Configurar modelos',
     send: 'Enviar',
     sending: 'Enviando…',
@@ -2610,7 +2611,7 @@ export const crmEsES: CrmWording = {
     checkNow: 'Revisar ahora',
     checking: 'Buscando en la web…',
     unavailable:
-      'Revisar en la web requiere un servicio de modelo, configurado en Configuración → AI → Modelos.',
+      'Revisar en la web requiere un servicio de modelo, configurado en Configuración del sistema → AI → Modelos.',
     foundSome: 'Nuevas señales encontradas: {{count}}.',
     foundNone: 'No se ha encontrado nada nuevo.',
     empty:
@@ -2912,9 +2913,9 @@ export const crmEsES: CrmWording = {
     approvalOpportunity:
       'Solo se puede crear una aprobación para una oportunidad que puedas editar.',
     invalidApprover:
-      'Elige un aprobador entre quienes pueden aprobar, definidos en Configuración → Proceso de aprobación.',
+      'Elige un aprobador entre quienes pueden aprobar, definidos en Configuración del sistema → Proceso de aprobación.',
     signalsUnavailable:
-      'Revisar una empresa en la web requiere un servicio de modelo, configurado en Configuración → AI → Modelos.',
+      'Revisar una empresa en la web requiere un servicio de modelo, configurado en Configuración del sistema → AI → Modelos.',
     signalsFailed: 'La búsqueda web ha fallado. Inténtalo de nuevo más tarde.',
     noApprovers:
       'Ninguna de las personas indicadas está activa y tiene el permiso Decidir aprobaciones, por lo que no se podría enviar ninguna solicitud.',

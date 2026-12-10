@@ -1,5 +1,6 @@
-// What the CRM adds to NocoBase 3's prepared Users page
-// (client/pages/settings/accounts/): the Invite button, Reset password and
+// What the CRM adds to the Users list it ejected from the Users plugin
+// (client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, with
+// client/pages/settings/accounts/): the Invite button, Reset password and
 // Delete in a row's actions menu, each offered only to whoever holds the
 // users plugin's action, and a deletion the CRM refuses saying why.
 import { apiClientToken } from '@nocobase/app-client';
@@ -23,7 +24,15 @@ import { Route, Routes } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import packageMetadata from '../../package.json' with { type: 'json' };
 import enUS from '../../client/locales/en-US.js';
-import UsersPage from '../../client/pages/settings/users.js';
+import { defineClientPlugin } from '@nocobase/app-client/plugins';
+import usersPlugin from '@nocobase/app-plugin-users/client';
+import UsersPage from '../../client/overrides/@nocobase/app-plugin-users/pages/users/users.js';
+
+// The Users plugin's translations alone, without its routes and providers.
+const usersLocales = defineClientPlugin({
+  packageName: '@nocobase/app-plugin-users',
+  locales: usersPlugin().locales,
+});
 
 const alice = {
   id: 'alice',
@@ -75,8 +84,10 @@ function setup(
     </AuthenticationProvider>,
     {
       route,
-      namespace: packageMetadata.name,
-      namespaces: { [packageMetadata.name]: enUS },
+      // The copy translates in the plugin's namespace, the CRM's additions in its own (APP_NS).
+      plugins: [usersLocales()],
+      namespace: '@nocobase/app-plugin-users',
+      application: { namespace: packageMetadata.name, resources: enUS },
       fetch: answerApi(api),
       services: (app) => {
         app.container.instance(authenticationClientToken, {

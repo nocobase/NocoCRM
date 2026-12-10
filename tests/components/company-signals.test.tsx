@@ -145,7 +145,7 @@ it('says when nothing can search, and offers no changes to a reader', () => {
   render(heading());
   expect(
     screen.getByText(
-      'Checking on the web needs a model service, set up in Settings → AI → Model services.',
+      'Checking on the web needs a model service, set up in System settings → AI → Model services.',
     ),
   ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();

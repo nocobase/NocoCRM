@@ -96,7 +96,8 @@ describe('System settings', () => {
   it("draws the Users list and the AI pages the CRM's way, the plugins' routes otherwise", async () => {
     const routes = await resolved();
     const users = byId(routes, '@nocobase/app-plugin-users:settingsUsers');
-    const crmUsers = await import('../../client/pages/settings/users.js');
+    const crmUsers =
+      await import('../../client/overrides/@nocobase/app-plugin-users/pages/users/users.js');
     expect((await users.componentLoader!()).default).toBe(crmUsers.default);
     // New user and Edit user stay the plugin's.
     const edit = byId(routes, '@nocobase/app-plugin-users:settingsUserEdit');

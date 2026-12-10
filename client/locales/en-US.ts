@@ -14,27 +14,9 @@ const enUS = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: 'Business configuration' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: 'Assigned roles',
-    backToSource: 'Return to previous page',
-    disableTitle: 'Disable user "{{name}}"?',
-    disableHint:
-      'This user will be unable to sign in and existing sessions will end.',
-    enableTitle: 'Enable user "{{name}}"?',
-    enableHint: 'This user will be able to sign in again.',
-    revokeTitle: 'Revoke sessions for "{{name}}"?',
-    revokeHint: 'This user will need to sign in again.',
-    noAssignedRoles: 'No assigned roles',
-    roleFilterIncomplete:
-      'Choose both a role scope and a role, or clear the filters.',
-    userSearch: 'Search names, usernames or emails',
-    userActionSaved: {
-      disable: 'Disabled user "{{name}}"',
-      enable: 'Enabled user "{{name}}"',
-      revokeSessions: 'Revoked active sessions for "{{name}}"',
-    },
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription:
       'Manage accounts, roles and sessions. New accounts start with Member selected; you can replace or remove it. Accounts without roles retain account basics only.',
   },

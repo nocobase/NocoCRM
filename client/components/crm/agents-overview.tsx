@@ -23,7 +23,6 @@ import {
 } from './api.js';
 import { ErrorNotice } from './common.js';
 import {
-  useAgentReadiness,
   useAssistantDescription,
   useAssistantModelChoices,
   useAssistantName,
@@ -90,8 +89,9 @@ export function AgentsOverview(): ReactElement {
 function NoModelBanner(): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
+  // In the status warning tone, apart from the white cards below it.
   return (
-    <Alert>
+    <Alert className='border-(--status-warning)/25 bg-(--status-warning-background) *:[svg]:text-(--status-warning)'>
       <BrainCircuit />
       <AlertTitle>{text('agentChat.offline.noModel')}</AlertTitle>
       <AlertDescription>{text('agents.overview.noModelHint')}</AlertDescription>
@@ -185,7 +185,6 @@ export function AssistantControls({
   // sends only `chat`).
   const on = meta?.assistantSwitch ?? meta?.chat === true;
   const admin = meta?.settingsAccess === true;
-  const readiness = useAgentReadiness();
   const turn = async (enabled: boolean): Promise<void> => {
     setSaving(true);
     onError(undefined);
@@ -212,21 +211,14 @@ export function AssistantControls({
         <Badge className='shrink-0' variant='muted'>
           {text('agents.off')}
         </Badge>
-      ) : meta?.assistant !== true || readiness.state === 'ready' ? (
-        // With no model set up, On as its switch says: the Agents page's
-        // banner says why nothing answers.
+      ) : (
+        // On as its switch says, whether or not a model can answer: the
+        // page's banner says why nothing answers (NoModelBanner), never
+        // the card.
         <Badge className='shrink-0' variant='success'>
           {text('agents.enabledTag')}
         </Badge>
-      ) : readiness.state === 'unavailable' ? (
-        <Badge
-          className='min-w-0 truncate'
-          variant='muted'
-          title={readiness.reason}
-        >
-          {readiness.reason}
-        </Badge>
-      ) : null}
+      )}
     </>
   );
 }

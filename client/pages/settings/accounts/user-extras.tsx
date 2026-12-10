@@ -1,5 +1,5 @@
-// What the CRM adds to NocoBase 3's prepared Users page
-// (client/pages/settings/users.tsx), which lists, creates, edits, disables
+// What the CRM adds to the Users plugin's list, in the copy it ejected
+// (client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx), which lists, creates, edits, disables
 // and signs people out but neither invites, resets a password nor deletes:
 // the Invite button beside New user, Reset password and Delete in a row's
 // menu (user-row-extras.tsx), and the pending invitations under the table. Each is offered only to

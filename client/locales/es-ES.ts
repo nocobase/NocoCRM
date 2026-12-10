@@ -595,28 +595,10 @@ const esES: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: 'Configuración del negocio' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: 'Roles asignados',
-    backToSource: 'Volver a la página anterior',
-    disableTitle: '¿Deshabilitar al usuario "{{name}}"?',
-    disableHint:
-      'Este usuario no podrá iniciar sesión y sus sesiones abiertas finalizarán.',
-    enableTitle: '¿Habilitar al usuario "{{name}}"?',
-    enableHint: 'Este usuario podrá volver a iniciar sesión.',
-    revokeTitle: '¿Revocar las sesiones de "{{name}}"?',
-    revokeHint: 'Este usuario tendrá que volver a iniciar sesión.',
-    noAssignedRoles: 'Sin roles asignados',
-    roleFilterIncomplete:
-      'Elige un ámbito de rol y un rol, o borra los filtros.',
-    userSearch: 'Buscar por nombre, nombre de usuario o correo',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Gestiona cuentas, accesos y sesiones activas.',
-    userActionSaved: {
-      disable: 'Usuario "{{name}}" deshabilitado',
-      enable: 'Usuario "{{name}}" habilitado',
-      revokeSessions: 'Sesiones activas de "{{name}}" revocadas',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

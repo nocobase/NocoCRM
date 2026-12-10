@@ -1,5 +1,5 @@
 diff --git a/dist/server/online/gateway.js b/dist/server/online/gateway.js
-index 8c6a4f817d50c128a0c3c65ec1de9d519561af48..e47f10082022e85a416df7bc495518dc3fc765f4 100644
+index 96182f7..692a76a 100644
 --- a/dist/server/online/gateway.js
 +++ b/dist/server/online/gateway.js
 @@ -1,5 +1,6 @@
@@ -9,7 +9,7 @@ index 8c6a4f817d50c128a0c3c65ec1de9d519561af48..e47f10082022e85a416df7bc495518dc
  import { WebSearchBudget } from './search/budget.js';
  /**
   * The model gateway online agents' runs call (`ModelGateway`): the catalog of what the enabled model services offer,
-@@ -536,6 +537,9 @@ export function createModelGateway(source, options = {}) {
+@@ -592,6 +593,9 @@ export function createModelGateway(source, options = {}) {
                          try {
                              if (connection.provider === 'deepseek')
                                  return await deepseekSearch(connection, query, querySignal);
@@ -20,7 +20,7 @@ index 8c6a4f817d50c128a0c3c65ec1de9d519561af48..e47f10082022e85a416df7bc495518dc
                              const result = await generateText({
                                  ...call,
 diff --git a/dist/server/online/search/capabilities.js b/dist/server/online/search/capabilities.js
-index b1329f02b1be8e7fd799a1d55a5152e046743176..4aaa62da69ae5c4506af5c77486556d3a360b1b8 100644
+index b1329f0..4aaa62d 100644
 --- a/dist/server/online/search/capabilities.js
 +++ b/dist/server/online/search/capabilities.js
 @@ -22,6 +22,11 @@ const definitions = {
@@ -61,11 +61,11 @@ index b1329f02b1be8e7fd799a1d55a5152e046743176..4aaa62da69ae5c4506af5c77486556d3
          return false;
 diff --git a/dist/server/online/search/ollama.js b/dist/server/online/search/ollama.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..644723f31bc667cdc5bd7bb85fc49f4b70bfa518
+index 0000000..644723f
 --- /dev/null
 +++ b/dist/server/online/search/ollama.js
 @@ -0,0 +1,102 @@
-+// NocoCRM patch (patches/@nocobase__app-plugin-agents@2.0.0-beta.24.patch): Ollama's web search API for an Ollama
++// NocoCRM patch (patches/@nocobase__app-plugin-agents@2.0.0-beta.28.patch): Ollama's web search API for an Ollama
 +// service on ollama.com, as deepseek.js does DeepSeek's, until the plugin ships its own. See docs.ollama.com/capabilities/web-search.
 +import { z } from 'zod';
 +import { ModelError } from '../gateway.js';

@@ -562,26 +562,10 @@ const zhTW: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: '業務設定' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: '已指派角色',
-    backToSource: '返回上一頁',
-    disableTitle: '停用使用者「{{name}}」？',
-    disableHint: '此使用者將無法登入，現有的工作階段也會結束。',
-    enableTitle: '啟用使用者「{{name}}」？',
-    enableHint: '此使用者將可以重新登入。',
-    revokeTitle: '撤銷「{{name}}」的工作階段？',
-    revokeHint: '此使用者需要重新登入。',
-    noAssignedRoles: '未指派角色',
-    roleFilterIncomplete: '請同時選擇角色範圍和角色，或清除篩選。',
-    userSearch: '搜尋姓名、使用者名稱或電子郵件',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription: '管理帳號、存取權限和登入工作階段。',
-    userActionSaved: {
-      disable: '已停用使用者「{{name}}」',
-      enable: '已啟用使用者「{{name}}」',
-      revokeSessions: '已撤銷「{{name}}」的所有工作階段',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

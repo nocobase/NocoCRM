@@ -197,6 +197,7 @@ export const crmDeDE: CrmWording = {
     scopeCompany: 'Ihre E-Mails mit {{name}}',
     scopeContacts: '{{count}} Kontakten',
     scopeDomain: 'allen bei @{{domain}}',
+    updateFailed: 'Die Nachricht konnte nicht aktualisiert werden.',
     scopeAnd: ' und ',
     scopeDeal: 'Ihre E-Mails mit den {{count}} Kontakten des Deals',
     scopeDealCompany:
@@ -1538,7 +1539,7 @@ export const crmDeDE: CrmWording = {
     model: 'Modell',
     removePin: '{{label}} entfernen',
     notSetUp:
-      'Der Assistent ist nicht verfügbar. Bitten Sie einen Administrator, unter Einstellungen → AI → Modelle einen Modelldienst einzurichten.',
+      'Der Assistent ist nicht verfügbar. Bitten Sie einen Administrator, unter Systemeinstellungen → AI → Modelle einen Modelldienst einzurichten.',
     demoSite: 'Auf dieser Demo-Website nimmt der Assistent keine Fragen an.',
     sendFailed: 'Die Frage wurde nicht gesendet. Versuchen Sie es erneut.',
     uploadFailed: '„{{name}}“ konnte nicht hochgeladen werden.',
@@ -1568,7 +1569,7 @@ export const crmDeDE: CrmWording = {
     nothingOpen: 'Wählen Sie eine Unterhaltung aus oder beginnen Sie eine neue',
     noAgent: 'Noch kein Agent',
     noAgentDescription:
-      'Richten Sie unter Einstellungen → AI → Modelle einen Modelldienst ein.',
+      'Richten Sie unter Systemeinstellungen → AI → Modelle einen Modelldienst ein.',
     manageAgents: 'Modelle einrichten',
     send: 'Senden',
     sending: 'Wird gesendet…',
@@ -2629,7 +2630,7 @@ export const crmDeDE: CrmWording = {
     checkNow: 'Jetzt prüfen',
     checking: 'Web wird geprüft…',
     unavailable:
-      'Die Prüfung im Web erfordert einen Modelldienst, einzurichten unter Einstellungen → AI → Modelle.',
+      'Die Prüfung im Web erfordert einen Modelldienst, einzurichten unter Systemeinstellungen → AI → Modelle.',
     foundSome: 'Neue Signale gefunden: {{count}}.',
     foundNone: 'Nichts Neues gefunden.',
     empty:
@@ -2937,9 +2938,9 @@ export const crmDeDE: CrmWording = {
     approvalOpportunity:
       'Eine Genehmigung kann nur für eine Verkaufschance angefordert werden, die Sie bearbeiten dürfen.',
     invalidApprover:
-      'Wählen Sie einen Genehmiger aus dem Kreis der Berechtigten, festgelegt unter Einstellungen → Genehmigungsprozess.',
+      'Wählen Sie einen Genehmiger aus dem Kreis der Berechtigten, festgelegt unter Systemeinstellungen → Genehmigungsprozess.',
     signalsUnavailable:
-      'Die Prüfung eines Unternehmens im Web erfordert einen Modelldienst, einzurichten unter Einstellungen → AI → Modelle.',
+      'Die Prüfung eines Unternehmens im Web erfordert einen Modelldienst, einzurichten unter Systemeinstellungen → AI → Modelle.',
     signalsFailed:
       'Die Websuche ist fehlgeschlagen. Versuchen Sie es später erneut.',
     noApprovers:

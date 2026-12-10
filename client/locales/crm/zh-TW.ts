@@ -187,6 +187,7 @@ export const crmZhTW: CrmWording = {
     scopeCompany: '你與{{name}}的往來郵件',
     scopeContacts: '{{count}} 位聯絡人',
     scopeDomain: '@{{domain}} 的所有人',
+    updateFailed: '無法更新這封郵件。',
     scopeAnd: '和',
     scopeDeal: '你與本商機 {{count}} 位聯絡人的往來郵件',
     scopeDealCompany: '你與公司的 {{count}} 位聯絡人的往來郵件',
@@ -1433,7 +1434,7 @@ export const crmZhTW: CrmWording = {
     model: '模型',
     removePin: '移除{{label}}',
     notSetUp:
-      '助理暫時無法使用，請聯絡管理員在 設定 → AI → 模型 裡設定模型服務。',
+      '助理暫時無法使用，請聯絡管理員在 系統設定 → AI → 模型 裡設定模型服務。',
     demoSite: '展示站上不能向助手提問。',
     sendFailed: '問題沒有送出，請重試。',
     uploadFailed: '「{{name}}」上傳失敗。',
@@ -1460,7 +1461,7 @@ export const crmZhTW: CrmWording = {
       '問 Agent 關於你的記錄的問題，它提出的變更由你確認後執行。',
     nothingOpen: '選擇一個對話，或新增一個',
     noAgent: '還沒有 Agent',
-    noAgentDescription: '在 設定 → AI → 模型 裡設定模型服務。',
+    noAgentDescription: '在 系統設定 → AI → 模型 裡設定模型服務。',
     manageAgents: '設定模型',
     send: '傳送',
     sending: '傳送中…',
@@ -2445,7 +2446,7 @@ export const crmZhTW: CrmWording = {
     watch: '關注',
     checkNow: '立即檢查',
     checking: '正在連網檢查…',
-    unavailable: '連網檢查需要先在「設定 → AI → 模型」裡設定模型服務。',
+    unavailable: '連網檢查需要先在「系統設定 → AI → 模型」裡設定模型服務。',
     foundSome: '發現 {{count}} 則新訊號。',
     foundNone: '沒有發現新訊號。',
     empty:
@@ -2731,9 +2732,10 @@ export const crmZhTW: CrmWording = {
     endBeforeStart: '結束時間不能早於任務時間。',
     selfApproval: '有其他人可以審批時，不能選自己為審批人。',
     approvalOpportunity: '只能為自己負責的商機發起審批。',
-    invalidApprover: '請從可審批的人中選擇審批人（在設定 → 審批流程中設定）。',
+    invalidApprover:
+      '請從可審批的人中選擇審批人（在系統設定 → 審批流程中設定）。',
     signalsUnavailable:
-      '連網檢查公司需要先在「設定 → AI → 模型」裡設定模型服務。',
+      '連網檢查公司需要先在「系統設定 → AI → 模型」裡設定模型服務。',
     signalsFailed: '連網搜尋失敗，請稍後再試。',
     noApprovers: '所選的人中沒有啟用且擁有審批權限的，這樣任何申請都無法提交。',
     conflict: '記錄已變更，請重新整理後重試。',
