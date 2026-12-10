@@ -1,5 +1,6 @@
 import type { Application } from '@nocobase/app-server/application';
 import { driveManagerToken } from '@nocobase/app-server/drive';
+import { loggingToken } from '@nocobase/app-server/logging';
 import type { DemoImportContext } from '@nocobase/app-plugin-demo-mode/server/tokens';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { mailServiceToken } from '@nocobase/app-plugin-mail/server';
@@ -110,6 +111,9 @@ export async function clearDemoBusiness(app: Application): Promise<void> {
         userId: String(account.userId),
         status: String(account.status),
       })),
+      {
+        logger: app.container.resolve(loggingToken).getLogger('crm-demo-mail'),
+      },
     );
   }
 

@@ -4,7 +4,7 @@ import {
   waitForDemoMailboxRemoval,
 } from '../../server/providers/crm/demo-mail-cleanup.js';
 
-type Listed = { id: string; removalFailed?: boolean };
+type Listed = { id: string; status?: string; removalFailed?: boolean };
 
 // A Mail stand-in whose listAccounts answers with the next snapshot per call.
 function fakeMail(snapshots: Listed[][]) {
@@ -94,5 +94,51 @@ describe('demo mailbox cleanup', () => {
         fast,
       ),
     ).rejects.toThrow('database down');
+  });
+
+  it('logs what is still pending while a removal is slow, then how long it took', async () => {
+    const both = [
+      { id: 'a', status: 'removing', removalFailed: true },
+      { id: 'b', status: 'removing' },
+    ];
+    // The first poll comes before any report is due.
+    const mail = fakeMail([both, both, [{ id: 'b', status: 'removing' }], []]);
+    const logger = { info: vi.fn() };
+    await waitForDemoMailboxRemoval(
+      mail,
+      [
+        { id: 'a', userId: 'u' },
+        { id: 'b', userId: 'u' },
+      ],
+      { intervalMs: 5, reportEveryMs: 1, logger },
+    );
+    expect(logger.info.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          pending: [
+            { id: 'a', status: 'removing', removalFailed: true },
+            { id: 'b', status: 'removing', removalFailed: false },
+          ],
+        }),
+        'Waiting for Mail to remove demo mailboxes',
+      ],
+      [
+        expect.objectContaining({
+          pending: [{ id: 'b', status: 'removing', removalFailed: false }],
+        }),
+        'Waiting for Mail to remove demo mailboxes',
+      ],
+      [expect.objectContaining({ accounts: 2 }), 'Demo mailboxes removed'],
+    ]);
+  });
+
+  it('logs nothing when removal finishes before the first report', async () => {
+    const mail = fakeMail([[{ id: 'a', status: 'removing' }], []]);
+    const logger = { info: vi.fn() };
+    await waitForDemoMailboxRemoval(mail, [{ id: 'a', userId: 'u' }], {
+      ...fast,
+      logger,
+    });
+    expect(logger.info).not.toHaveBeenCalled();
   });
 });
