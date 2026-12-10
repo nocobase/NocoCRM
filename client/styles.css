@@ -568,10 +568,10 @@ label:has(> .sr-only:focus-visible),
 }
 
 /* Dialogs, confirmations, alerts and toasts as the template draws them
-   (template client/styles.css). Application change: every tag is the
-   template's small badge (its `data-size='sm'`), in the badge shape: the
-   CRM's tags sit beside names and on dense cards and rows, and a status
-   column keeps the same size as the tags around it. */
+   (template client/styles.css), and its one compact badge: a status in a
+   table's column, among a record's particulars, beside a title or on a card,
+   `data-size='sm'` drawing the same badge. The CRM drew every tag this way as
+   its own change until template 2.0.0-beta.13, which made it the template's. */
 [data-slot='badge'] {
   border-radius: var(--radius-md);
   min-height: calc(var(--spacing) * 5.5);

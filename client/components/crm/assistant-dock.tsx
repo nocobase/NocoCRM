@@ -155,13 +155,18 @@ export function AssistantDock(): ReactElement | null {
   )
     return null;
   const questions = questionsFor(pathname, record);
-  const placeholder =
-    unavailable ??
-    toText(
-      record
-        ? text(`dock.placeholderFor.${record.entity}`)
-        : text('dock.placeholder'),
-    );
+  // Without a model the reason is a sentence pointing to the settings, too
+  // long for the one-line box: it says only that no model is set up (the
+  // panel and the Agents page's banner say the rest).
+  const placeholder = unavailable
+    ? readiness.agent
+      ? unavailable
+      : toText(text('agentChat.offline.noModel'))
+    : toText(
+        record
+          ? text(`dock.placeholderFor.${record.entity}`)
+          : text('dock.placeholder'),
+      );
   // Open while it is being used or holds something; one line otherwise.
   const expanded =
     !unavailable &&

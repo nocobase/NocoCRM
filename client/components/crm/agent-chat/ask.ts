@@ -75,30 +75,60 @@ type AgentReadiness =
   | { state: 'ready'; agent: ChatAgent; reason?: undefined }
   | { state: 'unavailable'; agent: ChatAgent | null; reason: string };
 
-// The agents a person chats with: the assistant alone, the plugin's native
-// chat named as the CRM names it (Sales Expert, in the viewer's language);
-// the agents runners report work on the CRM through its CLI, not here.
+// The agents a person chats with: the assistant alone, named as the CRM
+// names it (Sales Expert, in the viewer's language); the agents runners
+// report work on the CRM through its CLI, not here.
+//
+// Since Agents 2.0.0-beta.28 the plugin's catalog no longer lists a native
+// `online` agent: it lists one Chat Agent per chat model, which governs only
+// the plugin's own panel conversations (source `panel`). The CRM's
+// conversations (source `crm`) still start with `agentId: 'online'` and pick
+// their model themselves, so the assistant is listed while the CRM's own
+// check finds a model to ask (the metadata's `assistant`), whether or not an
+// administrator added Chat Agents, and not at all without one, as the
+// plugin's `online` agent was before. The catalog's query is kept for its
+// loading, error and retry.
 export function useCrmChatAgents(): ReturnType<typeof useChatAgents> {
   const agents = useChatAgents();
+  const meta = useMetadata();
+  const ready = meta.data?.assistant === true;
   const data = useMemo(
-    () =>
-      agents.data
-        ?.filter((agent) => agent.id === ASSISTANT_AGENT_ID)
-        .map((agent): ChatAgent => ({
-          ...agent,
-          name: 'Sales Expert',
-          nameText: { key: 'crm.agentPreset.agentName', ns: 'crm' },
-          description: 'CRM assistant',
-          descriptionText: { key: 'crm.agentPreset.description', ns: 'crm' },
-        })),
-    [agents.data],
+    (): ChatAgent[] | undefined =>
+      !meta.data
+        ? undefined
+        : ready
+          ? [
+              {
+                id: ASSISTANT_AGENT_ID,
+                name: 'Sales Expert',
+                nameText: { key: 'crm.agentPreset.agentName', ns: 'crm' },
+                description: 'CRM assistant',
+                descriptionText: {
+                  key: 'crm.agentPreset.description',
+                  ns: 'crm',
+                },
+                avatar: null,
+                mode: 'online',
+                isSystemDefault: true,
+                isMyDefault: true,
+                runnerNames: [],
+                personalOnly: false,
+                availability: { online: true, reason: null, onlineRunners: 0 },
+              },
+            ]
+          : [],
+    [meta.data, ready],
   );
-  return { ...agents, data } as ReturnType<typeof useChatAgents>;
+  return {
+    ...agents,
+    data,
+    isLoading: agents.isLoading || meta.isLoading,
+  } as ReturnType<typeof useChatAgents>;
 }
 
 // The assistant's name in the viewer's language (Sales Expert, 销售专家),
-// and what it does. The plugin lists the assistant only while a chat model
-// is set up, so without one it is still named as the CRM names it.
+// and what it does. Without a model the assistant is not listed
+// (useCrmChatAgents), so it is still named as the CRM names it.
 export function useAssistantName(): string {
   const { text } = useCrmText();
   const agentText = useAgentText();

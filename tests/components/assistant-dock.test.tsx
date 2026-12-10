@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   dock: true,
   // A read-only demo site (Demo Mode).
   demoSite: false,
+  // Whether the CRM finds a model to ask (the metadata's `assistant`).
+  assistant: true,
 }));
 
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
@@ -43,10 +45,14 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
   return {
     ...actual,
     useCrmText: () => ({ text: english, language: 'en-US' }),
-    // No workspace here but the dock's switch: no background agent to
-    // leave out of the chat.
+    // No workspace here but whether a model can answer and the dock's
+    // switch.
     useMetadata: () => ({
-      data: state.dock ? undefined : { settings: { assistantDock: false } },
+      data: {
+        assistant: state.assistant,
+        settings: { assistantDock: state.dock },
+      },
+      isLoading: false,
     }),
   };
 });
@@ -100,6 +106,7 @@ describe('the assistant dock', () => {
     chatFake.open = false;
     state.mobile = false;
     state.demoSite = false;
+    state.assistant = true;
     chatFake.reset();
     localStorage.clear();
   });
@@ -388,19 +395,11 @@ describe('the assistant dock', () => {
 
   it('says why when the chat cannot start, and sends nothing', async () => {
     const user = userEvent.setup();
-    chatFake.agents = [
-      {
-        ...chatFake.agents[0],
-        availability: {
-          online: false,
-          reason: 'modelUnavailable',
-          onlineRunners: 0,
-        },
-      },
-    ];
+    state.assistant = false;
     renderDock('/leads');
-    const reason = english('agentChat.offline.modelUnavailable');
-    const input = screen.getByRole('textbox', { name: reason });
+    const input = screen.getByRole('textbox', {
+      name: english('agentChat.offline.noModel'),
+    });
     expect(input).toBeDisabled();
     await user.click(input);
     expect(screen.queryByRole('list')).toBeNull();

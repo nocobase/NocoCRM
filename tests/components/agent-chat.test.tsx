@@ -40,6 +40,8 @@ const state = vi.hoisted(() => ({
   missing: [] as string[],
   // The models an administrator offers the assistant (the workspace's).
   assistantModels: undefined as string[] | undefined,
+  // Whether the CRM finds a model to ask (the metadata's `assistant`).
+  assistant: true,
 }));
 
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => {
@@ -180,7 +182,12 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
     useCrmApi: () => state.api,
     useCrmScopeKey: () => ['crm', 'root', 'zh-CN'],
     useMetadata: () => ({
-      data: { ...metadata, assistantModels: state.assistantModels },
+      data: {
+        ...metadata,
+        assistant: state.assistant,
+        assistantModels: state.assistantModels,
+      },
+      isLoading: false,
     }),
     useCrmText: () => ({ text, language: 'zh-CN' }),
   };
@@ -256,6 +263,7 @@ let runtime: I18nRuntime;
 beforeEach(async () => {
   state.agents = [agent];
   state.assistantModels = undefined;
+  state.assistant = true;
   state.open = [];
   state.missing = [];
   state.archived = [];
@@ -593,7 +601,7 @@ describe('the agent conversations', () => {
   });
 
   it('points to the models when the assistant is not there', () => {
-    state.agents = [];
+    state.assistant = false;
     state.open = [conversation('c1', '展会线索')];
     renderAt('/agent-chat/new');
     expect(screen.getByText('还没有 Agent')).toBeTruthy();
@@ -604,9 +612,9 @@ describe('the agent conversations', () => {
   });
 
   it('names the assistant as the CRM does while no model is set up', async () => {
-    // The plugin lists the assistant only while a chat model is set up; an
+    // The assistant is listed only while a chat model is set up; an
     // imported conversation still reads as the assistant's, not as "Agent".
-    state.agents = [];
+    state.assistant = false;
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
     renderAt('/agent-chat/c1');
     // Named over what it does, under the conversation's title.
@@ -614,26 +622,6 @@ describe('the agent conversations', () => {
       await screen.findByText(/^销售专家 · 懂销售的 AI 助手/u),
     ).toBeTruthy();
     expect(screen.queryByText('Agent')).toBeNull();
-  });
-
-  it('shows why an agent cannot answer and keeps Send off', async () => {
-    state.agents = [
-      {
-        ...agent,
-        availability: {
-          online: false,
-          reason: 'noModel',
-          onlineRunners: 0,
-        },
-      },
-    ];
-    renderAt('/agent-chat/new');
-    await userEvent.type(
-      screen.getByRole('textbox', { name: '问任何问题…' }),
-      '你好',
-    );
-    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
-    expect(screen.getByText('还没有配置 AI 模型')).toBeTruthy();
   });
 
   it('moves a conversation whose model is gone to the first model on offer', async () => {
@@ -733,13 +721,8 @@ describe('the agent conversations', () => {
   });
 
   it('keeps Send off in a conversation under way while the assistant has no model', async () => {
-    // The conversation reads as online; the assistant does not.
-    state.agents = [
-      {
-        ...agent,
-        availability: { online: false, reason: 'noModel', onlineRunners: 0 },
-      },
-    ];
+    // The conversation reads as online; the assistant is not listed.
+    state.assistant = false;
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
     renderAt('/agent-chat/c1');
     await userEvent.type(
@@ -747,6 +730,6 @@ describe('the agent conversations', () => {
       'hi',
     );
     expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
-    expect(screen.getByText('还没有配置 AI 模型')).toBeTruthy();
+    expect(screen.getByText(/^助手暂时不可用/u)).toBeTruthy();
   });
 });

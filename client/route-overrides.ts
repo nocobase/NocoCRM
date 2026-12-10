@@ -8,7 +8,6 @@ import {
   skillsRoute,
   usageRoute,
 } from '@nocobase/app-plugin-agents/client/routes';
-import { USERS_ROUTE_ID } from '@nocobase/app-plugin-users/client';
 
 /**
  * Pages of the plugins the application draws its own way; the routes, their paths, grants and navigation stay the
@@ -16,8 +15,10 @@ import { USERS_ROUTE_ID } from '@nocobase/app-plugin-users/client';
  *
  * - The Agents plugin's System settings › AI pages in the CRM's look (components/crm/plugin-page.tsx), as they were
  *   when the CRM routed them in its menu: the plugin's component, loaded as the plugin declares it, wrapped.
- * - User management's list: the CRM's (pages/settings/users.tsx), which adds Invite, Reset password and Delete and the
- *   pending invitations to what the plugin's list offers; New user and Edit user stay the plugin's.
+ *
+ * User management's list, which adds Invite, Reset password, Delete and the pending invitations, is a copy ejected
+ * from the Users plugin since template 2.0.0-beta.13 (overrides/@nocobase/app-plugin-users/pages/users/users.tsx),
+ * registered by overrides/index.ts.
  */
 const crmStyled =
   (loader: AppClientRouteComponentLoader): AppClientRouteComponentLoader =>
@@ -42,10 +43,6 @@ const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinitio
       routeId: `@nocobase/app-plugin-agents:${name}`,
       componentLoader: crmStyled(route.componentLoader),
     })),
-    {
-      routeId: USERS_ROUTE_ID,
-      componentLoader: () => import('./pages/settings/users.js'),
-    },
   ]);
 
 export default routeComponentOverrides;

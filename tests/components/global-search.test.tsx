@@ -19,7 +19,13 @@ import { crmEn } from '../../client/locales/crm/index.js';
 
 const state = vi.hoisted(() => ({
   assistant: true,
+  // A read-only demo site (Demo Mode).
+  demoSite: false,
   requests: [] as string[],
+}));
+
+vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
+  useDemoMode: () => state.demoSite,
 }));
 
 function english(key: string, options: Record<string, unknown> = {}): string {
@@ -291,7 +297,8 @@ describe('the global search', () => {
 
   it('offers the AI disabled with the reason while the chat cannot start, and not at all with the assistant off', async () => {
     const user = userEvent.setup();
-    chatFake.agents = [];
+    // A demo site takes no question.
+    state.demoSite = true;
     const first = renderSearch();
     pressShortcut();
     let dialog = await screen.findByRole('dialog');
@@ -305,9 +312,10 @@ describe('the global search', () => {
     );
     // The reason in the open, since a disabled row takes no pointer.
     expect(
-      within(dialog).getByText(english('agentPanel.notSetUp')),
+      within(dialog).getByText(english('agentPanel.demoSite')),
     ).toBeTruthy();
     first.unmount();
+    state.demoSite = false;
 
     state.assistant = false;
     chatFake.reset();

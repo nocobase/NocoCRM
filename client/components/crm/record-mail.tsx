@@ -152,9 +152,10 @@ export function RecordMailPanel({
       type: 'error',
       title: mailErrorMessage(
         cause,
-        t('workspace.updateFailed', {
-          defaultValue: 'Unable to update the message.',
-        }),
+        // The CRM's own wording: the Mail plugin has no such key (the
+        // default value showed in every language until 2.0.0-beta.13's
+        // locale check found it).
+        toText(text('mail.updateFailed')),
       ),
     });
   };

@@ -29,7 +29,8 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
   >()),
   useCrmText: () => ({ text: english, language: 'en-US' }),
   // No workspace here: no background agent to leave out of the chat.
-  useMetadata: () => ({ data: undefined }),
+  // A model can answer (the metadata's `assistant`).
+  useMetadata: () => ({ data: { assistant: true }, isLoading: false }),
 }));
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
   (await import('../setup/agent-chat-fake.js')).fakeChatModule(

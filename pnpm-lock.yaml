@@ -9,87 +9,87 @@ overrides:
   ollama-ai-provider-v2>@ai-sdk/provider-utils: 5.0.54
 
 patchedDependencies:
-  '@nocobase/app-plugin-agents@2.0.0-beta.24': 9bb7850aae9acd0f878b920d8a89f495c73a718a6228ae468278c0ee6aba16fd
+  '@nocobase/app-plugin-agents@2.0.0-beta.28': a785db349101200230749398fafea0203bc68d3b9298900dc54d751bbe238bf8
 
 importers:
 
   .:
     dependencies:
       '@nocobase/app-cli':
-        specifier: 1.0.0-beta.44
-        version: 1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)
+        specifier: 1.0.0-beta.47
+        version: 1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)
       '@nocobase/app-cli-client':
-        specifier: 0.1.0-beta.29
-        version: 0.1.0-beta.29
+        specifier: 0.1.0-beta.31
+        version: 0.1.0-beta.31
       '@nocobase/app-plugin-agents':
-        specifier: 2.0.0-beta.24
-        version: 2.0.0-beta.24(patch_hash=9bb7850aae9acd0f878b920d8a89f495c73a718a6228ae468278c0ee6aba16fd)(b98ea9d7c515c74731b107d1f66685f7)
-      '@nocobase/app-plugin-api-keys':
-        specifier: 1.0.0-beta.31
-        version: 1.0.0-beta.31(9802ff0ad521e90e6504ce2e21aa81db)
-      '@nocobase/app-plugin-authentication':
         specifier: 2.0.0-beta.28
-        version: 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
+        version: 2.0.0-beta.28(patch_hash=a785db349101200230749398fafea0203bc68d3b9298900dc54d751bbe238bf8)(d8f50b3b65c6557496e9df80b233294f)
+      '@nocobase/app-plugin-api-keys':
+        specifier: 1.0.0-beta.34
+        version: 1.0.0-beta.34(92167598970f883bc53afa4991ddb168)
+      '@nocobase/app-plugin-authentication':
+        specifier: 2.0.0-beta.30
+        version: 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
       '@nocobase/app-plugin-authorization':
-        specifier: 1.0.0-beta.43
-        version: 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
+        specifier: 1.0.0-beta.45
+        version: 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
       '@nocobase/app-plugin-authz-default-access':
-        specifier: 1.0.0-beta.25
-        version: 1.0.0-beta.25(1c8c06aad4126afd6b2a786861e42514)
+        specifier: 1.0.0-beta.26
+        version: 1.0.0-beta.26(e31beafffa6442e7fd8785b9ab61f3a4)
       '@nocobase/app-plugin-authz-restriction-rules':
-        specifier: 1.0.0-beta.23
-        version: 1.0.0-beta.23(1c8c06aad4126afd6b2a786861e42514)
-      '@nocobase/app-plugin-authz-sharing-rules':
         specifier: 1.0.0-beta.24
-        version: 1.0.0-beta.24(1c8c06aad4126afd6b2a786861e42514)
+        version: 1.0.0-beta.24(e31beafffa6442e7fd8785b9ab61f3a4)
+      '@nocobase/app-plugin-authz-sharing-rules':
+        specifier: 1.0.0-beta.25
+        version: 1.0.0-beta.25(e31beafffa6442e7fd8785b9ab61f3a4)
       '@nocobase/app-plugin-concurrency':
         specifier: 0.1.0-beta.5
-        version: 0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)
+        version: 0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/app-plugin-database-explorer':
-        specifier: 1.0.0-beta.22
-        version: 1.0.0-beta.22(65ef24a6384052ba857139f0e94214f5)
+        specifier: 1.0.0-beta.23
+        version: 1.0.0-beta.23(5e30986fce66ab135eebbc9e784311b7)
       '@nocobase/app-plugin-demo-mode':
         specifier: 0.2.0-beta.17
-        version: 0.2.0-beta.17(340e2d7b653769bd00549c952658e28e)
+        version: 0.2.0-beta.17(d18f48428b3685c19851289efdacdabe)
       '@nocobase/app-plugin-file':
-        specifier: 1.0.0-beta.36
-        version: 1.0.0-beta.36(5b2cec0fd685211ebd85687ee46fd26b)
+        specifier: 1.0.0-beta.38
+        version: 1.0.0-beta.38(c5ec3b2298289fd1c97023f416238e63)
       '@nocobase/app-plugin-foundation':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(21a1db0b9e8ec1780e9d7f843d21b97e)
+        specifier: 0.1.0-beta.25
+        version: 0.1.0-beta.25(f059a8340673c7921439703952768649)
       '@nocobase/app-plugin-i18n':
-        specifier: 1.0.0-beta.26
-        version: 1.0.0-beta.26(@nocobase/app-client@4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)
+        specifier: 1.0.0-beta.27
+        version: 1.0.0-beta.27(@nocobase/app-client@4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)
       '@nocobase/app-plugin-mail':
-        specifier: 1.0.0-beta.33
-        version: 1.0.0-beta.33(5ae58682c79cadaeaf68eb34714ef6fa)
+        specifier: 1.0.0-beta.34
+        version: 1.0.0-beta.34(f25e199171493e55e8301f01f2c1e3a9)
       '@nocobase/app-plugin-message-broker':
         specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1(@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/message-broker@0.1.0-beta.1(vitest@4.1.11))(@nocobase/service-provider@0.0.2-beta.2)
+        version: 0.1.0-beta.1(@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/message-broker@0.1.0-beta.1(vitest@4.1.11))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/app-plugin-notification':
-        specifier: 2.0.0-beta.13
-        version: 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
+        specifier: 2.0.0-beta.16
+        version: 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
       '@nocobase/app-plugin-notification-in-app':
-        specifier: 2.0.0-beta.11
-        version: 2.0.0-beta.11(6b45ceb58f1a2edff182354b829fdd09)
+        specifier: 2.0.0-beta.13
+        version: 2.0.0-beta.13(cb936b1e0d15405f7a878e19a3c913e3)
       '@nocobase/app-plugin-notification-providers':
         specifier: 1.0.0-beta.23
-        version: 1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.28(673b951f5350940d397dd004ff4379b2))(@nocobase/app-plugin-notification@2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+        version: 1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b))(@nocobase/app-plugin-notification@2.0.0-beta.16(d858454df1573589e174c64668d615ef))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/app-plugin-scheduler':
-        specifier: 1.0.0-beta.30
-        version: 1.0.0-beta.30(a4aed0f840c097b3c42298423116bb91)
+        specifier: 1.0.0-beta.31
+        version: 1.0.0-beta.31(516382af3d314c91f4874643d097fe7c)
       '@nocobase/app-plugin-users':
-        specifier: 2.0.0-beta.25
-        version: 2.0.0-beta.25(3b526a70ab4540bc8875431327dbca5c)
+        specifier: 2.0.0-beta.28
+        version: 2.0.0-beta.28(bf6f8a3799be4f732c0c60bd6ea498b9)
       '@nocobase/app-server':
-        specifier: 5.0.0-beta.14
-        version: 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+        specifier: 5.0.0-beta.17
+        version: 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/audit':
         specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+        version: 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/authorization':
-        specifier: 1.0.0-beta.18
-        version: 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+        specifier: 1.0.0-beta.19
+        version: 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/caching':
         specifier: 1.0.0-beta.5
         version: 1.0.0-beta.5
@@ -97,8 +97,8 @@ importers:
         specifier: 0.1.0-beta.1
         version: 0.1.0-beta.1
       '@nocobase/config':
-        specifier: 0.1.0-beta.3
-        version: 0.1.0-beta.3
+        specifier: 0.1.0-beta.4
+        version: 0.1.0-beta.4
       '@nocobase/db':
         specifier: 1.0.0-beta.32
         version: 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
@@ -109,20 +109,20 @@ importers:
         specifier: 2.0.0-beta.3
         version: 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/jobs':
-        specifier: 1.0.0-beta.8
-        version: 1.0.0-beta.8
+        specifier: 1.0.0-beta.9
+        version: 1.0.0-beta.9
       '@nocobase/lifecycle':
         specifier: 0.1.0-beta.7
-        version: 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/jobs@1.0.0-beta.8)(react@19.2.8)
+        version: 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/jobs@1.0.0-beta.9)(react@19.2.8)
       '@nocobase/message-broker':
         specifier: 0.1.0-beta.1
         version: 0.1.0-beta.1(vitest@4.1.11)
       '@nocobase/queue':
-        specifier: 1.0.0-beta.13
-        version: 1.0.0-beta.13
+        specifier: 1.0.0-beta.14
+        version: 1.0.0-beta.14
       '@nocobase/realtime':
-        specifier: 1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: 1.0.0-beta.3
+        version: 1.0.0-beta.3
       '@nocobase/repository-input':
         specifier: 0.1.0-beta.3
         version: 0.1.0-beta.3
@@ -167,41 +167,44 @@ importers:
         specifier: 2.3.0
         version: 2.3.0
       '@nocobase/agent-runner':
-        specifier: 0.1.0-beta.39
-        version: 0.1.0-beta.39(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.7))
+        specifier: 0.1.0-beta.41
+        version: 0.1.0-beta.41(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.7))
       '@nocobase/app-client':
-        specifier: 4.0.0-beta.16
-        version: 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+        specifier: 4.0.0-beta.18
+        version: 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       '@nocobase/app-plugin-knowledge':
-        specifier: 0.1.0-beta.27
-        version: 0.1.0-beta.27(c690229f0d0b98fdd6ba6efb4ae406ce)
+        specifier: 0.1.0-beta.28
+        version: 0.1.0-beta.28(af4e81e0b263902bdccbf4c96994908b)
       '@nocobase/app-plugin-notification-web-push':
-        specifier: 0.1.0-beta.15
-        version: 0.1.0-beta.15(a61a9cdbae9b89f47d1ad15f0de2481b)
+        specifier: 0.1.0-beta.16
+        version: 0.1.0-beta.16(08f7ccf0082b459029da14d86268846b)
+      '@nocobase/app-plugin-table-views':
+        specifier: 0.1.0-beta.2
+        version: 0.1.0-beta.2(383d86696f64627ab521c7a1f24acf72)
       '@nocobase/app-plugin-template-print':
         specifier: 0.0.2-beta.4
         version: 0.0.2-beta.4
       '@nocobase/app-plugin-verification':
-        specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1(86afd0ea124305826c6d925349dd623a)
+        specifier: 0.1.0-beta.2
+        version: 0.1.0-beta.2(75b1a703656e4a4cf40e08a4fcd131b9)
       '@nocobase/app-skills':
-        specifier: 0.1.0-beta.78
-        version: 0.1.0-beta.78(@playwright/test@1.63.0)(prettier@3.9.6)
+        specifier: 0.1.0-beta.82
+        version: 0.1.0-beta.82(@playwright/test@1.63.0)(prettier@3.9.6)
       '@nocobase/app-testing':
-        specifier: 0.1.0-beta.11
-        version: 0.1.0-beta.11(911bfa75bc89db6fe7bcdad7f17bae6d)
+        specifier: 0.1.0-beta.12
+        version: 0.1.0-beta.12(eb34109fd87043b7f97251b8455214e7)
       '@nocobase/app-websocket':
         specifier: 0.1.0-beta.1
         version: 0.1.0-beta.1
       '@nocobase/db-mysql':
-        specifier: 0.1.0-beta.7
-        version: 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
+        specifier: 0.1.0-beta.8
+        version: 0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/db-postgres':
-        specifier: 0.1.0-beta.6
-        version: 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
+        specifier: 0.1.0-beta.7
+        version: 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
       '@nocobase/dev-config':
-        specifier: 0.1.0-beta.28
-        version: 0.1.0-beta.28(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)
+        specifier: 0.1.0-beta.30
+        version: 0.1.0-beta.30(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)
       '@nocobase/drive':
         specifier: 0.1.0-beta.9
         version: 0.1.0-beta.9
@@ -1556,12 +1559,12 @@ packages:
     resolution: {integrity: sha512-nyVtS+o1D+oNK1YPn9z0ZSCkIKd82daP3xymQ72tRRR3dzhkATMBYNNZoXMXgw/J4xeWMTg/6enCXJNKTwTFog==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/agent-protocol@0.1.0-beta.25':
-    resolution: {integrity: sha512-AsfdvNHRNf0riYaJgXn9QyzeBwckXuERbM5of/oLvKuGD6U3rbXlQk0mw8F64Cog32VG9+xVkyX9dOQpB/cOPg==}
+  '@nocobase/agent-protocol@0.1.0-beta.27':
+    resolution: {integrity: sha512-nSS7Xs5Ckffy4CPKOG/tBf+mp0xSChfC3i8oIZ81IOzg1B6mWHK31CSR/wLhPN9JNFNOcf3WuiiP8SklijKkKQ==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/agent-runner@0.1.0-beta.39':
-    resolution: {integrity: sha512-I4RTRthfVAtIY7qBFDf+pDdQ850HLsW12zEUSxkwjpXfU7uI9/yl1T4DIFwdKPRUUdozxNiq6mMBUOTCgl+RsA==}
+  '@nocobase/agent-runner@0.1.0-beta.41':
+    resolution: {integrity: sha512-I3iDYwjA8NlVW7St5yh8IHnbQ5Sh5Kzt927r51P9pa1ecz1VnqjFF2Ptjbl73/PbHgMqIZtBnS+xMs5jkc/45Q==}
     engines: {node: '>=24.0.0'}
     hasBin: true
 
@@ -1570,24 +1573,24 @@ packages:
     peerDependencies:
       '@nocobase/repository-input': ^0.1.0-beta.3
 
-  '@nocobase/app-cli-client@0.1.0-beta.29':
-    resolution: {integrity: sha512-A47qIeGB+a/rolio/u433kT23kezBXSB8Be2CO5O7uzKhRP0jpk/6RhYA3MXjKG40dJexCjQX6v4MAjE3hwQ0g==}
+  '@nocobase/app-cli-client@0.1.0-beta.31':
+    resolution: {integrity: sha512-mZQrSFdz8WyzyQSTdpBW/ciRHW7VnLaJIEb24TZfQjuCBVEhZgHdKkjy7hR56PnAc0uPkjhS1bvDMu68YAa7Yw==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/app-cli-distribution@0.1.0-beta.2':
-    resolution: {integrity: sha512-e8Dao3Iw+tpxak2oPE6fAV1Ez74jYuI0hENzgLzWzA1/+gkKKIyonr0/P45yxlaz7StH4WZ1v6J7a7tdwx5QLg==}
+  '@nocobase/app-cli-distribution@0.1.0-beta.4':
+    resolution: {integrity: sha512-zu4ktW69RiAiB+2dfWpqZIwE8l1+teBo5vTAN2cYrvZr3s2szeOGQY3SDSPseltdt9D+mJg8LInIc8wictOPtA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-server': ^5.0.0-beta.8
+      '@nocobase/app-server': ^5.0.0-beta.17
 
-  '@nocobase/app-cli@1.0.0-beta.44':
-    resolution: {integrity: sha512-yE/dT3NjdPI1JiTyPpoNTppVbZ5CjJyciOnTi+zn2aGR/pVQn3rKr8WXBjFCIe4xhi07Wcc40P8FA+6ozKGapA==}
+  '@nocobase/app-cli@1.0.0-beta.47':
+    resolution: {integrity: sha512-AtH+11IBPwEooht6HoypOW2/tJSfJtC9ee3MGIAxSftM0wZDOby14qTV4U8PV7Nppnda66Pxy7tdY3nW1ItpsQ==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
-      '@nocobase/app-server': ^5.0.0-beta.14
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/dev-config': ^0.1.0-beta.28
+      '@nocobase/dev-config': ^0.1.0-beta.30
       prettier: ^3.9.6
       tar: ^7.5.22
       tsc-alias: ^1.9.2
@@ -1610,8 +1613,8 @@ packages:
       vite:
         optional: true
 
-  '@nocobase/app-client@4.0.0-beta.16':
-    resolution: {integrity: sha512-Wv2d5MpznuareS0oc1FvxbTw/BdyJmLjngvqYUxsYz0c3wAROGAVOVXBMFCCPvU/lMHs76OqnjmhFsZGSQmoEA==}
+  '@nocobase/app-client@4.0.0-beta.18':
+    resolution: {integrity: sha512-ls8mKedta7H+XcUfRzdZW8KOK7+dgiDnulKcYEl8PH/L1hKb++TsZO5XHvQFAiMtX5obmjltPtTSLWiRNOz0IQ==}
     peerDependencies:
       '@noble/hashes': 2.3.0
       '@nocobase/i18n': ^2.0.0-beta.3
@@ -1622,21 +1625,21 @@ packages:
       react-i18next: ^17.1.13
       react-router: ^7.0.0
 
-  '@nocobase/app-plugin-agents@2.0.0-beta.24':
-    resolution: {integrity: sha512-j0XOXELjiqPMXfXg1utUf85EMjergtPn3xueI+joEv+3MwEVbcS7lhFQ/O9hENH2kjC9MQpStxG9sUO9sa4Zpw==}
+  '@nocobase/app-plugin-agents@2.0.0-beta.28':
+    resolution: {integrity: sha512-9Pw41oGEm19OPVUU4pM4fDbKeXZexnaQvtWf87NCCGf6w0xBkxG2T0U/ZWqCZYVTPbYH5lBIrQ2LBD+T8HnG0Q==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@ai-sdk/react': 4.0.131
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-cli': ^1.0.0-beta.43
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-plugin-file': ^1.0.0-beta.36
-      '@nocobase/app-server': ^5.0.0-beta.14
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/app-cli': ^1.0.0-beta.47
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-plugin-file': ^1.0.0-beta.38
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/markdown-mermaid': ^0.1.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@oclif/core': ^4.14.0
@@ -1648,45 +1651,45 @@ packages:
       react-day-picker: 10.0.1
       react-dom: ^19.2.8
       react-markdown: ^10.1.0
-      react-router: ^7.0.2
+      react-router: ^7.18.5
       react-virtuoso: ^4.18.15
       recharts: ^3.8.0
       remark-gfm: ^4.0.1
 
-  '@nocobase/app-plugin-api-keys@1.0.0-beta.31':
-    resolution: {integrity: sha512-V0fyrySDZ6g+iUBIoivOuCKOkJ5pRyzszwTZm0GjXMZUoW4jgCQV+Duq/7CVlMFaaRlw7ENE6imn5dmvqnR8yQ==}
+  '@nocobase/app-plugin-api-keys@1.0.0-beta.34':
+    resolution: {integrity: sha512-xqTtmtu4OZQzmGX5qhd6LbIGQWfpAK/OMubMn01e6nU0hhQUF1nTR6jGxDOEzUelKntMsvIZxr88vEj/U3Ufsw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-plugin-notification': ^2.0.0-beta.13
-      '@nocobase/app-plugin-scheduler': ^1.0.0-beta.29
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-plugin-notification': ^2.0.0-beta.16
+      '@nocobase/app-plugin-scheduler': ^1.0.0-beta.31
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       class-variance-authority: ^0.7.1
       cn: ^0.4.0
       lucide-react: ^0.487.0
       react: ^19.0.0
       react-dom: ^19.2.8
-      react-router: ^7.0.2
+      react-router: ^7.18.5
 
-  '@nocobase/app-plugin-authentication@2.0.0-beta.28':
-    resolution: {integrity: sha512-ivnHwhz//zDjk4a+lVO7ODOTsNPVrAqyg4FaZOPFE3Fi37GdYOmXF63dm8TRQY2A/0ZWWZ32+IBq4CZwxwPtXw==}
+  '@nocobase/app-plugin-authentication@2.0.0-beta.30':
+    resolution: {integrity: sha512-Al+9/bRbSkjjRVCdJahsFK6d4+GmMTD7fseTHgJDNaIGHp3yA6X1qYpZFXjh366tCmpoZqd+g/kKolTFLP9b+w==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
       '@nocobase/caching': ^1.0.0-beta.5
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       class-variance-authority: ^0.7.1
       cn: ^0.4.0
@@ -1694,18 +1697,18 @@ packages:
       react: ^19.0.0
       react-router: ^7.0.0
 
-  '@nocobase/app-plugin-authorization@1.0.0-beta.43':
-    resolution: {integrity: sha512-490SzL2yJVrFw2kzG/BE4tF2YwBmvM7bDVF27G9THtDdpMd1GiOuGTchD9lJZTAC4iKfgPiy5MRnBmXBD49//A==}
+  '@nocobase/app-plugin-authorization@1.0.0-beta.45':
+    resolution: {integrity: sha512-NJh5ZG67XJwtI8SalZVAF3mvo7k1Zf4FTc95J60/jSzPrc+5ZTvv8jT18+mQTySUv2Xq6q4Pf42tl2d+kSNF2g==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@tanstack/react-table': ^8.2.6
       class-variance-authority: ^0.7.1
@@ -1713,45 +1716,45 @@ packages:
       lucide-react: ^0.487.0
       react: ^19.0.0
       react-dom: ^19.2.8
-      react-router: ^7.0.2
+      react-router: ^7.18.5
 
-  '@nocobase/app-plugin-authz-default-access@1.0.0-beta.25':
-    resolution: {integrity: sha512-2n3P5VNS61fa0KsRRXQxa8Kil2wY2gnSClAbSqItdLNMf2ix/8k3vLeNwEm2V+Oo8f6OYUG8zBEFJ/70vmkKsA==}
+  '@nocobase/app-plugin-authz-default-access@1.0.0-beta.26':
+    resolution: {integrity: sha512-h98i49HHEIjnkuO89sdnuanoO52ftr7Ajm+6GyC1ozGf8wvcERWxKdRu0ya0OriUqN0EgxVq1ilflcLL5ZLr1A==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/app-plugin-authz-restriction-rules@1.0.0-beta.23':
-    resolution: {integrity: sha512-jvBYkUrRr/+lhP6TJ6TxDKBEqey8A55gfKxPNCHds5Tz93baMOYLg4m5y5zn1GVeXBJa2mzdJhZpiKepi6VsBw==}
+  '@nocobase/app-plugin-authz-restriction-rules@1.0.0-beta.24':
+    resolution: {integrity: sha512-GJMPFhgRv5WyP2ukQNsaJeUVkSEhstEzGZSWwzwVXutn4nRygdYWojCMqOCoLmhCLGR5P4i6hWuacV01XWCAnA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/app-plugin-authz-sharing-rules@1.0.0-beta.24':
-    resolution: {integrity: sha512-eNkahfDOrAWbN/J/hgm2HFOHTR2Xhq6yXX8JepX8OYbtesdYg8BWq/NglaC5uoyiTvPTxRPAon+7OX89lGnDNw==}
+  '@nocobase/app-plugin-authz-sharing-rules@1.0.0-beta.25':
+    resolution: {integrity: sha512-R4JzMjmjzXg/ofGSLRu92s1jIUwXcfC6GVqz88ry1Gc62CIZyWAzzwH/Epk99OSu3wBtjcZvbB6xNgF0GzQnYw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
 
   '@nocobase/app-plugin-concurrency@0.1.0-beta.5':
@@ -1762,15 +1765,15 @@ packages:
       '@nocobase/concurrency': ^0.1.0-beta.1
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/app-plugin-database-explorer@1.0.0-beta.22':
-    resolution: {integrity: sha512-tvuH9/ziMXbCvA43QYfygyhGtzfMOMysOxqFBug39gw0cKCEGM18a3oDtC+AtFyeXtvNlbBbpMnG9FLw2L0hBw==}
+  '@nocobase/app-plugin-database-explorer@1.0.0-beta.23':
+    resolution: {integrity: sha512-EU06XwYSqY15CZI7O9cqlb1DAcMSgUK9KjXZ/R57yumEs9rtmsY+rIPGGonVdv/a30Hu/V51pEwwI+RZpdeGKw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.14
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.27
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.42
-      '@nocobase/app-server': ^5.0.0-beta.12
-      '@nocobase/db': ^1.0.0-beta.31
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/db': ^1.0.0-beta.32
 
   '@nocobase/app-plugin-demo-mode@0.2.0-beta.17':
     resolution: {integrity: sha512-WTGCCjIyTyU9ee0NxC7QLusFjy1EqIINefqG6XJj1bfNS6l1BihrFCH0Gy9EXTPSL9jj3QkPERvXGu3qM9nDSg==}
@@ -1797,65 +1800,65 @@ packages:
       '@nocobase/app-plugin-agents':
         optional: true
 
-  '@nocobase/app-plugin-file@1.0.0-beta.36':
-    resolution: {integrity: sha512-MKyhmy0q9CXw9OTwcG0iV5muW1BN5Mb/xCfYLG84xoVyagDaUHh09p3qVqw3x2D14U39Em91QmkoY5MXkRrv3g==}
+  '@nocobase/app-plugin-file@1.0.0-beta.38':
+    resolution: {integrity: sha512-mjF4H4oKHiRp+4GL46BMEGiWLdwrEqBw8ErcCD9VYzeZ1cprJTNFX6OmvMmC3ZbQgTNS3PEGB/i0fhF0MR8ogg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       lucide-react: ^0.487.0
       react: ^19.2.8
-      react-router: ^7.0.2
+      react-router: ^7.18.5
 
-  '@nocobase/app-plugin-foundation@0.1.0-beta.24':
-    resolution: {integrity: sha512-zuW6f4zOC+Cl/5Gh2VumvDzr+dPMxJN8suSZnPUSCtXXBT8nLcI5zswFzXTVMFYCCFEEhcRl5FY/mdLdUqBMgw==}
+  '@nocobase/app-plugin-foundation@0.1.0-beta.25':
+    resolution: {integrity: sha512-wcRdHgdCRrjRceO8RkpcVQIyMLk8vQYnd+6nNk5LCicIytcOcSYZbBudsPibFfgdQuMkREXl+aQFmpVASpMteQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.14
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.27
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.42
-      '@nocobase/app-server': ^5.0.0-beta.12
-      '@nocobase/db': ^1.0.0-beta.31
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/db': ^1.0.0-beta.32
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@tanstack/react-query': ^5.81.5
       class-variance-authority: ^0.7.1
       cn: ^0.4.0
       lucide-react: ^0.487.0
       react: ^19.0.0
-      react-router: ^7.0.2
+      react-router: ^7.18.5
 
-  '@nocobase/app-plugin-i18n@1.0.0-beta.26':
-    resolution: {integrity: sha512-xGexvgad8DdBocU9nxWsB4BcpiAG6F7JTY6AHSsXynWkdtgoJg55w7mB61kpv2HP0CjloRh3P47TlLVsfPolWA==}
+  '@nocobase/app-plugin-i18n@1.0.0-beta.27':
+    resolution: {integrity: sha512-IeuVKem72Qhvmwi+P0/dvL0n6gDREa5miSKHobEjYOergk27ajQ4au3nCiBTK5MjBkziggl+Kc69LOrXFOKw2g==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-server': ^5.0.0-beta.13
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/i18n': ^2.0.0-beta.3
       hono: ^4.13.2
       react: ^19.0.0
 
-  '@nocobase/app-plugin-knowledge@0.1.0-beta.27':
-    resolution: {integrity: sha512-rCu2wnyBguOyGTAQgmc9bxJS1lJj0ugj7KTS0YXkOQAqnqyIOL/xJnYT8/1NIHTu1XTEuAreibesn5zw3W7uaQ==}
+  '@nocobase/app-plugin-knowledge@0.1.0-beta.28':
+    resolution: {integrity: sha512-53A7j+wa2oIPO+wNDrfHaylREXF0avRgZ/ZySP6oWpMBV0RFFjg1y24RdOmwa8ObASuAuLp92Taz/Re+NeOfLQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-agents': ^2.0.0-beta.23
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-plugin-file': ^1.0.0-beta.36
-      '@nocobase/app-server': ^5.0.0-beta.13
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-agents': ^2.0.0-beta.28
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-plugin-file': ^1.0.0-beta.38
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
-      '@nocobase/jobs': ^1.0.0-beta.8
+      '@nocobase/i18n': ^2.0.0-beta.3
+      '@nocobase/jobs': ^1.0.0-beta.9
       '@nocobase/markdown-mermaid': ^0.1.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@silurus/ooxml': 0.85.1
@@ -1867,25 +1870,25 @@ packages:
       react: ^19.0.0
       react-markdown: ^10.1.0
       react-resizable-panels: ^4.12.2
-      react-router: ^7.0.2
+      react-router: ^7.18.5
       remark-gfm: ^4.0.1
     peerDependenciesMeta:
       '@nocobase/app-plugin-agents':
         optional: true
 
-  '@nocobase/app-plugin-mail@1.0.0-beta.33':
-    resolution: {integrity: sha512-DlipBP4dej33VHK+9fyn7ryV/7MZTok8Lsvvp01qjBQSXqNZSQ4udDwYIZ5nbkC0cqtNPxHziDCr2BHMEsB7aQ==}
+  '@nocobase/app-plugin-mail@1.0.0-beta.34':
+    resolution: {integrity: sha512-NYNr6rmfQeTZHbNovD52eeuJ+r6rxt+OF10DhPAENUlbUJnJ0JBrmlUKbDIWWfgEVWa0SHvgqIC1kuSdSaEmgg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.16
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.14
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/i18n': ^2.0.0-beta.3
-      '@nocobase/jobs': ^1.0.0-beta.8
+      '@nocobase/jobs': ^1.0.0-beta.9
       '@nocobase/service-provider': ^0.0.2-beta.2
       class-variance-authority: ^0.7.1
       cn: ^0.4.0
@@ -1905,17 +1908,17 @@ packages:
       '@nocobase/message-broker': ^0.1.0-beta.0
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/app-plugin-notification-in-app@2.0.0-beta.11':
-    resolution: {integrity: sha512-BkgarS42hLhVXmhtutpNxjKxPAeesTrd9HwkaUH9oxTrL46nNtVKAMocCDUqTTvU1My7eNrsOotKA/hirMXJZw==}
+  '@nocobase/app-plugin-notification-in-app@2.0.0-beta.13':
+    resolution: {integrity: sha512-kDzzZZ5gKuD0v2NV8SAV1kpFLfJVxISksj3wHvPmFavhIa0RJTox5HgmG/pGY5JsXUMNGBWwzWMP2agrcdEzTQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-notification': ^2.0.0-beta.13
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-notification': ^2.0.0-beta.16
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@tanstack/react-query': ^5.81.5
       class-variance-authority: ^0.7.1
@@ -1935,16 +1938,16 @@ packages:
       '@nocobase/i18n': ^2.0.0-beta.2
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/app-plugin-notification-web-push@0.1.0-beta.15':
-    resolution: {integrity: sha512-KvbbQAcRYLImgDRdLuN8lkQDlvD7dRTIpvCEHf3IsLYrs6BuPjegR4MD2odXLUKLd8/cQLsnRfiOI1vnWp7fCQ==}
+  '@nocobase/app-plugin-notification-web-push@0.1.0-beta.16':
+    resolution: {integrity: sha512-FIIvs3hSmqYA/h2G3D8+kJElhmvZ3/MTQKhZIJU8WFRaPDOBiOaN1QchUHpVVm8hCJo1xuw1bbpmeI0+kqoRQw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.16
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-i18n': ^1.0.0-beta.26
-      '@nocobase/app-plugin-notification': ^2.0.0-beta.13
-      '@nocobase/app-server': ^5.0.0-beta.14
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-i18n': ^1.0.0-beta.27
+      '@nocobase/app-plugin-notification': ^2.0.0-beta.16
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
@@ -1955,39 +1958,39 @@ packages:
       react: ^19.0.0
       react-router: ^7.18.5
 
-  '@nocobase/app-plugin-notification@2.0.0-beta.13':
-    resolution: {integrity: sha512-eMAnw2qfMM9eagnKbwf1Q/aq5oA+0idbVfwetoYix6pmOlx0ohshU6pOaay/FARKan/0IgL9Hugl4GXYZRpKcA==}
+  '@nocobase/app-plugin-notification@2.0.0-beta.16':
+    resolution: {integrity: sha512-T3GS3b8DSOpAFdCsxYGBXS4D8Q2X7h7LLG9Ljotz8/xJZn1vzbHdSkitEgOoe6vsWeUfvIwOV0hLGvvYEpMzDQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
-      '@nocobase/jobs': ^1.0.0-beta.8
+      '@nocobase/i18n': ^2.0.0-beta.3
+      '@nocobase/jobs': ^1.0.0-beta.9
       '@nocobase/service-provider': ^0.0.2-beta.2
       class-variance-authority: ^0.7.1
       cn: ^0.4.0
       lucide-react: ^0.487.0
       react: ^19.0.0
       react-dom: ^19.0.0
-      react-router: ^7.0.2
+      react-router: ^7.18.5
 
-  '@nocobase/app-plugin-scheduler@1.0.0-beta.30':
-    resolution: {integrity: sha512-o3lv2499n2slxsHNI2QM4k1GtTmokQ8lg6jXHHH1itMwWufmxE3fMqXIzYExTOU5DufyQd3nviP2pwK6tkAZ/g==}
+  '@nocobase/app-plugin-scheduler@1.0.0-beta.31':
+    resolution: {integrity: sha512-tnMbRYdXx3XLwhcyx72vr4t0+UoAIU1uiMsImHDp7kKaSccGT1a6TFTY9lyNYPd6OPcHVmuqsfdG7RYbWOMtVA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-cli': ^1.0.0-beta.43
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-server': ^5.0.0-beta.14
+      '@nocobase/app-cli': ^1.0.0-beta.47
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
-      '@nocobase/jobs': ^1.0.0-beta.8
+      '@nocobase/i18n': ^2.0.0-beta.3
+      '@nocobase/jobs': ^1.0.0-beta.9
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@oclif/core': ^4.14.0
       class-variance-authority: ^0.7.1
@@ -1995,25 +1998,48 @@ packages:
       cronstrue: ^3.24.0
       lucide-react: ^0.487.0
       react: ^19.0.0
-      react-router: ^7.0.2
+      react-router: ^7.18.5
+
+  '@nocobase/app-plugin-table-views@0.1.0-beta.2':
+    resolution: {integrity: sha512-TMLLZuXF84s78EbstUH6pF50BaBE6W7Vy2DSqijh/EG0wsm7Z601vSAGYaO8ZRZfd6QgX7A4GbLABQKc9hoLwA==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      '@base-ui/react': ^1.6.0
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/authorization': ^1.0.0-beta.19
+      '@nocobase/db': ^1.0.0-beta.32
+      '@nocobase/i18n': ^2.0.0-beta.3
+      '@nocobase/repository-input': ^0.1.0-beta.3
+      '@nocobase/service-provider': ^0.0.2-beta.2
+      '@tanstack/react-table': ^8.2.6
+      class-variance-authority: ^0.7.1
+      cn: ^0.4.0
+      date-fns: ^4.1.0
+      lucide-react: ^0.487.0
+      react: ^19.0.0
+      react-day-picker: 10.0.1
+      react-router: ^7.18.5
 
   '@nocobase/app-plugin-template-print@0.0.2-beta.4':
     resolution: {integrity: sha512-P/WaEwAtQbF/VyHzaTE7JH+TkVgDeG5YecR2h5NUVVgtnoEEzY8kRbQOhzOfZ+w+ZFfP1A9UvpOzMbVyZrkN8Q==}
 
-  '@nocobase/app-plugin-users@2.0.0-beta.25':
-    resolution: {integrity: sha512-soaEL7Ees39zCva1EOxIADMR5giEnujL2sX+aZ0bLR/0jLzy5dpk3n8haEnTogDWgNJnb86q6CR/QEhvWpnb+g==}
+  '@nocobase/app-plugin-users@2.0.0-beta.28':
+    resolution: {integrity: sha512-eCsOkBzHrhbf3z1LneC7rBqIRIGyom+sTXsTZc5yjVeZt2WHV5o5bacgtlX1TSxKwDUDfknE42+TEg/hA/Vocg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@base-ui/react': ^1.6.0
-      '@nocobase/app-client': ^4.0.0-beta.15
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.28
-      '@nocobase/app-plugin-authorization': ^1.0.0-beta.43
-      '@nocobase/app-plugin-notification': ^2.0.0-beta.13
-      '@nocobase/app-server': ^5.0.0-beta.13
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-authorization': ^1.0.0-beta.45
+      '@nocobase/app-plugin-notification': ^2.0.0-beta.16
+      '@nocobase/app-server': ^5.0.0-beta.17
       '@nocobase/audit': ^0.1.0-beta.1
-      '@nocobase/authorization': ^1.0.0-beta.18
+      '@nocobase/authorization': ^1.0.0-beta.19
       '@nocobase/db': ^1.0.0-beta.32
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@tanstack/react-table': ^8.2.6
       class-variance-authority: ^0.7.1
@@ -2021,42 +2047,42 @@ packages:
       lucide-react: ^0.487.0
       react: ^19.0.0
       react-dom: ^19.0.0
-      react-router: ^7.0.2
+      react-router: ^7.18.5
     peerDependenciesMeta:
       '@nocobase/app-plugin-notification':
         optional: true
 
-  '@nocobase/app-plugin-verification@0.1.0-beta.1':
-    resolution: {integrity: sha512-u89KLMu5KD1B95fE0IQv3zDaIbsRgYQQRuxUGZEUGotYWWCF25iCuwfg4n/8/IchgZ1oFdKHQqdrN3aNnZBfQA==}
+  '@nocobase/app-plugin-verification@0.1.0-beta.2':
+    resolution: {integrity: sha512-1uAgW7E8KBwfbSq6ACu9/M/pgz1N3BObSPnxEX9IuhiFkaHc6s86ktspp1N0hQ046wFbCN6+JVL3IgZyxbAuqw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-client': ^4.0.0-beta.14
-      '@nocobase/app-plugin-authentication': ^2.0.0-beta.27
-      '@nocobase/app-plugin-notification': ^2.0.0-beta.12
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-plugin-authentication': ^2.0.0-beta.30
+      '@nocobase/app-plugin-notification': ^2.0.0-beta.16
       '@nocobase/app-plugin-notification-providers': ^1.0.0-beta.23
-      '@nocobase/app-server': ^5.0.0-beta.12
-      '@nocobase/db': ^1.0.0-beta.31
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@tanstack/react-query': ^5.81.5
       react: ^19.0.0
 
-  '@nocobase/app-server@5.0.0-beta.14':
-    resolution: {integrity: sha512-npo7vNIMdRBXh3f8qaPVvjviyQ2O+7SRk0B2S4sj60X3A6veMYJv5rIHb58Aib4STUKXwk/81JzSTJ7xQpHYBw==}
+  '@nocobase/app-server@5.0.0-beta.17':
+    resolution: {integrity: sha512-PrtF+r8F1tPjpfe8zzzbt04cAGkRgBUgLyWHEY7XvhduAg/L3NY9dG2iYTBLh+fgBa9WcidESb9LnXph3QrG5Q==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@nocobase/caching': ^1.0.0-beta.5
       '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/db-dameng': ^0.1.0-beta.4
       '@nocobase/db-kingbase': ^0.1.0-beta.4
-      '@nocobase/db-mssql': ^0.1.0-beta.7
-      '@nocobase/db-mysql': ^0.1.0-beta.6
+      '@nocobase/db-mssql': ^0.1.0-beta.9
+      '@nocobase/db-mysql': ^0.1.0-beta.8
       '@nocobase/db-oceanbase': ^0.1.0-beta.4
-      '@nocobase/db-oracle': ^0.1.0-beta.5
-      '@nocobase/db-postgres': ^0.1.0-beta.6
+      '@nocobase/db-oracle': ^0.1.0-beta.6
+      '@nocobase/db-postgres': ^0.1.0-beta.7
       '@nocobase/db-sqlite': ^0.1.0-beta.6
-      '@nocobase/i18n': ^2.0.0-beta.2
-      '@nocobase/jobs': ^1.0.0-beta.8
-      '@nocobase/queue': ^1.0.0-beta.13
+      '@nocobase/i18n': ^2.0.0-beta.3
+      '@nocobase/jobs': ^1.0.0-beta.9
+      '@nocobase/queue': ^1.0.0-beta.14
       '@nocobase/service-provider': ^0.0.2-beta.2
     peerDependenciesMeta:
       '@nocobase/db-dameng':
@@ -2076,8 +2102,8 @@ packages:
       '@nocobase/db-sqlite':
         optional: true
 
-  '@nocobase/app-skills@0.1.0-beta.78':
-    resolution: {integrity: sha512-eQb1czUAKQbAxQiV8rDerVK9HyN9iEGAtJ+lXPx+kaTopI2XBPbdmfYcmPnHwd9kpQauvjENjJ9WoLbWKDLDag==}
+  '@nocobase/app-skills@0.1.0-beta.82':
+    resolution: {integrity: sha512-aPHnARb4YO4DAg7qWfvEqStI7jB1Q9JM6DQlYxsM8VJgOj1yDldIfuTpzAjNy2GK9gReD/na6gC5zx7YGRnjrA==}
     peerDependencies:
       '@playwright/test': ^1.62.1
       prettier: ^3.9.6
@@ -2087,28 +2113,28 @@ packages:
       prettier:
         optional: true
 
-  '@nocobase/app-testing@0.1.0-beta.11':
-    resolution: {integrity: sha512-uRXfw78sD97ddWnMdSvG1jOnYMNE3VQtPZcTkr+tloofCaIbYV+amCxQivb4bWuDFQTcBa5d8QtcGKXIj0YnOw==}
+  '@nocobase/app-testing@0.1.0-beta.12':
+    resolution: {integrity: sha512-/SM8Q3PcPH+Q0w7zkrT/wUIrL9jWQBJ1FFm7PpK4yyEmeP4GPKa8DAXUMajxlolm7CfjyRoqC9V5AaygswURNQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/app-cli': ^1.0.0-beta.39
-      '@nocobase/app-client': ^4.0.0-beta.13
-      '@nocobase/app-server': ^5.0.0-beta.10
-      '@nocobase/db': ^1.0.0-beta.30
+      '@nocobase/app-cli': ^1.0.0-beta.47
+      '@nocobase/app-client': ^4.0.0-beta.18
+      '@nocobase/app-server': ^5.0.0-beta.17
+      '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/db-dameng': ^0.1.0-beta.4
       '@nocobase/db-kingbase': ^0.1.0-beta.4
-      '@nocobase/db-mssql': ^0.1.0-beta.6
-      '@nocobase/db-mysql': ^0.1.0-beta.5
+      '@nocobase/db-mssql': ^0.1.0-beta.9
+      '@nocobase/db-mysql': ^0.1.0-beta.8
       '@nocobase/db-oceanbase': ^0.1.0-beta.4
-      '@nocobase/db-oracle': ^0.1.0-beta.5
-      '@nocobase/db-postgres': ^0.1.0-beta.5
+      '@nocobase/db-oracle': ^0.1.0-beta.6
+      '@nocobase/db-postgres': ^0.1.0-beta.7
       '@nocobase/db-sqlite': ^0.1.0-beta.6
-      '@nocobase/i18n': ^2.0.0-beta.2
+      '@nocobase/i18n': ^2.0.0-beta.3
       '@nocobase/service-provider': ^0.0.2-beta.2
       '@oclif/core': ^4.14.0
       '@testing-library/react': ^16.3.2
       react: ^19.2.8
-      react-router: ^7.0.2
+      react-router: ^7.18.5
       vitest: ^4.1.10
     peerDependenciesMeta:
       '@nocobase/app-cli':
@@ -2158,11 +2184,11 @@ packages:
       '@nocobase/i18n': ^2.0.0-beta.2
       '@nocobase/service-provider': ^0.0.2-beta.2
 
-  '@nocobase/authorization@1.0.0-beta.18':
-    resolution: {integrity: sha512-rINgGHRVZchDtNX+lPgP1VCHJe0TN1tI6GVo6nBxhXc28yUi+QV88SbizJDVqFwcalHUFFkwDtvujgxYrErXmQ==}
+  '@nocobase/authorization@1.0.0-beta.19':
+    resolution: {integrity: sha512-0quHghyMoWLXgpZMny1PB1XUQMR+eN8fSyyC/GjAgAD6PsHTvDjxvIbIMxG9hEZWxIcYFDaKNgZOqKzKCvaQbw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/db': ^1.0.0-beta.31
+      '@nocobase/db': ^1.0.0-beta.32
 
   '@nocobase/backup@0.1.0-beta.1':
     resolution: {integrity: sha512-dfQd8Gu4TIdY/pliVvC2lDKP1W1J9UE2k4FG7S2IHzM3sEASGVDGKrpfovYeX9gEevC4WiFcU9TeDSa2JPcVvw==}
@@ -2180,17 +2206,17 @@ packages:
     resolution: {integrity: sha512-54FOrRh/dSZmS+sXP3IDXQWLSkperFoGscSyAH/t5ZPETpFIzDO4MUPey5NyER1vCy+yuFo17F5oGfoOwXXLDA==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/config@0.1.0-beta.3':
-    resolution: {integrity: sha512-gMhHJExAd23b6dVsCLHtRVui4sa5L6yqm97hHchR6JEU6V3nmbgMZkEq6lV0OuC6plFxwSwc3dlQwEA/zvI39w==}
+  '@nocobase/config@0.1.0-beta.4':
+    resolution: {integrity: sha512-R3ROTlLLcN96JU4FcWNo051nmUYX1D2biO/i93bLPtwYNAtxp9I55cj/iui/CrlnPR7U8w8jh3qz5q2RKuaL0A==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/db-mysql@0.1.0-beta.7':
-    resolution: {integrity: sha512-iNlGwOp3lIQJ6wYztOzB8n9Y4/0JiMCtLXEmsmp3u+oeeaKlAOPZxIrgi9VzAE9m09t9dX0fwZ+V3OWDChNQTg==}
+  '@nocobase/db-mysql@0.1.0-beta.8':
+    resolution: {integrity: sha512-M4HAmmbIkAmpucS3c29j6mOmK/m+tDahEzqyjuje4zgVpj9W6I3pllVBHiXJ5dgBWR/8CMJz40q0dHGC0UngbA==}
     peerDependencies:
       '@nocobase/db': ^1.0.0-beta.32
 
-  '@nocobase/db-postgres@0.1.0-beta.6':
-    resolution: {integrity: sha512-gaOOFnq1Lwgk6eEsqBTE2/gk1WKZnmGOWUT/p1tzukqyVphTpg0fk3OwnCOGbvqPh8H25UrAw2HUNc1OhH924Q==}
+  '@nocobase/db-postgres@0.1.0-beta.7':
+    resolution: {integrity: sha512-lIkKV1A/728cS5/SjNX6FpGZZA58dqbCpA8jY296ZpzO/UnoF0+6U3AzW0NeA5+ZTKDiTawMplTrITtIo0szQw==}
     peerDependencies:
       '@nocobase/db': ^1.0.0-beta.32
 
@@ -2199,14 +2225,14 @@ packages:
     peerDependencies:
       '@nocobase/db': ^1.0.0-beta.21
 
-  '@nocobase/db-testing@0.1.0-beta.3':
-    resolution: {integrity: sha512-mFq9bG/hRP7lqrZkfuM9f8xO1al6sq9EWzzwsYpCzJWO54Msrlla+xq1IGAgYu3s5STE2HrIQBl8/mr3YZ4R6Q==}
+  '@nocobase/db-testing@0.1.0-beta.4':
+    resolution: {integrity: sha512-lSg3tHCR9y8zvzcwKjFXm9UrNG/CthvJa9VFzjgck3HGBCOxlv8jE68c0vjXEUS9RBS7raQZVxA3yEZXu5GryQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@nocobase/db': ^1.0.0-beta.21
+      '@nocobase/db': ^1.0.0-beta.32
       '@nocobase/db-dameng': ^0.1.0-beta.4
       '@nocobase/db-kingbase': ^0.1.0-beta.4
-      '@nocobase/db-mssql': ^0.1.0-beta.5
+      '@nocobase/db-mssql': ^0.1.0-beta.6
       '@nocobase/db-mysql': ^0.1.0-beta.5
       '@nocobase/db-oceanbase': ^0.1.0-beta.4
       '@nocobase/db-oracle': ^0.1.0-beta.5
@@ -2235,8 +2261,8 @@ packages:
     resolution: {integrity: sha512-b7Qly/FJJ1N0HU8uRcjDoYAtJFeoXhUSVdNT9RtBxabnGiOwbA1jDWn+mPAF2et1LLswRwPjU1p2HFOLmsgc+w==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/dev-config@0.1.0-beta.28':
-    resolution: {integrity: sha512-BrRW+8Pg84TwvGC+3f880EiOchiG0NW6fJQ5woCAcSayBQJSiEm4O/Oudfe81WCJSWGLyHi08FHfzsKhRyphIg==}
+  '@nocobase/dev-config@0.1.0-beta.30':
+    resolution: {integrity: sha512-isnSut7mDRbkIqi0EoqHFkBTTUg9B4E1TJj5v9gQS80Pfuk7sS3uOJji9IpoaZXwudGAY856Rj3wtVOG60nH+Q==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -2300,8 +2326,8 @@ packages:
       react-i18next:
         optional: true
 
-  '@nocobase/jobs@1.0.0-beta.8':
-    resolution: {integrity: sha512-bpnimzund6EMPhiFrNKxI1Oby9jh0Kfy7B2KsYKtnwy4dx882F0q5S6x5UOa42RTSA/mmm5YNkLzAb9V/QQ59w==}
+  '@nocobase/jobs@1.0.0-beta.9':
+    resolution: {integrity: sha512-7ua3ohkweCNb7CxdrC/W0XWk0lplVg+lf7qrsg7Jd2/PHsZFkw4gTP6/NPEH5qkXjbSZUjAK88nHy+xoSXF6Hw==}
     engines: {node: '>=24.0.0'}
 
   '@nocobase/lifecycle@0.1.0-beta.7':
@@ -2339,12 +2365,12 @@ packages:
       vitest:
         optional: true
 
-  '@nocobase/queue@1.0.0-beta.13':
-    resolution: {integrity: sha512-kpQejkx41fw8HJJdhInxzXBQUQHQ4hynAczaoyq0H37stW1wggmyK+jKtB2CCduLTh/vFInJ4Nadb3BRBNprWw==}
+  '@nocobase/queue@1.0.0-beta.14':
+    resolution: {integrity: sha512-ojSci6KnV/p0292kWglItG6sriEl44tsunZBScMR7gifiA5JUrNWKIjpRdzzhS18gSgyWJGf3C5gKyTfO79itw==}
     engines: {node: '>=24.0.0'}
 
-  '@nocobase/realtime@1.0.0-beta.2':
-    resolution: {integrity: sha512-5uAi/yKKnr+yegyj/EOZqXfiKl9uuCS0kKI9nszEWSzSFhZv5IgEnUAdf8p1yjanTHCzsCFqyQ7NwvqFj7PyvQ==}
+  '@nocobase/realtime@1.0.0-beta.3':
+    resolution: {integrity: sha512-BEV4a/MnBrPkXFHxnH+IW3DE2WbMxWInAriwugtQA3huapVyKtL9B5eKA+eJOVpt/eHgusttafOLzlBgOPIyQw==}
 
   '@nocobase/repository-input@0.1.0-beta.3':
     resolution: {integrity: sha512-Ks8h4BgBuliKyyHWH77904cPk2+S+PN4dpTmPGmfABQelJhHtltyqvPl37/uVqcUeINkXGjmGutkvn6heaTbsg==}
@@ -2362,6 +2388,10 @@ packages:
 
   '@nocobase/snowflake@1.0.0-beta.4':
     resolution: {integrity: sha512-mMEJgKHA+JH5NJjEqADtLXYMZo/m2TON6UrtgmTSQKoWZIKSWDYm026IuoWFfnlCzsJGP0lmVVt+wlVLRwHGWw==}
+
+  '@nocobase/worker-thread@0.1.0-beta.1':
+    resolution: {integrity: sha512-joFQqkrOLqdCZdQvtHK3iFi7MKLSHaayiVNgDveuGrQcEkXOmfR19YnY9fuf48yu/SHBOlkQdY5ichjsJ4Qv+g==}
+    engines: {node: '>=24.0.0'}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -4071,6 +4101,9 @@ packages:
   binary-extensions@2.3.0:
     resolution: {integrity: sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==}
     engines: {node: '>=8'}
+
+  birpc@4.2.0:
+    resolution: {integrity: sha512-KxgKcZPfrtzJDDALHPguGpGJUrzdgpymyiQQgzFjWreHMOpWrnFNVREr5J48x2DBh8ZVioscrV1SBkDipGiX+Q==}
 
   bloom-filters@3.0.4:
     resolution: {integrity: sha512-BdnPWo2OpYhlvuP2fRzJBdioMCkm7Zp0HCf8NJgF5Mbyqy7VQ/CnTiVWMMyq4EZCBHwj0Kq6098gW2/3RsZsrA==}
@@ -7319,6 +7352,11 @@ packages:
     resolution: {integrity: sha512-faYHw0anBbc/kWF3zFTEnxSFOAGUX9GFbOBthvDdLsIlEoWOFOtS0zgCiQYwIskL9iGXZL3kAXD8OoZ4GmMATA==}
     engines: {node: '>= 18'}
 
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -8941,17 +8979,17 @@ snapshots:
       '@agentclientprotocol/sdk': 1.9.0(zod@4.6.7)
       zod: 4.6.7
 
-  '@nocobase/agent-protocol@0.1.0-beta.25':
+  '@nocobase/agent-protocol@0.1.0-beta.27':
     dependencies:
       '@nocobase/acp-bridge': 1.0.0-beta.9
       zod: 4.6.7
 
-  '@nocobase/agent-runner@0.1.0-beta.39(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.7))':
+  '@nocobase/agent-runner@0.1.0-beta.41(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.7))':
     dependencies:
       '@anthropic-ai/claude-agent-sdk': 0.3.285(@anthropic-ai/sdk@1.14.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@4.6.7))(zod@4.6.7)
       '@nocobase/acp-bridge': 1.0.0-beta.9
-      '@nocobase/agent-protocol': 0.1.0-beta.25
-      '@nocobase/app-cli-client': 0.1.0-beta.29
+      '@nocobase/agent-protocol': 0.1.0-beta.27
+      '@nocobase/app-cli-client': 0.1.0-beta.31
       '@nocobase/cli-envelope': 0.1.0-beta.1
       '@nocobase/logging': 0.1.0-beta.8
       '@oclif/core': 4.14.0
@@ -8968,32 +9006,33 @@ snapshots:
     dependencies:
       '@nocobase/repository-input': 0.1.0-beta.3
 
-  '@nocobase/app-cli-client@0.1.0-beta.29':
+  '@nocobase/app-cli-client@0.1.0-beta.31':
     dependencies:
       '@nocobase/acp-bridge': 1.0.0-beta.9
-      '@nocobase/agent-protocol': 0.1.0-beta.25
+      '@nocobase/agent-protocol': 0.1.0-beta.27
       '@nocobase/cli-envelope': 0.1.0-beta.1
       '@nocobase/logging': 0.1.0-beta.8
       '@oclif/core': 4.14.0
       tar: 7.5.22
       zod: 4.6.7
 
-  '@nocobase/app-cli-distribution@0.1.0-beta.2(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))':
+  '@nocobase/app-cli-distribution@0.1.0-beta.4(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))':
     dependencies:
-      '@nocobase/agent-protocol': 0.1.0-beta.25
-      '@nocobase/app-cli-client': 0.1.0-beta.29
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/agent-protocol': 0.1.0-beta.27
+      '@nocobase/app-cli-client': 0.1.0-beta.31
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       hono: 4.13.23
       zod: 4.6.7
 
-  '@nocobase/app-cli@1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)':
+  '@nocobase/app-cli@1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)':
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       '@clack/prompts': 1.8.1
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/backup': 0.1.0-beta.1(@types/node@24.13.3)
       '@nocobase/cli-envelope': 0.1.0-beta.1
+      '@nocobase/config': 0.1.0-beta.4
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/logging': 0.1.0-beta.8
       '@nocobase/secrets': 0.1.0-beta.2
@@ -9002,7 +9041,7 @@ snapshots:
       execa: 10.0.1
       yaml: 2.9.1
     optionalDependencies:
-      '@nocobase/dev-config': 0.1.0-beta.28(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)
+      '@nocobase/dev-config': 0.1.0-beta.30(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)
       prettier: 3.9.6
       tar: 7.5.22
       tsc-alias: 1.9.4
@@ -9013,12 +9052,12 @@ snapshots:
       - '@types/node'
       - pg-native
 
-  '@nocobase/app-client@4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)':
+  '@nocobase/app-client@4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)':
     dependencies:
       '@noble/hashes': 2.3.0
       '@nocobase/api-client': 1.0.0-beta.7(@nocobase/repository-input@0.1.0-beta.3)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/realtime': 1.0.0-beta.2
+      '@nocobase/realtime': 1.0.0-beta.3
       '@nocobase/service-provider': 0.0.2-beta.2
       '@tanstack/react-query': 5.102.8(react@19.2.8)
       react: 19.2.8
@@ -9028,7 +9067,7 @@ snapshots:
     transitivePeerDependencies:
       - '@nocobase/repository-input'
 
-  '@nocobase/app-plugin-agents@2.0.0-beta.24(patch_hash=9bb7850aae9acd0f878b920d8a89f495c73a718a6228ae468278c0ee6aba16fd)(b98ea9d7c515c74731b107d1f66685f7)':
+  '@nocobase/app-plugin-agents@2.0.0-beta.28(patch_hash=a785db349101200230749398fafea0203bc68d3b9298900dc54d751bbe238bf8)(d8f50b3b65c6557496e9df80b233294f)':
     dependencies:
       '@ai-sdk/alibaba': 2.0.61(zod@4.6.7)
       '@ai-sdk/anthropic': 4.0.72(zod@4.6.7)
@@ -9042,19 +9081,19 @@ snapshots:
       '@ai-sdk/react': 4.0.131(react@19.2.8)(zod@4.6.7)
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@nocobase/acp-bridge': 1.0.0-beta.9
-      '@nocobase/agent-protocol': 0.1.0-beta.25
-      '@nocobase/app-cli': 1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)
-      '@nocobase/app-cli-client': 0.1.0-beta.29
-      '@nocobase/app-cli-distribution': 0.1.0-beta.2(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-plugin-file': 1.0.0-beta.36(5b2cec0fd685211ebd85687ee46fd26b)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/agent-protocol': 0.1.0-beta.27
+      '@nocobase/app-cli': 1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)
+      '@nocobase/app-cli-client': 0.1.0-beta.31
+      '@nocobase/app-cli-distribution': 0.1.0-beta.4(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-plugin-file': 1.0.0-beta.38(c5ec3b2298289fd1c97023f416238e63)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/cli-envelope': 0.1.0-beta.1
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/document-extractor': 0.1.0-beta.2(supports-color@8.1.1)
+      '@nocobase/document-extractor': 0.1.0-beta.2
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/logging': 0.1.0-beta.8
       '@nocobase/markdown-mermaid': 0.1.0-beta.3(react@19.2.8)
@@ -9067,7 +9106,7 @@ snapshots:
       class-variance-authority: 0.7.1
       cn: 0.4.0
       hono: 4.13.23
-      ioredis: 5.11.1(supports-color@8.1.1)
+      ioredis: 5.11.1
       lucide-react: 0.487.0(react@19.2.8)
       ollama-ai-provider-v2: 4.1.0(ai@7.0.128(zod@4.6.7))(zod@4.6.7)
       re2js: 2.9.0
@@ -9086,20 +9125,20 @@ snapshots:
       - encoding
       - supports-color
 
-  '@nocobase/app-plugin-api-keys@1.0.0-beta.31(9802ff0ad521e90e6504ce2e21aa81db)':
+  '@nocobase/app-plugin-api-keys@1.0.0-beta.34(92167598970f883bc53afa4991ddb168)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@better-auth/api-key': 1.7.21(@better-auth/core@1.7.21(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.12)(kysely@0.29.5)(nanostores@1.5.3))(@better-auth/utils@0.5.1)(better-auth@1.7.21(@opentelemetry/api@1.10.0)(mysql2@3.26.0(@types/node@24.13.3))(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@4.1.11))(better-call@1.4.5(zod@4.6.7))
       '@better-auth/core': 1.7.21(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.5(zod@4.6.7))(jose@6.2.12)(kysely@0.29.5)(nanostores@1.5.3)
       '@better-auth/utils': 0.5.1
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
-      '@nocobase/app-plugin-scheduler': 1.0.0-beta.30(a4aed0f840c097b3c42298423116bb91)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
+      '@nocobase/app-plugin-scheduler': 1.0.0-beta.31(516382af3d314c91f4874643d097fe7c)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -9136,12 +9175,12 @@ snapshots:
       - vitest
       - vue
 
-  '@nocobase/app-plugin-authentication@2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)':
+  '@nocobase/app-plugin-authentication@2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
       '@nocobase/caching': 1.0.0-beta.5
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
@@ -9187,14 +9226,14 @@ snapshots:
       - vitest
       - vue
 
-  '@nocobase/app-plugin-authorization@1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)':
+  '@nocobase/app-plugin-authorization@1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -9208,74 +9247,77 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-authz-default-access@1.0.0-beta.25(1c8c06aad4126afd6b2a786861e42514)':
+  '@nocobase/app-plugin-authz-default-access@1.0.0-beta.26(e31beafffa6442e7fd8785b9ab61f3a4)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
+      hono: 4.13.23
       zod: 4.6.7
 
-  '@nocobase/app-plugin-authz-restriction-rules@1.0.0-beta.23(1c8c06aad4126afd6b2a786861e42514)':
+  '@nocobase/app-plugin-authz-restriction-rules@1.0.0-beta.24(e31beafffa6442e7fd8785b9ab61f3a4)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
+      hono: 4.13.23
       zod: 4.6.7
 
-  '@nocobase/app-plugin-authz-sharing-rules@1.0.0-beta.24(1c8c06aad4126afd6b2a786861e42514)':
+  '@nocobase/app-plugin-authz-sharing-rules@1.0.0-beta.25(e31beafffa6442e7fd8785b9ab61f3a4)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
+      hono: 4.13.23
       zod: 4.6.7
 
-  '@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)':
+  '@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)':
     dependencies:
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/concurrency': 0.1.0-beta.1
       '@nocobase/service-provider': 0.0.2-beta.2
       async-mutex: 0.5.0
 
-  '@nocobase/app-plugin-database-explorer@1.0.0-beta.22(65ef24a6384052ba857139f0e94214f5)':
+  '@nocobase/app-plugin-database-explorer@1.0.0-beta.23(5e30986fce66ab135eebbc9e784311b7)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       hono: 4.13.23
       zod: 4.6.7
 
-  '@nocobase/app-plugin-demo-mode@0.2.0-beta.17(340e2d7b653769bd00549c952658e28e)':
+  '@nocobase/app-plugin-demo-mode@0.2.0-beta.17(d18f48428b3685c19851289efdacdabe)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-cli': 1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-plugin-users': 2.0.0-beta.25(3b526a70ab4540bc8875431327dbca5c)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-cli': 1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-plugin-users': 2.0.0-beta.28(bf6f8a3799be4f732c0c60bd6ea498b9)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/service-provider': 0.0.2-beta.2
       '@oclif/core': 4.14.0
       class-variance-authority: 0.7.1
@@ -9286,14 +9328,14 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
     optionalDependencies:
-      '@nocobase/app-plugin-agents': 2.0.0-beta.24(patch_hash=9bb7850aae9acd0f878b920d8a89f495c73a718a6228ae468278c0ee6aba16fd)(b98ea9d7c515c74731b107d1f66685f7)
+      '@nocobase/app-plugin-agents': 2.0.0-beta.28(patch_hash=a785db349101200230749398fafea0203bc68d3b9298900dc54d751bbe238bf8)(d8f50b3b65c6557496e9df80b233294f)
 
-  '@nocobase/app-plugin-file@1.0.0-beta.36(5b2cec0fd685211ebd85687ee46fd26b)':
+  '@nocobase/app-plugin-file@1.0.0-beta.38(c5ec3b2298289fd1c97023f416238e63)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/drive': 0.1.0-beta.9
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
@@ -9308,13 +9350,13 @@ snapshots:
       - proxy-agent
       - supports-color
 
-  '@nocobase/app-plugin-foundation@0.1.0-beta.24(21a1db0b9e8ec1780e9d7f843d21b97e)':
+  '@nocobase/app-plugin-foundation@0.1.0-beta.25(f059a8340673c7921439703952768649)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -9327,28 +9369,28 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-i18n@1.0.0-beta.26(@nocobase/app-client@4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)':
+  '@nocobase/app-plugin-i18n@1.0.0-beta.27(@nocobase/app-client@4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       hono: 4.13.23
       react: 19.2.8
       zod: 4.6.7
 
-  '@nocobase/app-plugin-knowledge@0.1.0-beta.27(c690229f0d0b98fdd6ba6efb4ae406ce)':
+  '@nocobase/app-plugin-knowledge@0.1.0-beta.28(af4e81e0b263902bdccbf4c96994908b)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-plugin-file': 1.0.0-beta.36(5b2cec0fd685211ebd85687ee46fd26b)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-plugin-file': 1.0.0-beta.38(c5ec3b2298289fd1c97023f416238e63)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/document-extractor': 0.1.0-beta.2(supports-color@8.1.1)
+      '@nocobase/document-extractor': 0.1.0-beta.2
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/markdown-mermaid': 0.1.0-beta.3(react@19.2.8)
       '@nocobase/service-provider': 0.0.2-beta.2
       '@silurus/ooxml': 0.85.1
@@ -9368,23 +9410,23 @@ snapshots:
       sqlite-vec: 0.1.9
       zod: 4.6.7
     optionalDependencies:
-      '@nocobase/app-plugin-agents': 2.0.0-beta.24(patch_hash=9bb7850aae9acd0f878b920d8a89f495c73a718a6228ae468278c0ee6aba16fd)(b98ea9d7c515c74731b107d1f66685f7)
+      '@nocobase/app-plugin-agents': 2.0.0-beta.28(patch_hash=a785db349101200230749398fafea0203bc68d3b9298900dc54d751bbe238bf8)(d8f50b3b65c6557496e9df80b233294f)
     transitivePeerDependencies:
       - encoding
       - pg-native
       - supports-color
 
-  '@nocobase/app-plugin-mail@1.0.0-beta.33(5ae58682c79cadaeaf68eb34714ef6fa)':
+  '@nocobase/app-plugin-mail@1.0.0-beta.34(f25e199171493e55e8301f01f2c1e3a9)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/service-provider': 0.0.2-beta.2
       '@sinclair/typebox': 0.34.52
       class-variance-authority: 0.7.1
@@ -9400,21 +9442,21 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-message-broker@0.1.0-beta.1(@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/message-broker@0.1.0-beta.1(vitest@4.1.11))(@nocobase/service-provider@0.0.2-beta.2)':
+  '@nocobase/app-plugin-message-broker@0.1.0-beta.1(@nocobase/app-plugin-concurrency@0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/message-broker@0.1.0-beta.1(vitest@4.1.11))(@nocobase/service-provider@0.0.2-beta.2)':
     dependencies:
-      '@nocobase/app-plugin-concurrency': 0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-plugin-concurrency': 0.1.0-beta.5(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/concurrency@0.1.0-beta.1)(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/message-broker': 0.1.0-beta.1(vitest@4.1.11)
       '@nocobase/service-provider': 0.0.2-beta.2
 
-  '@nocobase/app-plugin-notification-in-app@2.0.0-beta.11(6b45ceb58f1a2edff182354b829fdd09)':
+  '@nocobase/app-plugin-notification-in-app@2.0.0-beta.13(cb936b1e0d15405f7a878e19a3c913e3)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -9447,25 +9489,25 @@ snapshots:
       - vitest
       - vue
 
-  '@nocobase/app-plugin-notification-providers@1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.28(673b951f5350940d397dd004ff4379b2))(@nocobase/app-plugin-notification@2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)':
+  '@nocobase/app-plugin-notification-providers@1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b))(@nocobase/app-plugin-notification@2.0.0-beta.16(d858454df1573589e174c64668d615ef))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)':
     dependencies:
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/mailer': 1.0.0-beta.3
       '@nocobase/service-provider': 0.0.2-beta.2
     transitivePeerDependencies:
       - '@react-email/render'
 
-  '@nocobase/app-plugin-notification-web-push@0.1.0-beta.15(a61a9cdbae9b89f47d1ad15f0de2481b)':
+  '@nocobase/app-plugin-notification-web-push@0.1.0-beta.16(08f7ccf0082b459029da14d86268846b)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-i18n': 1.0.0-beta.26(@nocobase/app-client@4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-i18n': 1.0.0-beta.27(@nocobase/app-client@4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(hono@4.13.23)(react@19.2.8)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
@@ -9477,21 +9519,21 @@ snapshots:
       react: 19.2.8
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       undici: 8.14.0
-      web-push: 3.6.7(supports-color@8.1.1)
+      web-push: 3.6.7
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@nocobase/app-plugin-notification@2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)':
+  '@nocobase/app-plugin-notification@2.0.0-beta.16(d858454df1573589e174c64668d615ef)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/logging': 0.1.0-beta.8
       '@nocobase/service-provider': 0.0.2-beta.2
       '@sinclair/typebox': 0.34.52
@@ -9504,17 +9546,17 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-scheduler@1.0.0-beta.30(a4aed0f840c097b3c42298423116bb91)':
+  '@nocobase/app-plugin-scheduler@1.0.0-beta.31(516382af3d314c91f4874643d097fe7c)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-cli': 1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-cli': 1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/service-provider': 0.0.2-beta.2
       '@oclif/core': 4.14.0
       class-variance-authority: 0.7.1
@@ -9527,17 +9569,40 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
 
-  '@nocobase/app-plugin-template-print@0.0.2-beta.4': {}
-
-  '@nocobase/app-plugin-users@2.0.0-beta.25(3b526a70ab4540bc8875431327dbca5c)':
+  '@nocobase/app-plugin-table-views@0.1.0-beta.2(383d86696f64627ab521c7a1f24acf72)':
     dependencies:
       '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-authorization': 1.0.0-beta.43(80944805e53ff1e7309360f1333a89ca)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/authorization': 1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
+      '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
+      '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
+      '@nocobase/repository-input': 0.1.0-beta.3
+      '@nocobase/service-provider': 0.0.2-beta.2
+      '@tanstack/react-table': 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      class-variance-authority: 0.7.1
+      cn: 0.4.0
+      date-fns: 4.4.0
+      hono: 4.13.23
+      lucide-react: 0.487.0(react@19.2.8)
+      react: 19.2.8
+      react-day-picker: 10.0.1(@types/react@19.2.18)(react@19.2.8)
+      react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      zod: 4.6.7
+
+  '@nocobase/app-plugin-template-print@0.0.2-beta.4': {}
+
+  '@nocobase/app-plugin-users@2.0.0-beta.28(bf6f8a3799be4f732c0c60bd6ea498b9)':
+    dependencies:
+      '@base-ui/react': 1.8.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-authorization': 1.0.0-beta.45(84a4845ba2bd848dec009b5e9a3777ac)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/audit': 0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/authorization': 1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/mailer': 1.0.0-beta.3
@@ -9552,17 +9617,17 @@ snapshots:
       react-router: 7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod: 4.6.7
     optionalDependencies:
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
     transitivePeerDependencies:
       - '@react-email/render'
 
-  '@nocobase/app-plugin-verification@0.1.0-beta.1(86afd0ea124305826c6d925349dd623a)':
+  '@nocobase/app-plugin-verification@0.1.0-beta.2(75b1a703656e4a4cf40e08a4fcd131b9)':
     dependencies:
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-plugin-authentication': 2.0.0-beta.28(673b951f5350940d397dd004ff4379b2)
-      '@nocobase/app-plugin-notification': 2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43)
-      '@nocobase/app-plugin-notification-providers': 1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.28(673b951f5350940d397dd004ff4379b2))(@nocobase/app-plugin-notification@2.0.0-beta.13(0445dd54a5118b603f476863f65a1e43))(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-plugin-authentication': 2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b)
+      '@nocobase/app-plugin-notification': 2.0.0-beta.16(d858454df1573589e174c64668d615ef)
+      '@nocobase/app-plugin-notification-providers': 1.0.0-beta.23(@nocobase/app-plugin-authentication@2.0.0-beta.30(b5f6ad213a9bee729e5f1c51f184202b))(@nocobase/app-plugin-notification@2.0.0-beta.16(d858454df1573589e174c64668d615ef))(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/service-provider': 0.0.2-beta.2
       '@tanstack/react-query': 5.102.8(react@19.2.8)
@@ -9570,36 +9635,41 @@ snapshots:
       react: 19.2.8
       zod: 4.6.7
 
-  '@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)':
+  '@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)':
     dependencies:
       '@babel/parser': 7.29.15
       '@hono/node-server': 2.1.11(hono@4.13.23)
       '@nocobase/app-websocket': 0.1.0-beta.1
       '@nocobase/backup': 0.1.0-beta.1(@types/node@24.13.3)
       '@nocobase/caching': 1.0.0-beta.5
-      '@nocobase/config': 0.1.0-beta.3
+      '@nocobase/config': 0.1.0-beta.4
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/drive': 0.1.0-beta.9
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       '@nocobase/logging': 0.1.0-beta.8
       '@nocobase/mailer': 1.0.0-beta.3
       '@nocobase/message-broker': 0.1.0-beta.1(vitest@4.1.11)
-      '@nocobase/queue': 1.0.0-beta.13
-      '@nocobase/realtime': 1.0.0-beta.2
+      '@nocobase/queue': 1.0.0-beta.14
+      '@nocobase/realtime': 1.0.0-beta.3
       '@nocobase/secrets': 0.1.0-beta.2
       '@nocobase/service-provider': 0.0.2-beta.2
       '@nocobase/session': 0.1.0-beta.4(idb-keyval@6.3.0)
       '@nocobase/snowflake': 1.0.0-beta.4
       '@sinclair/typebox': 0.34.52
       '@standard-schema/spec': 1.1.0
+      '@tailwindcss/node': 4.3.3
+      '@tailwindcss/oxide': 4.3.3
+      esbuild: 0.28.2
       hono: 4.13.23
       hono-openapi: 1.3.3(hono@4.13.23)(zod-to-json-schema@3.25.2(zod@4.6.7))(zod@4.6.7)
+      lightningcss: 1.32.0
       openapi-types: 12.1.3
+      tailwindcss: 4.3.3
       zod: 4.6.7
     optionalDependencies:
-      '@nocobase/db-mysql': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/db-postgres': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
+      '@nocobase/db-mysql': 0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
+      '@nocobase/db-postgres': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
       '@nocobase/db-sqlite': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
     transitivePeerDependencies:
       - '@azure/app-configuration'
@@ -9638,24 +9708,24 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  '@nocobase/app-skills@0.1.0-beta.78(@playwright/test@1.63.0)(prettier@3.9.6)':
+  '@nocobase/app-skills@0.1.0-beta.82(@playwright/test@1.63.0)(prettier@3.9.6)':
     dependencies:
       oxc-parser: 0.160.0
     optionalDependencies:
       '@playwright/test': 1.63.0
       prettier: 3.9.6
 
-  '@nocobase/app-testing@0.1.0-beta.11(911bfa75bc89db6fe7bcdad7f17bae6d)':
+  '@nocobase/app-testing@0.1.0-beta.12(eb34109fd87043b7f97251b8455214e7)':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/db-sqlite': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/db-testing': 0.1.0-beta.3(@nocobase/db-mysql@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db-postgres@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3)))(@nocobase/db-sqlite@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(vitest@4.1.11)
+      '@nocobase/db-testing': 0.1.0-beta.4(@nocobase/db-mysql@0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db-postgres@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3)))(@nocobase/db-sqlite@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(vitest@4.1.11)
     optionalDependencies:
-      '@nocobase/app-cli': 1.0.0-beta.44(038ef0d97f49de8c1221b5c60a7a1ef7)
-      '@nocobase/app-client': 4.0.0-beta.16(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
-      '@nocobase/db-mysql': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/db-postgres': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
+      '@nocobase/app-cli': 1.0.0-beta.47(fee634c01536fde1f30697a99aa357ce)
+      '@nocobase/app-client': 4.0.0-beta.18(@noble/hashes@2.3.0)(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/repository-input@0.1.0-beta.3)(@nocobase/service-provider@0.0.2-beta.2)(@tanstack/react-query@5.102.8(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react-router@7.18.7(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
+      '@nocobase/db-mysql': 0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
+      '@nocobase/db-postgres': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/service-provider': 0.0.2-beta.2
       '@oclif/core': 4.14.0
@@ -9671,16 +9741,16 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@nocobase/audit@0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)':
+  '@nocobase/audit@0.1.0-beta.1(@nocobase/app-server@5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6))(@nocobase/i18n@2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2))(@nocobase/service-provider@0.0.2-beta.2)':
     dependencies:
-      '@nocobase/app-server': 5.0.0-beta.14(261a62475e5c1c7fd1c989ae0c41a574)
+      '@nocobase/app-server': 5.0.0-beta.17(1f7a2a29e538b305601ca90a90533ee6)
       '@nocobase/i18n': 2.0.0-beta.3(hono@4.13.23)(react-i18next@17.1.13(i18next@27.2.10(typescript@7.0.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2))(react@19.2.8)(typescript@7.0.2)
       '@nocobase/secrets': 0.1.0-beta.2
       '@nocobase/service-provider': 0.0.2-beta.2
       hono: 4.13.23
       rotating-file-stream: 4.0.0
 
-  '@nocobase/authorization@1.0.0-beta.18(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))':
+  '@nocobase/authorization@1.0.0-beta.19(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       hono: 4.13.23
@@ -9706,12 +9776,12 @@ snapshots:
 
   '@nocobase/concurrency@0.1.0-beta.1': {}
 
-  '@nocobase/config@0.1.0-beta.3':
+  '@nocobase/config@0.1.0-beta.4':
     dependencies:
       '@iarna/toml': 2.2.5
       yaml: 2.9.1
 
-  '@nocobase/db-mysql@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)':
+  '@nocobase/db-mysql@0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       knex: 3.3.0(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
@@ -9728,7 +9798,7 @@ snapshots:
       - supports-color
       - tedious
 
-  '@nocobase/db-postgres@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))':
+  '@nocobase/db-postgres@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       knex: 3.3.0(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
@@ -9760,14 +9830,14 @@ snapshots:
       - supports-color
       - tedious
 
-  '@nocobase/db-testing@0.1.0-beta.3(@nocobase/db-mysql@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db-postgres@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3)))(@nocobase/db-sqlite@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(vitest@4.1.11)':
+  '@nocobase/db-testing@0.1.0-beta.4(@nocobase/db-mysql@0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db-postgres@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3)))(@nocobase/db-sqlite@0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(vitest@4.1.11)':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       '@nocobase/db-sqlite': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
       import-meta-resolve: 4.2.0
     optionalDependencies:
-      '@nocobase/db-mysql': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
-      '@nocobase/db-postgres': 0.1.0-beta.6(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
+      '@nocobase/db-mysql': 0.1.0-beta.8(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@types/node@24.13.3)(better-sqlite3@13.0.3)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
+      '@nocobase/db-postgres': 0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))
       vitest: 4.1.11(@opentelemetry/api@1.10.0)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.3.0))(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
 
   '@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)':
@@ -9787,13 +9857,14 @@ snapshots:
       - supports-color
       - tedious
 
-  '@nocobase/dev-config@0.1.0-beta.28(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)':
+  '@nocobase/dev-config@0.1.0-beta.30(@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11))(@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)))(eslint@10.10.0(jiti@2.7.0))(jsdom@30.0.1(@noble/hashes@2.3.0))(oxlint@1.95.0(oxlint-tsgolint@7.0.2009))(prettier@3.9.6)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))(vitest@4.1.11)':
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.10.0(jiti@2.7.0))
       import-meta-resolve: 4.2.0
       oxc-parser: 0.160.0
       prettier: 3.9.6
       typescript: 7.0.2
+      typescript6: typescript@6.0.3
     optionalDependencies:
       '@tailwindcss/vite': 4.3.3(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
       '@testing-library/jest-dom': 7.0.1(@testing-library/dom@10.4.1)(vitest@4.1.11)
@@ -9807,11 +9878,11 @@ snapshots:
       vite: 6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1)
       vitest: 4.1.11(@opentelemetry/api@1.10.0)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.3.0))(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
 
-  '@nocobase/document-extractor@0.1.0-beta.2(supports-color@8.1.1)':
+  '@nocobase/document-extractor@0.1.0-beta.2':
     dependencies:
       '@e965/xlsx': 0.20.3
       mammoth: 1.13.0
-      officeparser: 6.1.1(supports-color@8.1.1)
+      officeparser: 6.1.1
       pdf-parse: 1.1.4
       word-extractor: 1.0.4
     transitivePeerDependencies:
@@ -9841,15 +9912,16 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@nocobase/jobs@1.0.0-beta.8':
+  '@nocobase/jobs@1.0.0-beta.9':
     dependencies:
+      '@nocobase/worker-thread': 0.1.0-beta.1
       cron-parser: 5.10.1
 
-  '@nocobase/lifecycle@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/jobs@1.0.0-beta.8)(react@19.2.8)':
+  '@nocobase/lifecycle@0.1.0-beta.7(@nocobase/db@1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/jobs@1.0.0-beta.9)(react@19.2.8)':
     dependencies:
       '@nocobase/db': 1.0.0-beta.32(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)
     optionalDependencies:
-      '@nocobase/jobs': 1.0.0-beta.8
+      '@nocobase/jobs': 1.0.0-beta.9
       react: 19.2.8
 
   '@nocobase/logging@0.1.0-beta.8':
@@ -9873,9 +9945,11 @@ snapshots:
     optionalDependencies:
       vitest: 4.1.11(@opentelemetry/api@1.10.0)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.11)(jsdom@30.0.1(@noble/hashes@2.3.0))(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)(yaml@2.9.1))
 
-  '@nocobase/queue@1.0.0-beta.13': {}
+  '@nocobase/queue@1.0.0-beta.14':
+    dependencies:
+      '@nocobase/worker-thread': 0.1.0-beta.1
 
-  '@nocobase/realtime@1.0.0-beta.2': {}
+  '@nocobase/realtime@1.0.0-beta.3': {}
 
   '@nocobase/repository-input@0.1.0-beta.3': {}
 
@@ -9886,7 +9960,7 @@ snapshots:
   '@nocobase/session@0.1.0-beta.4(idb-keyval@6.3.0)':
     dependencies:
       hono: 4.13.23
-      ioredis: 5.11.1(supports-color@8.1.1)
+      ioredis: 5.11.1
       jose: 6.2.12
       unstorage: 1.17.6(idb-keyval@6.3.0)(ioredis@5.11.1)
     transitivePeerDependencies:
@@ -9911,6 +9985,10 @@ snapshots:
       - uploadthing
 
   '@nocobase/snowflake@1.0.0-beta.4': {}
+
+  '@nocobase/worker-thread@0.1.0-beta.1':
+    dependencies:
+      birpc: 4.2.0
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -10713,7 +10791,7 @@ snapshots:
       '@tiptap/extensions': 3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)
       '@tiptap/pm': 3.30.5
 
-  '@tokenizer/inflate@0.5.2(supports-color@8.1.1)':
+  '@tokenizer/inflate@0.5.2':
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       strtok3: 10.6.2
@@ -11339,6 +11417,8 @@ snapshots:
       require-from-string: 2.0.2
 
   binary-extensions@2.3.0: {}
+
+  birpc@4.2.0: {}
 
   bloom-filters@3.0.4:
     dependencies:
@@ -12312,9 +12392,9 @@ snapshots:
       flat-cache: 6.1.23
     optional: true
 
-  file-type@22.2.0(supports-color@8.1.1):
+  file-type@22.2.0:
     dependencies:
-      '@tokenizer/inflate': 0.5.2(supports-color@8.1.1)
+      '@tokenizer/inflate': 0.5.2
       strtok3: 10.6.2
       token-types: 6.1.2
       uint8array-extras: 1.6.0
@@ -12579,7 +12659,7 @@ snapshots:
 
   http_ece@1.2.0: {}
 
-  https-proxy-agent@7.0.6(supports-color@8.1.1):
+  https-proxy-agent@7.0.6:
     dependencies:
       agent-base: 7.1.4
       debug: 4.4.3(supports-color@8.1.1)
@@ -12653,7 +12733,7 @@ snapshots:
 
   interpret@2.2.0: {}
 
-  ioredis@5.11.1(supports-color@8.1.1):
+  ioredis@5.11.1:
     dependencies:
       '@ioredis/commands': 1.10.0
       cluster-key-slot: 1.1.1
@@ -13615,11 +13695,11 @@ snapshots:
       node-fetch-native: 1.6.7
       ufo: 1.6.4
 
-  officeparser@6.1.1(supports-color@8.1.1):
+  officeparser@6.1.1:
     dependencies:
       '@xmldom/xmldom': 0.9.12
       fflate: 0.8.3
-      file-type: 22.2.0(supports-color@8.1.1)
+      file-type: 22.2.0
       pdfjs-dist: 5.6.205
       tesseract.js: 7.0.0
     transitivePeerDependencies:
@@ -14924,6 +15004,8 @@ snapshots:
       media-typer: 1.1.1
       mime-types: 3.0.2
 
+  typescript@6.0.3: {}
+
   typescript@7.0.2:
     optionalDependencies:
       '@typescript/typescript-aix-ppc64': 7.0.2
@@ -15020,7 +15102,7 @@ snapshots:
       ufo: 1.6.4
     optionalDependencies:
       idb-keyval: 6.3.0
-      ioredis: 5.11.1(supports-color@8.1.1)
+      ioredis: 5.11.1
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:
@@ -15164,11 +15246,11 @@ snapshots:
 
   wasm-feature-detect@1.9.0: {}
 
-  web-push@3.6.7(supports-color@8.1.1):
+  web-push@3.6.7:
     dependencies:
       asn1.js: 5.4.1
       http_ece: 1.2.0
-      https-proxy-agent: 7.0.6(supports-color@8.1.1)
+      https-proxy-agent: 7.0.6
       jws: 4.0.1
       minimist: 1.2.8
     transitivePeerDependencies:

@@ -1,5 +1,10 @@
 import { useSyncServerLocale } from '@nocobase/app-plugin-i18n/client';
-import { Fragment, useMemo, type ReactElement } from 'react';
+import {
+  Fragment,
+  useMemo,
+  type CSSProperties,
+  type ReactElement,
+} from 'react';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { Outlet, useLocation } from 'react-router';
 
@@ -53,6 +58,7 @@ import { PersonalSettingsIdentity } from './components/personal-settings-identit
 import {
   buildPersonalSettingsNavigation,
   buildSettingsNavigation,
+  matchRouteTree,
   useRouteNavigation,
   selectedNavigationId,
 } from '../routing/route-navigation.js';
@@ -63,6 +69,13 @@ import {
   useRememberSettingsReturn,
   withSettingsShell,
 } from '../routing/settings-shell.js';
+
+// The width the shell gives its pages, published to them so a child page layer keeps the same width. Outside the
+// shell the variable is unset, so a layer in a standalone page (`layout: 'none'`) spans the width that page gives it.
+const CONTENT_WIDTH = {
+  '--app-layout-content-width': 'var(--app-content-max-width)',
+} as CSSProperties;
+const FULL_WIDTH = { '--app-layout-content-width': 'none' } as CSSProperties;
 
 export interface AppLayoutProps {
   readonly routes: readonly AppClientRegisteredRoute[];
@@ -145,6 +158,14 @@ export function AppLayout({
         }
       : {};
   const unreadMail = useMailUnreadCount();
+  // A page within the theme's maximum content width unless its route spans the whole column (`layout: 'fullWidth'`).
+  const fullWidth = useMemo(
+    () =>
+      matchRouteTree(routes, pathname)?.some(
+        ({ route }) => route.layout === 'fullWidth',
+      ) ?? false,
+    [routes, pathname],
+  );
   const navigationLabel = inPersonalSettings
     ? t('settings.personal.navigation')
     : inSettings
@@ -248,18 +269,20 @@ export function AppLayout({
                   <div className='h-full overflow-y-auto'>
                     <Background>
                       <RememberSettingsReturn inSettings={inSettings} />
-                      <RouteLeaveBoundary hidden={loading}>
-                        {/* Application change (2026-12-02): every page at most 1440px wide, centred, one width
-                            for the CRM's pages and the plugins' alike (CrmFrame held its own 1600px before). The
-                            template's pages take the column's whole width, and each
-                            plugin ships its own PageContainer, so a limit there or on one page wrapper would leave
-                            the plugins' settings pages full width on a wide screen; this is the one place every page
-                            passes. Full height, so a page that fills the column (a board) still can. A covering child
-                            page's layer is placed against <main>, outside this, and keeps the column's width. */}
-                        <div className='mx-auto h-full w-full max-w-[1440px]'>
+                      {/* Every page, a plugin's included, renders here: this is where it takes the theme's maximum
+                    content width (`--app-content-max-width`, 1440px, which the CRM held here as its own change
+                    from 2026-12-02 until template 2.0.0-beta.13), or the whole column on a full-width route. The
+                    child page layers inside it re-apply the same width. It stays unpositioned, so those layers keep
+                    anchoring to main, and full height, so a page can fill it (a board). */}
+                      <div
+                        className='mx-auto h-full w-full max-w-(--app-layout-content-width)'
+                        data-slot='app-content'
+                        style={fullWidth ? FULL_WIDTH : CONTENT_WIDTH}
+                      >
+                        <RouteLeaveBoundary hidden={loading}>
                           <Outlet />
-                        </div>
-                      </RouteLeaveBoundary>
+                        </RouteLeaveBoundary>
+                      </div>
                     </Background>
                   </div>
                   {/* Application change: the assistant's entry, floating over

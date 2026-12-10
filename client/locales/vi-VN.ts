@@ -590,29 +590,11 @@ const viVN: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: 'Cấu hình nghiệp vụ' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: 'Vai trò đã gán',
-    backToSource: 'Quay lại trang trước',
-    disableTitle: 'Tắt người dùng "{{name}}"?',
-    disableHint:
-      'Người dùng này sẽ không thể đăng nhập và các phiên hiện có sẽ kết thúc.',
-    enableTitle: 'Bật người dùng "{{name}}"?',
-    enableHint: 'Người dùng này sẽ có thể đăng nhập lại.',
-    revokeTitle: 'Thu hồi các phiên của "{{name}}"?',
-    revokeHint: 'Người dùng này sẽ cần đăng nhập lại.',
-    noAssignedRoles: 'Chưa được gán vai trò',
-    roleFilterIncomplete:
-      'Hãy chọn cả phạm vi vai trò và vai trò, hoặc xóa bộ lọc.',
-    userSearch: 'Tìm tên, tên người dùng hoặc email',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription:
       'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
-    userActionSaved: {
-      disable: 'Đã tắt người dùng "{{name}}"',
-      enable: 'Đã bật người dùng "{{name}}"',
-      revokeSessions: 'Đã thu hồi các phiên đang hoạt động của "{{name}}"',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

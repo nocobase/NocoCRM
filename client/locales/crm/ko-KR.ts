@@ -192,6 +192,7 @@ export const crmKoKR: CrmWording = {
     scopeCompany: '{{name}}와(과) 주고받은 메일',
     scopeContacts: '연락처 {{count}}명',
     scopeDomain: '@{{domain}}의 모든 사람',
+    updateFailed: '메시지를 업데이트할 수 없습니다.',
     scopeAnd: ' 및 ',
     scopeDeal: '이 영업 기회의 연락처 {{count}}명과 주고받은 메일',
     scopeDealCompany: '이 회사의 연락처 {{count}}명과 주고받은 메일',
@@ -1487,7 +1488,7 @@ export const crmKoKR: CrmWording = {
     model: '모델',
     removePin: '{{label}} 제거',
     notSetUp:
-      '어시스턴트를 사용할 수 없습니다. 관리자에게 설정 → AI → 모델에서 모델 서비스를 설정하도록 요청하세요.',
+      '어시스턴트를 사용할 수 없습니다. 관리자에게 시스템 설정 → AI → 모델에서 모델 서비스를 설정하도록 요청하세요.',
     demoSite: '이 데모 사이트에서는 어시스턴트가 질문을 받지 않습니다.',
     sendFailed: '질문을 보내지 못했습니다. 다시 시도하세요.',
     uploadFailed: '"{{name}}"을(를) 업로드할 수 없습니다.',
@@ -1514,7 +1515,7 @@ export const crmKoKR: CrmWording = {
       'Agent에게 레코드에 대해 물어보세요. Agent가 제안한 변경 사항은 확인한 후에 적용됩니다.',
     nothingOpen: '대화를 선택하거나 새 대화를 시작하세요',
     noAgent: '아직 Agent가 없습니다',
-    noAgentDescription: '설정 → AI → 모델에서 모델 서비스를 설정하세요.',
+    noAgentDescription: '시스템 설정 → AI → 모델에서 모델 서비스를 설정하세요.',
     manageAgents: '모델 설정',
     send: '보내기',
     sending: '보내는 중…',
@@ -2545,7 +2546,7 @@ export const crmKoKR: CrmWording = {
     checkNow: '지금 확인',
     checking: '웹에서 확인하는 중…',
     unavailable:
-      '웹에서 확인하려면 설정 → AI → 모델에서 모델 서비스를 설정해야 합니다.',
+      '웹에서 확인하려면 시스템 설정 → AI → 모델에서 모델 서비스를 설정해야 합니다.',
     foundSome: '새 시그널을 찾았습니다: {{count}}개.',
     foundNone: '새로운 소식이 없습니다.',
     empty:
@@ -2842,9 +2843,9 @@ export const crmKoKR: CrmWording = {
     approvalOpportunity:
       '승인은 편집할 수 있는 영업 기회에 대해서만 요청할 수 있습니다.',
     invalidApprover:
-      '설정 → 승인 프로세스에서 지정한 승인할 수 있는 사람 중에서 승인자를 선택하세요.',
+      '시스템 설정 → 승인 프로세스에서 지정한 승인할 수 있는 사람 중에서 승인자를 선택하세요.',
     signalsUnavailable:
-      '웹에서 회사를 확인하려면 설정 → AI → 모델에서 모델 서비스를 설정해야 합니다.',
+      '웹에서 회사를 확인하려면 시스템 설정 → AI → 모델에서 모델 서비스를 설정해야 합니다.',
     signalsFailed: '웹 검색에 실패했습니다. 나중에 다시 시도하세요.',
     noApprovers:
       '여기에 지정된 사람 중 활성 상태이면서 승인 결정 권한을 가진 사람이 없어 요청을 제출할 수 없습니다.',

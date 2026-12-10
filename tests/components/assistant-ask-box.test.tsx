@@ -22,6 +22,9 @@ function english(key: string): string {
 
 // The startup mode is independent of workspace loading.
 const demo = vi.hoisted(() => ({ enabled: false }));
+// Whether the CRM finds a model to ask.
+const model = vi.hoisted(() => ({ ready: true }));
+
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => demo.enabled,
 }));
@@ -32,8 +35,12 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
   return {
     ...actual,
     useCrmText: () => ({ text: english, language: 'en-US' }),
-    // No workspace here: no background agent to leave out of the chat.
-    useMetadata: () => ({ data: undefined }),
+    // No workspace here but whether a model can answer (the metadata's
+    // `assistant`).
+    useMetadata: () => ({
+      data: { assistant: model.ready },
+      isLoading: false,
+    }),
   };
 });
 // The assistant on the Agents plugin, with two models (tests/setup/agent-chat-fake).
@@ -63,6 +70,7 @@ describe("the overview's ask box", () => {
   beforeEach(() => {
     chatFake.open = false;
     chatFake.reset();
+    model.ready = true;
     localStorage.clear();
   });
 
@@ -132,8 +140,8 @@ describe("the overview's ask box", () => {
 
   it('says why when the chat cannot start, and sends nothing', async () => {
     const user = userEvent.setup();
-    // No agent at all: the assistant is not set up.
-    chatFake.agents = [];
+    // No model to ask: the assistant is not set up.
+    model.ready = false;
     render(<AssistantAskBox />);
     expect(
       screen.getByRole('textbox', { name: english('agentPanel.notSetUp') }),

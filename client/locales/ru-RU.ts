@@ -593,29 +593,11 @@ const ruRU: AppResource = {
     // The CRM's own settings category (client/pages/settings/routes.ts);
     // the built-in ones are titled by @nocobase/app-client.
     categories: { business: 'Бизнес-настройки' },
-    // The Users list's wording (client/pages/settings/users.tsx, which
-    // replaces the plugin's list), which the template's copy left with its
-    // Users pages in 2.0.0-beta.7.
-    assignedRoles: 'Назначенные роли',
-    backToSource: 'Вернуться на предыдущую страницу',
-    disableTitle: 'Отключить пользователя «{{name}}»?',
-    disableHint:
-      'Этот пользователь не сможет войти, а текущие сеансы будут завершены.',
-    enableTitle: 'Включить пользователя «{{name}}»?',
-    enableHint: 'Этот пользователь снова сможет входить в систему.',
-    revokeTitle: 'Завершить сеансы пользователя «{{name}}»?',
-    revokeHint: 'Этому пользователю нужно будет войти снова.',
-    noAssignedRoles: 'Нет назначенных ролей',
-    roleFilterIncomplete:
-      'Выберите и область роли, и роль, или сбросьте фильтры.',
-    userSearch: 'Поиск по имени, имени пользователя или эл. почте',
+    // The Users list's description (the list is a copy ejected from the Users plugin,
+    // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
+    // wording the plugin's): it says what a new account starts with.
     usersDescription:
       'Управление учётными записями, доступом и активными сеансами.',
-    userActionSaved: {
-      disable: 'Пользователь «{{name}}» отключён',
-      enable: 'Пользователь «{{name}}» включён',
-      revokeSessions: 'Активные сеансы пользователя «{{name}}» завершены',
-    },
   },
   // Application change: the in-app notification plugin's inbox page names
   // its views for what the CRM shows in them, its notifications and the AI's

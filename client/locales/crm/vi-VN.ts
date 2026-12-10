@@ -194,6 +194,7 @@ export const crmViVN: CrmWording = {
     scopeCompany: 'Email của bạn với {{name}}',
     scopeContacts: '{{count}} liên hệ',
     scopeDomain: 'mọi người tại @{{domain}}',
+    updateFailed: 'Không thể cập nhật thư.',
     scopeAnd: ' và ',
     scopeDeal: 'Email của bạn với {{count}} liên hệ của cơ hội',
     scopeDealCompany: 'Email của bạn với {{count}} liên hệ của công ty',
@@ -1509,7 +1510,7 @@ export const crmViVN: CrmWording = {
     model: 'Mô hình',
     removePin: 'Gỡ {{label}}',
     notSetUp:
-      'Trợ lý chưa khả dụng. Hãy nhờ quản trị viên thiết lập dịch vụ mô hình trong Cài đặt → AI → Mô hình.',
+      'Trợ lý chưa khả dụng. Hãy nhờ quản trị viên thiết lập dịch vụ mô hình trong Cài đặt hệ thống → AI → Mô hình.',
     demoSite: 'Trên trang demo này, trợ lý không nhận câu hỏi.',
     sendFailed: 'Câu hỏi chưa được gửi. Hãy thử lại.',
     uploadFailed: 'Không thể tải lên “{{name}}”.',
@@ -1537,7 +1538,7 @@ export const crmViVN: CrmWording = {
     nothingOpen: 'Chọn một hội thoại hoặc bắt đầu hội thoại mới',
     noAgent: 'Chưa có Agent',
     noAgentDescription:
-      'Hãy thiết lập dịch vụ mô hình tại Cài đặt → AI → Mô hình.',
+      'Hãy thiết lập dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
     manageAgents: 'Thiết lập mô hình',
     send: 'Gửi',
     sending: 'Đang gửi…',
@@ -2580,7 +2581,7 @@ export const crmViVN: CrmWording = {
     checkNow: 'Kiểm tra ngay',
     checking: 'Đang kiểm tra trên web…',
     unavailable:
-      'Kiểm tra trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt → AI → Mô hình.',
+      'Kiểm tra trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt hệ thống → AI → Mô hình.',
     foundSome: 'Tìm thấy tín hiệu mới: {{count}}.',
     foundNone: 'Không tìm thấy gì mới.',
     empty:
@@ -2883,9 +2884,9 @@ export const crmViVN: CrmWording = {
     approvalOpportunity:
       'Chỉ có thể tạo phê duyệt cho cơ hội mà bạn được phép chỉnh sửa.',
     invalidApprover:
-      'Hãy chọn người phê duyệt trong số những người được phê duyệt, thiết lập tại Cài đặt → Quy trình phê duyệt.',
+      'Hãy chọn người phê duyệt trong số những người được phê duyệt, thiết lập tại Cài đặt hệ thống → Quy trình phê duyệt.',
     signalsUnavailable:
-      'Kiểm tra công ty trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt → AI → Mô hình.',
+      'Kiểm tra công ty trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt hệ thống → AI → Mô hình.',
     signalsFailed: 'Tìm kiếm trên web thất bại. Hãy thử lại sau.',
     noApprovers:
       'Không ai trong danh sách đang hoạt động và có quyền Quyết định phê duyệt, nên sẽ không thể gửi yêu cầu nào.',

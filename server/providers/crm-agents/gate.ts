@@ -25,6 +25,20 @@ import {
 // request a run makes (the CRM's guard checks the route's action against
 // it). The plugin intersects nothing itself.
 
+// The plugins' business actions that commands name (`x-cli.action`), each
+// with the permission that grants it: the template's `cli-action-gate.ts`
+// (template 2.0.0-beta.13), folded in here because the Agents plugin takes one
+// gate (`gate.set`) and the CRM's is it. The Users plugin's user scope
+// commands (`user scope types`, `candidates`, `resolve`): Users · View.
+const PLUGIN_ACTIONS: Readonly<
+  Record<
+    string,
+    { readonly resource: { type: string; id: string }; readonly action: string }
+  >
+> = {
+  'user/read': { resource: { type: 'user', id: '*' }, action: 'read' },
+};
+
 // What a person may do, read from their permission sets as the services
 // decide it, and kept to the scope of the API key they call with.
 export async function heldActions(
@@ -61,6 +75,8 @@ export async function heldActions(
     held.add(AI_WORK_ACTION);
   }
   held.add(COLLEAGUES_ACTION);
+  for (const [key, request] of Object.entries(PLUGIN_ACTIONS))
+    if (await actor.scope.can(request)) held.add(key);
   // Whoever may create or change a record may have a change proposed to
   // them; each step is still checked as them when the plan is rehearsed and
   // carried out.
@@ -90,7 +106,9 @@ export function crmActionGate(service: CrmService): ActionGate {
       const configured = new Set(identity.agent?.actions ?? []);
       return new Set(
         [...held].filter(
-          (action) => configured.has(action) && GRANTABLE.has(action),
+          (action) =>
+            configured.has(action) &&
+            (GRANTABLE.has(action) || action in PLUGIN_ACTIONS),
         ),
       );
     },

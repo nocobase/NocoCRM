@@ -11924,6 +11924,21 @@ describe('agents and plans', () => {
     ]);
     // Never deletion, even when the agent was configured with it.
     expect((await run(['crm.leads/delete'], 'admin')).size).toBe(0);
+    // The Users plugin's user scope commands (Users · View), which the CRM's
+    // gate answers for since template 2.0.0-beta.13: an administrator holds
+    // it, and a run its agent is configured with; nobody else. The Users
+    // plugin is not set up here, so its resource type is added as it adds it.
+    if (!authorization.resourceTypes.has('user'))
+      authorization.resourceTypes.add({
+        type: 'user',
+        actions: [{ name: 'read' }],
+      });
+    expect((await heldActions(service, 'admin')).has('user/read')).toBe(true);
+    expect((await heldActions(service, 'outsider')).has('user/read')).toBe(
+      false,
+    );
+    expect([...(await run(['user/read'], 'admin'))]).toEqual(['user/read']);
+    expect((await run([], 'admin')).has('user/read')).toBe(false);
   });
 
   it('lets a run read what its agent holds and turns every write into a plan', async () => {

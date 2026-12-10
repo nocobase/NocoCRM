@@ -10,6 +10,9 @@ import SubmissionProvider from './submission.js';
 
 // Application change: the template's user-roles provider is replaced by the
 // CRM's own role scope, registered by CrmProvider (server/providers/crm/user-roles.ts).
+// Nor is the template's cli-action-gate provider (2.0.0-beta.13) added: the
+// Agents plugin takes one action gate, which is the CRM's
+// (server/providers/crm-agents/gate.ts, which holds the template's rule too).
 const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   // Operation keys on standard writes (template 1.0.0-beta.84).
   SubmissionProvider,
