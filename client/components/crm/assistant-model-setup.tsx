@@ -41,7 +41,8 @@ import { modelKey, useChatModelChoices } from './agent-chat/ask.js';
 // the pages show its ask box at the bottom (assistant-dock.tsx), for
 // everyone, a company setting (assistantDock) saved through the settings
 // route; the header's ✨ button stays either way. It was on Settings →
-// General until 2026-12-03. Nothing is kept until Save.
+// General until 2026-12-03. Nothing is kept until Save. The fields sit two
+// to a row from md up (2026-12-11, as NocoITAM's), one under another below.
 
 interface Setting {
   models: string[];
@@ -123,106 +124,111 @@ export function AssistantModelSetup(): ReactElement {
   return (
     <div className='grid gap-5'>
       <ErrorNotice error={error} />
-      <Field>
-        <FieldLabel>{text('agents.setup.chatModels')}</FieldLabel>
-        <Combobox
-          multiple
-          items={keys}
-          value={models}
-          itemToStringLabel={(key: string) => labelOf(key)}
-          onValueChange={(next: string[]) => {
-            setPicked(next);
-            setSaved(false);
-          }}
-        >
-          <ComboboxChips ref={anchor}>
-            <ComboboxValue>
-              {(values: string[]) => (
-                <>
-                  {values.map((key) => (
-                    <ComboboxChip key={key}>{labelOf(key)}</ComboboxChip>
-                  ))}
-                  <ComboboxChipsInput
-                    aria-label={toText(text('agents.setup.chatModels'))}
-                    placeholder={
-                      values.length
-                        ? undefined
-                        : toText(text('agents.setup.allModels'))
-                    }
-                  />
-                </>
-              )}
-            </ComboboxValue>
-          </ComboboxChips>
-          <ComboboxContent anchor={anchor}>
-            <ComboboxEmpty>
-              {text('agents.setup.noMatchingModels')}
-            </ComboboxEmpty>
-            <ComboboxList>
-              {(key: string) => (
-                <ComboboxItem key={key} value={key}>
-                  <span className='truncate'>{labelOf(key)}</span>
-                </ComboboxItem>
-              )}
-            </ComboboxList>
-          </ComboboxContent>
-        </Combobox>
-        <FieldDescription>
-          {text('agents.setup.chatModelsHint')}
-        </FieldDescription>
-      </Field>
-      <Field>
-        <FieldLabel>{text('agents.setup.startModel')}</FieldLabel>
-        <Select
-          value={startKey}
-          onValueChange={(next) => {
-            if (typeof next !== 'string') return;
-            setStart(next);
-            setSaved(false);
-          }}
-        >
-          <SelectTrigger aria-label={toText(text('agents.setup.startModel'))}>
-            <SelectValue>
-              {startKey === AUTOMATIC
-                ? text('agents.setup.startModelAuto', {
-                    model: automatic ? labelOf(automatic) : '—',
-                  })
-                : labelOf(startKey)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={AUTOMATIC}>
-              {text('agents.setup.startModelAuto', {
-                model: automatic ? labelOf(automatic) : '—',
-              })}
-            </SelectItem>
-            {startable.map((key) => (
-              <SelectItem key={key} value={key}>
-                {labelOf(key)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <FieldDescription>
-          {text('agents.setup.startModelHint')}
-        </FieldDescription>
-      </Field>
-      <Field>
-        <FieldLabel>{text('fields.assistantDock')}</FieldLabel>
-        <div className='flex min-h-9 items-center gap-3'>
-          <Switch
-            checked={dockOn}
-            onCheckedChange={(on) => {
-              setDock(on);
+      <div className='grid gap-5 md:grid-cols-2 md:items-start'>
+        <Field>
+          <FieldLabel>{text('agents.setup.chatModels')}</FieldLabel>
+          <Combobox
+            multiple
+            items={keys}
+            value={models}
+            itemToStringLabel={(key: string) => labelOf(key)}
+            onValueChange={(next: string[]) => {
+              setPicked(next);
               setSaved(false);
             }}
-            aria-label={toText(text('fields.assistantDock'))}
-          />
+          >
+            <ComboboxChips ref={anchor}>
+              <ComboboxValue>
+                {(values: string[]) => (
+                  <>
+                    {values.map((key) => (
+                      <ComboboxChip key={key}>{labelOf(key)}</ComboboxChip>
+                    ))}
+                    <ComboboxChipsInput
+                      aria-label={toText(text('agents.setup.chatModels'))}
+                      placeholder={
+                        values.length
+                          ? undefined
+                          : toText(text('agents.setup.allModels'))
+                      }
+                    />
+                  </>
+                )}
+              </ComboboxValue>
+            </ComboboxChips>
+            <ComboboxContent anchor={anchor}>
+              <ComboboxEmpty>
+                {text('agents.setup.noMatchingModels')}
+              </ComboboxEmpty>
+              <ComboboxList>
+                {(key: string) => (
+                  <ComboboxItem key={key} value={key}>
+                    <span className='truncate'>{labelOf(key)}</span>
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxContent>
+          </Combobox>
           <FieldDescription>
-            {text('fields.assistantDockHint')}
+            {text('agents.setup.chatModelsHint')}
           </FieldDescription>
-        </div>
-      </Field>
+        </Field>
+        <Field>
+          <FieldLabel>{text('agents.setup.startModel')}</FieldLabel>
+          <Select
+            value={startKey}
+            onValueChange={(next) => {
+              if (typeof next !== 'string') return;
+              setStart(next);
+              setSaved(false);
+            }}
+          >
+            <SelectTrigger
+              className='w-full'
+              aria-label={toText(text('agents.setup.startModel'))}
+            >
+              <SelectValue>
+                {startKey === AUTOMATIC
+                  ? text('agents.setup.startModelAuto', {
+                      model: automatic ? labelOf(automatic) : '—',
+                    })
+                  : labelOf(startKey)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={AUTOMATIC}>
+                {text('agents.setup.startModelAuto', {
+                  model: automatic ? labelOf(automatic) : '—',
+                })}
+              </SelectItem>
+              {startable.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {labelOf(key)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldDescription>
+            {text('agents.setup.startModelHint')}
+          </FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel>{text('fields.assistantDock')}</FieldLabel>
+          <div className='flex min-h-9 items-center gap-3'>
+            <Switch
+              checked={dockOn}
+              onCheckedChange={(on) => {
+                setDock(on);
+                setSaved(false);
+              }}
+              aria-label={toText(text('fields.assistantDock'))}
+            />
+            <FieldDescription>
+              {text('fields.assistantDockHint')}
+            </FieldDescription>
+          </div>
+        </Field>
+      </div>
       <div className='flex items-center justify-end gap-3'>
         {saved && !dirty ? (
           <span role='status' className='text-xs text-muted-foreground'>

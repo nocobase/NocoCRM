@@ -963,7 +963,7 @@ function AssistantPage(): ReactElement {
             {text('agents.setup.title')}
           </CardTitle>
         </CardHeader>
-        <CardContent className='max-w-2xl'>
+        <CardContent>
           {admin ? (
             <AssistantModelSetup />
           ) : (
