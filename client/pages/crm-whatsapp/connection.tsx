@@ -18,7 +18,7 @@ import { BackButton } from '#components/back-button';
 import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
 import { Alert, AlertDescription } from '#components/ui/alert';
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import {
   Card,
@@ -550,9 +550,9 @@ function Numbers({
               <div className='flex min-w-0 flex-col gap-1'>
                 <div className='flex flex-wrap items-center gap-2'>
                   <span className='font-medium'>{label(number)}</span>
-                  <Badge variant='muted'>
+                  <StatusBadge tone='muted'>
                     {text(`whatsappSettings.modes.${number.mode}`)}
-                  </Badge>
+                  </StatusBadge>
                 </div>
                 {number.displayName ? (
                   <span className='text-sm text-muted-foreground'>
@@ -612,10 +612,12 @@ function Numbers({
           >
             <div className='flex flex-wrap items-center gap-2'>
               <span className='font-medium'>{label(number)}</span>
-              <Badge variant='muted'>
+              <StatusBadge tone='muted'>
                 {text('whatsappSettings.modes.coexistence')}
-              </Badge>
-              <Badge variant='info'>{text('whatsappSettings.demo')}</Badge>
+              </StatusBadge>
+              <StatusBadge tone='info'>
+                {text('whatsappSettings.demo')}
+              </StatusBadge>
             </div>
             <span className='text-sm text-muted-foreground'>
               {[

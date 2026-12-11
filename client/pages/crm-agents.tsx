@@ -12,7 +12,7 @@ import {
   Play,
   ScrollText,
 } from 'lucide-react';
-import { Badge } from '../components/ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '../components/ui/button.js';
 import {
   Card,
@@ -224,9 +224,9 @@ function AgentPage({ agent }: { agent: AgentName }): ReactElement {
         <span className='flex w-full flex-wrap items-center gap-2'>
           {name}
           {enabled === undefined ? null : (
-            <Badge variant={enabled ? 'success' : 'muted'}>
+            <StatusBadge tone={enabled ? 'success' : 'muted'}>
               {text(enabled ? 'agents.enabledTag' : 'agents.off')}
-            </Badge>
+            </StatusBadge>
           )}
           {running > 0 ? (
             <span className='inline-flex items-center gap-1 text-xs text-primary tabular-nums'>
@@ -627,13 +627,13 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                     <p className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
                       {run.recommendation ? (
                         agent === 'approvals' ? (
-                          <Badge
-                            variant={run.status === 'pending' ? 'ai' : 'muted'}
+                          <StatusBadge
+                            tone={run.status === 'pending' ? 'info' : 'muted'}
                           >
                             {text(
                               `approvalReview.recommendations.${toText(run.recommendation)}`,
                             )}
-                          </Badge>
+                          </StatusBadge>
                         ) : (
                           <VerdictBadge
                             verdict={run as never}
@@ -650,8 +650,8 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                   </div>
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground md:justify-end'>
                     <span>{triggerLabel(toText(run.trigger))}</span>
-                    <Badge
-                      variant={
+                    <StatusBadge
+                      tone={
                         run.status === 'accepted'
                           ? 'success'
                           : run.status === 'failed'
@@ -659,12 +659,12 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
                             : run.status === 'pending' ||
                                 run.status === 'running' ||
                                 run.status === 'found'
-                              ? 'ai'
+                              ? 'info'
                               : 'muted'
                       }
                     >
                       {text(`agents.statuses.${toText(run.status)}`)}
-                    </Badge>
+                    </StatusBadge>
                     <span
                       className='inline-flex items-center gap-1 tabular-nums'
                       title={new Date(toText(run.createdAt)).toLocaleString(
@@ -744,13 +744,13 @@ function SetupSummary({
             <Fragment key={skill.id || skill.name}>
               {index ? ', ' : null}
               {skill.id && onOpenSkill ? (
-                <button
-                  type='button'
-                  className='font-mono underline-offset-4 hover:text-foreground hover:underline'
+                <Button
+                  variant='link'
+                  className='h-auto border-0 p-0 font-mono text-xs font-normal text-muted-foreground hover:text-foreground'
                   onClick={() => onOpenSkill(skill.id)}
                 >
                   {skill.name}
-                </button>
+                </Button>
               ) : (
                 <span className='font-mono'>{skill.name}</span>
               )}
@@ -830,9 +830,9 @@ function CapturePage(): ReactElement {
         <span className='flex w-full flex-wrap items-center gap-2'>
           {name}
           {meta ? (
-            <Badge variant={enabled ? 'success' : 'muted'}>
+            <StatusBadge tone={enabled ? 'success' : 'muted'}>
               {text(enabled ? 'agents.enabledTag' : 'agents.off')}
-            </Badge>
+            </StatusBadge>
           ) : null}
           {admin && meta ? (
             <span className='ml-auto flex items-center'>

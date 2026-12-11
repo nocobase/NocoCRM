@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { AppConfig } from '@nocobase/app-server/config';
 import { resolveStandaloneAppRuntime } from '@nocobase/app-server/node';
 import { describe, expect, it } from 'vitest';
 
@@ -21,6 +22,16 @@ describe('config.example.yml', () => {
     expect((await read()).split('\n')[0]).toMatch(
       /^# Copy this file to config\.yml\b/u,
     );
+  });
+
+  it('keeps bootstrap store selection as a comment-only example', async () => {
+    const example = await read();
+    expect(example).toContain('#     type: database');
+    const config = new AppConfig().loadFile(
+      fileURLToPath(new URL('../../config.example.yml', import.meta.url)),
+    );
+    await config.loadAll();
+    expect(config.get('config')).toBeUndefined();
   });
 
   it('carries a live secrets section whose first key is a placeholder', async () => {

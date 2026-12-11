@@ -193,12 +193,13 @@ function SettingsForm({
             <Input
               value={toText(settings[key])}
               type={typeof settings[key] === 'number' ? 'number' : 'text'}
-              min={0}
+              // No native `min` (the browser's own message, rule V1): a
+              // number below zero is taken as zero.
               onChange={(e) =>
                 set(
                   key,
                   typeof settings[key] === 'number'
-                    ? Number(e.target.value)
+                    ? Math.max(0, Number(e.target.value))
                     : e.target.value,
                 )
               }

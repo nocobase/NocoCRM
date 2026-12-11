@@ -73,6 +73,16 @@ export const runCommand = (
   ...cliRoute({ ...options, action }),
 });
 
+// What a GET route agents do not read declares instead (template
+// 3.0.0-beta.1, `findApiRoutesMissingAgentAccess`): the reason, on the
+// route's own declaration. It documents the decision; who may call the
+// route is still its credentials' and the guard's to decide.
+export const agentReadOptOut = (
+  reason: string,
+): { 'x-agent-read-opt-out': string } => ({
+  'x-agent-read-opt-out': reason,
+});
+
 // Authentication, the authorization scope, and the actor the services take:
 // the user with the scope and the language they read in.
 export function crmGuard(app: Application) {

@@ -59,7 +59,7 @@ import {
 import { Button } from '../components/ui/button.js';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs.js';
 import { KindTag } from '../components/crm/kind-tag.js';
-import { Badge } from '../components/ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import { Card, CardContent } from '../components/ui/card.js';
 import {
   Table,
@@ -1195,7 +1195,9 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                                   // The reader's own queue, marked as on the page.
                                   <span className='flex flex-wrap items-center gap-2'>
                                     <Status value={record.status} />
-                                    <Badge>{text('yourDecision')}</Badge>
+                                    <StatusBadge tone='info'>
+                                      {text('yourDecision')}
+                                    </StatusBadge>
                                   </span>
                                 ) : key === 'ownerId' &&
                                   entity === 'leads' &&
@@ -1509,13 +1511,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                     !isToday &&
                     (day < today || weekday === 0 || weekday === 6);
                   return (
-                    <button
+                    <Button
                       key={day}
-                      type='button'
+                      variant='ghost'
                       aria-pressed={picked}
                       aria-current={isToday ? 'date' : undefined}
                       aria-label={`${day}${count ? ` · ${String(count)}` : ''}`}
-                      className='flex h-12 flex-col items-center justify-center gap-0.5'
+                      className='h-12 flex-col gap-0.5 p-0 hover:bg-transparent'
                       onClick={() => {
                         // A neighbouring month's day turns to that month.
                         if (!inMonth) setMonth(day.slice(0, 7));
@@ -1549,7 +1551,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                           />
                         ))}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -1862,6 +1864,7 @@ function BoardColumn({
     // marks it as a focused field is marked (as the UI Library kanban does),
     // a half-strength line of the ring colour and a faint halo, drawn as a
     // shadow so the column does not shift when it appears.
+    // ui-component-exception: a focus-ring outline drawn as a shadow (two rings), so the column does not shift when it shows
     <section
       className={`flex max-w-sm min-w-72 flex-1 basis-0 flex-col rounded-xl bg-muted/70 p-3 transition-shadow dark:bg-muted/40 dark:ring-1 dark:ring-border ${toText(
         over

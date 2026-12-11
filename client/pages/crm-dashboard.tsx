@@ -290,6 +290,8 @@ function AttentionCard({
 }): ReactElement {
   const waiting = count > 0;
   return (
+    // An overview tile: icon, title, two-line note and count in a grid, raised on hover.
+    // ui-component-exception: an overview tile, which Button's one-line, centred layout does not hold
     <button
       type='button'
       onClick={onClick}

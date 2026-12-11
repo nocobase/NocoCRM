@@ -48,6 +48,8 @@ const viVN: AppResource = {
     signIn: 'Đăng nhập',
   },
   formFeedback: {
+    required: 'Hãy điền trường này.',
+    invalidValue: 'Hãy kiểm tra giá trị này.',
     field: 'Giá trị này đã bị từ chối. Hãy kiểm tra và thử lại.',
     invalid: 'Hãy kiểm tra các trường được đánh dấu rồi thử lại.',
     failed: 'Không thể lưu. Nội dung bạn nhập vẫn được giữ lại. Hãy thử lại.',

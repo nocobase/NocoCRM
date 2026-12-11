@@ -74,7 +74,12 @@ import {
 } from '../providers/crm-agents/search-answers.js';
 import { array } from '../providers/crm/service.js';
 import { resolveTitles } from '../providers/crm/titles.js';
-import { runCommand, runConversationOf, type CrmEnv } from './context.js';
+import {
+  runCommand,
+  runConversationOf,
+  type CrmEnv,
+  agentReadOptOut,
+} from './context.js';
 import {
   AI_WORK_ACTION,
   COLLEAGUES_ACTION,
@@ -164,6 +169,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/workspace',
     describeRoute({
+      ...agentReadOptOut(
+        "The signed-in pages' menu, grants and preferences; an agent reads records through the crm commands.",
+      ),
       tags: ['Workspace'],
       summary: 'Get the workspace',
       operationId: 'getWorkspace',
@@ -284,6 +292,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/systemSettings',
     describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
+      ),
       tags: ['Settings'],
       summary: 'Get the CRM settings',
       operationId: 'getSystemSettings',
@@ -320,6 +331,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/approvalLifecycle',
     describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
+      ),
       tags: ['Approvals'],
       summary: 'Describe the approval process',
       operationId: 'getApprovalLifecycle',
@@ -340,6 +354,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/approverRule',
     describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
+      ),
       tags: ['Approvals'],
       summary: 'Get who may approve',
       operationId: 'getApproverRule',
@@ -378,6 +395,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/geography/places',
     describeRoute({
+      ...agentReadOptOut(
+        'Address suggestions for the record forms; an agent writes an address as text.',
+      ),
       tags: ['Workspace'],
       summary: 'Search places',
       operationId: 'searchPlaces',
@@ -397,6 +417,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/geography/subdivisions',
     describeRoute({
+      ...agentReadOptOut(
+        'Address suggestions for the record forms; an agent writes an address as text.',
+      ),
       tags: ['Workspace'],
       summary: "List a country's subdivisions",
       operationId: 'listSubdivisions',
@@ -528,6 +551,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/dashboard/:list',
     describeRoute({
+      ...agentReadOptOut(
+        "The overview's own lists; an agent reads the same records through the crm commands.",
+      ),
       tags: ['Dashboard'],
       summary: "List one of the overview's lists",
       operationId: 'listDashboardItems',
@@ -568,6 +594,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/notices',
     describeRoute({
+      ...agentReadOptOut(
+        "The reader's notices in the header; an agent is told its own news in its conversation.",
+      ),
       tags: ['Notifications'],
       summary: 'Describe the notifications the CRM sent the reader',
       operationId: 'listCrmNotices',
@@ -595,6 +624,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/decisions/count',
     describeRoute({
+      ...agentReadOptOut(
+        "The menu's count of waiting cards; an agent lists them with crm suggestions list.",
+      ),
       tags: ['Ai'],
       summary: 'Count the AI suggestions waiting',
       operationId: 'countDecisions',
@@ -753,6 +785,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/aiAgents/running',
     describeRoute({
+      ...agentReadOptOut(
+        "The Agents page's own state; an agent is not given the agents' settings.",
+      ),
       tags: ['Ai'],
       summary: "Count the AI agents' runs under way",
       operationId: 'countRunningAiAgents',
@@ -773,6 +808,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/aiAgents/:agent',
     describeRoute({
+      ...agentReadOptOut(
+        "The Agents page's own state; an agent is not given the agents' settings.",
+      ),
       tags: ['Ai'],
       summary: 'Get an AI agent',
       operationId: 'getAiAgent',
@@ -869,6 +907,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/aiAgents/assistant/models',
     describeRoute({
+      ...agentReadOptOut(
+        "The Agents page's own state; an agent is not given the agents' settings.",
+      ),
       tags: ['Ai'],
       summary: "Get the assistant's models",
       operationId: 'getAssistantModels',
@@ -950,6 +991,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/aiAgents/:agent/setup',
     describeRoute({
+      ...agentReadOptOut(
+        "The Agents page's own state; an agent is not given the agents' settings.",
+      ),
       tags: ['Ai'],
       summary: "Get an AI agent's setup",
       operationId: 'getAiAgentSetup',
@@ -1116,6 +1160,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/attachments',
     describeRoute({
+      ...agentReadOptOut(
+        'File downloads for the signed-in reader; an agent reads comments through the crm commands.',
+      ),
       tags: ['Attachments'],
       summary: 'List attachments',
       operationId: 'listAttachments',
@@ -1159,6 +1206,9 @@ export function registerWorkspaceRoutes(
   router.get(
     '/attachments/:attachmentId/content',
     describeRoute({
+      ...agentReadOptOut(
+        'File downloads for the signed-in reader; an agent reads comments through the crm commands.',
+      ),
       tags: ['Attachments'],
       summary: "Get an attachment's content",
       operationId: 'getAttachmentContent',

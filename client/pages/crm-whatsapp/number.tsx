@@ -1,7 +1,7 @@
 import { useToaster } from '@nocobase/app-client';
 import { useState, type ReactElement } from 'react';
 import { useOutletContext, useParams } from 'react-router';
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import {
   Field,
   FieldContent,
@@ -185,9 +185,9 @@ export default function WhatsAppNumberDialog(): ReactElement {
                   <FieldTitle>
                     {text(`whatsappSettings.modes.${mode}`)}
                     {mode === 'coexistence' ? (
-                      <Badge variant='ai'>
+                      <StatusBadge tone='info'>
                         {text('whatsappSettings.recommended')}
-                      </Badge>
+                      </StatusBadge>
                     ) : null}
                   </FieldTitle>
                   {/* Filling the line: the primitive balances a horizontal

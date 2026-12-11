@@ -7,6 +7,10 @@ const tones = {
   info: 'bg-primary/8 text-primary dark:bg-primary/15',
   warning: 'bg-(--status-warning-background) text-(--status-warning)',
   success: 'bg-(--status-success-background) text-(--status-success)',
+  // Application change: what kind of thing a row is (a contact's role, a
+  // WhatsApp number's mode) rather than where it stands, as the CRM's `muted`
+  // Badge variant: a tint of the text colour rather than the muted surface.
+  muted: 'bg-foreground/7 text-muted-foreground',
 };
 
 /**

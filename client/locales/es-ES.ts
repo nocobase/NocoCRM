@@ -48,6 +48,8 @@ const esES: AppResource = {
     signIn: 'Iniciar sesión',
   },
   formFeedback: {
+    required: 'Rellena este campo.',
+    invalidValue: 'Revisa este valor.',
     field: 'Este valor no se ha aceptado. Revísalo e inténtalo de nuevo.',
     invalid: 'Revisa los campos marcados e inténtalo de nuevo.',
     failed:
