@@ -47,6 +47,8 @@ const koKR: AppResource = {
     signIn: '로그인',
   },
   formFeedback: {
+    required: '이 항목을 입력하세요.',
+    invalidValue: '이 값을 확인하세요.',
     field: '이 값이 거부되었습니다. 확인한 후 다시 시도하세요.',
     invalid: '표시된 항목을 확인한 후 다시 시도하세요.',
     failed:

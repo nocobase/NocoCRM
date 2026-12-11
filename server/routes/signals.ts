@@ -16,7 +16,12 @@ import {
   deliverSignalCheck,
 } from '../providers/crm-agents/ai-work-news.js';
 import { assistantWake } from '../providers/crm-agents/assistant.js';
-import { runCommand, runConversationOf, type CrmEnv } from './context.js';
+import {
+  runCommand,
+  runConversationOf,
+  type CrmEnv,
+  agentReadOptOut,
+} from './context.js';
 import {
   CompanyProfile,
   CompanyProfileInput,
@@ -110,6 +115,9 @@ export function registerSignalRoutes(
   router.get(
     '/companies/:companyId/signals',
     describeRoute({
+      ...agentReadOptOut(
+        'The Signals tab; an agent sets a check to work with crm companies check-signals.',
+      ),
       tags,
       summary: "List a company's signals",
       operationId: 'listCompanySignals',

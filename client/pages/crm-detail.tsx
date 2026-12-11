@@ -101,7 +101,7 @@ import {
 import { LocationField } from '../components/crm/location-field.js';
 import { Spinner } from '../components/ui/spinner.js';
 import { LONG_TEXT_LIMIT } from '../../server/providers/crm/limits.js';
-import { Badge } from '../components/ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import {
   Dialog,
   DialogContent,
@@ -1423,6 +1423,9 @@ export function DetailTabBar({
       {tabs.map(({ name, label, icon: Icon, count }) => {
         const selected = name === active;
         return (
+          // The record page's own tab strip: counts beside the labels, the line under the current tab, scrolling on
+          // a phone (.agents/rules/crm-record-pages.md).
+          // ui-component-exception: the record page's tab strip, which the Tabs primitive does not draw
           <button
             key={name}
             type='button'
@@ -1622,6 +1625,9 @@ export function WebsiteField({
       />
     );
   return (
+    // A particular's row opens its editor on a double-click, F2 or Enter, as every particular does, and holds
+    // the link and the edit button itself.
+    // ui-component-exception: a particular's row holding its own link and buttons, which a Button cannot contain
     <div
       role={editable ? 'button' : undefined}
       tabIndex={editable ? 0 : undefined}
@@ -1664,15 +1670,16 @@ export function WebsiteField({
           sits left of the copy button the row shows at its right
           (InfoRow), drawn as it is. */}
       {editable && (
-        <button
-          type='button'
+        <Button
+          variant='ghost'
+          size='icon-xs'
           className={`absolute right-8 hidden group-focus-within/site:grid group-hover/site:grid ${ROW_ACTION}`}
           aria-label={`${toText(text('edit'))} ${toText(label)}`}
           onClick={() => setEditing(true)}
           onDoubleClick={(e) => e.stopPropagation()}
         >
           <PencilLine aria-hidden className='size-3.5' />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -2389,16 +2396,16 @@ function SignalEvent({ event }: { event: Data }): ReactElement {
           one named here (Baidu) read as if it were the only one. */}
       {/* Its title opens the company's whole list of signals, with its
           sources (the address `signals`, which the Signals card opens). */}
-      <button
-        type='button'
+      <Button
+        variant='link'
         onClick={() => {
           focusSignal(toText(signal.signalId));
           setTab('signals');
         }}
-        className='min-w-0 truncate text-left underline-offset-4 hover:underline'
+        className='block h-auto min-w-0 truncate border-0 p-0 text-left font-normal text-foreground'
       >
         {toText(signal.title)}
-      </button>
+      </Button>
     </span>
   );
 }
@@ -2444,6 +2451,7 @@ function MailEvent({
           // A span acting as the button, not a <button>: Chrome lays a button
           // out as one atomic box even when told to be inline, so a line cut
           // inside the subject was clipped with no ellipsis.
+          // ui-component-exception: a mail subject inside a truncated line, which a Button would clip with no ellipsis
           <span
             role='button'
             tabIndex={0}
@@ -2531,6 +2539,7 @@ function WhatsAppEvent({
         title={[summary[0], last, span].filter(Boolean).join(' · ')}
       >
         {onOpen ? (
+          // ui-component-exception: a line inside a truncated summary, which a Button would clip with no ellipsis
           <span
             role='button'
             tabIndex={0}
@@ -2594,13 +2603,13 @@ function EarlierMail({
               {text('feed.mail.before')}
             </span>
             {onOpenMail ? (
-              <button
-                type='button'
-                className='shrink-0 font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+              <Button
+                variant='link'
+                className='h-auto shrink-0 border-0 p-0 text-muted-foreground underline-offset-2 hover:text-foreground'
                 onClick={() => onOpenMail('')}
               >
                 {label}
-              </button>
+              </Button>
             ) : (
               <span className='shrink-0 font-medium text-muted-foreground'>
                 {label}
@@ -2832,13 +2841,13 @@ function CommentThread({
             {folded && index === 1 ? (
               <div className='relative pt-2 pl-8'>
                 <ThreadLine />
-                <button
-                  type='button'
-                  className='rounded-md py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline'
+                <Button
+                  variant='link'
+                  className='h-auto rounded-md border-0 px-0 py-0.5 text-xs text-muted-foreground underline-offset-auto hover:text-foreground'
                   onClick={() => setUnfolded(true)}
                 >
                   {text('comments.moreReplies', { count: folded })}
-                </button>
+                </Button>
               </div>
             ) : null}
             <div className='relative min-w-0 pt-2'>
@@ -2861,6 +2870,8 @@ function CommentThread({
                         {name(reply.actorId)}
                       </span>{' '}
                       {/* Points out the message it answers. */}
+                      {/* ui-component-exception: inside the author's truncated line, which a Button would clip with no
+                          ellipsis (as a mail subject in the timeline) */}
                       <button
                         type='button'
                         className='text-muted-foreground hover:text-foreground hover:underline'
@@ -3038,6 +3049,7 @@ function ReplyBox({
           <CommentAvatar name={me} />
         </span>
         <div className='relative min-w-0 flex-1'>
+          {/* ui-component-exception: the text's padding centres one line in the box at the avatar's height (9), which no spacing step gives */}
           <MentionTextarea
             autoFocus
             aria-label={text('comments.reply')}
@@ -3585,12 +3597,12 @@ export function HistoryFeed({
                           data-comment={comment ? key : undefined}
                           // Lit to the card's edges: its sides and top, and
                           // its foot too while no thread follows, the card's
-                          // corners carried over.
+                          // corners (rounded-xl) carried over.
                           className={
                             comment
                               ? threaded
-                                ? '-mx-3 -mt-2 rounded-t-[inherit] px-3 pt-2'
-                                : '-mx-3 -my-2 rounded-[inherit] px-3 py-2'
+                                ? '-mx-3 -mt-2 rounded-t-xl px-3 pt-2'
+                                : '-mx-3 -my-2 rounded-xl px-3 py-2'
                               : undefined
                           }
                         >
@@ -3812,14 +3824,14 @@ export function HistoryFeed({
                                 in the chat or an evaluation, or, for a lead,
                                 organised from pasted text. */}
                               {event.source === 'assistant' && (
-                                <Badge variant='ai'>
+                                <StatusBadge tone='info'>
                                   {text('feed.aiProposed')}
-                                </Badge>
+                                </StatusBadge>
                               )}
                               {event.source === 'capture' && (
-                                <Badge variant='ai'>
+                                <StatusBadge tone='info'>
                                   {text('feed.aiCaptured')}
-                                </Badge>
+                                </StatusBadge>
                               )}
                               {/* An AI card opens from its line (not while
                                 it runs: there is nothing to open). */}
@@ -4214,6 +4226,7 @@ function CommentComposer({
         {/* @ and a name mentions a colleague, who is told; files dropped
             or pasted into it are attached, as its paperclip picks them. */}
         <div className='relative min-w-0 flex-1'>
+          {/* ui-component-exception: the text's padding centres one line in the box at the avatar's height (10), which no spacing step gives */}
           <MentionTextarea
             {...uploads.dropProps}
             aria-label={text('comments.label')}
@@ -4488,6 +4501,7 @@ function CommentEditor({
     (draft.trim() || uploads.files.length > 0) && !uploads.uploading;
   return (
     <div className='mt-1 grid gap-2'>
+      {/* ui-component-exception: the text's padding centres one line in the box at a button's height (10), which no spacing step gives */}
       <MentionTextarea
         {...uploads.dropProps}
         autoFocus
@@ -4664,11 +4678,11 @@ export function InfoGroup({
     >
       {title && (
         <h3 className={folded ? '' : 'pb-1.5'}>
-          <button
-            type='button'
+          <Button
+            variant='ghost'
             aria-expanded={!folded}
             onClick={toggle}
-            className='group/fold flex w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-left text-sm font-medium hover:bg-hover'
+            className='group/fold h-auto w-full justify-start gap-1.5 rounded-md px-2 py-0.5 text-left aria-expanded:bg-transparent'
           >
             <span className='min-w-0 flex-1 truncate'>{title}</span>
             <ChevronDown
@@ -4677,7 +4691,7 @@ export function InfoGroup({
                 folded ? '-rotate-90' : ''
               }`}
             />
-          </button>
+          </Button>
         </h3>
       )}
       {folded ? null : <dl>{children}</dl>}
@@ -4742,8 +4756,9 @@ export function Copyable({ children }: { children: ReactNode }): ReactElement {
   return (
     <div className='group/row relative min-w-0'>
       <div ref={valueRef}>{children}</div>
-      <button
-        type='button'
+      <Button
+        variant='ghost'
+        size='icon-xs'
         aria-label={toText(text('editValue'))}
         title={toText(text('editValue'))}
         onClick={edit}
@@ -4751,9 +4766,10 @@ export function Copyable({ children }: { children: ReactNode }): ReactElement {
         className={`absolute right-8 hidden group-has-[[data-edit-trigger]]/row:group-focus-within/row:grid group-has-[[data-edit-trigger]]/row:group-hover/row:grid group-has-[input]/row:hidden! group-has-[textarea]/row:hidden! ${ROW_ACTION}`}
       >
         <PencilLine aria-hidden className='size-3.5' />
-      </button>
-      <button
-        type='button'
+      </Button>
+      <Button
+        variant='ghost'
+        size='icon-xs'
         aria-label={toText(text(copied ? 'copiedValue' : 'copyValue'))}
         title={toText(text(copied ? 'copiedValue' : 'copyValue'))}
         onClick={copy}
@@ -4764,7 +4780,7 @@ export function Copyable({ children }: { children: ReactNode }): ReactElement {
         ) : (
           <Copy aria-hidden className='size-3.5' />
         )}
-      </button>
+      </Button>
     </div>
   );
 }

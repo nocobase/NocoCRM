@@ -32,7 +32,12 @@ import { allRecords, statistics } from '../providers/crm/statistics.js';
 import { namedSummary } from '../providers/crm/summary-names.js';
 import type { SummaryPeriod } from '../providers/crm/summary.js';
 import { resolveTitles } from '../providers/crm/titles.js';
-import { aiWorkers, runCommand, type CrmEnv } from './context.js';
+import {
+  aiWorkers,
+  runCommand,
+  type CrmEnv,
+  agentReadOptOut,
+} from './context.js';
 import {
   COMMENT_ACTION,
   recordAction,
@@ -164,6 +169,9 @@ export function registerRecordRoutes(
     router.get(
       `${base}/export`,
       describeRoute({
+        ...agentReadOptOut(
+          'Exporting is never granted to an agent (agentActionOptions in crm-agents/actions.ts).',
+        ),
         tags,
         summary: `Export ${entity}`,
         operationId: `export${names.many}`,
@@ -373,6 +381,9 @@ export function registerRecordRoutes(
   router.get(
     `${item}/comments/attachments`,
     describeRoute({
+      ...agentReadOptOut(
+        'File downloads for the signed-in reader; an agent reads comments through the crm commands.',
+      ),
       tags,
       summary: `List the files in ${a}'s comments`,
       operationId: `list${names.one}CommentAttachments`,

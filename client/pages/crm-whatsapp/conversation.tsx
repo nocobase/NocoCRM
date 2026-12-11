@@ -18,7 +18,7 @@ import {
   useSearchParams,
 } from 'react-router';
 import { BackButton } from '#components/back-button';
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import {
   DropdownMenu,
@@ -445,7 +445,9 @@ function ConversationHeader({
           </>
         ) : null}
         {state === 'unlinked' ? (
-          <Badge variant='outline'>{text('whatsapp.state.unlinked')}</Badge>
+          <StatusBadge tone='neutral'>
+            {text('whatsapp.state.unlinked')}
+          </StatusBadge>
         ) : state === 'linked' && record ? (
           <span className='flex max-w-full min-w-0 items-center gap-1'>
             <span className='whitespace-nowrap'>

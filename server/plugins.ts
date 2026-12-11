@@ -1,4 +1,5 @@
 import concurrency from '@nocobase/app-plugin-concurrency/server';
+import config from '@nocobase/app-plugin-config/server';
 import messageBroker from '@nocobase/app-plugin-message-broker/server';
 import defaultAccess from '@nocobase/app-plugin-authz-default-access/server';
 import sharingRules from '@nocobase/app-plugin-authz-sharing-rules/server';
@@ -25,6 +26,7 @@ import demoMode from '@nocobase/app-plugin-demo-mode/server';
 
 const serverPlugins: AppServerPlugins = defineServerPlugins([
   concurrency,
+  config,
   messageBroker,
   authentication,
   authorization,

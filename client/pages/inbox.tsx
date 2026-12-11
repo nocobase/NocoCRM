@@ -81,6 +81,7 @@ export default function InboxPage(): ReactElement {
           panel is full bleed, the heading's block its sibling). A card picked in
           either list, even the one already shown: the pane's timeline
           lights its entry up anew (refocus). */}
+      {/* ui-component-exception: the plugin's inbox list lines up with the CRM's cards by one pixel more than a spacing step */}
       <div
         className='contents [&_[data-testid=nocobase-inbox-rail]]:hidden [&_div:has(>[data-crm-inbox-tabs])>:not([data-crm-inbox-tabs])]:hidden [&_div:has(>[data-crm-inbox-tabs])]:border-b-0 [&_div:has(>[data-crm-inbox-tabs])]:p-0 [&_div:has(>[data-testid=nocobase-inbox-rail])+div>div:first-child:has(>[data-slot=select-trigger]):not(:has(>[data-crm-inbox-tabs]))]:hidden [&_article:has([data-crm-notice-pane])>header>div:has(>h2)]:hidden [&_article:has([data-crm-notice-pane])>header]:h-11 [&_article:has([data-crm-notice-pane])>header]:justify-center [&_article:has([data-crm-notice-pane])>header]:bg-card [&_article:has([data-crm-notice-pane])>header]:py-0 [&_.overflow-y-auto:has([data-inbox-item],[data-decision-item])]:px-[calc(--spacing(3)+1px)] lg:[&_div:has(>header_h1)]:border-b-0 lg:[&_div:has(>header_h1)+div]:mx-8 lg:[&_div:has(>header_h1)+div]:mb-8 lg:[&_div:has(>header_h1)+div]:overflow-hidden lg:[&_div:has(>header_h1)+div]:rounded-xl lg:[&_div:has(>header_h1)+div]:border lg:[&_div:has(>header_h1)+div]:bg-card'
         onClickCapture={(event) => {

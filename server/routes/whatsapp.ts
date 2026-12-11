@@ -18,7 +18,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { capability } from '../providers/crm/authorization.js';
 import { CrmError, toText } from '../providers/crm/schema.js';
 import { whatsappToken } from '../providers/crm/whatsapp/service.js';
-import type { CrmEnv } from './context.js';
+import { agentReadOptOut, type CrmEnv } from './context.js';
 import { CRM_ERROR_DOMAIN } from './errors.js';
 import {
   ConversationParams,
@@ -114,6 +114,9 @@ export function registerWhatsAppRoutes(
   router.get(
     '/whatsapp/connection',
     describeRoute({
+      ...agentReadOptOut(
+        'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+      ),
       tags,
       summary: 'Get the WhatsApp connection',
       operationId: 'getWhatsAppConnection',
@@ -252,6 +255,9 @@ export function registerWhatsAppRoutes(
   router.get(
     '/whatsapp/health',
     describeRoute({
+      ...agentReadOptOut(
+        'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+      ),
       tags,
       summary: "Get the WhatsApp channel's health",
       operationId: 'getWhatsAppHealth',
@@ -285,6 +291,9 @@ export function registerWhatsAppRoutes(
   router.get(
     '/whatsapp/numbers',
     describeRoute({
+      ...agentReadOptOut(
+        'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+      ),
       tags,
       summary: 'List the WhatsApp numbers',
       operationId: 'listWhatsAppNumbers',
@@ -303,6 +312,9 @@ export function registerWhatsAppRoutes(
   router.get(
     '/whatsapp/conversations',
     describeRoute({
+      ...agentReadOptOut(
+        'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+      ),
       tags,
       summary: 'List WhatsApp conversations',
       operationId: 'listWhatsAppConversations',
@@ -326,6 +338,9 @@ export function registerWhatsAppRoutes(
   router.get(
     '/whatsapp/conversations/:conversationId',
     describeRoute({
+      ...agentReadOptOut(
+        'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+      ),
       tags,
       summary: 'Get a WhatsApp conversation',
       operationId: 'getWhatsAppConversation',
@@ -503,6 +518,9 @@ export function registerWhatsAppRoutes(
     router.get(
       `/${entity}/:${param}/whatsappMessages`,
       describeRoute({
+        ...agentReadOptOut(
+          'WhatsApp is read on its own pages only; an agent is not given its conversations.',
+        ),
         tags,
         summary: `List the WhatsApp messages of a record's people (${entity})`,
         operationId,

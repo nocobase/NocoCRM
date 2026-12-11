@@ -4,7 +4,7 @@ import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { Link, Outlet, useParams, useSearchParams } from 'react-router';
 import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import { Card } from '#components/ui/card';
 import {
@@ -407,8 +407,8 @@ function ConversationList({
                     ) : null}
                   </span>
                   {awaiting ? (
-                    <Badge
-                      variant='warning'
+                    <StatusBadge
+                      tone='warning'
                       title={toText(
                         text('whatsapp.awaitingCount', {
                           count: row.unreadCount,
@@ -416,15 +416,15 @@ function ConversationList({
                       )}
                     >
                       {text('whatsapp.awaiting')}
-                    </Badge>
+                    </StatusBadge>
                   ) : null}
                 </span>
                 {row.state !== 'linked' || (showNumber && row.number) ? (
                   <span className='flex min-w-0 items-center gap-2'>
                     {row.state !== 'linked' ? (
-                      <Badge variant='outline'>
+                      <StatusBadge tone='neutral'>
                         {text(`whatsapp.state.${row.state}`)}
-                      </Badge>
+                      </StatusBadge>
                     ) : null}
                     {showNumber && row.number ? (
                       <span className='min-w-0 truncate text-xs text-muted-foreground'>

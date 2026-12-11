@@ -1,10 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-// The patched Agents plugin (patches/@nocobase__app-plugin-agents@2.0.0-beta.28.patch):
-// Ollama's web search API for an Ollama service on ollama.com, until the
-// plugin ships its own. Read from the installed files, which the patch
-// changed; a plugin version the patch no longer applies to fails the
-// install before these run.
+// The Agents plugin's own Ollama web search (2.0.0-beta.29), which the CRM
+// patched in before: an Ollama service on ollama.com searches, a local one
+// does not. Read from the installed files, as the CRM's searches use them.
 import { resolveModelCapabilities } from '../../node_modules/@nocobase/app-plugin-agents/dist/server/online/search/capabilities.js';
 import { ollamaSearch } from '../../node_modules/@nocobase/app-plugin-agents/dist/server/online/search/ollama.js';
 
@@ -16,7 +14,7 @@ const cloud = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("the Agents plugin patched with Ollama's web search", () => {
+describe("the Agents plugin's Ollama web search", () => {
   it('searches with an Ollama service on ollama.com only', () => {
     expect(resolveModelCapabilities(cloud, 'deepseek-v4.1-flash')).toEqual({
       webSearch: true,

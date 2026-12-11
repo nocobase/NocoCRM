@@ -42,7 +42,7 @@ import {
   SignalsStatus,
   WatchButton,
 } from '../components/crm/company-signals.js';
-import { Badge } from '../components/ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import { Button, buttonVariants } from '../components/ui/button.js';
 import {
   DropdownMenu,
@@ -819,16 +819,16 @@ export default function EntityDetail({
                         </span>
                       )}
                       {n > shownItems.length && child !== 'leads' && (
-                        <button
-                          type='button'
-                          className='ml-1 text-primary hover:underline'
+                        <Button
+                          variant='link'
+                          className='ml-1 h-auto border-0 p-0 font-normal underline-offset-auto'
                           onClick={() => {
                             setConfirmDelete(false);
                             setTab(child);
                           }}
                         >
                           {text('andMore', { count: n - shownItems.length })}
-                        </button>
+                        </Button>
                       )}
                     </span>
                   );
@@ -1407,15 +1407,13 @@ export default function EntityDetail({
             <span className='flex flex-wrap items-center gap-2 px-2 py-1.5'>
               <Status value={currentStatus} />
               {approver && (
-                <Badge
-                  variant={
-                    currentStatus === 'pending' ? 'default' : 'secondary'
-                  }
+                <StatusBadge
+                  tone={currentStatus === 'pending' ? 'info' : 'neutral'}
                 >
                   {text(
                     currentStatus === 'pending' ? 'yourDecision' : 'youApprove',
                   )}
-                </Badge>
+                </StatusBadge>
               )}
             </span>
           </InfoRow>
@@ -2142,9 +2140,9 @@ function OpportunityContacts({
                             }
                           />
                         ) : item.role ? (
-                          <Badge variant='muted'>
+                          <StatusBadge tone='muted'>
                             {text(`options.${item.role}`)}
-                          </Badge>
+                          </StatusBadge>
                         ) : null}
                       </span>
                       {editable && (
@@ -2315,12 +2313,13 @@ function PrimaryStar({
     ) : null;
   return (
     <>
-      <button
-        type='button'
+      <Button
+        variant='ghost'
+        size='icon-xs'
         title={text(contact.primary ? 'companyPrimary' : 'setPrimary')}
         aria-label={text(contact.primary ? 'unsetPrimary' : 'setPrimary')}
         aria-pressed={Boolean(contact.primary)}
-        className='rounded-sm p-1 text-muted-foreground/50 transition-colors hover:text-primary'
+        className='size-auto rounded-sm p-1 text-muted-foreground/50 hover:bg-transparent hover:text-primary'
         onClick={() => setAsking(true)}
       >
         <Star
@@ -2328,7 +2327,7 @@ function PrimaryStar({
             contact.primary ? 'size-3.5 fill-primary text-primary' : 'size-3.5'
           }
         />
-      </button>
+      </Button>
       {asking && (
         <ConfirmDialog
           title={text(
@@ -2388,9 +2387,9 @@ function ApprovalItem({ approval }: { approval: Data }): ReactElement {
           {/* Which side of the request the reader is on: it is theirs to
               decide, or theirs to wait for. */}
           {mine && (
-            <Badge variant={status === 'pending' ? 'default' : 'secondary'}>
+            <StatusBadge tone={status === 'pending' ? 'info' : 'neutral'}>
               {text(status === 'pending' ? 'yourDecision' : 'youApprove')}
-            </Badge>
+            </StatusBadge>
           )}
         </span>
         <span className='flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs whitespace-nowrap text-muted-foreground @xl:ml-auto'>

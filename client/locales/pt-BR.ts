@@ -48,6 +48,8 @@ const ptBR: AppResource = {
     signIn: 'Entrar',
   },
   formFeedback: {
+    required: 'Preencha este campo.',
+    invalidValue: 'Verifique este valor.',
     field: 'Este valor foi recusado. Verifique-o e tente novamente.',
     invalid: 'Verifique os campos destacados e tente novamente.',
     failed:
