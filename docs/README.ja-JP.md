@@ -45,10 +45,18 @@ https://github.com/user-attachments/assets/575c9b19-4437-47a8-9c59-d428f90efa5a
 
 ### 1. インストール
 
-**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoCRM を置くフォルダで Claude Code、Codex または Cursor を開き、次のように伝えます。
+**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoCRM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
+
+サンプルデータ付きで試すには：
 
 ```text
-https://github.com/nocobase/NocoCRM から NocoCRM をインストールし、既定の言語を日本語に設定して起動してください。リポジトリの AGENTS.md と README に従ってください。
+https://github.com/nocobase/NocoCRM から NocoCRM をインストールし、既定の言語を日本語にして、サンプルデータ付きで起動してください。AGENTS.md と README に従ってください。
+```
+
+本番で使うには、サンプルデータを入れずに新しいデータベースで：
+
+```text
+https://github.com/nocobase/NocoCRM から NocoCRM をインストールし、既定の言語を日本語にして、サンプルデータなしで起動してください。AGENTS.md と README に従ってください。
 ```
 
 **手動でインストール。** Node.js 24 以降と pnpm 11（`corepack enable`）が必要です。データは既定で SQLite ファイルに保存されます。PostgreSQL と MySQL も使えます。

@@ -45,10 +45,18 @@ https://github.com/user-attachments/assets/1941589c-4597-41d6-b4e3-5f5ca807b213
 
 ### 1. 安装
 
-**用编程 Agent 安装。** 最简单的方式。在要放 NocoCRM 的目录里打开 Claude Code、Codex 或 Cursor，告诉它：
+**用编程 Agent 安装。** 最简单的方式。在要放 NocoCRM 的目录里打开 Claude Code、Codex 或 Cursor，告诉它下面其中一句。
+
+想先试用，带上示例数据：
 
 ```text
-从 https://github.com/nocobase/NocoCRM 安装 NocoCRM，把默认语言设为简体中文并启动，按仓库的 AGENTS.md 和 README 操作。
+从 https://github.com/nocobase/NocoCRM 安装 NocoCRM，把默认语言设为简体中文，带上示例数据启动，按照它的 AGENTS.md 和 README 操作。
+```
+
+正式使用，在新数据库上启动，不带任何示例数据：
+
+```text
+从 https://github.com/nocobase/NocoCRM 安装 NocoCRM，把默认语言设为简体中文，不带示例数据启动，按照它的 AGENTS.md 和 README 操作。
 ```
 
 **手动安装。** 需要 Node.js 24 或更高版本和 pnpm 11（`corepack enable`）。数据默认存在一个 SQLite 文件里，也可以用 PostgreSQL 和 MySQL。

@@ -45,10 +45,18 @@ https://github.com/user-attachments/assets/d56b50ed-a7f6-4012-95ee-7eece46d4271
 
 ### 1. Instalar
 
-**Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoCRM y dale esto:
+**Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoCRM y dale una de estas instrucciones.
+
+Para probarlo con los datos de ejemplo:
 
 ```text
-Instala NocoCRM desde https://github.com/nocobase/NocoCRM, configura el español como idioma predeterminado e inícialo, siguiendo el AGENTS.md y el README del repositorio.
+Instala NocoCRM desde https://github.com/nocobase/NocoCRM, pon el español como idioma predeterminado e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README.
+```
+
+Para usarlo de verdad, en una base de datos nueva sin datos de ejemplo:
+
+```text
+Instala NocoCRM desde https://github.com/nocobase/NocoCRM, pon el español como idioma predeterminado e inícialo sin los datos de ejemplo, siguiendo su AGENTS.md y su README.
 ```
 
 **A mano.** Necesitas Node.js 24 o posterior y pnpm 11 (`corepack enable`). Los datos se guardan por defecto en un archivo SQLite; PostgreSQL y MySQL también funcionan.
