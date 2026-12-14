@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/d56b50ed-a7f6-4012-95ee-7eece46d4271
 Para probarlo con los datos de ejemplo:
 
 ```text
-Instala NocoCRM desde https://github.com/nocobase/NocoCRM, pon el español como idioma predeterminado e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README.
+Instala NocoCRM desde https://github.com/nocobase/NocoCRM e inícialo con los datos de ejemplo, siguiendo su AGENTS.md y su README. Los datos de ejemplo no existen en español: deja el inglés como idioma predeterminado.
 ```
 
 Para usarlo de verdad, en una base de datos nueva sin datos de ejemplo:

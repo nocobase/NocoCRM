@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/2d3e9f21-78b3-464d-8f6a-8268fcf2370f
 Чтобы попробовать с демо-данными:
 
 ```text
-Установи NocoCRM из https://github.com/nocobase/NocoCRM, сделай русский языком по умолчанию и запусти его с демо-данными, следуя его AGENTS.md и README.
+Установи NocoCRM из https://github.com/nocobase/NocoCRM и запусти его с демо-данными, следуя его AGENTS.md и README. Демо-данных нет на русском, поэтому оставь английский языком по умолчанию.
 ```
 
 Для настоящей работы, на новой базе данных без демо-данных:

@@ -50,7 +50,7 @@ Envie de jeter un œil ? [Essayer en ligne](https://solutions.nocobase.com/crm/)
 Pour l’essayer avec les données d’exemple :
 
 ```text
-Installe NocoCRM depuis https://github.com/nocobase/NocoCRM, mets le français comme langue par défaut et démarre-le avec les données d’exemple, en suivant son AGENTS.md et son README.
+Installe NocoCRM depuis https://github.com/nocobase/NocoCRM et démarre-le avec les données d’exemple, en suivant son AGENTS.md et son README. Les données d’exemple n’existent pas en français : garde l’anglais comme langue par défaut.
 ```
 
 Pour l’utiliser pour de vrai, sur une nouvelle base de données sans données d’exemple :

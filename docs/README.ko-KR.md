@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/ac3df8c9-dc36-4e0b-9775-ebf6c70c7f3c
 샘플 데이터와 함께 사용해 보려면:
 
 ```text
-https://github.com/nocobase/NocoCRM 에서 NocoCRM을 설치하고, 기본 언어를 한국어로 설정한 뒤 샘플 데이터와 함께 시작해 줘. AGENTS.md와 README를 따라 줘.
+https://github.com/nocobase/NocoCRM 에서 NocoCRM을 설치하고 샘플 데이터와 함께 시작해 줘. 샘플 데이터에는 한국어 버전이 없으니 기본 언어는 영어로 둬. AGENTS.md와 README를 따라 줘.
 ```
 
 실제로 사용하려면, 샘플 데이터 없이 새 데이터베이스에서:
