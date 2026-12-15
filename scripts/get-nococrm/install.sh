@@ -28,8 +28,9 @@ i18n_en_US() {
   MSG_preflight_no_compose="Docker Compose v2 (docker compose) is missing. Install the Docker Compose plugin and run the same command again."
   MSG_preflight_docker="Docker %s, Compose %s"
   MSG_port_free="Port %s is free"
-  MSG_port_in_use="Port %s is already in use on this machine. Run the same command again with another port, such as --port 13002."
-  MSG_port_in_use_container="Port %s is already used by the Docker container %s. Run the same command again with another port, such as --port 13002."
+  MSG_port_switched="Port %s is already in use, so NocoCRM uses port %s"
+  MSG_port_in_use="Port %s is already in use on this machine. Run the same command again with another port, such as --port %s."
+  MSG_port_in_use_container="Port %s is already used by the Docker container %s. Run the same command again with another port, such as --port %s."
   MSG_env_header="# NocoCRM settings, read by compose.yml. Keep POSTGRES_PASSWORD: data/postgres was created with it."
   MSG_secret_failed="Could not generate a password from /dev/urandom."
   MSG_config_written="Settings in %s"
@@ -93,8 +94,9 @@ i18n_zh_CN() {
   MSG_preflight_no_compose="缺少 Docker Compose v2（docker compose）。请安装 Docker Compose 插件，再运行同一条命令。"
   MSG_preflight_docker="Docker %s，Compose %s"
   MSG_port_free="端口 %s 可用"
-  MSG_port_in_use="这台机器上的端口 %s 已被占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
-  MSG_port_in_use_container="端口 %s 已被 Docker 容器 %s 占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
+  MSG_port_switched="端口 %s 已被占用，改用端口 %s"
+  MSG_port_in_use="这台机器上的端口 %s 已被占用。换一个端口再运行同一条命令，例如加上 --port %s。"
+  MSG_port_in_use_container="端口 %s 已被 Docker 容器 %s 占用。换一个端口再运行同一条命令，例如加上 --port %s。"
   MSG_env_header="# NocoCRM 的设置，由 compose.yml 读取。请保留 POSTGRES_PASSWORD：data/postgres 是用它创建的。"
   MSG_secret_failed="无法从 /dev/urandom 生成密码。"
   MSG_config_written="设置保存在 %s"
@@ -404,32 +406,62 @@ preflight() {
 
 # --- settings ---------------------------------------------------------------
 
-# check_port stops before anything is written when another program already listens on the port NocoCRM is to be
-# published on, naming the Docker container that holds it when there is one. NocoCRM's own container holding it is
-# fine: starting again replaces it. curl exits with 7 only when nothing accepts the connection.
-check_port() {
+# port_holder PORT prints what already listens on PORT at the address NocoCRM is published on: the Docker container
+# that holds it, or "-" for another program; nothing when the port is free. NocoCRM's own container holding it does not
+# count, since starting again replaces it. curl exits with 7 only when nothing accepts the connection.
+port_holder() {
   if docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT" --format '{{.Ports}}' 2>/dev/null |
-    grep -q ":$S_PORT->"; then
+    grep -q ":$1->"; then
     return 0
   fi
   case "$S_BIND" in
-    0.0.0.0) _cp_host=127.0.0.1 ;;
-    ::) _cp_host='[::1]' ;;
-    *:*) _cp_host="[$S_BIND]" ;;
-    *) _cp_host=$S_BIND ;;
+    0.0.0.0) _ph_host=127.0.0.1 ;;
+    ::) _ph_host='[::1]' ;;
+    *:*) _ph_host="[$S_BIND]" ;;
+    *) _ph_host=$S_BIND ;;
   esac
-  _cp_status=0
-  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$_cp_host:$S_PORT/" 2>/dev/null ||
-    _cp_status=$?
-  if [ "$_cp_status" -eq 7 ]; then
+  _ph_status=0
+  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$_ph_host:$1/" 2>/dev/null ||
+    _ph_status=$?
+  [ "$_ph_status" -eq 7 ] && return 0
+  _ph_name=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep ":$1->" | head -n 1 | cut -d ' ' -f 1)
+  printf '%s\n' "${_ph_name:--}"
+}
+
+# free_port_after PORT prints the first free port among the hundred after PORT, or nothing.
+free_port_after() {
+  _fp_port=$1
+  _fp_last=$(($1 + 100))
+  while [ "$_fp_port" -lt "$_fp_last" ] && [ "$_fp_port" -lt 65535 ]; do
+    _fp_port=$((_fp_port + 1))
+    if [ -z "$(port_holder "$_fp_port")" ]; then
+      printf '%s\n' "$_fp_port"
+      return 0
+    fi
+  done
+}
+
+# check_port runs before anything is written. On a first installation without --port, a busy default port is
+# replaced by the next free one, and the address follows it unless --origin was given. A port someone chose, with
+# --port or in an existing installation, is never changed behind their back: the installer stops and suggests one.
+check_port() {
+  _cp_holder=$(port_holder "$S_PORT")
+  if [ -z "$_cp_holder" ]; then
     ok port_free "$S_PORT"
     return 0
   fi
-  _cp_holder=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep ":$S_PORT->" | head -n 1 | cut -d ' ' -f 1)
-  if [ -n "$_cp_holder" ]; then
-    die port_in_use_container "$S_PORT" "$_cp_holder"
+  _cp_next=$(free_port_after "$S_PORT")
+  if [ -z "$PORT_OPTION" ] && [ -z "$(env_get PORT)" ] && [ -n "$_cp_next" ]; then
+    [ -z "$ORIGIN_OPTION" ] && [ "$S_ORIGIN" = "http://127.0.0.1:$S_PORT" ] && S_ORIGIN="http://127.0.0.1:$_cp_next"
+    ok port_switched "$S_PORT" "$_cp_next"
+    S_PORT=$_cp_next
+    return 0
   fi
-  die port_in_use "$S_PORT"
+  _cp_next=${_cp_next:-13100}
+  if [ "$_cp_holder" != "-" ]; then
+    die port_in_use_container "$S_PORT" "$_cp_holder" "$_cp_next"
+  fi
+  die port_in_use "$S_PORT" "$_cp_next"
 }
 
 # settings decides every value .env holds: what .env already has, unless an option changes it.

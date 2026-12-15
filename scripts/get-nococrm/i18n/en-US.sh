@@ -26,8 +26,9 @@ MSG_preflight_docker_down="Docker is installed but not running. Start it (Docker
 MSG_preflight_no_compose="Docker Compose v2 (docker compose) is missing. Install the Docker Compose plugin and run the same command again."
 MSG_preflight_docker="Docker %s, Compose %s"
 MSG_port_free="Port %s is free"
-MSG_port_in_use="Port %s is already in use on this machine. Run the same command again with another port, such as --port 13002."
-MSG_port_in_use_container="Port %s is already used by the Docker container %s. Run the same command again with another port, such as --port 13002."
+MSG_port_switched="Port %s is already in use, so NocoCRM uses port %s"
+MSG_port_in_use="Port %s is already in use on this machine. Run the same command again with another port, such as --port %s."
+MSG_port_in_use_container="Port %s is already used by the Docker container %s. Run the same command again with another port, such as --port %s."
 
 MSG_env_header="# NocoCRM settings, read by compose.yml. Keep POSTGRES_PASSWORD: data/postgres was created with it."
 MSG_secret_failed="Could not generate a password from /dev/urandom."

@@ -24,8 +24,9 @@ MSG_preflight_docker_down="Docker 已安装但没有运行。请启动它（Dock
 MSG_preflight_no_compose="缺少 Docker Compose v2（docker compose）。请安装 Docker Compose 插件，再运行同一条命令。"
 MSG_preflight_docker="Docker %s，Compose %s"
 MSG_port_free="端口 %s 可用"
-MSG_port_in_use="这台机器上的端口 %s 已被占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
-MSG_port_in_use_container="端口 %s 已被 Docker 容器 %s 占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
+MSG_port_switched="端口 %s 已被占用，改用端口 %s"
+MSG_port_in_use="这台机器上的端口 %s 已被占用。换一个端口再运行同一条命令，例如加上 --port %s。"
+MSG_port_in_use_container="端口 %s 已被 Docker 容器 %s 占用。换一个端口再运行同一条命令，例如加上 --port %s。"
 
 MSG_env_header="# NocoCRM 的设置，由 compose.yml 读取。请保留 POSTGRES_PASSWORD：data/postgres 是用它创建的。"
 MSG_secret_failed="无法从 /dev/urandom 生成密码。"
