@@ -45,7 +45,21 @@ https://github.com/user-attachments/assets/575c9b19-4437-47a8-9c59-d428f90efa5a
 
 ### 1. インストール
 
-**コーディングエージェントでインストール。** いちばん簡単な方法です。NocoCRM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
+**Docker でインストール。** Docker が入った Linux、macOS、Windows（WSL 内）なら、コマンド 1 つで NocoCRM を PostgreSQL と一緒に起動できます。ファイルはすべて `~/.nococrm` に置かれます。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+サンプルデータ付きで試すには：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+ほかのオプションも `sh -s --` の後ろに付けます。同じコマンドをもう一度実行すると、データをバックアップしてから最新リリースに更新します。その他のオプションは `--help` で確認できます。インストーラーは英語（`--lang zh-CN` なら簡体字中国語）で表示され、NocoCRM もその言語で起動します。各ユーザーはアカウントメニューで日本語に切り替えられます。
+
+**コーディングエージェントでインストール。** ソースコードを入手するいちばん簡単な方法です。NocoCRM を置くフォルダで Claude Code、Codex または Cursor を開き、次のどちらかを伝えます。
 
 サンプルデータ付きで試すには：
 
@@ -75,7 +89,7 @@ APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. サインイン
 
-`pnpm dev` が表示する `Local:` のアドレス（通常は `http://127.0.0.1:13000/main/`）を開き、ユーザー名 `nocobase`、パスワード `admin123` でサインインします。
+Docker でインストールした場合は、インストーラーが最後に表示するアドレスを開き、表示されたアカウントとパスワードでサインインします。それ以外の場合は、`pnpm dev` が表示する `Local:` のアドレス（通常は `http://127.0.0.1:13000/main/`）を開き、ユーザー名 `nocobase`、パスワード `admin123` でサインインします。
 
 ### 3. AI モデルを設定
 
@@ -83,7 +97,7 @@ APP_DEFAULT_LOCALE=ja-JP APP_SAMPLE_DATA=true pnpm dev
 
 [NocoCRM のドキュメント](https://docs.nocobase.com/ja-JP/apps/crm/)では、最初の手順、デモデータ、ロール、Agent、メール、WhatsApp、設定を説明しています。
 
-本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/crm/get-started#サーバーにデプロイする)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/crm/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/crm/upgrading)を参照してください。
+本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/crm/get-started#本番で使う)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/crm/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/crm/upgrading)を参照してください。
 
 ## ライセンス
 

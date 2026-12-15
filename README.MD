@@ -45,7 +45,21 @@ Just want a look? [Try it online](https://solutions.nocobase.com/crm/): you're s
 
 ### 1. Install
 
-**With a coding agent.** The easiest way. Open Claude Code, Codex or Cursor where NocoCRM should go, and give it one of these.
+**With Docker.** One command, on Linux, macOS or Windows (in WSL) with Docker installed. It runs NocoCRM with PostgreSQL and keeps everything in `~/.nococrm`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+To try it out with the sample data:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+Other options also go after `sh -s --`, such as `--lang zh-CN`, which makes Simplified Chinese the default language. Running the command again moves to the latest release, backing up the data first; `--help` lists the other options.
+
+**With a coding agent.** The easiest way to get the source code. Open Claude Code, Codex or Cursor where NocoCRM should go, and give it one of these.
 
 To try it out with the sample data:
 
@@ -77,7 +91,7 @@ The default language is English. To make it Simplified Chinese, set `i18n.defaul
 
 ### 2. Sign in
 
-Open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
+With Docker, open the address the installer prints when it finishes and sign in with the account and password it shows. Otherwise, open the `Local:` address `pnpm dev` prints, normally `http://127.0.0.1:13000/main/`, and sign in as `nocobase` with the password `admin123`.
 
 ### 3. Set up an AI model
 
@@ -85,7 +99,7 @@ Add a model service with its key in **Settings → AI → Model services**, such
 
 The [NocoCRM documentation](https://docs.nocobase.com/apps/crm/) covers the first steps, the demo data, roles, the agents, mail, WhatsApp and the settings.
 
-For production, see [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/crm/development) and [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
+For production, see [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/crm/development) and [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## License
 

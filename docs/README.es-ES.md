@@ -45,7 +45,21 @@ https://github.com/user-attachments/assets/d56b50ed-a7f6-4012-95ee-7eece46d4271
 
 ### 1. Instalar
 
-**Con un agente de programación.** La forma más fácil. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoCRM y dale una de estas instrucciones.
+**Con Docker.** Un solo comando, en Linux, macOS o Windows (en WSL) con Docker instalado. Ejecuta NocoCRM con PostgreSQL y lo guarda todo en `~/.nococrm`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+Para probarlo con los datos de ejemplo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+Las demás opciones también van después de `sh -s --`. Al volver a ejecutar el comando se pasa a la última versión, con una copia de seguridad previa de los datos; `--help` muestra las demás opciones. El instalador está en inglés (o en chino simplificado con `--lang zh-CN`) y NocoCRM empieza en ese idioma; cada persona puede cambiar al español en el menú de su cuenta.
+
+**Con un agente de programación.** La forma más fácil de obtener el código fuente. Abre Claude Code, Codex o Cursor en la carpeta donde irá NocoCRM y dale una de estas instrucciones.
 
 Para probarlo con los datos de ejemplo:
 
@@ -75,7 +89,7 @@ Sin esta opción, el idioma predeterminado es el inglés. `APP_DEFAULT_LOCALE` s
 
 ### 2. Iniciar sesión
 
-Abre la dirección `Local:` que muestra `pnpm dev`, normalmente `http://127.0.0.1:13000/main/`, e inicia sesión como `nocobase` con la contraseña `admin123`.
+Con Docker, abre la dirección que muestra el instalador al terminar e inicia sesión con la cuenta y la contraseña que indica. Si no, abre la dirección `Local:` que muestra `pnpm dev`, normalmente `http://127.0.0.1:13000/main/`, e inicia sesión como `nocobase` con la contraseña `admin123`.
 
 ### 3. Configurar un modelo de IA
 
@@ -83,7 +97,7 @@ Añade un servicio de modelos con su clave en **Configuración → AI → Modelo
 
 La [documentación de NocoCRM](https://docs.nocobase.com/apps/crm/) (en inglés) cubre los primeros pasos, los datos de demostración, los roles, los agentes, el correo, WhatsApp y los ajustes.
 
-Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/crm/development) y [Actualización](https://docs.nocobase.com/apps/crm/upgrading).
+Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/crm/development) y [Actualización](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Licencia
 

@@ -45,7 +45,21 @@ https://github.com/user-attachments/assets/2d3e9f21-78b3-464d-8f6a-8268fcf2370f
 
 ### 1. Установка
 
-**С помощью агента для программирования.** Самый простой способ. Откройте Claude Code, Codex или Cursor в папке, где будет NocoCRM, и дайте ему одно из этих заданий.
+**С помощью Docker.** Одна команда в Linux, macOS или Windows (в WSL) с установленным Docker. Она запускает NocoCRM вместе с PostgreSQL и хранит всё в `~/.nococrm`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+Чтобы попробовать с примером данных:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+Остальные параметры тоже указываются после `sh -s --`. Повторный запуск команды обновляет до последней версии, предварительно сделав резервную копию данных; `--help` показывает остальные параметры. Установщик работает на английском (или на упрощённом китайском с `--lang zh-CN`), и NocoCRM запускается на этом языке; каждый может переключиться на русский в меню учётной записи.
+
+**С помощью агента для программирования.** Самый простой способ получить исходный код. Откройте Claude Code, Codex или Cursor в папке, где будет NocoCRM, и дайте ему одно из этих заданий.
 
 Чтобы попробовать с демо-данными:
 
@@ -75,7 +89,7 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. Вход
 
-Откройте адрес `Local:`, который выводит `pnpm dev`, обычно `http://127.0.0.1:13000/main/`, и войдите как `nocobase` с паролем `admin123`.
+Если вы ставили через Docker, откройте адрес, который установщик выводит в конце, и войдите с показанными учётной записью и паролем. Иначе откройте адрес `Local:`, который выводит `pnpm dev`, обычно `http://127.0.0.1:13000/main/`, и войдите как `nocobase` с паролем `admin123`.
 
 ### 3. Настройка модели ИИ
 
@@ -83,7 +97,7 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 В [документации NocoCRM](https://docs.nocobase.com/apps/crm/) (на английском) описаны первые шаги, демо-данные, роли, агенты, почта, WhatsApp и настройки.
 
-Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/crm/development) и [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
+Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/crm/development) и [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Лицензия
 

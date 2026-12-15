@@ -45,7 +45,21 @@ https://github.com/user-attachments/assets/ac3df8c9-dc36-4e0b-9775-ebf6c70c7f3c
 
 ### 1. 설치
 
-**코딩 에이전트로 설치.** 가장 쉬운 방법입니다. NocoCRM을 둘 폴더에서 Claude Code, Codex 또는 Cursor를 열고 다음 중 하나를 말하세요.
+**Docker로 설치.** Docker가 설치된 Linux, macOS, Windows(WSL)에서 명령 하나로 NocoCRM을 PostgreSQL과 함께 실행합니다. 모든 파일은 `~/.nococrm`에 저장됩니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+샘플 데이터와 함께 체험하려면:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+다른 옵션도 `sh -s --` 뒤에 붙입니다. 같은 명령을 다시 실행하면 데이터를 백업한 뒤 최신 릴리스로 업데이트합니다. 다른 옵션은 `--help`에서 볼 수 있습니다. 설치 프로그램은 영어(`--lang zh-CN`이면 중국어 간체)로 표시되고 NocoCRM도 그 언어로 시작합니다. 각 사용자는 계정 메뉴에서 한국어로 바꿀 수 있습니다.
+
+**코딩 에이전트로 설치.** 소스 코드를 받는 가장 쉬운 방법입니다. NocoCRM을 둘 폴더에서 Claude Code, Codex 또는 Cursor를 열고 다음 중 하나를 말하세요.
 
 샘플 데이터와 함께 사용해 보려면:
 
@@ -75,7 +89,7 @@ APP_DEFAULT_LOCALE=ko-KR APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. 로그인
 
-`pnpm dev`가 출력하는 `Local:` 주소(보통 `http://127.0.0.1:13000/main/`)를 열고 사용자 이름 `nocobase`, 비밀번호 `admin123`으로 로그인합니다.
+Docker로 설치했다면 설치 프로그램이 마지막에 출력하는 주소를 열고, 표시된 계정과 비밀번호로 로그인합니다. 그 밖의 경우에는 `pnpm dev`가 출력하는 `Local:` 주소(보통 `http://127.0.0.1:13000/main/`)를 열고 사용자 이름 `nocobase`, 비밀번호 `admin123`으로 로그인합니다.
 
 ### 3. AI 모델 설정
 
@@ -83,7 +97,7 @@ APP_DEFAULT_LOCALE=ko-KR APP_SAMPLE_DATA=true pnpm dev
 
 [NocoCRM 문서](https://docs.nocobase.com/apps/crm/)(영어)에서 첫 단계, 데모 데이터, 역할, Agent, 메일, WhatsApp과 설정을 설명합니다.
 
-운영 환경 배포는 [서버에 배포](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server)를, 코드 변경과 새 버전으로의 업그레이드는 [개발](https://docs.nocobase.com/apps/crm/development)과 [업그레이드](https://docs.nocobase.com/apps/crm/upgrading)를 참고하세요.
+운영 환경 배포는 [서버에 배포](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real)를, 코드 변경과 새 버전으로의 업그레이드는 [개발](https://docs.nocobase.com/apps/crm/development)과 [업그레이드](https://docs.nocobase.com/apps/crm/upgrading)를 참고하세요.
 
 ## 라이선스
 

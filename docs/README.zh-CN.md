@@ -45,7 +45,21 @@ https://github.com/user-attachments/assets/1941589c-4597-41d6-b4e3-5f5ca807b213
 
 ### 1. 安装
 
-**用编程 Agent 安装。** 最简单的方式。在要放 NocoCRM 的目录里打开 Claude Code、Codex 或 Cursor，告诉它下面其中一句。
+**用 Docker 安装。** 在装好 Docker 的 Linux、macOS 或 Windows（WSL 中）上，一条命令就能连同 PostgreSQL 一起运行 NocoCRM，所有文件都放在 `~/.nococrm`：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --lang zh-CN
+```
+
+想先试用，带上示例数据：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --lang zh-CN --sample-data
+```
+
+`--lang zh-CN` 让安装提示和默认语言都用简体中文。其他选项也写在 `sh -s --` 后面：在中国大陆，加上 `--mirror registry.cn-shanghai.aliyuncs.com`，从国内的镜像仓库拉取镜像。再运行一次同一条命令就会升级到最新版本，升级前会先备份数据；全部选项见 `--help`。
+
+**用编程 Agent 安装。** 获取源代码最简单的方式。在要放 NocoCRM 的目录里打开 Claude Code、Codex 或 Cursor，告诉它下面其中一句。
 
 想先试用，带上示例数据：
 
@@ -75,7 +89,7 @@ APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 
 ### 2. 登录
 
-打开 `pnpm dev` 打印的 `Local:` 地址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密码 `admin123` 登录。
+用 Docker 安装的，打开安装结束时显示的地址，用它显示的账号和密码登录。其他方式安装的，打开 `pnpm dev` 打印的 `Local:` 地址（通常是 `http://127.0.0.1:13000/main/`），用 `nocobase` 和密码 `admin123` 登录。
 
 ### 3. 配置 AI 模型
 
@@ -83,7 +97,7 @@ APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 
 [NocoCRM 文档](https://docs.nocobase.com/zh-CN/apps/crm/)介绍上手步骤、演示数据、角色、Agent、邮件、WhatsApp 和设置。
 
-正式部署见[部署到服务器](https://docs.nocobase.com/zh-CN/apps/crm/get-started#部署到服务器)；修改代码或升级到新版本见[开发](https://docs.nocobase.com/zh-CN/apps/crm/development)和[升级](https://docs.nocobase.com/zh-CN/apps/crm/upgrading)。
+正式部署见[部署到服务器](https://docs.nocobase.com/zh-CN/apps/crm/get-started#正式使用)；修改代码或升级到新版本见[开发](https://docs.nocobase.com/zh-CN/apps/crm/development)和[升级](https://docs.nocobase.com/zh-CN/apps/crm/upgrading)。
 
 ## 许可证
 

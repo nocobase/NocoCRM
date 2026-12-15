@@ -45,7 +45,21 @@ Chỉ muốn xem thử? [Dùng thử trực tuyến](https://solutions.nocobase.
 
 ### 1. Cài đặt
 
-**Bằng agent lập trình.** Cách dễ nhất. Mở Claude Code, Codex hoặc Cursor trong thư mục sẽ chứa NocoCRM và đưa cho nó một trong các yêu cầu này.
+**Bằng Docker.** Một lệnh duy nhất, trên Linux, macOS hoặc Windows (trong WSL) đã cài Docker. Lệnh này chạy NocoCRM cùng PostgreSQL và lưu mọi thứ trong `~/.nococrm`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh
+```
+
+Để dùng thử với dữ liệu mẫu:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nocobase/NocoCRM/main/scripts/get-nococrm/install.sh | sh -s -- --sample-data
+```
+
+Các tùy chọn khác cũng đặt sau `sh -s --`. Chạy lại lệnh sẽ nâng lên bản phát hành mới nhất, sau khi sao lưu dữ liệu; `--help` liệt kê các tùy chọn khác. Trình cài đặt dùng tiếng Anh (hoặc tiếng Trung giản thể với `--lang zh-CN`) và NocoCRM khởi động bằng ngôn ngữ đó; mỗi người có thể chuyển sang tiếng Việt trong menu tài khoản.
+
+**Bằng agent lập trình.** Cách dễ nhất để lấy mã nguồn. Mở Claude Code, Codex hoặc Cursor trong thư mục sẽ chứa NocoCRM và đưa cho nó một trong các yêu cầu này.
 
 Để dùng thử với dữ liệu mẫu:
 
@@ -75,7 +89,7 @@ Nếu không đặt, ngôn ngữ mặc định là tiếng Anh. `APP_DEFAULT_LOC
 
 ### 2. Đăng nhập
 
-Mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1:13000/main/`, rồi đăng nhập bằng `nocobase` với mật khẩu `admin123`.
+Nếu cài bằng Docker, mở địa chỉ trình cài đặt in ra khi kết thúc và đăng nhập bằng tài khoản và mật khẩu nó hiển thị. Nếu không, mở địa chỉ `Local:` mà `pnpm dev` in ra, thường là `http://127.0.0.1:13000/main/`, rồi đăng nhập bằng `nocobase` với mật khẩu `admin123`.
 
 ### 3. Thiết lập mô hình AI
 
@@ -83,7 +97,7 @@ Thêm một dịch vụ mô hình cùng khóa của nó trong **Cài đặt → 
 
 [Tài liệu NocoCRM](https://docs.nocobase.com/apps/crm/) (tiếng Anh) trình bày các bước đầu tiên, dữ liệu mẫu, vai trò, các Agent, email, WhatsApp và phần cài đặt.
 
-Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/crm/get-started#deploy-to-a-server); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/crm/development) và [Nâng cấp](https://docs.nocobase.com/apps/crm/upgrading).
+Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/crm/development) và [Nâng cấp](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Giấy phép
 
