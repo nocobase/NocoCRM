@@ -323,9 +323,11 @@ write_app_config() {
 # --- start ------------------------------------------------------------------
 
 # pull IMAGE pulls one image. An image that cannot be pulled but is already here still starts, so a re-run works
-# offline and a locally built image can be tried; without a local copy there is nothing to run.
+# offline and a locally built image can be tried; without a local copy there is nothing to run. Docker's own progress
+# is shown, since the first pull takes minutes and a silent one looks stuck.
 pull() {
-  if docker pull "$1" >/dev/null 2>&1; then
+  info pulling "$1"
+  if docker pull "$1"; then
     ok pulled "$1"
   elif docker image inspect "$1" >/dev/null 2>&1; then
     warn pull_failed_local "$1"

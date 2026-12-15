@@ -36,6 +36,7 @@ MSG_app_config_written="Wrote %s"
 MSG_app_config_kept="Kept %s"
 MSG_app_config_failed="Could not write the configuration with %s."
 
+MSG_pulling="Pulling %s (the first time takes a few minutes)"
 MSG_pulled="Pulled %s"
 MSG_pull_failed_local="Could not pull %s; using the copy already on this machine."
 MSG_pull_failed="Could not pull %s. Check the network, or try --mirror registry.cn-shanghai.aliyuncs.com in mainland China."

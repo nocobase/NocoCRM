@@ -36,6 +36,7 @@ i18n_en_US() {
   MSG_app_config_written="Wrote %s"
   MSG_app_config_kept="Kept %s"
   MSG_app_config_failed="Could not write the configuration with %s."
+  MSG_pulling="Pulling %s (the first time takes a few minutes)"
   MSG_pulled="Pulled %s"
   MSG_pull_failed_local="Could not pull %s; using the copy already on this machine."
   MSG_pull_failed="Could not pull %s. Check the network, or try --mirror registry.cn-shanghai.aliyuncs.com in mainland China."
@@ -97,6 +98,7 @@ i18n_zh_CN() {
   MSG_app_config_written="已写入 %s"
   MSG_app_config_kept="保留已有的 %s"
   MSG_app_config_failed="无法用 %s 写入配置文件。"
+  MSG_pulling="正在拉取 %s（第一次需要几分钟）"
   MSG_pulled="已拉取 %s"
   MSG_pull_failed_local="无法拉取 %s，使用这台机器上已有的镜像。"
   MSG_pull_failed="无法拉取 %s。请检查网络；在中国大陆可以加上 --mirror registry.cn-shanghai.aliyuncs.com。"
@@ -516,9 +518,11 @@ write_app_config() {
 # --- start ------------------------------------------------------------------
 
 # pull IMAGE pulls one image. An image that cannot be pulled but is already here still starts, so a re-run works
-# offline and a locally built image can be tried; without a local copy there is nothing to run.
+# offline and a locally built image can be tried; without a local copy there is nothing to run. Docker's own progress
+# is shown, since the first pull takes minutes and a silent one looks stuck.
 pull() {
-  if docker pull "$1" >/dev/null 2>&1; then
+  info pulling "$1"
+  if docker pull "$1"; then
     ok pulled "$1"
   elif docker image inspect "$1" >/dev/null 2>&1; then
     warn pull_failed_local "$1"

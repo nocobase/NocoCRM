@@ -34,6 +34,7 @@ MSG_app_config_written="已写入 %s"
 MSG_app_config_kept="保留已有的 %s"
 MSG_app_config_failed="无法用 %s 写入配置文件。"
 
+MSG_pulling="正在拉取 %s（第一次需要几分钟）"
 MSG_pulled="已拉取 %s"
 MSG_pull_failed_local="无法拉取 %s，使用这台机器上已有的镜像。"
 MSG_pull_failed="无法拉取 %s。请检查网络；在中国大陆可以加上 --mirror registry.cn-shanghai.aliyuncs.com。"
