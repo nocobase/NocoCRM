@@ -97,7 +97,7 @@ Fügen Sie unter **Einstellungen → AI → Modelle** einen Modelldienst mit sei
 
 Die [NocoCRM-Dokumentation](https://docs.nocobase.com/apps/crm/) (Englisch) beschreibt die ersten Schritte, die Demodaten, Rollen, die Agents, E-Mail, WhatsApp und die Einstellungen.
 
-Für den Produktivbetrieb siehe [Auf einem Server bereitstellen](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); zum Ändern des Codes und zum Wechsel auf eine neue Version siehe [Entwicklung](https://docs.nocobase.com/apps/crm/development) und [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
+Für den Produktivbetrieb siehe [Auf einem Server bereitstellen](https://docs.nocobase.com/apps/crm/get-started#install); zum Ändern des Codes und zum Wechsel auf eine neue Version siehe [Entwicklung](https://docs.nocobase.com/apps/crm/development) und [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Lizenz
 

@@ -97,7 +97,7 @@ Adicione um serviço de modelo com a chave em **Configurações → AI → Model
 
 A [documentação do NocoCRM](https://docs.nocobase.com/apps/crm/) (em inglês) cobre os primeiros passos, os dados de demonstração, os papéis, os agentes, o e-mail, o WhatsApp e as configurações.
 
-Para produção, veja [Implantar em um servidor](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); para alterar o código ou passar para uma nova versão, veja [Desenvolvimento](https://docs.nocobase.com/apps/crm/development) e [Atualização](https://docs.nocobase.com/apps/crm/upgrading).
+Para produção, veja [Implantar em um servidor](https://docs.nocobase.com/apps/crm/get-started#install); para alterar o código ou passar para uma nova versão, veja [Desenvolvimento](https://docs.nocobase.com/apps/crm/development) e [Atualização](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Licença
 

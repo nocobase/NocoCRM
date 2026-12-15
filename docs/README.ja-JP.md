@@ -97,7 +97,7 @@ Docker でインストールした場合は、インストーラーが最後に�
 
 [NocoCRM のドキュメント](https://docs.nocobase.com/ja-JP/apps/crm/)では、最初の手順、デモデータ、ロール、Agent、メール、WhatsApp、設定を説明しています。
 
-本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/crm/get-started#本番で使う)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/crm/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/crm/upgrading)を参照してください。
+本番環境へのデプロイは[サーバーにデプロイする](https://docs.nocobase.com/ja-JP/apps/crm/get-started#インストール)、コードの変更や新しいバージョンへの更新は[開発](https://docs.nocobase.com/ja-JP/apps/crm/development)と[アップグレード](https://docs.nocobase.com/ja-JP/apps/crm/upgrading)を参照してください。
 
 ## ライセンス
 

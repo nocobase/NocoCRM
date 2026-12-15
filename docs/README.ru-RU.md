@@ -97,7 +97,7 @@ APP_DEFAULT_LOCALE=ru-RU APP_SAMPLE_DATA=true pnpm dev
 
 В [документации NocoCRM](https://docs.nocobase.com/apps/crm/) (на английском) описаны первые шаги, демо-данные, роли, агенты, почта, WhatsApp и настройки.
 
-Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/crm/development) и [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
+Развёртывание на сервере описано в разделе [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#install), изменение кода и переход на новую версию — в разделах [Development](https://docs.nocobase.com/apps/crm/development) и [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Лицензия
 

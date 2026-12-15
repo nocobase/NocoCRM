@@ -97,7 +97,7 @@ Docker로 설치했다면 설치 프로그램이 마지막에 출력하는 주�
 
 [NocoCRM 문서](https://docs.nocobase.com/apps/crm/)(영어)에서 첫 단계, 데모 데이터, 역할, Agent, 메일, WhatsApp과 설정을 설명합니다.
 
-운영 환경 배포는 [서버에 배포](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real)를, 코드 변경과 새 버전으로의 업그레이드는 [개발](https://docs.nocobase.com/apps/crm/development)과 [업그레이드](https://docs.nocobase.com/apps/crm/upgrading)를 참고하세요.
+운영 환경 배포는 [서버에 배포](https://docs.nocobase.com/apps/crm/get-started#install)를, 코드 변경과 새 버전으로의 업그레이드는 [개발](https://docs.nocobase.com/apps/crm/development)과 [업그레이드](https://docs.nocobase.com/apps/crm/upgrading)를 참고하세요.
 
 ## 라이선스
 

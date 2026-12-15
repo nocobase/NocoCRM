@@ -97,7 +97,7 @@ Thêm một dịch vụ mô hình cùng khóa của nó trong **Cài đặt → 
 
 [Tài liệu NocoCRM](https://docs.nocobase.com/apps/crm/) (tiếng Anh) trình bày các bước đầu tiên, dữ liệu mẫu, vai trò, các Agent, email, WhatsApp và phần cài đặt.
 
-Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/crm/development) và [Nâng cấp](https://docs.nocobase.com/apps/crm/upgrading).
+Triển khai thực tế, xem [Triển khai lên máy chủ](https://docs.nocobase.com/apps/crm/get-started#install); sửa mã nguồn hoặc nâng cấp lên phiên bản mới, xem [Phát triển](https://docs.nocobase.com/apps/crm/development) và [Nâng cấp](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Giấy phép
 

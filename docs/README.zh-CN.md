@@ -97,7 +97,7 @@ APP_DEFAULT_LOCALE=zh-CN APP_SAMPLE_DATA=true pnpm dev
 
 [NocoCRM 文档](https://docs.nocobase.com/zh-CN/apps/crm/)介绍上手步骤、演示数据、角色、Agent、邮件、WhatsApp 和设置。
 
-正式部署见[部署到服务器](https://docs.nocobase.com/zh-CN/apps/crm/get-started#正式使用)；修改代码或升级到新版本见[开发](https://docs.nocobase.com/zh-CN/apps/crm/development)和[升级](https://docs.nocobase.com/zh-CN/apps/crm/upgrading)。
+正式部署见[部署到服务器](https://docs.nocobase.com/zh-CN/apps/crm/get-started#安装)；修改代码或升级到新版本见[开发](https://docs.nocobase.com/zh-CN/apps/crm/development)和[升级](https://docs.nocobase.com/zh-CN/apps/crm/upgrading)。
 
 ## 许可证
 

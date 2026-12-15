@@ -99,7 +99,7 @@ Add a model service with its key in **Settings → AI → Model services**, such
 
 The [NocoCRM documentation](https://docs.nocobase.com/apps/crm/) covers the first steps, the demo data, roles, the agents, mail, WhatsApp and the settings.
 
-For production, see [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/crm/development) and [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
+For production, see [Deploy to a server](https://docs.nocobase.com/apps/crm/get-started#install); to change the code or move to a newer version, see [Development](https://docs.nocobase.com/apps/crm/development) and [Upgrading](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## License
 

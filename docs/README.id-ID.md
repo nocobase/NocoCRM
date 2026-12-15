@@ -97,7 +97,7 @@ Tambahkan layanan model beserta kuncinya di **Pengaturan → AI → Model**, mis
 
 [Dokumentasi NocoCRM](https://docs.nocobase.com/apps/crm/) (bahasa Inggris) membahas langkah pertama, data demo, peran, para Agent, email, WhatsApp, dan pengaturan.
 
-Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/crm/development) dan [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
+Untuk produksi, lihat [Deploy ke server](https://docs.nocobase.com/apps/crm/get-started#install); untuk mengubah kode atau beralih ke versi baru, lihat [Pengembangan](https://docs.nocobase.com/apps/crm/development) dan [Upgrade](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Lisensi
 

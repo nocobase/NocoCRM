@@ -97,7 +97,7 @@ Añade un servicio de modelos con su clave en **Configuración → AI → Modelo
 
 La [documentación de NocoCRM](https://docs.nocobase.com/apps/crm/) (en inglés) cubre los primeros pasos, los datos de demostración, los roles, los agentes, el correo, WhatsApp y los ajustes.
 
-Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/crm/get-started#use-it-for-real); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/crm/development) y [Actualización](https://docs.nocobase.com/apps/crm/upgrading).
+Para producción, consulta [Desplegar en un servidor](https://docs.nocobase.com/apps/crm/get-started#install); para cambiar el código o pasar a una versión nueva, consulta [Desarrollo](https://docs.nocobase.com/apps/crm/development) y [Actualización](https://docs.nocobase.com/apps/crm/upgrading).
 
 ## Licencia
 
