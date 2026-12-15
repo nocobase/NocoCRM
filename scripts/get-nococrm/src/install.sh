@@ -203,6 +203,34 @@ preflight() {
 
 # --- settings ---------------------------------------------------------------
 
+# check_port stops before anything is written when another program already listens on the port NocoCRM is to be
+# published on, naming the Docker container that holds it when there is one. NocoCRM's own container holding it is
+# fine: starting again replaces it. curl exits with 7 only when nothing accepts the connection.
+check_port() {
+  if docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT" --format '{{.Ports}}' 2>/dev/null |
+    grep -q ":$S_PORT->"; then
+    return 0
+  fi
+  case "$S_BIND" in
+    0.0.0.0) _cp_host=127.0.0.1 ;;
+    ::) _cp_host='[::1]' ;;
+    *:*) _cp_host="[$S_BIND]" ;;
+    *) _cp_host=$S_BIND ;;
+  esac
+  _cp_status=0
+  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$_cp_host:$S_PORT/" 2>/dev/null ||
+    _cp_status=$?
+  if [ "$_cp_status" -eq 7 ]; then
+    ok port_free "$S_PORT"
+    return 0
+  fi
+  _cp_holder=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep ":$S_PORT->" | head -n 1 | cut -d ' ' -f 1)
+  if [ -n "$_cp_holder" ]; then
+    die port_in_use_container "$S_PORT" "$_cp_holder"
+  fi
+  die port_in_use "$S_PORT"
+}
+
 # settings decides every value .env holds: what .env already has, unless an option changes it.
 settings() {
   _s_repository=$DEFAULT_IMAGE_REPOSITORY
@@ -470,6 +498,7 @@ main() {
   is_dry_run && printf '%s\n' "$(t dry_run_notice)"
   preflight
   settings
+  check_port
   write_files
   start
   is_dry_run || summary

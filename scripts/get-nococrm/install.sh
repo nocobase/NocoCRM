@@ -27,6 +27,9 @@ i18n_en_US() {
   MSG_preflight_docker_down="Docker is installed but not running. Start it (Docker Desktop, or sudo systemctl start docker) and run the same command again. On Linux your user may also need to be in the docker group."
   MSG_preflight_no_compose="Docker Compose v2 (docker compose) is missing. Install the Docker Compose plugin and run the same command again."
   MSG_preflight_docker="Docker %s, Compose %s"
+  MSG_port_free="Port %s is free"
+  MSG_port_in_use="Port %s is already in use on this machine. Run the same command again with another port, such as --port 13002."
+  MSG_port_in_use_container="Port %s is already used by the Docker container %s. Run the same command again with another port, such as --port 13002."
   MSG_env_header="# NocoCRM settings, read by compose.yml. Keep POSTGRES_PASSWORD: data/postgres was created with it."
   MSG_secret_failed="Could not generate a password from /dev/urandom."
   MSG_config_written="Settings in %s"
@@ -89,6 +92,9 @@ i18n_zh_CN() {
   MSG_preflight_docker_down="Docker 已安装但没有运行。请启动它（Docker Desktop，或 sudo systemctl start docker），再运行同一条命令。在 Linux 上，当前用户可能还需要加入 docker 用户组。"
   MSG_preflight_no_compose="缺少 Docker Compose v2（docker compose）。请安装 Docker Compose 插件，再运行同一条命令。"
   MSG_preflight_docker="Docker %s，Compose %s"
+  MSG_port_free="端口 %s 可用"
+  MSG_port_in_use="这台机器上的端口 %s 已被占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
+  MSG_port_in_use_container="端口 %s 已被 Docker 容器 %s 占用。换一个端口再运行同一条命令，例如加上 --port 13002。"
   MSG_env_header="# NocoCRM 的设置，由 compose.yml 读取。请保留 POSTGRES_PASSWORD：data/postgres 是用它创建的。"
   MSG_secret_failed="无法从 /dev/urandom 生成密码。"
   MSG_config_written="设置保存在 %s"
@@ -398,6 +404,34 @@ preflight() {
 
 # --- settings ---------------------------------------------------------------
 
+# check_port stops before anything is written when another program already listens on the port NocoCRM is to be
+# published on, naming the Docker container that holds it when there is one. NocoCRM's own container holding it is
+# fine: starting again replaces it. curl exits with 7 only when nothing accepts the connection.
+check_port() {
+  if docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT" --format '{{.Ports}}' 2>/dev/null |
+    grep -q ":$S_PORT->"; then
+    return 0
+  fi
+  case "$S_BIND" in
+    0.0.0.0) _cp_host=127.0.0.1 ;;
+    ::) _cp_host='[::1]' ;;
+    *:*) _cp_host="[$S_BIND]" ;;
+    *) _cp_host=$S_BIND ;;
+  esac
+  _cp_status=0
+  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$_cp_host:$S_PORT/" 2>/dev/null ||
+    _cp_status=$?
+  if [ "$_cp_status" -eq 7 ]; then
+    ok port_free "$S_PORT"
+    return 0
+  fi
+  _cp_holder=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep ":$S_PORT->" | head -n 1 | cut -d ' ' -f 1)
+  if [ -n "$_cp_holder" ]; then
+    die port_in_use_container "$S_PORT" "$_cp_holder"
+  fi
+  die port_in_use "$S_PORT"
+}
+
 # settings decides every value .env holds: what .env already has, unless an option changes it.
 settings() {
   _s_repository=$DEFAULT_IMAGE_REPOSITORY
@@ -665,6 +699,7 @@ main() {
   is_dry_run && printf '%s\n' "$(t dry_run_notice)"
   preflight
   settings
+  check_port
   write_files
   start
   is_dry_run || summary
