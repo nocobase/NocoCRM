@@ -1,10 +1,15 @@
+import { LIGHT_FOCUS } from './focus.js';
 import { useRef, useState, type ReactElement } from 'react';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { Search } from 'lucide-react';
-import { Input } from '../ui/input.js';
-import { Textarea } from '../ui/textarea.js';
-import { Label } from '../ui/label.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import { Input } from '#components/ui/input';
+import { Textarea } from '#components/ui/textarea';
+import { Label } from '#components/ui/label';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 import {
   CountryChoice,
   CountryLabel,
@@ -194,7 +199,7 @@ export function LocationField({
         side='left'
         align='start'
         sideOffset={8}
-        className='w-80 gap-3 p-3 [&_:focus-visible]:border-ring/50! [&_:focus-visible]:ring-2! [&_:focus-visible]:ring-ring/20!'
+        className={`w-80 gap-3 p-3 ${LIGHT_FOCUS}`}
         initialFocus={searchRef}
       >
         {/* A province or a country found by name fills both. */}

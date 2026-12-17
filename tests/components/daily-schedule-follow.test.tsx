@@ -35,15 +35,12 @@ vi.mock('@nocobase/app-client', async (importOriginal) => ({
   useApiClient: () => ({ request }),
 }));
 // Keyed by the signed-in account, which no provider gives here.
-vi.mock(
-  '../../client/pages/settings/common/hooks.js',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('../../client/pages/settings/common/hooks.js')
-    >()),
-    useAdminQueryKey: () => ['admin'],
-  }),
-);
+vi.mock('../../client/components/admin-hooks.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../../client/components/admin-hooks.js')
+  >()),
+  useAdminQueryKey: () => ['admin'],
+}));
 
 const follow = () => {
   const client = new QueryClient({

@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Combobox,
   ComboboxChip,
@@ -11,16 +11,16 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from '../ui/combobox.js';
-import { Field, FieldDescription, FieldLabel } from '../ui/field.js';
+} from '#components/ui/combobox';
+import { Field, FieldDescription, FieldLabel } from '#components/ui/field';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../ui/select.js';
-import { Textarea } from '../ui/textarea.js';
+} from '#components/ui/select';
+import { Textarea } from '#components/ui/textarea';
 import {
   toText,
   useCrmApi,

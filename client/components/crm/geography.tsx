@@ -8,8 +8,8 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from '../ui/combobox.js';
-import { InputGroupAddon, InputGroupButton } from '../ui/input-group.js';
+} from '#components/ui/combobox';
+import { InputGroupAddon, InputGroupButton } from '#components/ui/input-group';
 import { useCrmQuery, useCrmText } from './api.js';
 
 interface Subdivision {

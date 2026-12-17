@@ -1,9 +1,14 @@
+import { FORM_FOCUS } from '#components/crm/focus';
 import type { ReactElement, ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
-import { Badge } from '../ui/badge.js';
-import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { StatusBadge } from '#components/status-badge';
+import { Spinner } from '#components/ui/spinner';
+import { Textarea } from '#components/ui/textarea';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { localDate, toText, useCrmText, useMetadata } from './api.js';
 import { AiStatusWord } from './ai-status-word.js';
 import { ReviseButton } from './ai-buttons.js';
@@ -25,7 +30,9 @@ export function AiWorkCard({
   children: ReactNode;
 }): ReactElement {
   return (
-    <section className='@container grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-border bg-card p-4 text-sm shadow-xs [&_:is(input,textarea,[role=combobox]):focus-visible]:border-ring/50! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-2! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-ring/20!'>
+    <section
+      className={`@container grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-border bg-card p-4 text-sm shadow-xs ${FORM_FOCUS}`}
+    >
       {children}
     </section>
   );
@@ -194,8 +201,8 @@ export function AiFeedStatusBadge({
   const { data: meta } = useMetadata();
   const { language } = useCrmText();
   return (
-    <Badge
-      variant={
+    <StatusBadge
+      tone={
         status === 'pending'
           ? 'ai'
           : status === 'accepted'
@@ -209,6 +216,6 @@ export function AiFeedStatusBadge({
       }
     >
       {children}
-    </Badge>
+    </StatusBadge>
   );
 }

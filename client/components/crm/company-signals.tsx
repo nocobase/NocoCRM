@@ -3,22 +3,26 @@ import { useToaster } from '@nocobase/app-client';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { focusSignal, takeSignalFocus } from './signal-focus.js';
 import { ChevronRight, ExternalLink, Sparkles, Star } from 'lucide-react';
-import { Spinner } from '../ui/spinner.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Spinner } from '#components/ui/spinner';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { AutoLoadMore } from './auto-load.js';
 import { SignalTypeTag } from './signal-type-tag.js';
 import { AgentWords } from './work-agent.js';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { InfoGroup, InfoRow } from '../../pages/crm-detail.js';
+} from '#components/ui/dialog';
+import { InfoGroup, InfoRow } from './record-info.js';
 import { ErrorNotice, Loading } from './common.js';
 import {
   errorCode,
@@ -252,7 +256,9 @@ export function CompanySignals({
                 <span className='text-xs text-muted-foreground'>
                   {signal.occurredOn}
                 </span>
-                {isNew(signal) && <Badge>{text('signals.new')}</Badge>}
+                {isNew(signal) && (
+                  <StatusBadge tone='info'>{text('signals.new')}</StatusBadge>
+                )}
                 {signal.status === 'dismissed' && (
                   <span className='text-xs text-muted-foreground'>
                     {text('signals.dismissed')}

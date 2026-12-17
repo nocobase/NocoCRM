@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Switch } from '../ui/switch.js';
+import { Switch } from '#components/ui/switch';
 import { toText, useCrmApi, useCrmText, useRefresh } from './api.js';
 import type { AgentName } from './agent-kinds.js';
 import { useFollowDailySchedule } from './schedules.js';

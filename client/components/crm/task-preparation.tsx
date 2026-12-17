@@ -1,9 +1,13 @@
 import { useState, type ReactElement } from 'react';
 import { AiFailure } from './ai-failure.js';
 import { Check, Sparkles, X, Zap } from 'lucide-react';
-import { Button } from '../ui/button.js';
-import { Spinner } from '../ui/spinner.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Button } from '#components/ui/button';
+import { Spinner } from '#components/ui/spinner';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { ErrorNotice } from './common.js';
 import { Row } from './evaluation-row.js';
 import {

@@ -2,7 +2,7 @@ import { dateLocale } from './date-locale.js';
 import { X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { DatePicker } from '../date-picker.js';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import { toText, useCrmText, useMetadata } from './api.js';
 import {
   endOfDay,

@@ -3,13 +3,13 @@ import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useLocation } from 'react-router';
 import { useIsMobile } from '#hooks/use-mobile';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '../ui/tooltip.js';
+} from '#components/ui/tooltip';
 import { toText, useCrmText, useMetadata } from './api.js';
 import { usePanelOpen, useAskDraft, useFocusReturn } from './assistant-ask.js';
 import {

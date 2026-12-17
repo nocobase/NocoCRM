@@ -6,9 +6,9 @@ import {
 } from '@nocobase/app-plugin-agents/client/chat';
 import { ArrowLeft, MessageSquarePlus, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { Alert, AlertDescription } from '../../ui/alert.js';
-import { Button } from '../../ui/button.js';
-import { Spinner } from '../../ui/spinner.js';
+import { Alert, AlertDescription } from '#components/ui/alert';
+import { Button } from '#components/ui/button';
+import { Spinner } from '#components/ui/spinner';
 import { useCrmText } from '../api.js';
 import { ErrorNotice } from '../common.js';
 import { useAssistantName } from './ask.js';

@@ -1,12 +1,12 @@
 import { useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
 import { Globe, Sparkles } from 'lucide-react';
-import { Button } from '../ui/button.js';
-import { DialogFooter } from '../ui/dialog.js';
-import { Input } from '../ui/input.js';
-import { Label } from '../ui/label.js';
-import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
+import { Button } from '#components/ui/button';
+import { DialogFooter } from '#components/ui/dialog';
+import { Input } from '#components/ui/input';
+import { Label } from '#components/ui/label';
+import { Spinner } from '#components/ui/spinner';
+import { Textarea } from '#components/ui/textarea';
 import { ErrorNotice } from './common.js';
 import { RecordForm } from './form.js';
 import {

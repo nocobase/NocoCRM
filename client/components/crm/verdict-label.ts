@@ -1,5 +1,5 @@
 import { useCrmText } from './api.js';
-import type { AnyVerdict, DealVerdict } from './lead-evaluation.js';
+import type { AnyVerdict, DealVerdict } from './evaluation/types.js';
 
 export const isDeal = (verdict: AnyVerdict): verdict is DealVerdict =>
   ['advance', 'continue', 'pause', 'lose'].includes(verdict.recommendation);

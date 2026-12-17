@@ -13,7 +13,7 @@ import {
   TableCell,
   TableHeader,
   TableRow,
-} from '../ui/table.js';
+} from '#components/ui/table';
 
 export interface SortableColumn<T> {
   readonly id: string;

@@ -308,7 +308,7 @@ export default function ReportsPage(): ReactElement {
                     className='text-xs text-muted-foreground underline-offset-4 hover:underline'
                     to='/opportunities'
                   >
-                    {text('more')} ↗
+                    {text('more')}
                   </Link>
                 </CardHeader>
                 <CardContent className='space-y-3'>

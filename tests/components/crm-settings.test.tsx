@@ -77,15 +77,12 @@ vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useApiClient: () => ({ request }),
 }));
-vi.mock(
-  '../../client/pages/settings/common/hooks.js',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('../../client/pages/settings/common/hooks.js')
-    >()),
-    useAdminQueryKey: () => ['admin'],
-  }),
-);
+vi.mock('../../client/components/admin-hooks.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../../client/components/admin-hooks.js')
+  >()),
+  useAdminQueryKey: () => ['admin'],
+}));
 const posts = () =>
   request.mock.calls
     .map(([input]) => input)

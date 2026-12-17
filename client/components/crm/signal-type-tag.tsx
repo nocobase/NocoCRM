@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Badge } from '../ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import { useCrmText } from './api.js';
 
 // A signal's kind as a tag, each kind its own colour from the CRM's tag
@@ -9,10 +9,10 @@ import { useCrmText } from './api.js';
 // timeline's line.
 const TONES: Record<
   string,
-  'success' | 'info' | 'warning' | 'destructive' | 'muted'
+  'success' | 'statusInfo' | 'warning' | 'destructive' | 'muted'
 > = {
   funding: 'success',
-  hiring: 'info',
+  hiring: 'statusInfo',
   leadership: 'warning',
   risk: 'destructive',
   business: 'muted',
@@ -27,8 +27,8 @@ export function SignalTypeTag({
 }): ReactElement {
   const { text } = useCrmText();
   return (
-    <Badge variant={TONES[type] ?? 'muted'} className={className}>
+    <StatusBadge tone={TONES[type] ?? 'muted'} className={className}>
       {text(`signals.types.${type}`, { defaultValue: type })}
-    </Badge>
+    </StatusBadge>
   );
 }

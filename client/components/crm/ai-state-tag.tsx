@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Sparkles } from 'lucide-react';
-import { Badge } from '../ui/badge.js';
-import { Spinner } from '../ui/spinner.js';
+import { StatusBadge } from '#components/status-badge';
+import { Spinner } from '#components/ui/spinner';
 import { useCrmText } from './api.js';
 import { aiStateWords, type AiWork } from './ai-state-words.js';
 
@@ -33,9 +33,9 @@ export function AiStateTag({
   const { text } = useCrmText();
   if (!state) return null;
   return (
-    <Badge variant='ai' className={`gap-1 ${className}`}>
+    <StatusBadge tone='ai' className={`gap-1 ${className}`}>
       <AiStateIcon state={state} />
       {text(aiStateWords[work][state])}
-    </Badge>
+    </StatusBadge>
   );
 }

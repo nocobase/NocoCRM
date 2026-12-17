@@ -1,44 +1,16 @@
 import { isDeal, useVerdictLabel } from './verdict-label.js';
-import { Row } from './evaluation-row.js';
-import { copyText } from '@nocobase/app-client';
-import {
-  Fragment,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { AiFailure } from './ai-failure.js';
+import { Check, Sparkles, X, Zap } from 'lucide-react';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
 import {
-  CalendarPlus,
-  Check,
-  ChevronRight,
-  Copy,
-  ExternalLink,
-  Globe,
-  Mail,
-  PencilLine,
-  Sparkles,
-  TriangleAlert,
-  X,
-  Zap,
-} from 'lucide-react';
-import { Checkbox } from '../ui/checkbox.js';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '../ui/collapsible.js';
-import { Markdown } from './record-markdown.js';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
-import { Textarea } from '../ui/textarea.js';
-import { Spinner } from '../ui/spinner.js';
-import { ErrorNotice, LongText, RecordLink, Value } from './common.js';
-import { KindTag } from './kind-tag.js';
-import { markdownLine } from './line-breaks.js';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
+import { Spinner } from '#components/ui/spinner';
+import { ErrorNotice } from './common.js';
 import {
   Dialog,
   DialogContent,
@@ -46,30 +18,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { OutcomeBox } from './outcome.js';
+} from '#components/ui/dialog';
 import { useMailSetup } from './mail.js';
-import { Choice } from './choice.js';
-import { Input } from '../ui/input.js';
-import { contactTime } from '../../../server/providers/crm/zone-time.js';
 import {
-  mergePlanDescription,
-  planDescription,
-  planPartChanges,
-  type PlanPart,
-} from '../../../server/providers/crm/plan.js';
-import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
-import {
-  fieldLabelKey,
   localDate,
-  money,
   toText,
   useCrmApi,
-  useCrmQuery,
   useCrmText,
   useMetadata,
   useRecord,
-  type CrmRecord,
 } from './api.js';
 import { approverChoices } from './approver-choices.js';
 import { useAgentWords } from './work-agent-name.js';
@@ -77,169 +34,39 @@ import { AgentWords } from './work-agent.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
 import { DiscussButton } from './agent-chat/discuss-button.js';
 import { AiReviseForm, AiWorkCard } from './ai-work.js';
+import {
+  type FollowedEntity,
+  type EvaluationEntry,
+  type Plan,
+} from './evaluation/types.js';
+import {
+  emailsNext,
+  plansTask,
+  carriedChanges,
+} from './evaluation/planning.js';
+import { VerdictList } from './evaluation/summary.js';
+import { EmailHeading } from './evaluation/email.js';
+import { ConversionPlan, ConvertFromVerdict } from './evaluation/conversion.js';
+import {
+  DealUpdates,
+  DealTerms,
+  DealContacts,
+  ProposedApprovals,
+} from './evaluation/deal.js';
+import { PlannedTask } from './evaluation/planned-task.js';
+import { Findings, WebResearch } from './evaluation/findings.js';
 import { deferred } from './deferred.js';
 
-const ConvertDialog = deferred(
-  async () => (await import('./conversion.js')).ConvertDialog,
-);
 const EmailStep = deferred(
   async () => (await import('./email-step.js')).EmailStep,
 );
-const DateTimeInput = deferred(
-  async () => (await import('./datetime-input.js')).DateTimeInput,
-);
 
-// The AI's follow-up recommendation for a lead, as the server keeps it in the lead's
-// activity feed (server/providers/crm/ai-entries.ts).
-export interface Verdict {
-  recommendation: 'follow' | 'nurture' | 'convert' | 'invalid';
-  grade: 'A' | 'B' | 'C' | null;
-  summary: string;
-  // What it found, as a short paragraph (absent from cards before it).
-  brief?: string | null;
-  reasons: string[];
-  edition: string | null;
-  invalidReason: string | null;
-  // `taskId`: a task already planned that the step carries on;
-  // `ownerId`: whom the AI gave it to, when it named someone.
-  nextStep: {
-    type: string;
-    subject: string;
-    inDays: number;
-    taskId?: string | null;
-    ownerId?: string | null;
-  } | null;
-  questions: string[];
-  // Following up: what to prepare. Converting: the opportunity to open.
-  // Nurturing: when to look again. Against the previous recommendation:
-  // what changed. Absent from recommendations made before the follow-up
-  // skill replaced the evaluation.
-  prep?: string[];
-  opportunity?: {
-    name: string;
-    amount: number | null;
-    // Its currency, when the AI named one; else the CRM's default.
-    currency?: string | null;
-  } | null;
-  reviewInDays?: number | null;
-  changes?: string[];
-  // Following up by email: the draft, which the CRM never sends.
-  email?: { subject: string; body: string } | null;
-  enrich?: {
-    field: string;
-    value: string;
-    // The page it was found on, for the web.
-    source: string | null;
-    // The CRM's own material it came from, when not the web.
-    basis?: string;
-    current: string | null;
-  }[];
-}
-// The AI's follow-up recommendation for a deal (opportunity-evaluation.ts):
-// move it to the stage the evidence supports, keep at it, pause or lose it.
-export interface DealVerdict {
-  recommendation: 'advance' | 'continue' | 'pause' | 'lose';
-  confidence: 'high' | 'medium' | 'low' | null;
-  stage: string | null;
-  summary: string;
-  // What it found, as a short paragraph (absent from cards before it).
-  brief?: string | null;
-  reasons: string[];
-  risks: string[];
-  nextStep: Verdict['nextStep'];
-  prep: string[];
-  questions: string[];
-  email: { subject: string; body: string } | null;
-  updates: {
-    field:
-      | 'amount'
-      | 'currency'
-      | 'expectedCloseAt'
-      | 'businessType'
-      | 'source'
-      | 'description';
-    value: string;
-    reason: string;
-    current: string | null;
-  }[];
-  pauseReason: string | null;
-  resumeInDays: number | null;
-  lostReason: string | null;
-  revisitInDays: number | null;
-  changes: string[];
-  // What the web says about the deal's company, for its fields.
-  enrich?: Verdict['enrich'];
-  // Approvals to request before promising the customer what needs them.
-  approvals?: { topic: string; name: string; description: string }[];
-  // Every commercial term in the material, checked by the server against
-  // the deal's approvals: within the standards, approved, awaiting one, or
-  // needing one.
-  // The customer's people with a part in the deal: a role to set or change,
-  // a contact to add, or a person to create, each written with the accept.
-  contacts?: {
-    name: string;
-    role: string;
-    contactId: string | null;
-    contactName?: string;
-    currentRole: string | null;
-    jobTitle: string | null;
-    phone: string | null;
-    email: string | null;
-    reason: string;
-  }[];
-  terms?: {
-    topic: string;
-    term: string;
-    status: 'standard' | 'approved' | 'pending' | 'rejected' | 'needed';
-    approval?: string;
-  }[];
-}
-export type AnyVerdict = Verdict | DealVerdict;
-// The records the AI follows up.
-export type FollowedEntity = 'leads' | 'opportunities';
-
-export interface EvaluationEntry {
-  id: string;
-  status:
-    'running' | 'pending' | 'accepted' | 'dismissed' | 'failed' | 'superseded';
-  createdAt: string;
-  ai: {
-    result?: AnyVerdict;
-    error?: string;
-    researchedAt?: string;
-    decidedById?: string;
-    decidedAt?: string;
-    enrichedFields?: string[];
-    submittedApprovals?: { index: number; id: string }[];
-    keptContacts?: { index: number; contactId: string }[];
-    enrichedById?: string;
-    enrichedAt?: string;
-    // Withdrawn as its lead went to the lead pool (lead-pool.ts).
-    pooled?: boolean;
-    // A card redone as a person asked: the card it replaced, what they
-    // asked and who.
-    revises?: string;
-    instruction?: string;
-    instructedById?: string;
-    // A deal's fields the person kept with an accept.
-    updatedFields?: string[];
-    // What started a follow-up the system ran on its own.
-    trigger?: string;
-    // A lead's web look-up of its company (lead-research.ts): what it found,
-    // its points citing the pages as [ref_n]; or why one due was not made.
-    research?: {
-      at: string;
-      text: string;
-      pages: { index: number; title: string; url: string; site: string }[];
-    };
-    researchMiss?: 'unavailable' | 'failed';
-    // When a running follow-up began; absent while it waits its turn.
-    startedAt?: string;
-    // A deal's follow-up started by its approvals' decisions: those
-    // submitted together, each with what became of it.
-    decidedApprovals?: { id: string; name: string; status: string }[];
-  };
-}
+export { type Verdict } from './evaluation/types.js';
+export { type DealVerdict } from './evaluation/types.js';
+export { type AnyVerdict } from './evaluation/types.js';
+export { type FollowedEntity } from './evaluation/types.js';
+export { type EvaluationEntry } from './evaluation/types.js';
+export { EmailHeading } from './evaluation/email.js';
 
 // One verdict with what can be done about it: the card in a lead's or a
 // deal's timeline, and a row of the "Waiting on me" page, which names the
@@ -507,57 +334,56 @@ export function VerdictPanel({
   });
   const decider = meta.users.find((u) => u.id === entry.ai.decidedById)?.name;
   // What accepting all of it does, step by step, for its hover.
-  const taskName =
-    toText(plan.name ?? '').trim() ||
-    toText(existing?.name ?? '') ||
-    toText(verdict?.nextStep?.subject ?? '');
-  const keptContacts =
-    verdict && isDeal(verdict)
+  const describeAcceptance = () => {
+    if (!verdict) return [];
+    const taskName =
+      toText(plan.name ?? '').trim() ||
+      toText(existing?.name ?? '') ||
+      toText(verdict?.nextStep?.subject ?? '');
+    const keptContacts = isDeal(verdict)
       ? (verdict.contacts?.length ?? 0) - contactsOff.size
       : 0;
-  const willDo: string[] = verdict
-    ? [
-        unwrittenCount > 0 &&
-          text(
-            entity === 'leads'
-              ? 'evaluation.will.write'
-              : 'evaluation.will.writeCompany',
-            { count: unwrittenCount },
-          ),
-        emailsNext(verdict) &&
-          (canMail
-            ? text('evaluation.will.send', {
-                subject: verdict.email?.subject ?? '',
-              })
-            : text('evaluation.will.sendYourself')),
-        planning &&
-          (existing
-            ? reporting
-              ? text('evaluation.will.report', { name: taskName })
-              : overdue
-                ? text('evaluation.will.reschedule', { name: taskName })
-                : unchanged
-                  ? null
-                  : text('evaluation.will.update', { name: taskName })
-            : text('evaluation.will.plan', { name: taskName })),
-        verdict.recommendation === 'nurture' && text('evaluation.will.nurture'),
-        verdict.recommendation === 'invalid' && text('evaluation.will.invalid'),
-        verdict.recommendation === 'convert' && text('evaluation.will.convert'),
-        isDeal(verdict) &&
-          verdict.recommendation === 'advance' &&
-          verdict.stage &&
-          text('evaluation.will.stage', {
-            stage: text(`options.${verdict.stage}`),
-          }),
-        verdict.recommendation === 'pause' && text('evaluation.will.pause'),
-        verdict.recommendation === 'lose' && text('evaluation.will.lose'),
-        keptContacts > 0 &&
-          text('evaluation.will.contacts', { count: keptContacts }),
-        submitting.length > 0 &&
-          text('evaluation.will.approvals', { count: submitting.length }),
-        text('evaluation.will.mark'),
-      ].filter((step): step is string => Boolean(step))
-    : [];
+    const taskAction = () => {
+      const options = { name: taskName };
+      if (!existing) return text('evaluation.will.plan', options);
+      if (reporting) return text('evaluation.will.report', options);
+      if (overdue) return text('evaluation.will.reschedule', options);
+      return unchanged ? null : text('evaluation.will.update', options);
+    };
+    return [
+      unwrittenCount > 0 &&
+        text(
+          entity === 'leads'
+            ? 'evaluation.will.write'
+            : 'evaluation.will.writeCompany',
+          { count: unwrittenCount },
+        ),
+      emailsNext(verdict) &&
+        (canMail
+          ? text('evaluation.will.send', {
+              subject: verdict.email?.subject ?? '',
+            })
+          : text('evaluation.will.sendYourself')),
+      planning && taskAction(),
+      verdict.recommendation === 'nurture' && text('evaluation.will.nurture'),
+      verdict.recommendation === 'invalid' && text('evaluation.will.invalid'),
+      verdict.recommendation === 'convert' && text('evaluation.will.convert'),
+      isDeal(verdict) &&
+        verdict.recommendation === 'advance' &&
+        verdict.stage &&
+        text('evaluation.will.stage', {
+          stage: text(`options.${verdict.stage}`),
+        }),
+      verdict.recommendation === 'pause' && text('evaluation.will.pause'),
+      verdict.recommendation === 'lose' && text('evaluation.will.lose'),
+      keptContacts > 0 &&
+        text('evaluation.will.contacts', { count: keptContacts }),
+      submitting.length > 0 &&
+        text('evaluation.will.approvals', { count: submitting.length }),
+      text('evaluation.will.mark'),
+    ].filter((step): step is string => Boolean(step));
+  };
+
   // What started a follow-up the system began, said on the card.
   const startedBy = entry.ai.trigger
     ? entry.ai.decidedApprovals?.length
@@ -578,10 +404,8 @@ export function VerdictPanel({
   const instructor = meta.users.find(
     (u) => u.id === entry.ai.instructedById,
   )?.name;
-  return (
-    // On the card's own white, waiting or decided. Its fields show focus
-    // as lightly as the inline editor does.
-    <AiWorkCard>
+  const renderHeading = () => (
+    <>
       {/* The heading, with asking and deciding at its top right; on a card
           too narrow for both (a phone), they take a row of their own under
           it, from the left, rather than hang at the right of a second row. */}
@@ -609,9 +433,9 @@ export function VerdictPanel({
               </span>
             )}
             {verdict && (
-              <Badge variant={entry.status === 'pending' ? 'ai' : 'muted'}>
+              <StatusBadge tone={entry.status === 'pending' ? 'ai' : 'muted'}>
                 {label(verdict)}
-              </Badge>
+              </StatusBadge>
             )}
           </>
         )}
@@ -668,6 +492,10 @@ export function VerdictPanel({
           error={entry.ai.error}
         />
       )}
+    </>
+  );
+  const recommendation = () => (
+    <>
       {/* The reason always; the rest while the verdict waits. */}
       {verdict && (
         <VerdictList
@@ -722,6 +550,10 @@ export function VerdictPanel({
           }
         />
       )}
+    </>
+  );
+  const dealProposals = () => (
+    <>
       {/* A deal's amount or close date to change, ticked to be written
           with the accept. */}
       {verdict && isDeal(verdict) && verdict.updates.length > 0 && (
@@ -759,6 +591,10 @@ export function VerdictPanel({
           onPick={setApprovalPicks}
         />
       )}
+    </>
+  );
+  const taskAndResearch = () => (
+    <>
       {/* What accepting will create, laid out and changeable. */}
       {planning && verdict && (
         <PlannedTask
@@ -793,6 +629,10 @@ export function VerdictPanel({
       {/* The web look-up behind it, folded: what it found and the pages. */}
       <WebResearch entry={entry} />
       <ErrorNotice error={error} />
+    </>
+  );
+  const actions = () => (
+    <>
       {/* Everything to do with it, at the card's foot where reading it
           ends: talking it over at the left; at the right dismissing it and
           accepting all of it, whose hover lists what that does. Its parts
@@ -871,7 +711,7 @@ export function VerdictPanel({
                       {text('evaluation.will.title')}
                     </p>
                     <ul className='list-disc space-y-0.5 pl-4'>
-                      {willDo.map((step) => (
+                      {describeAcceptance().map((step) => (
                         <li key={step}>{step}</li>
                       ))}
                     </ul>
@@ -882,6 +722,10 @@ export function VerdictPanel({
           </div>
         </div>
       )}
+    </>
+  );
+  const dialogs = () => (
+    <>
       {converting && verdict && !isDeal(verdict) && (
         <ConvertFromVerdict
           leadId={recordId}
@@ -919,11 +763,11 @@ export function VerdictPanel({
                 key={`${approval.topic}-${approval.name}`}
                 className='flex items-center gap-2'
               >
-                <Badge variant='warning'>
+                <StatusBadge tone='warning'>
                   {text(`options.${approval.topic}`, {
                     defaultValue: approval.topic,
                   })}
-                </Badge>
+                </StatusBadge>
                 <span className='min-w-0 flex-1 truncate'>{approval.name}</span>
                 <span className='shrink-0 text-muted-foreground'>
                   {text('fields.approverId')}
@@ -954,1466 +798,18 @@ export function VerdictPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </>
+  );
+  return (
+    // On the card's own white, waiting or decided. Its fields show focus
+    // as lightly as the inline editor does.
+    <AiWorkCard>
+      {renderHeading()}
+      {recommendation()}
+      {dealProposals()}
+      {taskAndResearch()}
+      {actions()}
+      {dialogs()}
     </AiWorkCard>
-  );
-}
-
-// Whether the next step is an email to write now (from the card), which
-// plans no task.
-function emailsNext(verdict: AnyVerdict): boolean {
-  return Boolean(
-    stepsNext(verdict) &&
-    verdict.nextStep?.type === 'email' &&
-    !verdict.nextStep.taskId,
-  );
-}
-
-// Whether accepting a verdict plans a task: a lead's next contact or
-// nurture review, a deal's next step (advancing or keeping at it), its
-// resumption when paused, or a visit after it is lost. An email is no task.
-function plansTask(verdict: AnyVerdict): boolean {
-  if (emailsNext(verdict)) return false;
-  if (isDeal(verdict))
-    return Boolean(
-      ((verdict.recommendation === 'advance' ||
-        verdict.recommendation === 'continue') &&
-        verdict.nextStep) ||
-      (verdict.recommendation === 'pause' && verdict.resumeInDays) ||
-      (verdict.recommendation === 'lose' && verdict.revisitInDays),
-    );
-  return Boolean(
-    (verdict.recommendation === 'follow' && verdict.nextStep) ||
-    (verdict.recommendation === 'nurture' && verdict.reviewInDays),
-  );
-}
-
-// Whether the verdict's next step is the contact to make (a lead followed
-// up, a deal advanced or kept at), rather than a task to come back later.
-function stepsNext(verdict: AnyVerdict): boolean {
-  return Boolean(
-    verdict.nextStep &&
-    (verdict.recommendation === 'follow' ||
-      verdict.recommendation === 'advance' ||
-      verdict.recommendation === 'continue'),
-  );
-}
-
-// The task a waiting card's accept creates: what the verdict proposes,
-// or what the person set here.
-interface Plan {
-  name: string;
-  // An instant (ISO).
-  dueAt: string;
-  ownerId: string;
-  // Markdown, as the task will hold it.
-  description: string;
-  // An overdue task the step carries on: done, with what came of it,
-  // or not yet, and moved.
-  mode?: 'report' | 'reschedule';
-  outcome?: string;
-  // Its outcome recorded, whether the AI follows the lead up anew.
-  followUp?: boolean;
-}
-
-// What accepting does to the planned task a step carries on: each part
-// of its description added, changed or kept, and which of its fields the
-// card changes; nothing at all when the task is ready as it is.
-function carriedChanges(
-  existing: CrmRecord,
-  verdict: AnyVerdict,
-  plan: Partial<Plan>,
-  overdue: boolean,
-): {
-  parts: Partial<Record<PlanPart, 'added' | 'changed' | 'kept'>>;
-  edited: boolean;
-  fields: (keyof Plan)[];
-  none: boolean;
-} {
-  const description = toText(existing.description);
-  // The person's own words over the parts: what they wrote is the change.
-  const edited =
-    typeof plan.description === 'string' &&
-    plan.description.trim() !== description.trim();
-  const parts = edited ? {} : planPartChanges(description, verdict);
-  // The owner as the person set it, else as the AI gave it.
-  const wanted = (key: 'name' | 'ownerId'): string | undefined =>
-    key === 'ownerId'
-      ? (plan.ownerId ?? verdict.nextStep?.ownerId ?? undefined)
-      : plan[key];
-  const fields = (['name', 'ownerId', 'dueAt'] as const).filter((key) =>
-    key === 'dueAt'
-      ? overdue ||
-        (plan.dueAt !== undefined &&
-          new Date(plan.dueAt).getTime() !==
-            new Date(toText(existing.dueAt)).getTime())
-      : wanted(key) !== undefined && wanted(key) !== toText(existing[key]),
-  );
-  return {
-    parts,
-    edited,
-    fields,
-    none:
-      !edited &&
-      !fields.length &&
-      Object.values(parts).every((change) => change === 'kept'),
-  };
-}
-
-// The task accepting creates, laid out as the task it will be:
-// its title, when and whose, each changeable before accepting; the
-// preparation, questions and email draft go into its description. A lead
-// to follow up gets the next step, one to nurture its review task; a deal
-// its next step, or the task to resume it (paused) or look in again (lost).
-function PlannedTask({
-  verdict,
-  entity,
-  recordId,
-  plan,
-  onPlan,
-  disabled,
-  existing,
-  overdue = false,
-}: {
-  verdict: AnyVerdict;
-  entity: FollowedEntity;
-  recordId: string;
-  plan: Partial<Plan>;
-  onPlan: (plan: Partial<Plan>) => void;
-  disabled: boolean;
-  // The planned task the step carries on, and whether its time has gone.
-  existing?: CrmRecord;
-  overdue?: boolean;
-}): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
-  const { data: followed } = useRecord(entity, recordId);
-  // The field open for editing, and the plan as it was when it opened, for
-  // Escape to go back to.
-  const [editing, setEditing] = useState<keyof Plan | null>(null);
-  // The start's date and time popup holds focus while open, so leaving the
-  // text for it is not leaving the field; closing it is.
-  const timePopupRef = useRef(false);
-  const [before, setBefore] = useState<Partial<Plan>>({});
-  if (!meta) return null;
-  const follow = stepsNext(verdict);
-  const record = followed?.record;
-  // A task to come back to the record: when, and what it is called (the
-  // server names it so when the name is left as it is).
-  const later = isDeal(verdict)
-    ? verdict.recommendation === 'pause'
-      ? { inDays: verdict.resumeInDays, name: 'evaluation.deal.resumeName' }
-      : { inDays: verdict.revisitInDays, name: 'evaluation.deal.revisitName' }
-    : { inDays: verdict.reviewInDays, name: 'evaluation.reviewName' };
-  // What the server plans when nothing here is changed.
-  // Carrying on a task: its own values, its time moved only when it is
-  // overdue, what to prepare added to what it says.
-  // Under the headings in the AI's language, as the server writes them.
-  const added = follow
-    ? planDescription(verdict, meta.settings.aiLanguage)
-    : '';
-  const proposed: Plan = existing
-    ? {
-        name: toText(existing.name),
-        dueAt: overdue
-          ? contactTime(
-              verdict.nextStep?.inDays ?? 0,
-              meta.settings.timeZone,
-            ).toISOString()
-          : toText(existing.dueAt),
-        ownerId: toText(verdict.nextStep?.ownerId || existing.ownerId),
-        // This follow-up's parts in place of an earlier one's.
-        description: mergePlanDescription(
-          toText(existing.description),
-          verdict,
-          meta.settings.aiLanguage,
-        ),
-      }
-    : {
-        name: follow
-          ? (verdict.nextStep?.subject ?? '')
-          : `${toText(
-              entity === 'leads'
-                ? record?.company || record?.name
-                : record?.name,
-            )} ${toText(text(later.name))}`,
-        dueAt: contactTime(
-          (follow ? verdict.nextStep?.inDays : later.inDays) ?? 0,
-          meta.settings.timeZone,
-        ).toISOString(),
-        // Whom the AI gave it to, else the record's owner.
-        ownerId: toText(
-          (follow && verdict.nextStep?.ownerId) ||
-            record?.ownerId ||
-            meta.userId,
-        ),
-        // A review task starts with none; a follow-up with what to prepare,
-        // ask and send.
-        description: added,
-      };
-  const value = { ...proposed, ...plan };
-  // Done or not yet: done by default once its time has gone.
-  const mode = plan.mode ?? (overdue ? 'report' : 'reschedule');
-  // Telling what came of the task: it is shown as it was.
-  const reporting = Boolean(existing) && mode === 'report';
-  const set = (key: keyof Plan, next: string): void =>
-    onPlan({ ...plan, [key]: next });
-  // Sellers own tasks, as the task form offers them.
-  const owners = meta.users
-    .filter(
-      (u) =>
-        !u.disabled &&
-        u.roles.some((r) =>
-          ['sales-representative', 'sales-manager'].includes(r),
-        ),
-    )
-    .map((u) => ({ value: u.id, label: u.name }));
-  const open = (key: keyof Plan): void => {
-    setBefore(plan);
-    setEditing(key);
-  };
-  const close = (): void => setEditing(null);
-  // A text input's keys: Enter (outside a long text) keeps the value,
-  // Escape takes it back.
-  const keys = (event: KeyboardEvent<HTMLElement>, multiline = false) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onPlan(before);
-      close();
-    } else if (
-      event.key === 'Enter' &&
-      !multiline &&
-      !event.nativeEvent.isComposing
-    ) {
-      event.preventDefault();
-      close();
-    }
-  };
-  // One row: its value as it reads, opened for editing by a double-click,
-  // or Enter or F2 with focus, as every field of a record is.
-  const row = (
-    key: keyof Plan,
-    label: string,
-    shown: ReactNode,
-    editor: ReactNode,
-    editableField = true,
-  ): ReactNode => {
-    const canEdit = editableField && !reporting;
-    return (
-      <Fragment key={key}>
-        <dt
-          className={`text-muted-foreground ${key === 'description' ? 'self-start pt-1' : ''}`}
-        >
-          {label}
-        </dt>
-        <dd className='min-w-0'>
-          {editing === key ? (
-            editor
-          ) : (
-            <div
-              role={canEdit && !disabled ? 'button' : undefined}
-              tabIndex={canEdit && !disabled ? 0 : undefined}
-              aria-label={canEdit && !disabled ? label : undefined}
-              className={`-mx-2 min-h-7 rounded-md px-2 py-1 ${
-                canEdit && !disabled
-                  ? 'cursor-text transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-                  : ''
-              }`}
-              onDoubleClick={canEdit && !disabled ? () => open(key) : undefined}
-              onKeyDown={(event) => {
-                if (
-                  canEdit &&
-                  !disabled &&
-                  (event.key === 'Enter' || event.key === 'F2')
-                ) {
-                  event.preventDefault();
-                  open(key);
-                }
-              }}
-            >
-              {shown}
-            </div>
-          )}
-        </dd>
-      </Fragment>
-    );
-  };
-  return (
-    <div className='grid gap-2 rounded-lg border border-border bg-background/60 p-3'>
-      <p className='flex items-center gap-1.5 font-medium'>
-        <CalendarPlus className='size-4 text-muted-foreground' />
-        {text(
-          !existing
-            ? 'evaluation.plannedTask'
-            : overdue
-              ? 'evaluation.overdueTask'
-              : 'evaluation.existingTask',
-        )}
-      </p>
-      {/* What accepting changes on the task, or that it changes
-          nothing. */}
-      {existing && !reporting
-        ? (() => {
-            const changes = carriedChanges(existing, verdict, plan, overdue);
-            if (changes.none)
-              return (
-                <p className='text-muted-foreground'>
-                  {text('evaluation.noChange')}
-                </p>
-              );
-            const colon = language.startsWith('zh') ? '：' : ': ';
-            const items = [
-              ...changes.fields.map(
-                (key) =>
-                  `${toText(text(key === 'ownerId' ? 'fields.ownerId' : `fields.${key}`))} ${toText(text('evaluation.change.changed'))}`,
-              ),
-              ...(changes.edited
-                ? [
-                    `${toText(text('fields.description'))} ${toText(text('evaluation.change.changed'))}`,
-                  ]
-                : (
-                    Object.entries(changes.parts) as [
-                      PlanPart,
-                      'added' | 'changed' | 'kept',
-                    ][]
-                  ).map(
-                    ([part, change]) =>
-                      `${toText(text(`evaluation.${part}`))} ${toText(text(`evaluation.change.${change}`))}`,
-                  )),
-            ];
-            return (
-              <p className='text-muted-foreground'>
-                {text('evaluation.afterAccept')}
-                {colon}
-                {items.join(' · ')}
-              </p>
-            );
-          })()
-        : null}
-      {/* A task already planned: done (and what came of it), or not
-          yet (prepared for, or, overdue, moved). */}
-      {existing ? (
-        // A segmented choice, as the timeline's filter: the one chosen
-        // raised on white and bold, the other muted.
-        <div
-          role='radiogroup'
-          aria-label={toText(text('evaluation.doneOrNot'))}
-          className='flex w-fit gap-1 rounded-lg bg-muted p-0.5'
-        >
-          {(['report', 'reschedule'] as const).map((choice) => (
-            <Button
-              key={choice}
-              type='button'
-              size='sm'
-              variant='ghost'
-              role='radio'
-              aria-checked={mode === choice}
-              disabled={disabled}
-              className={`h-7 px-3 ${
-                mode === choice
-                  ? 'bg-background font-medium text-foreground shadow-sm hover:bg-background'
-                  : 'text-muted-foreground'
-              }`}
-              onClick={() => onPlan({ ...plan, mode: choice })}
-            >
-              {text(
-                `evaluation.${
-                  choice === 'report'
-                    ? 'done'
-                    : overdue
-                      ? 'notDone'
-                      : 'notDoneYet'
-                }`,
-              )}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-      {/* The task as it stands, always: changeable when it is to be
-          planned or moved, only read when its outcome is being told. */}
-      <dl className='grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5'>
-        {row(
-          'name',
-          toText(text('fields.name')),
-          value.name,
-          <Input
-            autoFocus
-            value={value.name}
-            maxLength={255}
-            aria-label={toText(text('fields.name'))}
-            onChange={(event) => set('name', event.target.value)}
-            onBlur={close}
-            onKeyDown={(event) => keys(event)}
-          />,
-        )}
-        {row(
-          'dueAt',
-          toText(text('fields.dueAt')),
-          localDate(
-            reporting && existing ? toText(existing.dueAt) : value.dueAt,
-            language,
-            meta.settings.timeZone,
-          ),
-          <div
-            onBlur={(event) => {
-              if (
-                !timePopupRef.current &&
-                !event.currentTarget.contains(event.relatedTarget)
-              )
-                close();
-            }}
-          >
-            <DateTimeInput
-              autoFocus
-              label={toText(text('fields.dueAt'))}
-              value={value.dueAt}
-              onChange={(at) => {
-                if (at) set('dueAt', at);
-              }}
-              onOpenChange={(isOpen) => {
-                timePopupRef.current = isOpen;
-                if (!isOpen) close();
-              }}
-              onKeyDown={(event) => keys(event)}
-            />
-          </div>,
-        )}
-        {/* Another owner only for whoever may assign records. */}
-        {row(
-          'ownerId',
-          toText(text('fields.ownerId')),
-          owners.find((o) => o.value === value.ownerId)?.label ??
-            meta.users.find((u) => u.id === value.ownerId)?.name ??
-            '',
-          <Choice
-            label={toText(text('fields.ownerId'))}
-            value={value.ownerId}
-            choices={owners}
-            defaultOpen
-            onOpenChange={(isOpen) => !isOpen && close()}
-            onChange={(v) => {
-              if (v) set('ownerId', v);
-              close();
-            }}
-          />,
-          meta.assign,
-        )}
-        {/* What the task will hold, Markdown, as it will be saved. */}
-        {row(
-          'description',
-          toText(text('fields.description')),
-          value.description ? (
-            <LongText value={value.description} />
-          ) : (
-            <span className='text-muted-foreground'>—</span>
-          ),
-          <Textarea
-            autoFocus
-            value={value.description}
-            maxLength={LONG_TEXT_LIMIT}
-            aria-label={toText(text('fields.description'))}
-            onChange={(event) => set('description', event.target.value)}
-            onBlur={close}
-            onKeyDown={(event) => keys(event, true)}
-            className='max-h-72 min-h-16 bg-background'
-          />,
-        )}
-      </dl>
-      {reporting && existing ? (
-        <OutcomeBox
-          taskId={toText(existing.id)}
-          value={toText(plan.outcome)}
-          onChange={(outcome) => onPlan({ ...plan, outcome })}
-          disabled={disabled}
-          followUp={plan.followUp ?? true}
-          onFollowUp={(followUp) => onPlan({ ...plan, followUp })}
-          followUpBy={entity}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-// The conversion dialog for an accepted conversion proposal, once the lead
-// is read, with the proposed opportunity filled in.
-function ConvertFromVerdict({
-  leadId,
-  opportunity,
-  onClose,
-  onConverted,
-}: {
-  leadId: string;
-  opportunity: Verdict['opportunity'];
-  onClose: () => void;
-  onConverted: () => Promise<unknown>;
-}): ReactElement | null {
-  const { data } = useRecord('leads', leadId);
-  if (!data?.record) return null;
-  return (
-    <ConvertDialog
-      lead={data.record}
-      initial={
-        opportunity
-          ? {
-              opportunityName: opportunity.name,
-              amount: opportunity.amount,
-              currency: opportunity.currency ?? null,
-            }
-          : undefined
-      }
-      onClose={onClose}
-      onConverted={onConverted}
-    />
-  );
-}
-
-// A lead card's web look-up of the company (lead-research.ts): a line
-// saying when it was made and how many pages it read, opening on what it
-// found, its [ref_n] marks linking those pages; or a line saying why a
-// look-up due this time was not made. Nothing on a card that needed none.
-function WebResearch({
-  entry,
-}: {
-  entry: EvaluationEntry;
-}): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
-  const { research, researchMiss } = entry.ai;
-  if (!meta) return null;
-  if (!research)
-    return researchMiss ? (
-      <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-        <Globe aria-hidden className='size-3.5 shrink-0' />
-        {text(`evaluation.research.${researchMiss}`)}
-      </p>
-    ) : null;
-  const pages = new Map(research.pages.map((page) => [page.index, page]));
-  // Each mark a link to its page, numbered as the list below.
-  const cited = research.text.replace(/\[ref_(\d+)\]/gu, (_mark, n: string) => {
-    const page = pages.get(Number(n));
-    return page ? `[[${n}]](${page.url})` : '';
-  });
-  return (
-    <Collapsible className='grid gap-2'>
-      <CollapsibleTrigger className='group flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground'>
-        <Globe aria-hidden className='size-3.5 shrink-0' />
-        {text('evaluation.research.done', {
-          time: localDate(research.at, language, meta.settings.timeZone),
-          count: research.pages.length,
-        })}
-        <ChevronRight
-          aria-hidden
-          className='size-3.5 transition-transform group-data-[panel-open]:rotate-90'
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className='grid gap-2 rounded-lg border border-border bg-background/60 p-3'>
-        <Markdown compact newTab className='break-words'>
-          {cited}
-        </Markdown>
-        {research.pages.length > 0 && (
-          <ol className='grid gap-0.5 border-t border-border pt-2 text-xs'>
-            {research.pages.map((page) => (
-              <li key={page.index} className='flex min-w-0 gap-1.5'>
-                <span className='text-muted-foreground'>{page.index}.</span>
-                <a
-                  href={page.url}
-                  target='_blank'
-                  rel='noreferrer'
-                  className='min-w-0 truncate text-primary hover:underline'
-                  title={page.url}
-                >
-                  {page.title}
-                </a>
-                {page.site && (
-                  <span className='shrink-0 text-muted-foreground'>
-                    {page.site}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-// The web findings on an evaluation: each field's value now and the one
-// found, with its source, to be written into the lead as picked. A field the
-// lead leaves empty is picked by default; one where the lead already holds a
-// different value is the person's to choose (the AI never overwrites what
-// a person entered). Written once, then shown as done.
-function Findings({
-  entry,
-  entity,
-  recordId,
-  editable,
-  onChanged,
-  off,
-  onToggle,
-}: {
-  entry: EvaluationEntry;
-  // A lead's findings fill the lead; a deal's fill its company.
-  entity: FollowedEntity;
-  recordId: string;
-  editable: boolean;
-  onChanged: () => Promise<unknown>;
-  // The findings unticked, kept by the card, whose "accept all" writes the
-  // rest too.
-  off: ReadonlySet<string>;
-  onToggle: (next: ReadonlySet<string>) => void;
-}): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
-  const api = useCrmApi();
-  const result = entry.ai.result;
-  const findings = result?.enrich ?? [];
-  // The object the findings are written into.
-  const target = entity === 'leads' ? 'leads' : 'companies';
-  // The ticked findings.
-  const chosen = findings.filter((f) => !off.has(f.field)).map((f) => f.field);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>();
-  if (!meta) return null;
-  const fields = meta.definitions[target].fields;
-  const country = findings.find((f) => f.field === 'country')?.value;
-  const done = entry.ai.enrichedAt;
-  // A long text as running text, not its folding block, so a finding
-  // reads as one passage: old → new, then the source.
-  const shown = (field: string, value: string | null) => {
-    if (value === null) return <span className='text-muted-foreground'>—</span>;
-    const definition = fields.find((f) => f.key === field) ?? { key: field };
-    return (
-      <Value
-        record={{ id: recordId, country, [field]: value } as never}
-        field={
-          'type' in definition && definition.type === 'textarea'
-            ? { ...definition, type: 'text' }
-            : definition
-        }
-      />
-    );
-  };
-  return (
-    <div className='grid gap-1.5 rounded-lg border border-border bg-background/60 p-3'>
-      <div className='flex items-center gap-1.5 font-medium'>
-        {/* Found on the web, or read from the CRM's own material too: a
-            lead's suggestions may be both. */}
-        {findings.every((finding) => finding.source) ? (
-          <Globe className='size-4 text-muted-foreground' />
-        ) : (
-          <PencilLine className='size-4 text-muted-foreground' />
-        )}
-        {text(
-          entity !== 'leads'
-            ? 'evaluation.findingsCompany'
-            : findings.every((finding) => finding.source)
-              ? 'evaluation.findings'
-              : 'evaluation.fieldSuggestions',
-        )}
-        {done && (
-          <span className='text-xs font-normal text-muted-foreground'>
-            {text('evaluation.findingsDone', {
-              name:
-                meta.users.find((u) => u.id === entry.ai.enrichedById)?.name ??
-                '',
-              time: localDate(done, language, meta.settings.timeZone),
-            })}
-          </span>
-        )}
-        {/* Writing the ticked ones on their own, at the heading's end; the
-            card's "accept all" writes them too. */}
-        {editable && !done && (
-          <Button
-            size='xs'
-            variant='outline'
-            // Plainly a button on the card's tint: the AI's colour on its
-            // border and text, on the card's white.
-            className='-my-1 ml-auto border-primary/40 bg-card font-medium text-primary hover:bg-primary/10 hover:text-primary'
-            disabled={busy || chosen.length === 0}
-            onClick={() => {
-              setBusy(true);
-              setError(undefined);
-              api(
-                `${entity}/${recordId}/evaluations/${entry.id}/enrich`,
-                'POST',
-                // A deal's findings go to its company, apart from the
-                // deal's own fields of the same names.
-                entity === 'leads'
-                  ? { fields: chosen }
-                  : { fields: [], companyFields: chosen },
-              )
-                .then(() => onChanged())
-                .catch(setError)
-                .finally(() => setBusy(false));
-            }}
-          >
-            {busy ? <Spinner /> : <PencilLine />}
-            {text(
-              entity === 'leads'
-                ? 'evaluation.writePicked'
-                : 'evaluation.writePickedCompany',
-              { count: chosen.length },
-            )}
-          </Button>
-        )}
-      </div>
-      <ul className='grid gap-1'>
-        {findings.map((finding) => (
-          <li
-            key={finding.field}
-            className='grid grid-cols-[1.25rem_7rem_minmax(0,1fr)] items-start gap-2'
-          >
-            <Checkbox
-              className='mt-0.5'
-              aria-label={text(fieldLabelKey(target, finding.field))}
-              // Written: what was written. Still to decide: what is ticked.
-              // Decided without writing: nothing.
-              checked={
-                done
-                  ? Boolean(entry.ai.enrichedFields?.includes(finding.field))
-                  : editable && !off.has(finding.field)
-              }
-              disabled={Boolean(done) || !editable || busy}
-              onCheckedChange={(on) => {
-                const next = new Set(off);
-                if (on) next.delete(finding.field);
-                else next.add(finding.field);
-                onToggle(next);
-              }}
-            />
-            <span className='text-muted-foreground'>
-              {text(fieldLabelKey(target, finding.field))}
-            </span>
-            {/* Inline, not a row of boxes: a long value wraps as text, the
-                arrow and the source staying beside the words they follow. */}
-            <span className='min-w-0 break-words'>
-              {finding.current !== null && (
-                <>
-                  {/* What it replaces, cut to a line's worth: only that it
-                      differs needs reading here (the whole on hover). */}
-                  <span
-                    className='text-muted-foreground line-through'
-                    title={finding.current}
-                  >
-                    {shown(finding.field, clip(finding.current, 20))}
-                  </span>
-                  <span className='mx-1.5 text-muted-foreground'>→</span>
-                </>
-              )}
-              {shown(finding.field, finding.value)}
-              {finding.source && (
-                <a
-                  href={finding.source}
-                  target='_blank'
-                  rel='noreferrer'
-                  // Plain inline text, so it sits on the line's baseline (a
-                  // centred flex box did not); the icon nudged to match.
-                  className='ml-2 text-xs whitespace-nowrap text-primary hover:underline'
-                >
-                  <ExternalLink className='mr-0.5 inline size-3 align-[-1px]' />
-                  {text('evaluation.source')}
-                </a>
-              )}
-              {!finding.source && finding.basis && (
-                <span className='ml-2 text-xs text-muted-foreground'>
-                  {text('evaluation.basis', { basis: finding.basis })}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <ErrorNotice error={error} />
-    </div>
-  );
-}
-
-// The email the next step proposes, to copy into the mail client: the CRM
-// never sends it.
-function EmailDraft({
-  draft,
-  heading,
-}: {
-  draft: { subject: string; body: string };
-  heading?: ReactNode;
-}): ReactElement {
-  const { text } = useCrmText();
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className='grid gap-1.5 rounded-lg border border-border bg-background/60 p-3'>
-      <div className='flex items-start justify-between gap-2'>
-        {heading ?? <span />}
-        <Button
-          size='xs'
-          variant='ghost'
-          className='-my-1 shrink-0'
-          onClick={() => {
-            void copyText(`${draft.subject}\n\n${draft.body}`).then(
-              (copied) => {
-                if (copied) setCopied(true);
-              },
-            );
-          }}
-        >
-          <Copy />
-          {text(copied ? 'evaluation.copied' : 'evaluation.copy')}
-        </Button>
-      </div>
-      <p className='font-medium'>{draft.subject}</p>
-      <p className='break-words whitespace-pre-wrap'>{draft.body}</p>
-    </div>
-  );
-}
-
-// An email box's heading, as the field updates' box is headed: the email
-// to send, and when.
-export function EmailHeading({ when }: { when?: string }): ReactElement {
-  const { text } = useCrmText();
-  return (
-    <div className='flex items-center gap-1.5 font-medium'>
-      <Mail className='size-4 text-muted-foreground' />
-      {text('evaluation.emailToSend')}
-      {when ? (
-        <span className='font-normal text-muted-foreground'>· {when}</span>
-      ) : null}
-    </div>
-  );
-}
-
-// What accepting a conversion would create, as the conversion dialog will
-// start: the one matching company linked, else a new one from the lead's
-// company, and likewise the contact at it; the proposed opportunity; and
-// what the duplicate check found, so an empty check reads as done. The
-// dialog confirms it all before anything is saved.
-function ConversionPlan({
-  leadId,
-  verdict,
-}: {
-  leadId: string;
-  verdict: Verdict;
-}): ReactElement {
-  const { text, language } = useCrmText();
-  const { data: meta } = useMetadata();
-  const lead = useRecord('leads', leadId).data?.record;
-  const preview = useCrmQuery<{
-    companies: CrmRecord[];
-    contacts: CrmRecord[];
-    opportunities: CrmRecord[];
-    titles: Record<string, string>;
-  }>(`leads/${leadId}/previewConversion`);
-  const zh = language.startsWith('zh');
-  const quoted = (value: unknown): string =>
-    zh ? `「${toText(value)}」` : `“${toText(value)}”`;
-  const titles = preview.data?.titles ?? {};
-  const companies = preview.data?.companies ?? [];
-  const company = companies.length === 1 ? companies[0] : undefined;
-  const contacts = (preview.data?.contacts ?? []).filter(
-    (c) => !company || c.companyId === company.id,
-  );
-  const contact = company && contacts.length === 1 ? contacts[0] : undefined;
-  const deals = preview.data?.opportunities ?? [];
-  const links = (
-    entity: 'companies' | 'contacts' | 'opportunities',
-    records: CrmRecord[],
-  ): ReactNode =>
-    records.map((record, index) => (
-      <Fragment key={toText(record.id)}>
-        {index > 0 && (zh ? '、' : ', ')}
-        <RecordLink
-          entity={entity}
-          record={{
-            id: toText(record.id),
-            name: titles[toText(record.id)] ?? toText(record.name),
-          }}
-        />
-      </Fragment>
-    ));
-  const possible = (
-    entity: 'companies' | 'contacts',
-    records: CrmRecord[],
-  ): ReactNode =>
-    records.length > 0 && (
-      <span className='block text-xs text-warning'>
-        {text('evaluation.conversion.possible')} {links(entity, records)}
-      </span>
-    );
-  const create = (value: unknown): ReactNode => (
-    <>
-      {text('evaluation.conversion.create')}
-      {zh ? '' : ' '}
-      {quoted(value)}
-    </>
-  );
-  const link = (
-    entity: 'companies' | 'contacts',
-    record: CrmRecord,
-  ): ReactNode => (
-    <span className='inline-flex max-w-full min-w-0 items-center gap-1'>
-      {text('evaluation.conversion.link')} {links(entity, [record])}
-    </span>
-  );
-  return (
-    <>
-      <Row label={text('evaluation.conversion.company')}>
-        {company ? link('companies', company) : create(lead?.company)}
-        {!company && possible('companies', companies)}
-      </Row>
-      <Row label={text('evaluation.conversion.contact')}>
-        {contact ? link('contacts', contact) : create(lead?.name)}
-        {!contact && possible('contacts', contacts)}
-      </Row>
-      {verdict.opportunity && (
-        <Row label={text('evaluation.opportunity')}>
-          {verdict.opportunity.name}
-          {/* In the currency the conversion starts the deal in. */}
-          {verdict.opportunity.amount !== null
-            ? ` · ${money(
-                verdict.opportunity.amount,
-                verdict.opportunity.currency ?? meta?.settings.currency,
-                language,
-              )}`
-            : ''}
-          {deals.length > 0 && (
-            <span className='flex items-start gap-1 text-xs text-warning'>
-              <TriangleAlert className='mt-0.5 size-3 shrink-0' />
-              <span>
-                {text('evaluation.conversion.openDeals')}{' '}
-                {links('opportunities', deals)}
-              </span>
-            </span>
-          )}
-        </Row>
-      )}
-      {preview.data &&
-        !companies.length &&
-        !preview.data.contacts.length &&
-        !deals.length && (
-          <Row label={text('evaluation.conversion.duplicates')}>
-            <span className='inline-flex items-center gap-1'>
-              <Check className='size-3.5 text-success' />
-              {text('evaluation.conversion.noDuplicates')}
-            </span>
-          </Row>
-        )}
-      <dd className='col-span-2 text-xs text-muted-foreground'>
-        {text('evaluation.conversion.confirm')}
-      </dd>
-    </>
-  );
-}
-
-// A model's way of saying nothing changed since the last follow-up.
-const NO_CHANGE =
-  /^(?:没有变化|无变化|暂无变化|无|没有|no changes?|nothing (?:has )?changed|none)[。.!！]?$/i;
-
-// A long value cut to `length` characters, its end an ellipsis.
-function clip(value: string, length: number): string {
-  const flat = value.replace(/\s+/g, ' ').trim();
-  return flat.length > length ? `${flat.slice(0, length).trimEnd()}…` : flat;
-}
-
-// The verdict as a list, label and value per row, the labels in a column of
-// their own: the reason, and with `full` what accepting does, the risks, the
-// reasons, the edition and the questions. The card shows it while the
-// verdict waits; the activity feed keeps it whole, for later reference.
-function VerdictList({
-  verdict,
-  full,
-  planned = false,
-  conversion,
-  emailStep,
-}: {
-  verdict: AnyVerdict;
-  full: boolean;
-  // An email to send as the next step, laid out to be changed and sent.
-  emailStep?: ReactNode;
-  // The next step or the review is laid out apart, to be changed there.
-  planned?: boolean;
-  // A waiting conversion: what it would create, in place of the opportunity.
-  conversion?: ReactNode;
-}): ReactElement {
-  const { text, language } = useCrmText();
-  const { data: meta } = useMetadata();
-  const list = (items: readonly string[]): ReactNode => (
-    <ul className='list-disc space-y-0.5 pl-5'>
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  );
-  const deal = isDeal(verdict) ? verdict : undefined;
-  const lead = isDeal(verdict) ? undefined : verdict;
-  // What changed since last time, leaving out a model's "no change", which
-  // says nothing.
-  const changes = (verdict.changes ?? []).filter(
-    (change) => !NO_CHANGE.test(change.trim()),
-  );
-  const inDays = (days: number): string =>
-    toText(
-      days > 0
-        ? text('evaluation.inDays', { count: days })
-        : text('evaluation.today'),
-    );
-  // The email box's heading: what it is, and when it goes.
-  const emailHeading = (
-    <EmailHeading
-      when={verdict.nextStep ? inDays(verdict.nextStep.inDays) : undefined}
-    />
-  );
-
-  return (
-    <div className='grid gap-3'>
-      {/* The reason, the card's conclusion, leads it as a sentence; the
-          rest is the list under it. */}
-      <div className='grid gap-2'>
-        <p className='leading-relaxed font-medium text-foreground'>
-          {verdict.summary}
-        </p>
-        {/* What it found, in a few sentences of its own, always shown;
-            a card from before the AI wrote them shows the same as the list
-            it had: what changed, its reasons, the edition, what to prepare
-            and ask (those two shown in a planned task's description
-            instead). */}
-        {full && verdict.brief ? (
-          <p className='leading-relaxed text-muted-foreground'>
-            {verdict.brief}
-          </p>
-        ) : full ? (
-          <dl className='grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 empty:hidden'>
-            {changes.length > 0 && (
-              <Row label={text('evaluation.changes')}>
-                {/* A model may write an empty side as null. */}
-                {list(
-                  changes.map((change) =>
-                    change.replace(
-                      /\b(?:null|undefined)\b/gi,
-                      toText(text('evaluation.none')),
-                    ),
-                  ),
-                )}
-              </Row>
-            )}
-            {verdict.reasons.length > 0 && (
-              <Row label={text('evaluation.reasons')}>
-                {list(verdict.reasons)}
-              </Row>
-            )}
-            {lead?.edition && (
-              <Row label={text('evaluation.edition')}>{lead.edition}</Row>
-            )}
-            {!planned && verdict.prep && verdict.prep.length > 0 && (
-              <Row label={text('evaluation.prep')}>{list(verdict.prep)}</Row>
-            )}
-            {!planned && verdict.questions.length > 0 && (
-              <Row label={text('evaluation.questions')}>
-                {list(verdict.questions)}
-              </Row>
-            )}
-          </dl>
-        ) : null}
-      </div>
-      {full && (
-        <dl className='grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2'>
-          {/* What accepting does: the contact it plans, the stage it moves
-              to or the status it sets. */}
-          {deal?.recommendation === 'advance' && deal.stage && (
-            <Row label={text('fields.stage')}>
-              {text('evaluation.deal.toStage', {
-                stage: text(`options.${deal.stage}`),
-              })}
-            </Row>
-          )}
-          {planned ||
-          // An email is its own box below, headed with when it goes.
-          (verdict.nextStep?.type === 'email' &&
-            verdict.email) ? null : stepsNext(verdict) && verdict.nextStep ? (
-            <Row label={text('evaluation.nextStep')}>
-              {text(
-                verdict.nextStep.type === 'email'
-                  ? 'evaluation.stepEmail'
-                  : 'evaluation.stepTask',
-              )}{' '}
-              · {verdict.nextStep.subject} · {inDays(verdict.nextStep.inDays)}
-            </Row>
-          ) : lead?.recommendation === 'invalid' && lead.invalidReason ? (
-            <Row label={text('fields.invalidReason')}>
-              {text(`options.${lead.invalidReason}`)}
-            </Row>
-          ) : lead?.recommendation === 'convert' && conversion ? (
-            conversion
-          ) : lead?.recommendation === 'convert' && lead.opportunity ? (
-            <Row label={text('evaluation.opportunity')}>
-              {lead.opportunity.name}
-              {lead.opportunity.amount !== null
-                ? ` · ${money(
-                    lead.opportunity.amount,
-                    lead.opportunity.currency ?? meta?.settings.currency,
-                    language,
-                  )}`
-                : ''}
-            </Row>
-          ) : lead?.recommendation === 'nurture' && lead.reviewInDays ? (
-            <Row label={text('evaluation.review')}>
-              {inDays(lead.reviewInDays)}
-            </Row>
-          ) : deal?.recommendation === 'pause' && deal.resumeInDays ? (
-            <Row label={text('evaluation.deal.resume')}>
-              {inDays(deal.resumeInDays)}
-            </Row>
-          ) : deal?.recommendation === 'lose' && deal.revisitInDays ? (
-            <Row label={text('evaluation.deal.revisit')}>
-              {inDays(deal.revisitInDays)}
-            </Row>
-          ) : null}
-          {deal?.recommendation === 'pause' && deal.pauseReason && (
-            <Row label={text('fields.pauseReason')}>
-              {text(`options.${deal.pauseReason}`)}
-            </Row>
-          )}
-          {deal?.recommendation === 'lose' && deal.lostReason && (
-            <Row label={text('fields.lostReason')}>
-              {text(`options.${deal.lostReason}`)}
-            </Row>
-          )}
-          {deal && deal.risks.length > 0 && (
-            <Row label={text('evaluation.deal.risks')}>{list(deal.risks)}</Row>
-          )}
-        </dl>
-      )}
-      {/* The email to send, a box of its own headed as the field updates'
-          is: what accepting sends, and when. */}
-      {full && !planned && verdict.email
-        ? (emailStep ?? (
-            <EmailDraft draft={verdict.email} heading={emailHeading} />
-          ))
-        : null}
-    </div>
-  );
-}
-
-// The approvals the AI would request before the customer is promised what
-// needs them: each kept to start with and sent to a sales manager, both
-// changeable; submitted with the accept, then marked.
-// The customer's people the follow-up gives a part in the deal: each a role
-// to set or change, a contact to add to the deal, or a person to create as
-// the company's contact, with what shows it; ticked ones are written with
-// the accept.
-function DealContacts({
-  entry,
-  contacts,
-  editable,
-  off,
-  onToggle,
-}: {
-  entry: EvaluationEntry;
-  contacts: NonNullable<DealVerdict['contacts']>;
-  editable: boolean;
-  off: ReadonlySet<number>;
-  onToggle: (off: ReadonlySet<number>) => void;
-}): ReactElement {
-  const { text } = useCrmText();
-  const kept = new Set((entry.ai.keptContacts ?? []).map((k) => k.index));
-  const role = (value: string): string =>
-    text(`options.${value}`, { defaultValue: value });
-  return (
-    <div className='grid gap-1.5 rounded-lg border border-border bg-background/60 p-3'>
-      <p className='font-medium'>{text('evaluation.deal.contacts')}</p>
-      {contacts.map((person, index) => (
-        <label
-          key={`${person.contactId ?? person.name}-${String(index)}`}
-          className='flex items-start gap-2'
-        >
-          {editable ? (
-            <Checkbox
-              className='mt-0.5'
-              aria-label={person.contactName ?? person.name}
-              checked={!off.has(index)}
-              onCheckedChange={(on) => {
-                const next = new Set(off);
-                if (on) next.delete(index);
-                else next.add(index);
-                onToggle(next);
-              }}
-            />
-          ) : kept.has(index) ? (
-            <Check className='mt-0.5 size-4 shrink-0 text-success' />
-          ) : (
-            <span className='size-4 shrink-0' />
-          )}
-          <span className='min-w-0'>
-            <span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
-              <span className='font-medium'>
-                {person.contactName ?? person.name}
-              </span>
-              {!person.contactId ? (
-                <Badge variant='ai'>{text('evaluation.deal.newContact')}</Badge>
-              ) : person.currentRole === null ? (
-                <Badge variant='muted'>
-                  {text('evaluation.deal.addContact')}
-                </Badge>
-              ) : null}
-              <span>
-                {person.currentRole !== null && (
-                  <>
-                    <span className='text-muted-foreground line-through'>
-                      {role(person.currentRole)}
-                    </span>
-                    <span className='mx-1 text-muted-foreground'>→</span>
-                  </>
-                )}
-                <span className='font-medium'>{role(person.role)}</span>
-              </span>
-            </span>
-            {/* What the follow-up knows of a person to create, and why. */}
-            <span className='block text-xs text-muted-foreground'>
-              {[
-                !person.contactId ? person.jobTitle : null,
-                !person.contactId ? person.phone : null,
-                !person.contactId ? person.email : null,
-                person.reason,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
-// The deal's commercial terms, each with where it stands against the
-// approvals: within the standards, approved (by which), awaiting approval,
-// or needing it.
-function DealTerms({
-  terms,
-}: {
-  terms: NonNullable<DealVerdict['terms']>;
-}): ReactElement {
-  const { text } = useCrmText();
-  const tone = {
-    standard: 'muted',
-    approved: 'success',
-    pending: 'info',
-    rejected: 'warning',
-    needed: 'warning',
-  } as const;
-  return (
-    <div className='grid gap-1.5 rounded-lg border border-border bg-background/60 p-3'>
-      <p className='font-medium'>{text('evaluation.deal.terms')}</p>
-      {terms.map((term) => (
-        <div
-          key={`${term.topic}-${term.term}`}
-          className='flex flex-wrap items-center gap-2'
-        >
-          <KindTag value={term.topic} />
-          <span className='min-w-0'>{term.term}</span>
-          <Badge variant={tone[term.status]}>
-            {text(`evaluation.deal.termStatus.${term.status}`)}
-          </Badge>
-          {term.approval && (
-            <span className='text-xs text-muted-foreground'>
-              {term.approval}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ProposedApprovals({
-  entry,
-  approvals,
-  editable,
-  picks,
-  onPick,
-}: {
-  entry: EvaluationEntry;
-  approvals: NonNullable<DealVerdict['approvals']>;
-  editable: boolean;
-  picks: Record<number, { on: boolean; approverId: string }>;
-  onPick: (picks: Record<number, { on: boolean; approverId: string }>) => void;
-}): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text } = useCrmText();
-  if (!meta) return null;
-  const approvers = approverChoices(meta.users, meta.userId);
-  const submitted = new Map(
-    (entry.ai.submittedApprovals ?? []).map((s) => [s.index, s.id]),
-  );
-  const pick = (index: number) => ({
-    on: picks[index]?.on ?? true,
-    approverId: picks[index]?.approverId || (approvers[0]?.id ?? ''),
-  });
-  return (
-    <div className='grid gap-2 rounded-lg border border-border bg-background/60 p-3'>
-      <p className='font-medium'>
-        {text('evaluation.deal.approvals')}
-        {editable && (
-          <span className='ml-2 text-xs font-normal text-muted-foreground'>
-            {text('evaluation.deal.approvalsHint')}
-          </span>
-        )}
-      </p>
-      {approvals.map((approval, index) => {
-        const current = pick(index);
-        const id = submitted.get(index);
-        return (
-          <div
-            key={`${approval.topic}-${approval.name}`}
-            className='flex items-start gap-2'
-          >
-            {editable ? (
-              <Checkbox
-                className='mt-0.5'
-                aria-label={approval.name}
-                checked={current.on}
-                onCheckedChange={(value) =>
-                  onPick({
-                    ...picks,
-                    [index]: { ...current, on: value === true },
-                  })
-                }
-              />
-            ) : id ? (
-              <Check className='mt-0.5 size-4 shrink-0 text-success' />
-            ) : (
-              <span className='size-4 shrink-0' />
-            )}
-            <div className='grid min-w-0 flex-1 gap-1'>
-              <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
-                <Badge variant='warning'>
-                  {text(`options.${approval.topic}`, {
-                    defaultValue: approval.topic,
-                  })}
-                </Badge>
-                {id ? (
-                  <RecordLink
-                    entity='approvals'
-                    record={{ id, name: approval.name }}
-                  />
-                ) : (
-                  <span className='font-medium'>{approval.name}</span>
-                )}
-                {editable && current.on && (
-                  <span className='ml-auto flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground'>
-                    {text('fields.approverId')}
-                    <Choice
-                      value={current.approverId}
-                      onChange={(value) =>
-                        onPick({
-                          ...picks,
-                          [index]: { ...current, approverId: value },
-                        })
-                      }
-                      choices={approvers.map((u) => ({
-                        value: u.id,
-                        label: u.name,
-                      }))}
-                      label={text('fields.approverId')}
-                      variant='inline'
-                      compact
-                    />
-                  </span>
-                )}
-              </div>
-              <p className='text-xs whitespace-pre-wrap text-muted-foreground'>
-                {approval.description}
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// A deal's amount or expected close date the AI would change, each with
-// why and what it holds now: ticked to start with, written with the accept;
-// once decided, those written are marked.
-function DealUpdates({
-  entry,
-  updates,
-  currency,
-  editable,
-  off,
-  onToggle,
-}: {
-  entry: EvaluationEntry;
-  updates: DealVerdict['updates'];
-  // The deal's currency, which an amount is in.
-  currency?: string;
-  editable: boolean;
-  // The updates unticked; the rest are written with the accept.
-  off: ReadonlySet<string>;
-  onToggle: (off: ReadonlySet<string>) => void;
-}): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
-  if (!meta) return null;
-  // The new currency when the card changes it too, for the amount.
-  const newCurrency = updates.find((u) => u.field === 'currency')?.value;
-  const shown = (
-    field: string,
-    value: string | null,
-    side: 'current' | 'value' = 'value',
-  ): string =>
-    value === null
-      ? '—'
-      : field === 'amount'
-        ? money(
-            value,
-            (side === 'value' ? newCurrency : undefined) ??
-              currency ??
-              meta.settings.currency,
-            language,
-          )
-        : field === 'expectedCloseAt'
-          ? localDate(value, language, meta.settings.timeZone, false)
-          : field === 'businessType' || field === 'source'
-            ? text(`options.${value}`, { defaultValue: value })
-            : field === 'description'
-              ? markdownLine(value)
-              : value;
-  const written = new Set(entry.ai.updatedFields ?? []);
-  return (
-    <div className='grid gap-1.5 rounded-lg border border-border bg-background/60 p-3'>
-      <p className='font-medium'>{text('evaluation.deal.updates')}</p>
-      {updates.map((update) => (
-        <label key={update.field} className='flex items-start gap-2'>
-          {editable ? (
-            <Checkbox
-              className='mt-0.5'
-              checked={!off.has(update.field)}
-              onCheckedChange={(value) => {
-                const next = new Set(off);
-                if (value) next.delete(update.field);
-                else next.add(update.field);
-                onToggle(next);
-              }}
-            />
-          ) : written.has(update.field) ? (
-            <Check className='mt-0.5 size-4 shrink-0 text-success' />
-          ) : (
-            <span className='size-4 shrink-0' />
-          )}
-          <span className='min-w-0'>
-            <span className='text-muted-foreground'>
-              {text(`fields.${update.field}`)}
-              {language.startsWith('zh') ? '：' : ': '}
-            </span>
-            {shown(update.field, update.current, 'current')}
-            <span className='mx-1 text-muted-foreground'>→</span>
-            <span className='font-medium'>
-              {shown(update.field, update.value)}
-            </span>
-            <span className='block text-xs text-muted-foreground'>
-              {update.reason}
-            </span>
-          </span>
-        </label>
-      ))}
-    </div>
   );
 }

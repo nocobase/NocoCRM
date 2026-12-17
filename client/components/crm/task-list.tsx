@@ -21,8 +21,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../ui/table.js';
-import { Checkbox } from '../ui/checkbox.js';
+} from '#components/ui/table';
+import { Checkbox } from '#components/ui/checkbox';
 import {
   dueText,
   editsAll,

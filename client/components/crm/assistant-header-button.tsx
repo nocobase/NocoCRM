@@ -5,8 +5,12 @@ import {
 } from '@nocobase/app-plugin-agents/client/chat';
 import { Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Button } from '#components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { toText, useCrmText } from './api.js';
 import {
   listedConversations,

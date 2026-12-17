@@ -1,3 +1,4 @@
+import { LIGHT_FOCUS } from './focus.js';
 import {
   useEffect,
   useRef,
@@ -5,8 +6,12 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
-import { Textarea } from '../ui/textarea.js';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
+import { Textarea } from '#components/ui/textarea';
 import { Markdown } from './record-markdown.js';
 import { LengthHint } from './length-hint.js';
 import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
@@ -137,7 +142,7 @@ export function LongTextField({
         sideOffset={8}
         // An empty one opens on its editor, which takes the keys.
         initialFocus={blank ? editorRef : true}
-        className='max-h-[min(36rem,70vh)] w-[28rem] max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto p-4 [&_:focus-visible]:border-ring/50! [&_:focus-visible]:ring-2! [&_:focus-visible]:ring-ring/20!'
+        className={`max-h-[min(36rem,70vh)] w-[28rem] max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto p-4 ${LIGHT_FOCUS}`}
       >
         <span className='truncate text-xs font-medium text-muted-foreground'>
           {label}

@@ -1,7 +1,3 @@
-// The administration pages' shared functions and hooks (beside their shared
-// components in ./shared.tsx): their copy, how an error is read, a small
-// form state validated by zod on submit, the session's permission snapshot,
-// dates in the reader's language, and the query keys scoped by user.
 import { ApiClientError } from '@nocobase/app-client';
 import {
   useAuthorizationClient,
@@ -10,26 +6,13 @@ import {
   type AuthorizationSnapshot,
   type LocalizedText,
 } from '@nocobase/app-plugin-authorization/client';
-import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
-
-import { useCrmText } from '../../../components/crm/api.js';
-
-/** The pages' copy: `admin.<key>` in the CRM's namespace (client/locales/crm/admin.ts). */
-export function useAdminText(): {
-  readonly text: (key: string, options?: Record<string, unknown>) => string;
-  readonly language: string;
-} {
-  const { text, language } = useCrmText();
-  const adminText = useCallback(
-    (key: string, options: Record<string, unknown> = {}) =>
-      text(`admin.${key}`, options),
-    [text],
-  );
-  return { text: adminText, language };
-}
+import { useAdminText, errorStatus } from '../../../components/admin-hooks.js';
+export { useAdminText } from '../../../components/admin-hooks.js';
+export { errorStatus } from '../../../components/admin-hooks.js';
+export { useAdminQueryKey } from '../../../components/admin-hooks.js';
 
 /** A title the server sends as text or as an i18n key in a namespace. */
 export function useLocalized(): (
@@ -53,10 +36,6 @@ export function useLocalized(): (
 /** The reason of a standard error body, or undefined for anything else. */
 export function errorReason(error: unknown): string | undefined {
   return error instanceof ApiClientError ? error.reason : undefined;
-}
-
-export function errorStatus(error: unknown): number {
-  return error instanceof ApiClientError ? error.status : 0;
 }
 
 /** The fields a 400 names, from the standard error body's violations. */
@@ -246,14 +225,4 @@ export function useDateTime(): (value: string | null | undefined) => string {
         : '—',
     [language],
   );
-}
-
-/**
- * The start of every query key these pages use: the signed-in user scopes the cache, so a browser that signs in as
- * someone else never shows the previous person's users, keys or sets.
- */
-export function useAdminQueryKey(): readonly string[] {
-  const { session } = useAuthentication();
-  const userId = session?.user.id ?? 'anonymous';
-  return useMemo(() => ['admin', userId], [userId]);
 }

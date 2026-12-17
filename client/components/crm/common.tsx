@@ -1,3 +1,4 @@
+import { listSeparator } from '#components/crm/punctuation';
 import { Markdown } from './record-markdown.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
@@ -18,9 +19,9 @@ import { useRecordDrawer, useRecordLink } from './record-drawer.js';
 
 import { PageBack } from './page-back.js';
 import { type LucideIcon } from 'lucide-react';
-import { Card, CardContent } from '../ui/card.js';
-import { Badge } from '../ui/badge.js';
-import { Alert, AlertDescription } from '../ui/alert.js';
+import { Card, CardContent } from '#components/ui/card';
+import { StatusBadge } from '#components/status-badge';
+import { Alert, AlertDescription } from '#components/ui/alert';
 import { Loading as AppLoading } from '../loading.js';
 import {
   useCrmText,
@@ -190,23 +191,23 @@ export function ErrorNotice({
 // failed, or not started (and withdrawn). A deal's open stages are under way.
 const statusTones: Record<
   string,
-  'success' | 'info' | 'warning' | 'destructive' | 'secondary'
+  'success' | 'statusInfo' | 'warning' | 'destructive' | 'secondary'
 > = {
   converted: 'success',
   customer: 'success',
   won: 'success',
   completed: 'success',
   approved: 'success',
-  new: 'info',
-  working: 'info',
-  qualified: 'info',
-  planned: 'info',
-  contact: 'info',
-  qualification: 'info',
-  validation: 'info',
-  proposal: 'info',
-  negotiation: 'info',
-  contract: 'info',
+  new: 'statusInfo',
+  working: 'statusInfo',
+  qualified: 'statusInfo',
+  planned: 'statusInfo',
+  contact: 'statusInfo',
+  qualification: 'statusInfo',
+  validation: 'statusInfo',
+  proposal: 'statusInfo',
+  negotiation: 'statusInfo',
+  contract: 'statusInfo',
   pending: 'warning',
   nurturing: 'warning',
   paused: 'warning',
@@ -221,7 +222,7 @@ const statusTones: Record<
 };
 const statusTone = (
   status: string,
-): 'success' | 'info' | 'warning' | 'destructive' | 'secondary' =>
+): 'success' | 'statusInfo' | 'warning' | 'destructive' | 'secondary' =>
   statusTones[status] ?? 'secondary';
 // label overrides the option wording where the same code means something
 // else: a pending AI action awaits the user, a pending approval its approver.
@@ -235,9 +236,9 @@ export function Status({
   const { text } = useCrmText();
   const status = toText(value ?? '');
   return (
-    <Badge variant={statusTone(status)}>
+    <StatusBadge tone={statusTone(status)}>
       {label ?? text(`options.${toText(status)}`, { defaultValue: status })}
-    </Badge>
+    </StatusBadge>
   );
 }
 export function Metric({
@@ -398,6 +399,13 @@ export function Value({
           : money(value, toText(record.currency), language)}
       </>
     );
+  // Date drafts are calendar days. Parsing them as UTC midnight shows the previous day west of UTC.
+  if (
+    field.type === 'date' &&
+    typeof value === 'string' &&
+    /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)
+  )
+    return <>{value}</>;
   if (field.type === 'boolean') return <>{text(value ? 'yes' : 'no')}</>;
   if (
     field.type === 'date' ||
@@ -433,7 +441,7 @@ export function Value({
             .map(
               (id) => meta?.users.find((u) => u.id === id)?.name ?? toText(id),
             )
-            .join('、')}
+            .join(listSeparator(language))}
         </>
       );
     return (

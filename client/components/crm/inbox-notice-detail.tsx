@@ -5,8 +5,12 @@ import type {
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { Maximize2 } from 'lucide-react';
 import { Link } from 'react-router';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Button } from '#components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { useCrmText } from './api.js';
 import { RecordPaneFrame } from './inbox-decisions-view.js';
 import { noticeRecordOf } from './inbox-notice-record.js';

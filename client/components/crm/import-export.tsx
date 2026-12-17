@@ -1,8 +1,8 @@
 import { downloadCsv } from './csv.js';
 import { IMPORT_MAX_BYTES, readImportCsv } from './import-csv.js';
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../ui/table.js';
+} from '#components/ui/table';
 import {
   CrmClientError,
   toText,

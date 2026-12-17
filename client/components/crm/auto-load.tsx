@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Spinner } from '../ui/spinner.js';
+import { Button } from '#components/ui/button';
+import { Spinner } from '#components/ui/spinner';
 import { useCrmText } from './api.js';
 
 // The end of a list that pages: the next page loads as this scrolls into

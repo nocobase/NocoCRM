@@ -2,9 +2,10 @@ import { toText } from './api.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { reasonFor } from './reason-rules.js';
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
-import { Textarea } from '../ui/textarea.js';
+import { Button } from '#components/ui/button';
+import { InlineDate } from './inline-date.js';
+import { localDay } from './local-day.js';
+import { Textarea } from '#components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from '../ui/dropdown-menu.js';
+} from '#components/ui/dropdown-menu';
 import { Choice } from './choice.js';
 import { ErrorNotice, Status } from './common.js';
 import {
@@ -53,7 +54,7 @@ export function ReasonDialog({
   onCancel: () => void;
   onConfirm: (reasons: Data) => void;
 }): ReactElement {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
   const [reason, setReason] = useState<Data>({});
   const fields = reasonFor(entity, stage) ?? [];
@@ -99,12 +100,16 @@ export function ReasonDialog({
             <label key={field.key} className='grid gap-1.5 text-sm'>
               {text(`fields.${field.key}`)}
               {field.type === 'date' ? (
-                <Input
-                  type='date'
-                  value={toText(reason[field.key] ?? '')}
-                  onChange={(e) =>
-                    setReason((r) => ({ ...r, [field.key]: e.target.value }))
+                <InlineDate
+                  language={language}
+                  aria-label={text('fields.' + field.key)}
+                  value={localDay(toText(reason[field.key] ?? ''))}
+                  placeholder={text('taskTime.pickDate')}
+                  onPick={(day) =>
+                    setReason((r) => ({ ...r, [field.key]: day }))
                   }
+                  onClear={() => setReason((r) => ({ ...r, [field.key]: '' }))}
+                  clearLabel={text('clearDate')}
                 />
               ) : (
                 <Textarea

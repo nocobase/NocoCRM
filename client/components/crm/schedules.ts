@@ -3,7 +3,7 @@ import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { useAdminQueryKey } from '../../pages/settings/common/hooks.js';
+import { useAdminQueryKey } from '../admin-hooks.js';
 
 // The scheduler plugin's schedule, as `GET /api/scheduler/schedules` lists it
 // (documented under the Scheduler tag of the API document), as far as Agent

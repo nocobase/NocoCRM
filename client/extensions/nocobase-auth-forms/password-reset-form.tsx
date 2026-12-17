@@ -134,7 +134,6 @@ export function PasswordResetForm({
           <Button
             className='w-full'
             disabled={disabled || submitting}
-            size='lg'
             type='submit'
           >
             {submitting ? labels.submitting : labels.submit}

@@ -270,7 +270,6 @@ export function DataTable<TData, TValue = unknown>({
   selectionColumnId = 'select',
   sortableColumns,
 }: DataTableProps<TData, TValue>): ReactElement {
-  const { t } = useTranslation();
   const phone = useIsPhone(renderCard !== undefined || filters !== undefined);
   const cards = phone && renderCard;
   const tableData = useMemo(() => [...data], [data]);
@@ -325,58 +324,33 @@ export function DataTable<TData, TValue = unknown>({
   const rows = table.getRowModel().rows;
   const phoneSort =
     cards && getColumnLabel !== undefined ? getColumnLabel : undefined;
-  const selectionHeader = cards
-    ? table
-        .getHeaderGroups()
-        .at(-1)
-        ?.headers.find(
-          (header) =>
-            header.column.id === selectionColumnId &&
-            header.column.getIsVisible(),
-        )
-    : undefined;
-  const requestedState =
-    (listState === 'ready' && rows.length === 0
-      ? columnFilters.length > 0
-        ? 'no-results'
-        : 'empty'
-      : listState) ??
-    (loading && data.length === 0
-      ? 'loading'
-      : rows.length
-        ? 'ready'
-        : columnFilters.length
-          ? 'no-results'
-          : 'empty');
-  const state =
-    (requestedState === 'empty' || requestedState === 'no-results') &&
-    ((manualPagination && columnFilters.length === 0 && (rowCount ?? 0) > 0) ||
-      (!manualPagination && table.getPrePaginationRowModel().rows.length > 0))
-      ? 'loading'
-      : requestedState;
+
+  const {
+    state,
+    showRows,
+    showFeedback,
+    showPagination,
+    hasStateActions,
+    clearsWithResults,
+  } = resolveTableView({
+    listState,
+    loading,
+    hasData: data.length > 0,
+    hasRows: rows.length > 0,
+    hasFilters: columnFilters.length > 0,
+    manualPagination,
+    rowCount,
+    pagination,
+    filtered,
+    onClearFilters,
+    onRetry,
+    hasPreviousRows: () => table.getPrePaginationRowModel().rows.length > 0,
+  });
   const clearFilters = () => {
     table.resetColumnFilters();
     table.setPageIndex(0);
     onClearFilters?.();
   };
-  // The host's applied search or filters keep "Clear filters" beside its controls while rows show.
-  const clearsWithResults = filtered && onClearFilters !== undefined;
-  const hasStateActions =
-    (state === 'no-results' &&
-      (columnFilters.length > 0 || onClearFilters !== undefined)) ||
-    (clearsWithResults &&
-      state !== 'forbidden' &&
-      state !== 'unauthenticated') ||
-    ((state === 'failed' || state === 'refresh-failed') &&
-      onRetry !== undefined) ||
-    state === 'unauthenticated';
-  const showRows =
-    rows.length > 0 && (state === 'ready' || state === 'refresh-failed');
-  const showFeedback = !showRows || state === 'refresh-failed';
-  const feedbackColumnCount = Math.max(1, table.getVisibleLeafColumns().length);
-  const showPagination =
-    pagination &&
-    (state === 'ready' || (state === 'refresh-failed' && rows.length > 0));
   // A new query hides the previous rows at once; keep their body and footer
   // geometry while it loads so the page below does not jump.
   const bodyRef = useRef<HTMLTableSectionElement>(null);
@@ -407,6 +381,18 @@ export function DataTable<TData, TValue = unknown>({
   }, [showRows, showPagination, cards]);
   const reserving = state === 'loading' && reserved !== undefined;
 
+  const view = {
+    table,
+    rows,
+    loading,
+    loadingIdentity,
+    state,
+    showRows,
+    showFeedback,
+    reserved: reserving ? reserved : undefined,
+    emptyMessage,
+    emptyAction,
+  };
   return (
     <div className={cn('flex flex-col gap-4', className)}>
       {toolbar ||
@@ -463,149 +449,15 @@ export function DataTable<TData, TValue = unknown>({
         </div>
       ) : null}
       {cards ? (
-        <div className='relative'>
-          <RefreshIndicator
-            pending={Boolean(loading && showRows && state !== 'refresh-failed')}
-            identity={loadingIdentity}
-          />
-          {showFeedback ? (
-            <div
-              className='rounded-lg border'
-              style={
-                reserving && reserved.body > 0
-                  ? { height: reserved.body }
-                  : undefined
-              }
-            >
-              {state !== 'loading' || loading !== false ? (
-                <ListFeedback
-                  state={state}
-                  identity={loadingIdentity}
-                  empty={emptyMessage}
-                  emptyAction={emptyAction}
-                />
-              ) : null}
-            </div>
-          ) : null}
-          {showRows && selectionHeader ? (
-            // Select all on this page stays available without the table header (mobile.md M3.2).
-            <label
-              data-slot='data-table-card-select-all'
-              className='mb-2 flex items-center gap-3 rounded-lg border px-4 py-2 text-sm'
-            >
-              {flexRender(
-                selectionHeader.column.columnDef.header,
-                selectionHeader.getContext(),
-              )}
-              {/* Visible and clickable, but not read out: the header checkbox carries its own name, and a label's text
-                  would be added to it (Base UI names a checkbox by its enclosing label), reading it twice. */}
-              <span aria-hidden='true'>
-                {t('dataTable.selectPage', {
-                  defaultValue: 'Select all on this page',
-                })}
-              </span>
-            </label>
-          ) : null}
-          {showRows ? (
-            <ul
-              ref={cardListRef}
-              aria-busy={loading}
-              className={cn('flex flex-col gap-2', showFeedback && 'mt-2')}
-            >
-              {rows.map((row) => (
-                <DataTableCard
-                  key={row.id}
-                  row={row}
-                  render={cards}
-                  actionsColumnId={actionsColumnId}
-                />
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <CardList
+          {...view}
+          cardListRef={cardListRef}
+          cards={cards}
+          actionsColumnId={actionsColumnId}
+          selectionColumnId={selectionColumnId}
+        />
       ) : (
-        <div className='relative overflow-hidden rounded-lg border'>
-          {/* A retry after a refresh failure is announced by its own toolbar button. */}
-          <RefreshIndicator
-            pending={Boolean(loading && showRows && state !== 'refresh-failed')}
-            identity={loadingIdentity}
-          />
-          {/* Only retained rows are busy; a loading body owns its own busy region and status. */}
-          <Table aria-busy={loading && showRows}>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      aria-sort={
-                        header.column.getCanSort()
-                          ? header.column.getIsSorted() === 'asc'
-                            ? 'ascending'
-                            : header.column.getIsSorted() === 'desc'
-                              ? 'descending'
-                              : 'none'
-                          : undefined
-                      }
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody ref={bodyRef}>
-              {showFeedback ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={feedbackColumnCount}
-                    className='p-0'
-                    style={
-                      reserving && reserved.body > 0
-                        ? { height: reserved.body }
-                        : undefined
-                    }
-                  >
-                    {/* Readiness may stay unresolved while the parent query is paused. */}
-                    {state !== 'loading' || loading !== false ? (
-                      <ListFeedback
-                        state={state}
-                        identity={loadingIdentity}
-                        empty={emptyMessage}
-                        emptyAction={emptyAction}
-                      />
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ) : null}
-              {showRows
-                ? rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() ? 'selected' : undefined}
-                      className={onRowClick ? 'cursor-pointer' : undefined}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext(),
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                : null}
-            </TableBody>
-          </Table>
-        </div>
+        <TableGrid {...view} bodyRef={bodyRef} onRowClick={onRowClick} />
       )}
       {summary != null && showRows ? (
         <p className='text-sm text-muted-foreground md:hidden'>{summary}</p>
@@ -670,4 +522,287 @@ function DataTableCard<TData>({
       {placed ? null : <div className='absolute top-2 right-2'>{actions}</div>}
     </li>
   );
+}
+
+interface TableView<TData> {
+  table: TableInstance<TData>;
+  rows: Row<TData>[];
+  loading?: boolean;
+  loadingIdentity?: unknown;
+  state: ListState;
+  showRows: boolean;
+  showFeedback: boolean;
+  reserved?: { body: number };
+  emptyMessage?: ReactNode;
+  emptyAction?: ReactNode;
+}
+function CardList<TData>({
+  table,
+  rows,
+  loading,
+  loadingIdentity,
+  state,
+  showRows,
+  showFeedback,
+  reserved,
+  emptyMessage,
+  emptyAction,
+  cards,
+  actionsColumnId,
+  selectionColumnId,
+  cardListRef,
+}: TableView<TData> & {
+  cards: NonNullable<DataTableProps<TData>['renderCard']>;
+  actionsColumnId: string | null;
+  selectionColumnId: string | null;
+  cardListRef: React.Ref<HTMLUListElement>;
+}): ReactElement {
+  const { t } = useTranslation();
+  const selectionHeader = table
+    .getHeaderGroups()
+    .at(-1)
+    ?.headers.find(
+      (header) =>
+        header.column.id === selectionColumnId && header.column.getIsVisible(),
+    );
+
+  return (
+    <div className='relative'>
+      <RefreshIndicator
+        pending={Boolean(loading && showRows && state !== 'refresh-failed')}
+        identity={loadingIdentity}
+      />
+      {showFeedback ? (
+        <div
+          className='rounded-lg border'
+          style={
+            reserved && reserved.body > 0
+              ? { height: reserved.body }
+              : undefined
+          }
+        >
+          {state !== 'loading' || loading !== false ? (
+            <ListFeedback
+              state={state}
+              identity={loadingIdentity}
+              empty={emptyMessage}
+              emptyAction={emptyAction}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {showRows && selectionHeader ? (
+        // Select all on this page stays available without the table header (mobile.md M3.2).
+        <label
+          data-slot='data-table-card-select-all'
+          className='mb-2 flex items-center gap-3 rounded-lg border px-4 py-2 text-sm'
+        >
+          {flexRender(
+            selectionHeader.column.columnDef.header,
+            selectionHeader.getContext(),
+          )}
+          {/* Visible and clickable, but not read out: the header checkbox carries its own name, and a label's text
+                  would be added to it (Base UI names a checkbox by its enclosing label), reading it twice. */}
+          <span aria-hidden='true'>
+            {t('dataTable.selectPage', {
+              defaultValue: 'Select all on this page',
+            })}
+          </span>
+        </label>
+      ) : null}
+      {showRows ? (
+        <ul
+          ref={cardListRef}
+          aria-busy={loading}
+          className={cn('flex flex-col gap-2', showFeedback && 'mt-2')}
+        >
+          {rows.map((row) => (
+            <DataTableCard
+              key={row.id}
+              row={row}
+              render={cards}
+              actionsColumnId={actionsColumnId}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+function TableGrid<TData>({
+  table,
+  rows,
+  loading,
+  loadingIdentity,
+  state,
+  showRows,
+  showFeedback,
+  reserved,
+  emptyMessage,
+  emptyAction,
+  onRowClick,
+  bodyRef,
+}: TableView<TData> & {
+  onRowClick?: DataTableProps<TData>['onRowClick'];
+  bodyRef: React.Ref<HTMLTableSectionElement>;
+}): ReactElement {
+  const feedbackColumnCount = Math.max(1, table.getVisibleLeafColumns().length);
+
+  return (
+    <div className='relative overflow-hidden rounded-lg border'>
+      {/* A retry after a refresh failure is announced by its own toolbar button. */}
+      <RefreshIndicator
+        pending={Boolean(loading && showRows && state !== 'refresh-failed')}
+        identity={loadingIdentity}
+      />
+      {/* Only retained rows are busy; a loading body owns its own busy region and status. */}
+      <Table aria-busy={loading && showRows}>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead
+                  key={header.id}
+                  colSpan={header.colSpan}
+                  aria-sort={
+                    header.column.getCanSort()
+                      ? header.column.getIsSorted() === 'asc'
+                        ? 'ascending'
+                        : header.column.getIsSorted() === 'desc'
+                          ? 'descending'
+                          : 'none'
+                      : undefined
+                  }
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody ref={bodyRef}>
+          {showFeedback ? (
+            <TableRow>
+              <TableCell
+                colSpan={feedbackColumnCount}
+                className='p-0'
+                style={
+                  reserved && reserved.body > 0
+                    ? { height: reserved.body }
+                    : undefined
+                }
+              >
+                {/* Readiness may stay unresolved while the parent query is paused. */}
+                {state !== 'loading' || loading !== false ? (
+                  <ListFeedback
+                    state={state}
+                    identity={loadingIdentity}
+                    empty={emptyMessage}
+                    emptyAction={emptyAction}
+                  />
+                ) : null}
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {showRows
+            ? rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() ? 'selected' : undefined}
+                  className={onRowClick ? 'cursor-pointer' : undefined}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            : null}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+function resolveTableView({
+  listState,
+  loading,
+  hasData,
+  hasRows,
+  hasFilters,
+  manualPagination,
+  rowCount,
+  pagination,
+  filtered,
+  onClearFilters,
+  onRetry,
+  hasPreviousRows,
+}: Pick<
+  DataTableProps<unknown>,
+  | 'listState'
+  | 'loading'
+  | 'manualPagination'
+  | 'rowCount'
+  | 'pagination'
+  | 'filtered'
+  | 'onClearFilters'
+  | 'onRetry'
+> & {
+  hasData: boolean;
+  hasRows: boolean;
+  hasFilters: boolean;
+  hasPreviousRows: () => boolean;
+}) {
+  const requestedState =
+    (listState === 'ready' && !hasRows
+      ? hasFilters
+        ? 'no-results'
+        : 'empty'
+      : listState) ??
+    (loading && !hasData
+      ? 'loading'
+      : hasRows
+        ? 'ready'
+        : hasFilters
+          ? 'no-results'
+          : 'empty');
+  const state =
+    (requestedState === 'empty' || requestedState === 'no-results') &&
+    ((manualPagination && !hasFilters && (rowCount ?? 0) > 0) ||
+      (!manualPagination && hasPreviousRows()))
+      ? 'loading'
+      : requestedState;
+  // The host's applied search or filters keep "Clear filters" beside its controls while rows show.
+  const clearsWithResults = filtered && onClearFilters !== undefined;
+  const hasStateActions =
+    (state === 'no-results' && (hasFilters || onClearFilters !== undefined)) ||
+    (clearsWithResults &&
+      state !== 'forbidden' &&
+      state !== 'unauthenticated') ||
+    ((state === 'failed' || state === 'refresh-failed') &&
+      onRetry !== undefined) ||
+    state === 'unauthenticated';
+  const showRows = hasRows && (state === 'ready' || state === 'refresh-failed');
+  const showFeedback = !showRows || state === 'refresh-failed';
+  const showPagination =
+    pagination &&
+    (state === 'ready' || (state === 'refresh-failed' && hasRows));
+
+  return {
+    state,
+    showRows,
+    showFeedback,
+    showPagination,
+    hasStateActions,
+    clearsWithResults,
+  };
 }

@@ -1,5 +1,8 @@
+import type { Metadata } from './api.js';
+import { fieldEditor, inputType } from './field-editor.js';
+import { InlineDate } from './inline-date.js';
+import { localDay } from './local-day.js';
 import { Choice } from './choice.js';
-export { Choice };
 import {
   LONG_TEXT_LIMIT,
   lengthLimit,
@@ -31,37 +34,16 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Badge } from '../ui/badge.js';
-import {
-  Check,
-  ChevronDown,
-  ChevronsUpDown,
-  ChevronUp,
-  Paperclip,
-  Search,
-  Plus,
-  Trash2,
-  User,
-} from 'lucide-react';
+import { StatusBadge } from '#components/status-badge';
+import { ChevronDown, ChevronUp, Paperclip, User } from 'lucide-react';
 import { TaskSearchChip } from './task-quick.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
 import { ApprovalChips } from './approval-quick.js';
 import { TaskLinkChips } from './task-links.js';
 import { TaskTimeField } from './task-time-field.js';
-import { DatePicker } from '../date-picker.js';
-import { format } from 'date-fns';
-import { dateLocale } from './date-locale.js';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
-import { Textarea } from '../ui/textarea.js';
-import { Checkbox } from '../ui/checkbox.js';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../ui/select.js';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
+import { Textarea } from '#components/ui/textarea';
+import { Checkbox } from '#components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -69,13 +51,12 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import {
   useCrmApi,
   useCrmText,
   useMetadata,
   useRefresh,
-  rows,
   arrayValues,
   type Entity,
   type CrmRecord,
@@ -85,177 +66,11 @@ import {
 import { ErrorNotice, Loading } from './common.js';
 import { FollowUpOption } from './follow-up-option.js';
 import { LIGHT_FOCUS } from './focus.js';
+import { MultiChoice } from './multi-choice.js';
+import { ContactRows } from './contact-rows.js';
+export { MultiChoice } from './multi-choice.js';
 
-// A multi-select in the same dress as Choice: the trigger lists what is
-// chosen, the popup ticks items on and off and stays open between picks.
-export function MultiChoice({
-  value,
-  onChange,
-  choices,
-  label,
-  disabled,
-  onOpenChange,
-  searchable = false,
-}: {
-  value: string[];
-  onChange: (v: string[]) => void;
-  choices: { value: string; label: string }[];
-  label: string;
-  disabled?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  // A box above the list narrows it as one types, for a list too long to
-  // scan (the people who may approve).
-  searchable?: boolean;
-}): ReactElement {
-  const { text } = useCrmText();
-  const labelOf = (id: string): string =>
-    choices.find((c) => c.value === id)?.label ?? id;
-  if (searchable)
-    return (
-      <SearchableMultiChoice
-        value={value}
-        onChange={onChange}
-        choices={choices}
-        label={label}
-        disabled={disabled}
-        onOpenChange={onOpenChange}
-        labelOf={labelOf}
-      />
-    );
-  return (
-    <Select
-      multiple
-      value={value}
-      items={choices}
-      onValueChange={(v) => onChange(v ?? [])}
-      disabled={disabled}
-      onOpenChange={onOpenChange ? (open) => onOpenChange(open) : undefined}
-    >
-      <SelectTrigger
-        className='h-auto min-h-8 w-full min-w-32 whitespace-normal'
-        aria-label={label}
-      >
-        <SelectValue placeholder={text('choose')}>
-          {(picked: string[] | null) =>
-            picked?.length ? picked.map(labelOf).join('、') : text('choose')
-          }
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {choices.length ? (
-          choices.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))
-        ) : (
-          <p className='px-2 py-1.5 text-sm text-muted-foreground'>
-            {text('noRelatedRecords')}
-          </p>
-        )}
-      </SelectContent>
-    </Select>
-  );
-}
-
-// MultiChoice with a search box: the list the record pickers show
-// (record-picker.tsx), over choices already loaded, filtered as typed.
-function SearchableMultiChoice({
-  value,
-  onChange,
-  choices,
-  label,
-  disabled,
-  onOpenChange,
-  labelOf,
-}: {
-  value: string[];
-  onChange: (v: string[]) => void;
-  choices: { value: string; label: string }[];
-  label: string;
-  disabled?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  labelOf: (id: string) => string;
-}): ReactElement {
-  const { text } = useCrmText();
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const change = (next: boolean): void => {
-    setOpen(next);
-    if (!next) setSearch('');
-    onOpenChange?.(next);
-  };
-  const needle = search.trim().toLocaleLowerCase();
-  const shown = needle
-    ? choices.filter((c) => c.label.toLocaleLowerCase().includes(needle))
-    : choices;
-  return (
-    <Popover open={open} onOpenChange={change}>
-      <PopoverTrigger
-        disabled={disabled}
-        role='combobox'
-        aria-expanded={open}
-        aria-label={label}
-        className='flex min-h-8 w-full min-w-32 items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-sm shadow-xs hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50'
-      >
-        <span
-          className={`min-w-0 whitespace-normal ${value.length ? '' : 'text-muted-foreground'}`}
-        >
-          {value.length ? value.map(labelOf).join('、') : text('choose')}
-        </span>
-        <ChevronsUpDown className='size-4 shrink-0 opacity-50' />
-      </PopoverTrigger>
-      <PopoverContent
-        align='start'
-        className='flex max-h-80 w-(--anchor-width) min-w-60 flex-col p-0'
-      >
-        <div className='relative border-b p-2'>
-          <Search className='pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground' />
-          <Input
-            autoFocus
-            value={search}
-            placeholder={toText(text('searchRecords'))}
-            aria-label={toText(text('searchRecords'))}
-            className='pl-8'
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <ul role='listbox' className='min-h-0 flex-1 overflow-y-auto p-1'>
-          {shown.map((choice) => {
-            const picked = value.includes(choice.value);
-            return (
-              <li key={choice.value}>
-                <button
-                  type='button'
-                  role='option'
-                  aria-selected={picked}
-                  className='flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-hover hover:text-accent-foreground'
-                  onClick={() =>
-                    onChange(
-                      picked
-                        ? value.filter((v) => v !== choice.value)
-                        : [...value, choice.value],
-                    )
-                  }
-                >
-                  <Check
-                    className={`size-4 shrink-0 ${picked ? '' : 'invisible'}`}
-                  />
-                  <span className='min-w-0 truncate'>{choice.label}</span>
-                </button>
-              </li>
-            );
-          })}
-          {!shown.length && (
-            <li className='px-2 py-1.5 text-sm text-muted-foreground'>
-              {text('noMatches')}
-            </li>
-          )}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  );
-}
+export { Choice };
 
 // A new lead's fields that wait behind "More": the person's LinkedIn, the
 // company's particulars and attachments, usually filled later or by research.
@@ -276,9 +91,11 @@ const LEAD_MORE_FIELDS = [
 
 // The message under a field, named by its input through aria-describedby.
 const problemId = (key: string): string => `crm-field-${key}-problem`;
+
 // The server's own test of an address (service.ts), so the form says so
 // under the field before a round trip ends in the same refusal.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Tells the DiscardScope around a form that its save runs or has ended, as
 // FeedbackForm does; a form already gone has no one left to tell.
 function announce(form: HTMLFormElement, phase: 'start' | 'end'): void {
@@ -287,6 +104,7 @@ function announce(form: HTMLFormElement, phase: 'start' | 'end'): void {
       new CustomEvent(FORM_SUBMIT_EVENT, { bubbles: true, detail: { phase } }),
     );
 }
+
 // What shows a field: its own input, or the first control in its block (a
 // picker's trigger, a chip).
 function fieldControl(root: ParentNode, key: string): HTMLElement | null {
@@ -301,11 +119,13 @@ function fieldControl(root: ParentNode, key: string): HTMLElement | null {
       ) ?? own
   );
 }
+
 const empty = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
   (typeof value === 'string' && value.trim() === '') ||
   (Array.isArray(value) && value.length === 0);
+
 // The same values as far as the user can tell: an emptied field is as
 // unfilled as one never touched.
 function sameValues(a: Data, b: Data): boolean {
@@ -455,67 +275,71 @@ export function RecordForm({
   useEffect(() => {
     report(input);
   }, [input]);
-  const definitions = meta?.definitions[entity];
-  const writable = meta?.permissions[entity][id ? 'update' : 'create'];
-  const listed =
-    definitions?.fields.filter(
-      (f) =>
-        !f.readOnly &&
-        // An approval's applicant is whoever raises it; the server sets it.
-        !(entity === 'approvals' && f.key === 'ownerId') &&
-        // A new lead is always new: its status moves with the work (its first
-        // task makes it working), so creating one does not ask for it.
-        !(entity === 'leads' && !id && f.key === 'status') &&
-        !(
-          entity === 'tasks' &&
-          !id &&
-          initial.leadId &&
-          ['companyId', 'opportunityId'].includes(f.key)
-        ) &&
-        !(
-          entity === 'tasks' &&
-          !id &&
-          initial.companyId &&
-          f.key === 'leadId'
-        ) &&
-        // A reason field exists only for the status it explains; hidden
-        // otherwise, so a new record's form does not open with it.
-        !(f.key === 'invalidReason' && input.status !== 'invalid') &&
-        !(f.key === 'churnReason' && input.status !== 'churned') &&
-        !(f.key === 'lostReason' && input.stage !== 'lost') &&
-        !(
-          ['pauseReason', 'resumeAt'].includes(f.key) &&
-          input.stage !== 'paused'
-        ) &&
-        // A result is what came of it; an open task has none yet, and a
-        // new task is open.
-        !(
-          entity === 'tasks' &&
-          f.key === 'result' &&
-          input.status === 'open'
-        ) &&
-        !(entity === 'tasks' && !id && f.key === 'status') &&
-        writable &&
-        (writable.fields === '*' || writable.fields.includes(f.key)),
-    ) ?? [];
-  // A new lead from someone who may assign records may go straight to the
-  // lead pool: its owner is optional, the empty choice reads "Unassigned",
-  // and the server keeps it ownerless (lead-pool.ts). An edit keeps the
-  // owner required: giving a lead back asks why, through "Release to pool".
-  const ownerOptional = entity === 'leads' && !id && Boolean(meta?.assign);
-  const own = ownerOptional
-    ? listed.map((f) => (f.key === 'ownerId' ? { ...f, required: false } : f))
-    : listed;
-  // A task's description says what its title means, so it comes right under
-  // the title.
-  const fields =
-    entity === 'tasks'
-      ? [
-          ...own.filter((f) => f.key === 'name'),
-          ...own.filter((f) => f.key === 'description'),
-          ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
-        ]
-      : own;
+  const formFields = () => {
+    const definitions = meta?.definitions[entity];
+    const writable = meta?.permissions[entity][id ? 'update' : 'create'];
+    const listed =
+      definitions?.fields.filter(
+        (f) =>
+          !f.readOnly &&
+          // An approval's applicant is whoever raises it; the server sets it.
+          !(entity === 'approvals' && f.key === 'ownerId') &&
+          // A new lead is always new: its status moves with the work (its first
+          // task makes it working), so creating one does not ask for it.
+          !(entity === 'leads' && !id && f.key === 'status') &&
+          !(
+            entity === 'tasks' &&
+            !id &&
+            initial.leadId &&
+            ['companyId', 'opportunityId'].includes(f.key)
+          ) &&
+          !(
+            entity === 'tasks' &&
+            !id &&
+            initial.companyId &&
+            f.key === 'leadId'
+          ) &&
+          // A reason field exists only for the status it explains; hidden
+          // otherwise, so a new record's form does not open with it.
+          !(f.key === 'invalidReason' && input.status !== 'invalid') &&
+          !(f.key === 'churnReason' && input.status !== 'churned') &&
+          !(f.key === 'lostReason' && input.stage !== 'lost') &&
+          !(
+            ['pauseReason', 'resumeAt'].includes(f.key) &&
+            input.stage !== 'paused'
+          ) &&
+          // A result is what came of it; an open task has none yet, and a
+          // new task is open.
+          !(
+            entity === 'tasks' &&
+            f.key === 'result' &&
+            input.status === 'open'
+          ) &&
+          !(entity === 'tasks' && !id && f.key === 'status') &&
+          writable &&
+          (writable.fields === '*' || writable.fields.includes(f.key)),
+      ) ?? [];
+    // A new lead from someone who may assign records may go straight to the
+    // lead pool: its owner is optional, the empty choice reads "Unassigned",
+    // and the server keeps it ownerless (lead-pool.ts). An edit keeps the
+    // owner required: giving a lead back asks why, through "Release to pool".
+    const ownerOptional = entity === 'leads' && !id && Boolean(meta?.assign);
+    const own = ownerOptional
+      ? listed.map((f) => (f.key === 'ownerId' ? { ...f, required: false } : f))
+      : listed;
+    // A task's description says what its title means, so it comes right under
+    // the title.
+    const fields =
+      entity === 'tasks'
+        ? [
+            ...own.filter((f) => f.key === 'name'),
+            ...own.filter((f) => f.key === 'description'),
+            ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
+          ]
+        : own;
+    return { fields, ownerOptional };
+  };
+  const { fields, ownerOptional } = formFields();
   // A form the AI filled (review given) highlights the required fields it
   // could not fill, until they are filled.
   // A new lead opens with the fields a salesperson fills first; the rest
@@ -648,6 +472,7 @@ export function RecordForm({
   const choices = (field: Field): { value: string; label: string }[] =>
     fieldChoices(entity, field, meta, text);
   const fieldInput = (field: Field): ReactElement => {
+    const editor = fieldEditor(entity, field);
     const value = input[field.key];
     const label = text(fieldLabelKey(entity, toText(field.key)));
     const common = {
@@ -690,22 +515,15 @@ export function RecordForm({
           onChange={(v) => set(field.key, v || null)}
         />
       );
-    // A related record is searched for, a page at a time. Contacts and deals
-    // are looked for within the chosen company; a converted lead is not
-    // offered, since its work has moved on to what it became.
-    if (
-      field.type === 'relation' &&
-      field.relation &&
-      field.relation !== 'users'
-    )
+    const recordPicker = (target: Entity) => {
       return (
         <RecordPicker
-          entity={field.relation}
+          entity={target}
           label={label}
           value={toText(value ?? '')}
           titles={titles}
           filter={{
-            ...(['contacts', 'opportunities'].includes(field.relation) &&
+            ...(['contacts', 'opportunities'].includes(target) &&
             input.companyId
               ? { companyId: toText(input.companyId) }
               : {}),
@@ -719,7 +537,7 @@ export function RecordForm({
               ? { ownerId: meta.userId }
               : {}),
           }}
-          excludeStatus={field.relation === 'leads' ? 'converted' : undefined}
+          excludeStatus={target === 'leads' ? 'converted' : undefined}
           onChange={(v, picked) => {
             if (picked) {
               pickedNamesRef.current[v] = toText(picked.name);
@@ -741,10 +559,15 @@ export function RecordForm({
           }
         />
       );
-    if (field.type === 'multi' && field.relation && field.relation !== 'users')
+    };
+    // A related record is searched for, a page at a time. Contacts and deals
+    // are looked for within the chosen company; a converted lead is not
+    // offered, since its work has moved on to what it became.
+    if (editor.kind === 'record') return recordPicker(editor.target);
+    if (editor.kind === 'records')
       return (
         <RecordMultiPicker
-          entity={field.relation}
+          entity={editor.target}
           label={label}
           value={arrayValues(value).map(toText)}
           names={titles}
@@ -754,7 +577,7 @@ export function RecordForm({
           onChange={(v) => set(field.key, v)}
         />
       );
-    if (field.type === 'select' || field.type === 'relation')
+    if (editor.kind === 'choice')
       return (
         <Choice
           label={label}
@@ -799,113 +622,15 @@ export function RecordForm({
           onChange={(v) => set(field.key, v)}
         />
       );
-    if (field.type === 'contacts')
+
+    if (editor.kind === 'contacts')
       return (
-        <div className='space-y-2'>
-          {/* One list, a row per contact: who, their role, remove. */}
-          {rows(value).length > 0 && (
-            <div className='divide-y rounded-lg border'>
-              {rows(value).map((contact, index) => (
-                <div
-                  className='grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_auto] items-center gap-2 p-2'
-                  key={
-                    toText(contact.contactId) ||
-                    `${contact.person ? 'new' : 'unselected'}-${index.toString()}`
-                  }
-                >
-                  {/* A person the AI capture found who is not yet the
-                      company's contact (opportunity-capture.tsx): created
-                      with the opportunity, in the list it is linked from. */}
-                  {contact.person ? (
-                    <NewContact
-                      person={contact.person as Data}
-                      company={Boolean(input.companyId)}
-                    />
-                  ) : (
-                    <RecordPicker
-                      entity='contacts'
-                      bare
-                      label={text('entities.contacts')}
-                      value={toText(contact.contactId ?? '')}
-                      exclude={rows(value)
-                        .filter((_, i) => i !== index)
-                        .map((c) => toText(c.contactId ?? ''))
-                        .filter(Boolean)}
-                      titles={titles}
-                      filter={
-                        input.companyId
-                          ? { companyId: toText(input.companyId) }
-                          : undefined
-                      }
-                      onChange={(v) =>
-                        set(
-                          field.key,
-                          rows(value).map((c, i) =>
-                            i === index ? { ...c, contactId: v } : c,
-                          ),
-                        )
-                      }
-                    />
-                  )}
-                  <Choice
-                    label={text('fields.role')}
-                    value={toText(contact.role ?? 'other')}
-                    choices={[
-                      'decisionMaker',
-                      'champion',
-                      'evaluator',
-                      'influencer',
-                      'user',
-                      'blocker',
-                      'other',
-                    ].map((v) => ({
-                      value: v,
-                      label: text(`options.${toText(v)}`),
-                    }))}
-                    onChange={(v) =>
-                      set(
-                        field.key,
-                        rows(value).map((c, i) =>
-                          i === index ? { ...c, role: v } : c,
-                        ),
-                      )
-                    }
-                  />
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='icon'
-                    className='text-muted-foreground hover:text-destructive'
-                    aria-label={text('remove')}
-                    title={text('remove')}
-                    onClick={() =>
-                      set(
-                        field.key,
-                        rows(value).filter((_, i) => i !== index),
-                      )
-                    }
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-          <Button
-            type='button'
-            variant='outline'
-            disabled={!input.companyId}
-            onClick={() =>
-              set(field.key, [
-                ...rows(value),
-                { contactId: '', role: 'other', primary: false },
-              ])
-            }
-          >
-            <Plus />
-            {text('addContact')}
-          </Button>
-        </div>
+        <ContactRows
+          value={value}
+          companyId={input.companyId}
+          titles={titles}
+          onChange={(items) => set(field.key, items)}
+        />
       );
     if (field.type === 'files')
       return (
@@ -935,7 +660,7 @@ export function RecordForm({
       );
     // A task's time: a day, and a time of day and an end when it is at an
     // hour; "date only" and the end are set through it, not drawn apart.
-    if (entity === 'tasks' && field.key === 'dueAt')
+    if (editor.kind === 'taskTime')
       return (
         <TaskTimeField
           id={common.id}
@@ -946,7 +671,7 @@ export function RecordForm({
         />
       );
     // Entered on the laptop's clock; the dialog names that timezone.
-    if (field.type === 'datetime')
+    if (editor.kind === 'datetime')
       return (
         <DateTimeInput
           id={common.id}
@@ -959,24 +684,20 @@ export function RecordForm({
       );
     // A day, picked from a calendar as a task's time is (DatePicker), not a
     // native date input, whose look and format follow the browser.
-    if (field.type === 'date') {
+    if (editor.kind === 'date') {
       const raw = toText(value ?? '');
-      const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(
-        raw.includes('T') ? new Date(raw).toISOString() : raw,
+
+      const day = localDay(
+        (raw.includes('T') ? new Date(raw).toISOString() : raw).slice(0, 10),
       );
-      const day = parts
-        ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]))
-        : undefined;
       return (
-        <DatePicker
+        <InlineDate
           {...common}
           className='w-full'
           value={day}
-          locale={dateLocale(language)}
-          placeholder={toText(text('taskTime.pickDate'))}
-          onChange={(picked) =>
-            set(field.key, picked ? format(picked, 'yyyy-MM-dd') : null)
-          }
+          language={language}
+          placeholder={text('taskTime.pickDate')}
+          onPick={(picked) => set(field.key, picked || null)}
         />
       );
     }
@@ -987,11 +708,7 @@ export function RecordForm({
         <Input
           {...common}
           {...marked}
-          type={
-            field.type === 'email' || field.type === 'number'
-              ? field.type
-              : 'text'
-          }
+          type={inputType(field)}
           value={display}
           maxLength={lengthLimit(field.type)}
           min={field.type === 'number' ? 0 : undefined}
@@ -1017,7 +734,7 @@ export function RecordForm({
       </div>
     );
   };
-  const grid = (
+  const renderGrid = () => (
     <>
       {/* Three fields a row, two or one where the form is narrow: sized by
           the form's own width, which beside the lead capture's panels is
@@ -1096,15 +813,15 @@ export function RecordForm({
                     </span>
                     {(review?.includes(f.key) ||
                       (lead && review?.includes(lead.key))) && (
-                      <Badge variant='warning'>
+                      <StatusBadge tone='warning'>
                         {text('leadCapture.check')}
-                      </Badge>
+                      </StatusBadge>
                     )}
                     {(changed?.includes(f.key) ||
                       (lead && changed?.includes(lead.key))) && (
-                      <Badge variant='ai'>
+                      <StatusBadge tone='ai'>
                         {text('leadCapture.aiChanged')}
-                      </Badge>
+                      </StatusBadge>
                     )}
                   </label>
                   {lead ? (
@@ -1373,10 +1090,10 @@ export function RecordForm({
     return (
       <div className='space-y-4'>
         {typeof notice === 'function' ? notice(unfilled) : notice}
-        {grid}
+        {renderGrid()}
       </div>
     );
-  if (quick && meta) {
+  const quickForm = (meta: Metadata) => {
     const field = (key: string): Field | undefined =>
       fields.find((f) => f.key === key);
     const owner = meta.users.find((u) => u.id === input.ownerId)?.name;
@@ -1650,7 +1367,8 @@ export function RecordForm({
         </DialogContent>
       </Dialog>
     );
-  }
+  };
+  if (quick && meta) return quickForm(meta);
   return (
     <Dialog
       open
@@ -1703,7 +1421,7 @@ export function RecordForm({
                 >
                   <ErrorNotice error={error} />
                   {typeof notice === 'function' ? notice(unfilled) : notice}
-                  {grid}
+                  {renderGrid()}
                 </div>
                 <DialogFooter className='mx-0 mb-0 shrink-0'>
                   {/* A new lead or opportunity: whether the AI follows it up at
@@ -1764,39 +1482,5 @@ export function RecordForm({
         {discardQuestion}
       </DialogContent>
     </Dialog>
-  );
-}
-
-// A person to create as the company's contact with the opportunity: what
-// the text gave, marked new, in place of the picker.
-function NewContact({
-  person,
-  company,
-}: {
-  person: Data;
-  company: boolean;
-}): ReactElement {
-  const { text } = useCrmText();
-  const details = [person.jobTitle, person.phone, person.email]
-    .map((v) => toText(v ?? ''))
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <div
-      className='flex min-w-0 items-center gap-2 px-1 text-sm'
-      title={text(
-        company
-          ? 'dealCapture.newContactHint'
-          : 'dealCapture.newContactNeedsCompany',
-      )}
-    >
-      <Badge variant={company ? 'ai' : 'warning'} className='shrink-0'>
-        {text('dealCapture.newContact')}
-      </Badge>
-      <span className='shrink-0 font-medium'>{toText(person.name)}</span>
-      {details && (
-        <span className='truncate text-muted-foreground'>{details}</span>
-      )}
-    </div>
   );
 }

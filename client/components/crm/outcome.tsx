@@ -6,17 +6,17 @@ import {
   type ReactElement,
 } from 'react';
 import { Check, CircleCheck, Sparkles } from 'lucide-react';
-import { Button } from '../ui/button.js';
-import { Checkbox } from '../ui/checkbox.js';
+import { Button } from '#components/ui/button';
+import { Checkbox } from '#components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
+} from '#components/ui/dialog';
+import { Spinner } from '#components/ui/spinner';
+import { Textarea } from '#components/ui/textarea';
 import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
 import { ErrorNotice } from './common.js';
 import {

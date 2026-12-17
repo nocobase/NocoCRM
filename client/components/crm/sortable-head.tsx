@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
-import { TableHead } from '../ui/table.js';
+import { TableHead } from '#components/ui/table';
 
 const ariaSort = (
   direction: 'asc' | 'desc' | false,

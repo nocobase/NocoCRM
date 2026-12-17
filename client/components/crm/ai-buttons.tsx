@@ -1,8 +1,12 @@
 import { Sparkles } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { Button } from '../ui/button.js';
-import { Spinner } from '../ui/spinner.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Button } from '#components/ui/button';
+import { Spinner } from '#components/ui/spinner';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { useCrmText } from './api.js';
 
 // The buttons that ask the AI to work on a suggestion card (the follow-up,

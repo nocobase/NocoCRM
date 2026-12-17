@@ -1,7 +1,7 @@
 import { useToaster } from '@nocobase/app-client';
 import { HandHelping, Waves } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { Textarea } from '../ui/textarea.js';
+} from '#components/ui/dialog';
+import { Textarea } from '#components/ui/textarea';
 import { errorCode, toText, useCrmApi, useCrmText, useRefresh } from './api.js';
 import { ErrorNotice } from './common.js';
 

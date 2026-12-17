@@ -1,5 +1,5 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
+import { Card, CardContent, CardHeader, CardTitle } from '#components/ui/card';
 import { toText, useCrmText, type Data } from './api.js';
 
 // Won and lost per month as two lines: one axis, two series in fixed

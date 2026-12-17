@@ -4,11 +4,11 @@ import {
   usePersonalSettingsNavigation,
 } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 
 import { Dialog, DialogContent, DialogTitle } from '#components/ui/dialog';
-import PersonalSettingsHomePage from '../pages/me/personal-settings-home.js';
+import { Spinner } from '#components/ui/spinner';
 import { NavigationMenu } from '../layouts/components/navigation-menu.js';
 import {
   useRouteAccess,
@@ -22,6 +22,11 @@ import {
 } from './route-navigation.js';
 import { renderRouteTree } from './route-tree.js';
 import { isPersonalSettingsShell } from './settings-shell.js';
+
+// Keep the unmatched route's fallback page out of the shell bundle.
+const PersonalSettingsHomePage = lazy(
+  () => import('../pages/me/personal-settings-home.js'),
+);
 
 export function PersonalSettingsDialog() {
   const { isOpen, close } = usePersonalSettingsNavigation();
@@ -79,7 +84,14 @@ function DialogBody({ title }: { readonly title: string }) {
             <RouteLeaveBoundary hidden={access.loading}>
               <Routes>
                 {personalRoutes}
-                <Route path='*' element={<PersonalSettingsHomePage />} />
+                <Route
+                  path='*'
+                  element={
+                    <Suspense fallback={<Spinner />}>
+                      <PersonalSettingsHomePage />
+                    </Suspense>
+                  }
+                />
               </Routes>
             </RouteLeaveBoundary>
           </div>

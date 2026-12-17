@@ -1,6 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Button } from '../ui/button.js';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
+import { Button } from '#components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '#components/ui/card';
 import { RecordLink } from './common.js';
 import { SortableTable } from './sortable-table.js';
 import {

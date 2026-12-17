@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { Send, ShieldCheck, ShieldX, Trash2, Undo2 } from 'lucide-react';
-import { Button } from '../ui/button.js';
-import { Textarea } from '../ui/textarea.js';
+import { Button } from '#components/ui/button';
+import { Textarea } from '#components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import {
   toText,
   useCrmApi,
@@ -19,7 +19,7 @@ import {
   type Data,
 } from './api.js';
 import { ErrorNotice } from './common.js';
-import { ConfirmDialog } from '../../pages/crm-detail.js';
+import { ConfirmDialog } from './confirm-dialog.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 
 type Decision = 'submit' | 'withdraw' | 'approve' | 'reject';

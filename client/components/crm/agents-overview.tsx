@@ -7,11 +7,11 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from '../ui/alert.js';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
-import { Switch } from '../ui/switch.js';
+} from '#components/ui/alert';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '#components/ui/card';
+import { Switch } from '#components/ui/switch';
 import {
   relativeTime,
   toText,
@@ -208,16 +208,16 @@ export function AssistantControls({
         />
       ) : null}
       {!on ? (
-        <Badge className='shrink-0' variant='muted'>
+        <StatusBadge className='shrink-0' tone='muted'>
           {text('agents.off')}
-        </Badge>
+        </StatusBadge>
       ) : (
         // On as its switch says, whether or not a model can answer: the
         // page's banner says why nothing answers (NoModelBanner), never
         // the card.
-        <Badge className='shrink-0' variant='success'>
+        <StatusBadge className='shrink-0' tone='success'>
           {text('agents.enabledTag')}
-        </Badge>
+        </StatusBadge>
       )}
     </>
   );
@@ -308,7 +308,7 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
                   onError={setError}
                 />
               ) : null}
-              <Badge variant={automatic ? 'success' : 'muted'}>
+              <StatusBadge tone={automatic ? 'success' : 'muted'}>
                 {text(
                   !enabled
                     ? 'agents.off'
@@ -316,7 +316,7 @@ function AgentCard({ agent }: { agent: AgentName }): ReactElement {
                       ? 'agents.enabledTag'
                       : 'agents.overview.manualOnly',
                 )}
-              </Badge>
+              </StatusBadge>
             </span>
           )}
         </CardTitle>
@@ -416,9 +416,9 @@ function CaptureCard(): ReactElement {
                   label='agents.overview.allowCapture'
                 />
               ) : null}
-              <Badge variant={on ? 'success' : 'muted'}>
+              <StatusBadge tone={on ? 'success' : 'muted'}>
                 {text(on ? 'agents.enabledTag' : 'agents.off')}
-              </Badge>
+              </StatusBadge>
             </span>
           ) : null}
         </CardTitle>
