@@ -43,6 +43,12 @@ function: Sign-in and page access
     "permission": true
   },
   {
+    "key": "access-workspace-without-leads",
+    "title": "Open an authorized CRM page without access to leads",
+    "expected": "A company viewer sees only companies in their assigned scope, and a CRM settings manager can open General. Neither user can view lead records.",
+    "permission": true
+  },
+  {
     "key": "access-settings-admin-only",
     "title": "Open administrative pages with the required access",
     "expected": "The administrator can open General, Users and Roles and permissions. Sales users without administrative grants cannot open these pages. Demo data is available only on a dedicated demo deployment.",
