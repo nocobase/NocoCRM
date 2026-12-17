@@ -1369,23 +1369,10 @@ export class WhatsAppService {
       .execute();
     for (const file of files) {
       if (used.has(toText(file.id))) continue;
-      // Media already lost, or a storage no longer configured, has nothing
-      // to free: its rows still go, and the other files with them.
-      try {
-        await this.container
-          .resolve(driveManagerToken)
-          .use(toText(file.disk))
-          .delete(toText(file.key));
-      } catch (error) {
-        if (this.container.has(loggingToken))
-          this.container
-            .resolve(loggingToken)
-            .getLogger('crm-whatsapp')
-            .warn(
-              { err: error, fileId: toText(file.id) },
-              'demo media not deleted from storage',
-            );
-      }
+      await this.container
+        .resolve(driveManagerToken)
+        .use(toText(file.disk))
+        .delete(toText(file.key));
       await this.query
         .deleteFrom('crmFileUploads')
         .where('id', '=', file.id)

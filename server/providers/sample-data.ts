@@ -6,7 +6,7 @@ import { ServiceProvider } from '@nocobase/service-provider';
 import { demoServices } from '../routes/demo-services.js';
 import { crmActor, ROOT_SET } from './crm/authorization.js';
 import { crmToken } from './crm/index.js';
-import { DEMO_MARKER, isFailedImport, populateDemo } from './crm/demo.js';
+import { DEMO_MARKER, populateDemo } from './crm/demo.js';
 import { whatsappToken } from './crm/whatsapp/service.js';
 import { toText } from './crm/schema.js';
 
@@ -34,15 +34,14 @@ export default class SampleDataProvider extends ServiceProvider<Application> {
 
 async function buildSampleData(app: Application): Promise<void> {
   const crm = app.container.resolve(crmToken);
-  // A dataset already there (an earlier import) is the sample; one whose
-  // rollback was left unfinished is taken back and built again.
+  // A dataset already there (an earlier import) is the sample.
   const present = await crm.database
     .query()
     .selectFrom('crmSettings')
-    .select('value')
+    .select('id')
     .where('id', '=', DEMO_MARKER)
     .executeTakeFirst();
-  if (present && !isFailedImport(present.value)) return;
+  if (present) return;
   const authz = app.container.resolve(authorizationToken);
   const owner = await initialAdministrator(app);
   if (!owner)
@@ -58,10 +57,6 @@ async function buildSampleData(app: Application): Promise<void> {
     : 'en-US';
   const { demoAccounts, demoMailboxes, demoChats, demoInbox } =
     demoServices(app);
-  // Several instances starting on one database: one builds the sample; the
-  // others are refused (demoExists) and import nothing. Their run is left
-  // unrecorded, so a later start finds the sample, or builds it should that
-  // import have failed.
   await populateDemo(
     crm,
     authz,
