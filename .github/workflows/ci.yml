@@ -47,6 +47,9 @@ jobs:
       postgres:
         image: postgres:16
         env:
+          # The seed provider checks the database name before writing, even
+          # when the test harness gives each case a separate schema.
+          POSTGRES_DB: test_nococrm
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432/tcp
@@ -72,4 +75,4 @@ jobs:
           PGPORT: ${{ job.services.postgres.ports['5432'] }}
           PGUSER: postgres
           PGPASSWORD: postgres
-          PGDATABASE: postgres
+          PGDATABASE: test_nococrm

@@ -637,14 +637,19 @@ it('refuses to start the dataset outside an isolated instance', async () => {
   await expect(start({ ...perf, 'server.host': '0.0.0.0' })).rejects.toThrow(
     /loopback listener/,
   );
-  await expect(
-    start({
-      ...perf,
-      'database.connections.main': {
-        dialect: 'postgres',
-        host: '127.0.0.1',
-        database: 'production',
-      },
-    }),
-  ).rejects.toThrow(/local test database/);
+  // The PostgreSQL harness isolates schemas. A test schema alone must never
+  // qualify a shared database for performance writes.
+  for (const target of [
+    { database: 'production' },
+    { database: 'postgres', schema: 'nbt_08h5531_12345_1_1_abcdef_0' },
+  ])
+    await expect(
+      start({
+        ...perf,
+        'database.connections.main': {
+          ...perf['database.connections.main'],
+          ...target,
+        },
+      }),
+    ).rejects.toThrow(/local test database/);
 });

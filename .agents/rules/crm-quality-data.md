@@ -12,6 +12,8 @@ Keep the WhatsApp number in demo mode. With a test-only application encryption k
 
 The main database must be SQLite (for example `DB_FILENAME=/path/to/quality.sqlite`) or loopback PostgreSQL/MySQL (`DB_DATABASE=quality`). Test names are `quality`, a suffixed `quality_…` or `quality-…`, `test_…` or the database test harness's `nbt_…`. SQLite files end in `.sqlite` or `.db`. The default disk must be local filesystem storage.
 
+For PostgreSQL tests, create a dedicated database and set `PGDATABASE=test_nococrm` as in CI. The harness creates an `nbt_…` schema per case inside that database. A test schema alone does not qualify the default `postgres` database for seeding.
+
 `server/config/app.ts` declares the settings. The last provider in `server/providers/index.ts`, `server/test-data/provider.ts`, awaits generation in `ready()` and writes `quality/manifest.json` in application storage. A missing switch skips all fixture work. A failed isolation check stops startup before fixture writes.
 
 ## Data and permissions
