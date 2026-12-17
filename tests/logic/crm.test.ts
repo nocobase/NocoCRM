@@ -14922,7 +14922,15 @@ describe('WhatsApp', () => {
     expect(list.status).toBe(200);
     const { data } = (await list.json()) as { data: Row[] };
     const row = data.find((r) => r.name === 'Stranger');
-    expect(row).toMatchObject({ state: 'unlinked' });
+    expect(row).toMatchObject({
+      state: 'unlinked',
+      last: { text: 'Do you ship to Brazil?' },
+    });
+    const first = await request(
+      '/whatsapp/conversations?view=unlinked&pageSize=1',
+      'rep',
+    );
+    expect(await first.json()).toMatchObject({ data: [data[0]] });
     // Nobody is told; it waits under Unlinked.
     expect(
       (await outbox('manager', 'whatsappNew')).some(
