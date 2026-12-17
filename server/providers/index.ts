@@ -7,6 +7,7 @@ import DemoModeProvider from './demo-mode.js';
 import SampleDataProvider from './sample-data.js';
 import ConversationSharingProvider from './conversation-sharing.js';
 import SubmissionProvider from './submission.js';
+import TestDataProvider from '../test-data/provider.js';
 
 // Application change: the template's user-roles provider is replaced by the
 // CRM's own role scope, registered by CrmProvider (server/providers/crm/user-roles.ts).
@@ -26,6 +27,9 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   // The template's (2.0.0-beta.7): the people the Agents plugin shares
   // conversations with and names.
   ConversationSharingProvider,
+  // Application change: the quality test dataset, built only when an
+  // isolated test instance sets APP_TEST_DATA (server/test-data/).
+  TestDataProvider,
 ];
 
 export default serviceProviders;
