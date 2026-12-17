@@ -146,6 +146,24 @@ describe('the approval review card', () => {
     ).toBe(true);
   });
 
+  // Drawn while the AI still worked, the card takes the comment it then
+  // drafts.
+  it('fills in the comment the AI drafts once it is done', () => {
+    const card = (shown: typeof entry) => (
+      <ReviewPanel
+        entry={shown}
+        approvalId='approval-1'
+        approvalName='九折申请'
+        onChanged={() => Promise.resolve()}
+      />
+    );
+    const view = render(
+      card({ ...entry, status: 'running' as never, ai: {} as never }),
+    );
+    view.rerender(card(entry));
+    expect(screen.getByDisplayValue('同意。')).toBeTruthy();
+  });
+
   it('offers only Discuss to anyone but the approver', () => {
     state.approval = { approverId: 'someone-else', status: 'pending' };
     const { container } = render(

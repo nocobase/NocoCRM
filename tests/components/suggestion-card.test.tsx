@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,21 +10,28 @@ import { crmZh } from '../../client/locales/crm/index.js';
 
 const state = vi.hoisted(() => ({
   data: {} as Record<string, unknown>,
+  // Each query's poll, by its path.
+  polls: {} as Record<string, ((data: unknown) => number | false) | undefined>,
 }));
 
 vi.mock('../../client/components/crm/lead-evaluation.js', () => ({
+  // Remembers the card it was first drawn for, as a panel's own state does.
   VerdictPanel: ({
     entry,
     heading,
   }: {
     entry: { id: string };
     heading: React.ReactNode;
-  }) => (
-    <div>
-      {heading}
-      <p>verdict {entry.id}</p>
-    </div>
-  ),
+  }) => {
+    const [first] = useState(entry.id);
+    return (
+      <div>
+        {heading}
+        <p>verdict {entry.id}</p>
+        <p>drawn for {first}</p>
+      </div>
+    );
+  },
 }));
 vi.mock('../../client/components/crm/approval-review.js', () => ({
   ReviewPanel: ({ entry }: { entry: { id: string } }) => (
@@ -59,10 +67,14 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
   return {
     ...actual,
     useCrmText: () => ({ text, language: 'zh-CN' }),
-    useCrmQuery: (path: string) => ({
-      isLoading: false,
-      data: state.data[path],
-    }),
+    useCrmQuery: (
+      path: string,
+      _enabled?: boolean,
+      options: { refetchInterval?: (data: unknown) => number | false } = {},
+    ) => {
+      state.polls[path] = options.refetchInterval;
+      return { isLoading: false, data: state.data[path] };
+    },
   };
 });
 
@@ -122,6 +134,33 @@ describe('a suggestion in a conversation', () => {
       <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />,
     );
     expect(screen.getByText(/这条建议已被新的建议替换/u)).toBeTruthy();
+  });
+
+  // Asked for or redone here, the card is read again while the AI works,
+  // and the one that replaces it is drawn afresh.
+  it('is read again while the AI works, and drawn afresh once redone', () => {
+    const path = 'leads/lead-1/evaluations/latest';
+    state.data[path] = entry('e1');
+    const card = (
+      <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />
+    );
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>{card}</MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const poll = state.polls[path];
+    expect(poll?.({ status: 'running' })).toBe(4000);
+    expect(poll?.({ status: 'pending' })).toBe(false);
+    expect(screen.getByText('drawn for e1')).toBeTruthy();
+    state.data[path] = entry('e2', 'e1');
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>{card}</MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('verdict e2')).toBeTruthy();
+    expect(screen.getByText('drawn for e2')).toBeTruthy();
   });
 
   it("shows an approval's review as its approver's card", () => {
