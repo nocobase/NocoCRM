@@ -20,6 +20,7 @@ import {
 } from '../../server/providers/crm/schema.js';
 import { objectNames } from '../../server/routes/schemas/records.js';
 import { aiWorkers } from '../../server/routes/context.js';
+import { QUALITY_ENTITIES } from '../../server/test-data/quality/identities.js';
 import {
   qualityValues,
   seedQualityData,
@@ -192,6 +193,27 @@ type ApiDocument = {
   paths: Record<string, Record<string, { 'x-cli'?: { action?: string } }>>;
 };
 
+// A delete must use the spare record and its delete permissions. Falling
+// back to the normal binding or the base edit list changes the expected caller.
+function deleteTargets(manifest: QualityManifest) {
+  return QUALITY_ENTITIES.map((entity) => {
+    const { param } = objectNames[entity];
+    const path = `/api/${entity}/{${param}}`;
+    const operation = `DELETE ${path}`;
+    const rows = manifest.entities[definitions[entity].table];
+    const spare = rows.find(
+      (row) => row.ownerKey === 'representative' && row.kind === 'spare',
+    );
+    if (!spare?.id) throw new Error(`No spare record for ${operation}.`);
+    expect(manifest.bindings.paths[operation]).toEqual({ [param]: spare.id });
+    const overrides = manifest.protected
+      .filter((entry) => entry.on?.includes(operation))
+      .map((entry) => entry.id);
+    expect(overrides.sort()).toEqual(rows.map((row) => row.id).sort());
+    return { method: 'DELETE', path, targets: [spare.id] };
+  });
+}
+
 function checkManifestOperations(
   manifest: QualityManifest,
   document: ApiDocument,
@@ -228,6 +250,8 @@ function checkManifestOperations(
   const ids = new Set(base.map((entry) => entry.id));
   expect(ids.size).toBe(base.length);
   for (const entry of manifest.protected) expect(ids.has(entry.id)).toBe(true);
+  for (const { path } of deleteTargets(manifest))
+    expect(document.paths[path]?.delete).toBeDefined();
   const patterns = new Set([
     ...Object.keys(manifest.bindings.paths),
     ...manifest.protected.flatMap((entry) => entry.on ?? []),
@@ -486,6 +510,7 @@ test(
       const colleagues = await call(key, 'GET', '/api/colleagues');
       expect(colleagues.ok).toBe(grants.includes('crm.leads/view'));
     }
+    expect(app.config.revisions?.().store).toBe(expectedRevision);
     // Without a run's conversation this operation returns 200 but shows
     // nothing, even to a caller without access to the suggestion.
     for (const key of ['member', 'otherRepresentative']) {
@@ -678,6 +703,10 @@ if (engine)
       expect(sessions).toContain(key);
     expect(report.coverage).toMatchObject({ unused: [], uncovered: [] });
     expect(report.coverage.operations).toBeGreaterThan(0);
+    for (const target of deleteTargets(manifest))
+      expect(report.results).toContainEqual(
+        expect.objectContaining({ ...target, outcome: 'passed' }),
+      );
   });
 
 test('refuses a database holding business data it did not write', async ({
