@@ -277,6 +277,13 @@ function isImporting(value: unknown): boolean {
   return object(parsed).importing === true;
 }
 
+// A failed import whose rollback could not finish (cleanupDemoArtifacts):
+// its manifest stays so the next import takes the rest back first.
+export function isFailedImport(value: unknown): boolean {
+  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+  return object(parsed).failed === true;
+}
+
 // A claim no import holds any more: last moved on ten minutes ago or more
 // and not run by this process, as when the server was stopped mid-import
 // (one that fails takes its claim back). It counts as none: nothing shows
@@ -284,6 +291,7 @@ function isImporting(value: unknown): boolean {
 // keeps it in the claim) and claims the marker again.
 const STALE_IMPORT_MS = 10 * 60 * 1000;
 function abandoned(row: Row): boolean {
+  if (isFailedImport(row.value)) return true;
   if (!isImporting(row.value) || importPercent !== undefined) return false;
   const at = Date.parse(toText(row.updatedAt));
   return !Number.isNaN(at) && Date.now() - at >= STALE_IMPORT_MS;
@@ -300,7 +308,8 @@ export async function demoLanguageOf(
     .select('value')
     .where('id', '=', DEMO_MARKER)
     .executeTakeFirst();
-  const manifest = row ? parseManifest(row.value) : undefined;
+  const manifest =
+    row && !isFailedImport(row.value) ? parseManifest(row.value) : undefined;
   return manifest ? (manifest.language ?? 'zh-CN') : undefined;
 }
 
@@ -389,8 +398,10 @@ export async function populateDemo(
     if (claim.settings)
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
     // The import's own error is what the administrator reads: a cleanup
-    // that fails as well (cleanupDemoArtifacts still clears the marker, so
-    // the import can be tried again at once) does not replace it.
+    // that fails as well does not replace it. The import can be tried again
+    // at once either way: a media cleanup failure still clears the marker,
+    // and a rollback left unfinished keeps its manifest for the retry to
+    // take back first (cleanupDemoArtifacts).
     await cleanupDemoArtifacts(
       service,
       claim.manifest,
@@ -3392,9 +3403,14 @@ export async function restoreDemoImporter(service: CrmService, value: unknown) {
 }
 
 // A failed or abandoned sample import shares its database with real records.
-// Only the manifest's own artifacts can be taken back here. The marker goes
-// whatever fails on the way, so a new import is not refused (as one under
-// way) for the ten minutes a claim takes to count as abandoned.
+// Only the manifest's own artifacts can be taken back here. Taking back the
+// importer's manager role and the rows is what matters: should either fail,
+// the manifest stays, marked failed, and the next import (populateDemo)
+// takes it back before writing anything, rather than keeping a role it would
+// read as the importer's own or writing a second dataset beside the first.
+// Otherwise the marker goes whatever the media cleanup does, so a new import
+// is not refused (as one under way) for the ten minutes a claim takes to
+// count as abandoned.
 export async function cleanupDemoArtifacts(
   service: CrmService,
   manifest: Manifest | undefined,
@@ -3403,8 +3419,9 @@ export async function cleanupDemoArtifacts(
   whatsapp?: WhatsAppService,
 ) {
   setDemoMailLanguage(undefined);
-  try {
-    if (manifest) {
+  const query = service.database.query();
+  if (manifest) {
+    try {
       await restoreDemoImporter(service, manifest);
       if (mailboxes)
         for (const { userId, accountId } of manifest.mailAccounts ?? [])
@@ -3412,12 +3429,23 @@ export async function cleanupDemoArtifacts(
       if (chats && manifest.chats?.length)
         await chats.remove(manifest.chats).catch(() => undefined);
       await deleteRecords(service, manifest);
-      if (manifest.whatsapp?.fileIds?.length)
-        await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+    } catch (error) {
+      await query
+        .updateTable('crmSettings')
+        .set({
+          value: JSON.stringify({ ...manifest, importing: true, failed: true }),
+          updatedAt: new Date(),
+        })
+        .where('id', '=', DEMO_MARKER)
+        .execute();
+      throw error;
     }
+  }
+  try {
+    if (manifest?.whatsapp?.fileIds?.length)
+      await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
   } finally {
-    await service.database
-      .query()
+    await query
       .deleteFrom('crmSettings')
       .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
       .execute();

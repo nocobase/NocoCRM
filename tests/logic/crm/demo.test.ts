@@ -213,6 +213,122 @@ describe('demo dataset', () => {
     expect(await marker()).toEqual([]);
   }, 120000);
 
+  it.each([
+    ['taking back the manager role', 'role'],
+    ['deleting the records', 'records'],
+  ] as const)(
+    'keeps the manifest when %s fails, and the next import takes the rest back first',
+    async (_what, fault) => {
+      const role = roleKey('sales-manager');
+      const managers = async () =>
+        (await service.authz.permissionSets.listAssignments(role)).filter(
+          (a) => a.subject.type === 'user' && a.subject.id === 'admin',
+        );
+      const files = async () =>
+        (await database.query().selectFrom('crmFiles').select('id').execute())
+          .map((f) => toText(f.id))
+          .sort();
+      const marker = async () => {
+        const row = await database
+          .query()
+          .selectFrom('crmSettings')
+          .select('value')
+          .where('id', '=', DEMO_MARKER)
+          .executeTakeFirst();
+        return row
+          ? (JSON.parse(toText(row.value)) as {
+              failed?: boolean;
+              records: { entity: string; id: string }[];
+            })
+          : undefined;
+      };
+      const leads = (ids: string[]) =>
+        database
+          .query()
+          .selectFrom('crmLeads')
+          .select('id')
+          .where('id', 'in', ids)
+          .execute();
+      expect(await managers()).toEqual([]);
+      const filesBefore = await files();
+      const {
+        demoAccounts: accounts,
+        demoMailboxes,
+        demoChats,
+      } = demoPlugins();
+      const tryImport = (options: DemoImportOptions) =>
+        populateDemo(
+          service,
+          service.authz,
+          actor('admin'),
+          accounts,
+          'en-US',
+          demoMailboxes,
+          demoChats,
+          whatsapp,
+          options,
+        );
+      // The rollback's own step fails once, right after the import does:
+      // taking back the role, or the records' transaction, which comes
+      // straight after it.
+      const permissionSets = service.authz.permissionSets;
+      const replace =
+        permissionSets.replaceSubjectAssignments.bind(permissionSets);
+      const roleSpy = vi.spyOn(permissionSets, 'replaceSubjectAssignments');
+      const transactionSpy = vi.spyOn(service.database, 'transaction');
+      try {
+        await expect(
+          tryImport({
+            progress: async (fraction) => {
+              if (fraction !== 0.99) return;
+              if (fault === 'role')
+                roleSpy.mockRejectedValueOnce(new Error('Role not taken back'));
+              else
+                roleSpy.mockImplementationOnce(async (input) => {
+                  await replace(input);
+                  transactionSpy.mockRejectedValueOnce(
+                    new Error('Records not deleted'),
+                  );
+                });
+              throw new Error('Final checkpoint failed');
+            },
+          }),
+        ).rejects.toThrow('Final checkpoint failed');
+        expect(transactionSpy).toHaveBeenCalled();
+      } finally {
+        roleSpy.mockRestore();
+        transactionSpy.mockRestore();
+      }
+
+      // What could not be taken back is still recorded, for the retry.
+      const left = await marker();
+      expect(left?.failed).toBe(true);
+      const leadIds = (left?.records ?? [])
+        .filter((r) => r.entity === 'leads')
+        .map((r) => r.id);
+      expect(leadIds.length).toBeGreaterThan(0);
+      expect(await leads(leadIds)).toHaveLength(leadIds.length);
+      expect(await managers()).toHaveLength(fault === 'role' ? 1 : 0);
+
+      // Retried at once: the leftover goes before anything new is written.
+      await expect(
+        tryImport({
+          progress: async (fraction) => {
+            if (fraction !== 0.05) return;
+            expect(await leads(leadIds)).toEqual([]);
+            expect(await managers()).toHaveLength(1);
+            throw new Error('Retried');
+          },
+        }),
+      ).rejects.toThrow('Retried');
+      expect(await marker()).toBeUndefined();
+      expect(await managers()).toEqual([]);
+      expect(await leads(leadIds)).toEqual([]);
+      expect(await files()).toEqual(filesBefore);
+    },
+    240000,
+  );
+
   it('removes the demo media rows when their stored files are already gone', async () => {
     const lost = await whatsapp.storeFile(
       new File(['lost'], 'lost.txt', { type: 'text/plain' }),
@@ -242,21 +358,41 @@ describe('demo dataset', () => {
 
   it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {
     // A demo account someone disabled, and someone's real account that
-    // happens to have a demo username.
-    await database
-      .query()
-      .updateTable('user')
-      .set({ disabledAt: new Date().toISOString() })
+    // happens to have a demo username. An earlier Chinese import made the
+    // demo account; without one, it is made here as such an import would.
+    const query = database.query();
+    const earlier = await query
+      .selectFrom('user')
+      .select('id')
       .where('username', '=', 'liming')
-      .execute();
-    await database
-      .query()
+      .executeTakeFirst();
+    const limingId = earlier ? toText(earlier.id) : 'disabled-liming';
+    if (earlier)
+      await query
+        .updateTable('user')
+        .set({ disabledAt: new Date().toISOString() })
+        .where('id', '=', limingId)
+        .execute();
+    else
+      await query
+        .insertInto('user')
+        .values({
+          id: limingId,
+          name: '李明',
+          username: 'liming',
+          email: 'liming@demo.example',
+          disabledAt: new Date().toISOString(),
+        })
+        .execute();
+    expect(
+      (await service.users(actor('admin'))).find((u) => u.id === limingId),
+    ).toMatchObject({ disabled: true });
+    await query
       .updateTable('user')
       .set({ username: 'zhaomin-old' })
       .where('username', '=', 'zhaomin')
       .execute();
-    await database
-      .query()
+    await query
       .insertInto('user')
       .values({
         id: 'real-zhaomin',
@@ -268,9 +404,9 @@ describe('demo dataset', () => {
     passwordResets.length = 0;
     await importDemo();
     const users = await service.users(actor('admin'));
-    expect(users.find((u) => u.username === 'liming')).toMatchObject({
-      disabled: false,
-    });
+    expect(users.filter((u) => u.username === 'liming')).toEqual([
+      expect.objectContaining({ id: limingId, disabled: false }),
+    ]);
     expect(passwordResets).toContain('real-zhaomin');
     expect(users.find((u) => u.id === 'real-zhaomin')).toMatchObject({
       disabled: false,
