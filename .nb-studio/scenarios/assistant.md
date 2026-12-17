@@ -50,6 +50,16 @@ function: AI assistant
     "expected": "The approved steps are reflected in the linked records."
   },
   {
+    "key": "assistant.plan-reuse",
+    "title": "Repeat a request while the same plan is pending",
+    "expected": "The conversation still has only one plan awaiting confirmation for that change."
+  },
+  {
+    "key": "assistant.plan-expired",
+    "title": "Request the same change after the original plan expires",
+    "expected": "A new plan is available for confirmation in the same conversation."
+  },
+  {
     "key": "assistant.revise",
     "title": "Correct a proposed step",
     "expected": "The revised plan shows the edited value before execution."
@@ -58,6 +68,16 @@ function: AI assistant
     "key": "assistant.void",
     "title": "Cancel a proposed change",
     "expected": "The plan is void and the target record keeps its original values."
+  },
+  {
+    "key": "assistant.void-revised",
+    "title": "Cancel a plan while another tab saves a revision",
+    "expected": "If the revision is saved first, the updated plan remains pending with the edited values."
+  },
+  {
+    "key": "assistant.void-executed",
+    "title": "Cancel a plan while another tab confirms it",
+    "expected": "If the change takes effect first, the plan still shows that it was executed."
   },
   {
     "key": "assistant.stale",

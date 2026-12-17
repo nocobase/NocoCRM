@@ -12347,22 +12347,83 @@ describe('agents and plans', () => {
     expect(listed.data.map((p: { id: string }) => p.id)).toContain(second.id);
   });
 
-  it('lists a plan past its time as expired without writing, and stores it so on a decision', async () => {
+  const proposeLead = async (name: string) => {
     const created = await (
       await asRun('/plans', ['crm.plans/create'], 'POST', {
-        title: 'A lead from the fair',
+        title: `Register ${name}`,
         steps: [
           {
             op: 'record.create',
             params: {
               entity: 'leads',
-              values: { name: 'Fair visitor', source: 'exhibition' },
+              values: { name, source: 'exhibition' },
             },
           },
         ],
       })
     ).json();
-    const plan = created.data as PlanOutcome['plan'];
+    return created.data as PlanOutcome['plan'];
+  };
+
+  it.each(['execute', 'revise'] as const)(
+    'rejects a void when %s wins after the plan was read',
+    async (action) => {
+      const plan = await proposeLead(`Concurrent ${action}`);
+      const get = plans.get.bind(plans);
+      // Finish the other request between the void's read and its write.
+      const read = vi
+        .spyOn(plans, 'get')
+        .mockImplementationOnce(async (user, id) => {
+          const pending = await get(user, id);
+          if (action === 'execute')
+            await plans.execute(user, id, { revision: pending.revision });
+          else
+            await plans.revise(user, id, {
+              revision: pending.revision,
+              position: 1,
+              values: { name: 'Revised visitor' },
+            });
+          return pending;
+        });
+      try {
+        const response = await request(
+          `/plans/${plan.id}/void`,
+          'rep',
+          'POST',
+          {
+            revision: plan.revision,
+          },
+        );
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { reason: 'CONFLICT' },
+        });
+      } finally {
+        read.mockRestore();
+      }
+      const current = await plans.get(actor('rep'), plan.id);
+      if (action === 'execute')
+        expect(current).toMatchObject({
+          status: 'executed',
+          steps: [{ status: 'done' }],
+        });
+      else
+        expect(current).toMatchObject({
+          status: 'pending',
+          revision: plan.revision + 1,
+          decidedAt: null,
+          steps: [{ params: { values: { name: 'Revised visitor' } } }],
+        });
+      expect(
+        planOutcomes
+          .filter((outcome) => outcome.plan.id === plan.id)
+          .map((outcome) => outcome.decision),
+      ).toEqual(action === 'execute' ? ['executed'] : []);
+    },
+  );
+
+  it('lists a plan past its time as expired without writing, and stores it so on a decision', async () => {
+    const plan = await proposeLead('Fair visitor');
     const stored = () =>
       service.database
         .query()
@@ -12389,6 +12450,10 @@ describe('agents and plans', () => {
     ).toBe('expired');
     // Only read: the row still says pending.
     expect(await stored()).toBe('pending');
+    const replacement = await proposeLead('Fair visitor');
+    expect(replacement.id).not.toBe(plan.id);
+    expect(replacement.status).toBe('pending');
+    expect((await proposeLead('Fair visitor')).id).toBe(replacement.id);
     const late = await request(`/plans/${plan.id}/execute`, 'rep', 'POST', {
       revision: plan.revision,
     });
