@@ -19,7 +19,7 @@ import {
   type Data,
 } from './api.js';
 import { ErrorNotice } from './common.js';
-import { ConfirmDialog } from '../../pages/crm-detail.js';
+import { ConfirmDialog } from './confirm-dialog.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 
 type Decision = 'submit' | 'withdraw' | 'approve' | 'reject';

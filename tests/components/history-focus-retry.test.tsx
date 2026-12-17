@@ -52,7 +52,8 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
   };
 });
 
-const { HistoryFeed } = await import('../../client/pages/crm-detail.js');
+const { HistoryFeed } =
+  await import('../../client/components/crm/timeline/history-feed.js');
 
 describe('a timeline sent to an entry further down', () => {
   it('stops at a page that failed, offering to try again', async () => {

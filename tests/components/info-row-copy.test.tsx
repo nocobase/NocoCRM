@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // Each particular of a record copies as it reads, from a button its row
 // shows on hover.
 
-const { InfoRow } = await import('../../client/pages/crm-detail.js');
+const { InfoRow } = await import('../../client/components/crm/record-info.js');
 
 afterEach(cleanup);
 

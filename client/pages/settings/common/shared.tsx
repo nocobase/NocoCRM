@@ -1,13 +1,5 @@
-// What the administration pages (Users, Permission sets, API keys,
-// Scheduled tasks) share as components: how a failed load reads, the table
-// skeleton, a confirmation that runs its action, a field that copies a
-// secret, a form in a route dialog, a text field, truncated cells and
-// route tabs. Template 1.0.0-beta.60 removed the settings area and the
-// plugins' own pages; these pages are the application's, built on the
-// plugins' APIs. Functions and hooks are in ./hooks.ts.
 import { useToaster, copyText } from '@nocobase/app-client';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
-import { useAuthentication } from '@nocobase/app-plugin-authentication/client';
 import { AlertCircleIcon, CheckIcon, CopyIcon } from 'lucide-react';
 import {
   useCallback,
@@ -18,15 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, type To } from 'react-router';
-
 import { FORM_SUBMIT_EVENT } from '#components/discard-guard';
 import { RouteDialog } from '#components/route-dialog';
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from '#components/ui/alert';
+import { Alert, AlertDescription } from '#components/ui/alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,66 +40,8 @@ import {
 import { Skeleton } from '#components/ui/skeleton';
 import { Spinner } from '#components/ui/spinner';
 import { useRouteOverlay } from '#components/use-route-overlay';
-
 import { errorStatus, useAdminText, useFailureText } from './hooks.js';
-
-/**
- * A failed load in the page (guideline S4): 401 offers signing in again, 403 and 404 explain without a retry, anything
- * else offers Retry. `back` is where a missing record's page leads.
- */
-export function LoadFailure({
-  error,
-  what,
-  onRetry,
-  back,
-  notFound = false,
-}: {
-  readonly error: unknown;
-  /** The record is gone though nothing failed, as a user missing from the list. */
-  readonly notFound?: boolean;
-  readonly what: string;
-  readonly onRetry?: () => void;
-  readonly back?: { readonly to: string; readonly label: string };
-}): ReactElement {
-  const { text } = useAdminText();
-  const { refresh } = useAuthentication();
-  const status = notFound ? 404 : errorStatus(error);
-  const action =
-    status === 401 ? (
-      <Button variant='outline' size='sm' onClick={() => void refresh()}>
-        {text('common.signInAgain')}
-      </Button>
-    ) : status === 404 && back ? (
-      <Button
-        variant='outline'
-        size='sm'
-        nativeButton={false}
-        render={<Link to={back.to} />}
-      >
-        {back.label}
-      </Button>
-    ) : status === 403 || status === 404 || !onRetry ? null : (
-      <Button variant='outline' size='sm' onClick={onRetry}>
-        {text('common.retry')}
-      </Button>
-    );
-  return (
-    <Alert variant='destructive'>
-      <AlertCircleIcon />
-      <AlertTitle>{text('common.loadFailed', { what })}</AlertTitle>
-      <AlertDescription>
-        {status === 401
-          ? text('common.sessionEnded')
-          : status === 403
-            ? text('common.forbidden', { what })
-            : status === 404
-              ? text('common.notFound')
-              : text('common.network')}
-      </AlertDescription>
-      {action ? <AlertAction>{action}</AlertAction> : null}
-    </Alert>
-  );
-}
+export { LoadFailure } from '../../../components/load-failure.js';
 
 /** Skeleton rows shaped like a table, named "Loading" (guideline S1). */
 export function TableSkeleton({

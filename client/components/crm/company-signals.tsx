@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#components/ui/dialog';
-import { InfoGroup, InfoRow } from '../../pages/crm-detail.js';
+import { InfoGroup, InfoRow } from './record-info.js';
 import { ErrorNotice, Loading } from './common.js';
 import {
   errorCode,

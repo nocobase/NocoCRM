@@ -164,15 +164,12 @@ vi.mock('../../client/components/crm/schedules.js', async (importOriginal) => ({
   useSchedulesKey: () => ['schedules'],
 }));
 // The same key as the daily task's follower reads it, inside that module.
-vi.mock(
-  '../../client/pages/settings/common/hooks.js',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('../../client/pages/settings/common/hooks.js')
-    >()),
-    useAdminQueryKey: () => ['admin'],
-  }),
-);
+vi.mock('../../client/components/admin-hooks.js', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('../../client/components/admin-hooks.js')
+  >()),
+  useAdminQueryKey: () => ['admin'],
+}));
 vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useApiClient: () => ({ request: vi.fn() }),

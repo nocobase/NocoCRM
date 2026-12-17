@@ -55,18 +55,18 @@ import {
   Ban,
   CircleCheck,
 } from 'lucide-react';
-import { Button } from '../components/ui/button.js';
-import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs.js';
+import { Button } from '#components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '#components/ui/tabs';
 import { KindTag } from '../components/crm/kind-tag.js';
 import { StatusBadge } from '#components/status-badge';
-import { Card, CardContent } from '../components/ui/card.js';
+import { Card, CardContent } from '#components/ui/card';
 import {
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
-} from '../components/ui/table.js';
+} from '#components/ui/table';
 import {
   useCrmApi,
   useCrmText,
