@@ -1,4 +1,4 @@
-import type { QueryAdapter } from '@nocobase/db';
+import type { ExpressionBuilder, QueryAdapter } from '@nocobase/db';
 
 // When a record was last in touch with its customer, as the dashboard's
 // risks, the statistics and the daily checks read it: the latest of a task
@@ -28,6 +28,17 @@ function latest(map: Map<string, number>, id: unknown, at: unknown): void {
   if (when > (map.get(key) ?? 0)) map.set(key, when);
 }
 
+// A removed comment with replies keeps its row. removeComment stamps
+// editedAt and clears previous. An ordinary edit always keeps previous.
+// Filter before grouping, without comparing JSON or reading comment bodies.
+export function liveActivity(eb: ExpressionBuilder) {
+  return eb.or([
+    eb('action', '!=', 'comment'),
+    eb('editedAt', 'is', null),
+    eb('previous', 'is not', null),
+  ]);
+}
+
 // The time of each record's latest exchange, by its id; a record with none
 // is absent.
 export async function lastExchanges(
@@ -55,6 +66,7 @@ export async function lastExchanges(
     .groupBy(['recordId', 'action'])
     .where('entity', '=', entity)
     .where('action', 'in', ['comment', 'mail', 'whatsapp'])
+    .where(liveActivity)
     .execute();
   for (const entry of entries)
     latest(

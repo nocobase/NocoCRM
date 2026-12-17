@@ -69,6 +69,11 @@ function: Tasks
     "key": "tasks.prepare-rerun",
     "title": "Ask the assistant to prepare the same task again while preparation is running",
     "expected": "Only the latest preparation is available to accept. The conversation shows no completion or failure message for the superseded preparation."
+  },
+  {
+    "key": "tasks.dst",
+    "title": "Review today's tasks on a daylight saving transition",
+    "expected": "The agenda includes tasks through the end of the current business day and excludes tasks due tomorrow."
   }
 ]
 ```

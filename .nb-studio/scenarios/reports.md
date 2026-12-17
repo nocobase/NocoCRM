@@ -23,7 +23,7 @@ function: Sales reports
   {
     "key": "reports.weekly",
     "title": "Review team activity by week",
-    "expected": "The weekly breakdown shows completed tasks and comments for each seller."
+    "expected": "The weekly breakdown shows completed tasks and comments for each seller. Deleted comments no longer count even when their replies remain."
   },
   {
     "key": "reports.pipeline",

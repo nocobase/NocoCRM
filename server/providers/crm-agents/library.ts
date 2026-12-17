@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { jsonValue } from '../crm/values.js';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import {
   isUniqueConstraintViolation,
@@ -161,20 +162,18 @@ function skillIdsOf(
   value: unknown,
   logger: SkillLogger,
 ): Record<string, string> {
-  try {
-    const parsed: unknown =
-      typeof value === 'string' ? JSON.parse(value) : value;
-    const ids = (parsed as { skillIds?: unknown }).skillIds;
-    return ids && typeof ids === 'object'
-      ? Object.fromEntries(
-          Object.entries(ids).filter(
-            (entry): entry is [string, string] =>
-              typeof entry[1] === 'string' && entry[1] !== '',
-          ),
-        )
-      : {};
-  } catch {
+  const parsed = jsonValue(value);
+  if (!parsed || typeof parsed !== 'object') {
     logger.warn('Could not parse CRM skill marker');
     return {};
   }
+  const ids = (parsed as { skillIds?: unknown }).skillIds;
+  return ids && typeof ids === 'object'
+    ? Object.fromEntries(
+        Object.entries(ids).filter(
+          (entry): entry is [string, string] =>
+            typeof entry[1] === 'string' && entry[1] !== '',
+        ),
+      )
+    : {};
 }

@@ -1380,6 +1380,7 @@ export function registerWorkspaceRoutes(
     async (c) => {
       await discardSearchAnswer(
         service,
+        app.container.resolve(agentsToken).conversations,
         c.get('actor').id,
         c.req.valid('param').conversationId,
       );

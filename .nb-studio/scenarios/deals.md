@@ -48,6 +48,11 @@ function: Opportunities
     "key": "deals.delete",
     "title": "Discard an unused opportunity",
     "expected": "The deal disappears from the pipeline without removing the company."
+  },
+  {
+    "key": "deals.retired-reason",
+    "title": "Update an opportunity with a retired loss or pause reason",
+    "expected": "The opportunity keeps the original reason and shows the other saved changes."
   }
 ]
 ```

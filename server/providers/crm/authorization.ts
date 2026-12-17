@@ -171,298 +171,151 @@ export async function listUsers(
   }));
 }
 
+type GrantMigration = (
+  grants: readonly PermissionGrant[],
+) => PermissionGrant[] | undefined;
+
+async function moveLegacyAdministrator(authz: AppAuthorization): Promise<void> {
+  const legacyAdministrator = 'crm-system-administrator';
+  const legacy = await authz.permissionSets.get(legacyAdministrator);
+  if (legacy) {
+    const held = await authz.permissionSets.listAssignments(ROOT_SET);
+    for (const assignment of await authz.permissionSets.listAssignments(
+      legacyAdministrator,
+    ))
+      if (
+        assignment.subject.type === 'user' &&
+        !held.some(
+          (a) =>
+            a.subject.type === 'user' && a.subject.id === assignment.subject.id,
+        )
+      )
+        await authz.permissionSets.assign({
+          permissionSet: ROOT_SET,
+          subject: assignment.subject,
+        });
+    await authz.permissionSets.delete(legacyAdministrator);
+  }
+}
+
+// The former manage capability gated exactly what export does.
+const exportGrants: GrantMigration = (grants) => {
+  let changed = false;
+  const result = grants.map((grant) => {
+    if (
+      grant.resource.type !== 'composite' ||
+      grant.resource.id !== CRM_SALES_RESOURCE
+    )
+      return grant;
+    const actions = grant.actions.map((action) => {
+      if (action.action !== 'manage') return action;
+      changed = true;
+      return { ...action, action: 'export' };
+    });
+    return { ...grant, actions };
+  });
+  return changed ? result : undefined;
+};
+
+const whatsappGrants: GrantMigration = (grants) => {
+  const sales = grants.find(
+    (g) =>
+      g.resource.type === 'composite' && g.resource.id === CRM_SALES_RESOURCE,
+  );
+  if (sales?.actions.some((a) => a.action === 'sendWhatsApp')) return undefined;
+  return sales
+    ? grants.map((g) =>
+        g === sales
+          ? { ...g, actions: [...g.actions, { action: 'sendWhatsApp' }] }
+          : g,
+      )
+    : [...grants, salesGrant('sendWhatsApp')];
+};
+
+// The Mail workspace arrived when the former notification page went away.
+const mailGrants: GrantMigration = (original) => {
+  const grants = original.filter(
+    (g) =>
+      !(g.resource.type === 'page' && g.resource.id === 'crm-notifications'),
+  );
+  if (
+    !grants.some(
+      (g) =>
+        g.resource.type === 'page' && g.resource.id === MAIL_WORKSPACE_PAGE,
+    )
+  )
+    grants.push(pageGrant(MAIL_WORKSPACE_PAGE));
+  return grants;
+};
+
+// Sales roles are seeded at installation. Never restore a deleted role or
+// overwrite later edits. Run in order before the plugin validates grants.
 export async function provisionCrm(
   authz: AppAuthorization,
   database: DatabaseManager,
 ): Promise<void> {
-  // The sales sets themselves are created once, at installation, by the seed
-  // `202610040001_crm_sales_permission_sets`; boot never creates or restores
-  // one, so a set an administrator deleted stays deleted. What follows are
-  // one-time changes to sets that already exist, each done once and marked.
-  const marker = async (id: string): Promise<boolean> =>
-    Boolean(
-      await database
-        .query()
+  const runOnce = async (id: string, run: () => Promise<void | false>) => {
+    const query = database.query();
+    if (
+      await query
         .selectFrom('crmSettings')
         .select('id')
         .where('id', '=', id)
-        .executeTakeFirst(),
-    );
-  const mark = async (id: string): Promise<void> => {
-    await database
-      .query()
+        .executeTakeFirst()
+    )
+      return;
+    // An installation with no users yet must retry on its next boot.
+    if ((await run()) === false) return;
+    await query
       .insertInto('crmSettings')
       .values({ id, value: '{"version":1}', updatedAt: new Date() })
       .execute();
   };
-  // The administrator used to be a set of the CRM's own, configured as the
-  // root set; it is the plugin's root set now. An installation from before
-  // moves that set's holders to root once and drops the set, so the
-  // Permission Sets page lists one administrator.
-  const legacyAdministrator = 'crm-system-administrator';
-  if (!(await marker('authz-root-v1'))) {
-    const legacy = await authz.permissionSets.get(legacyAdministrator);
-    if (legacy) {
-      const held = await authz.permissionSets.listAssignments(ROOT_SET);
-      for (const assignment of await authz.permissionSets.listAssignments(
-        legacyAdministrator,
-      ))
-        if (
-          assignment.subject.type === 'user' &&
-          !held.some(
-            (a) =>
-              a.subject.type === 'user' &&
-              a.subject.id === assignment.subject.id,
-          )
-        )
-          await authz.permissionSets.assign({
-            permissionSet: ROOT_SET,
-            subject: assignment.subject,
-          });
-      await authz.permissionSets.delete(legacyAdministrator);
-    }
-    await mark('authz-root-v1');
-  }
-  // Sets provisioned before the business operations existed hold raw
-  // collection grants, a page wildcard and the capability grant, which the
-  // Permission Sets page cannot show. Translate them once into the same
-  // access expressed through the operations; an administrator's later edits
-  // are then what the page shows and what the server enforces.
-  if (!(await marker('authz-resources-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (!set) continue;
-      const grants = translateLegacyGrants(set.grants);
-      if (grants)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('authz-resources-v1');
-  }
-  // Authorization 0.1.0-beta.10 (plugin 0.2.0-beta.21) stores business
-  // operations as the reserved type `composite` with their data scopes under
-  // `scopes`, and no longer reads the former type `resource`, whose grants
-  // would silently permit nothing. Rewrite every set's such grants once, in
-  // the same resource ids, actions and scope selections. This runs in boot,
-  // before the plugin scans the stored grants at start.
-  if (!(await marker('authz-composite-v1'))) {
-    for (const set of await authz.permissionSets.list()) {
-      const grants = compositeGrants(set.grants);
-      if (grants)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('authz-composite-v1');
-  }
-  // The "manage" capability became "export" (all it ever gated); a set
-  // translated while it was still called manage would hold a grant on an
-  // action the resource no longer declares, which the plugin rejects.
-  if (!(await marker('authz-export-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (!set) continue;
-      let changed = false;
-      const grants = set.grants.map((grant) =>
-        grant.resource.type === 'composite' &&
-        grant.resource.id === CRM_SALES_RESOURCE &&
-        grant.actions.some((a) => a.action === 'manage')
-          ? ((changed = true),
-            {
-              ...grant,
-              actions: grant.actions.map((a) =>
-                a.action === 'manage' ? { ...a, action: 'export' } : a,
-              ),
-            })
-          : grant,
-      );
-      if (changed)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('authz-export-v1');
-  }
-  // The "Waiting on me" page (the AI's suggestions to decide), added after
-  // the sets were provisioned: both sales roles get it once.
-  if (!(await marker('crm-decisions-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (
-        set &&
-        !set.grants.some(
-          (g) =>
-            g.resource.type === 'page' && g.resource.id === 'crm-decisions',
-        )
-      )
-        await authz.permissionSets.update(set.key, {
-          ...set,
-          grants: [...set.grants, pageGrant('crm-decisions')],
-        });
-    }
-    await mark('crm-decisions-v1');
-  }
-  // The Agents section, added after the sets were provisioned: both sales
-  // roles get its page once.
-  if (!(await marker('crm-agents-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (
-        set &&
-        !set.grants.some(
-          (g) => g.resource.type === 'page' && g.resource.id === 'crm-agents',
-        )
-      )
-        await authz.permissionSets.update(set.key, {
-          ...set,
-          grants: [...set.grants, pageGrant('crm-agents')],
-        });
-    }
-    await mark('crm-agents-v1');
-  }
-  // The reports page, split from the overview after the sets were
-  // provisioned: both sales roles get it once.
-  if (!(await marker('crm-reports-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (
-        set &&
-        !set.grants.some(
-          (g) => g.resource.type === 'page' && g.resource.id === 'crm-reports',
-        )
-      )
-        await authz.permissionSets.update(set.key, {
-          ...set,
-          grants: [...set.grants, pageGrant('crm-reports')],
-        });
-    }
-    await mark('crm-reports-v1');
-  }
-  // The conversations with the CRM's assistant, root-only at first (step 2),
-  // opened to the sales roles once it ran on the Agents plugin (step 3).
-  if (!(await marker('crm-agent-chat-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (
-        set &&
-        !set.grants.some(
-          (g) =>
-            g.resource.type === 'page' && g.resource.id === 'crm-agent-chat',
-        )
-      )
-        await authz.permissionSets.update(set.key, {
-          ...set,
-          grants: [...set.grants, pageGrant('crm-agent-chat')],
-        });
-    }
-    await mark('crm-agent-chat-v1');
-  }
-  // WhatsApp arrived after the sets were provisioned: both sales roles get
-  // its page once.
-  if (!(await marker('crm-whatsapp-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (
-        set &&
-        !set.grants.some(
-          (g) => g.resource.type === 'page' && g.resource.id === 'crm-whatsapp',
-        )
-      )
-        await authz.permissionSets.update(set.key, {
-          ...set,
-          grants: [...set.grants, pageGrant('crm-whatsapp')],
-        });
-    }
-    await mark('crm-whatsapp-v1');
-  }
-  // Replying on WhatsApp from the CRM arrived after the sets were
-  // provisioned: both sales roles get the capability once, added to their
-  // `crm.sales` grant (a salesperson's set had none).
-  if (!(await marker('crm-whatsapp-send-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (!set) continue;
-      const sales = set.grants.find(
-        (g) =>
-          g.resource.type === 'composite' &&
-          g.resource.id === CRM_SALES_RESOURCE,
-      );
-      if (sales?.actions.some((a) => a.action === 'sendWhatsApp')) continue;
-      const grants = sales
-        ? set.grants.map((g) =>
-            g === sales
-              ? { ...g, actions: [...g.actions, { action: 'sendWhatsApp' }] }
-              : g,
-          )
-        : [...set.grants, salesGrant('sendWhatsApp')];
-      await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('crm-whatsapp-send-v1');
-  }
-  // Mail arrived after the sets were provisioned, and the CRM's own
-  // notification centre went with the move to the template's inbox: both
-  // sales roles get the Mail plugin's workspace once, and lose the grant of
-  // the removed page, which no longer names anything.
-  if (!(await marker('crm-mail-v1'))) {
-    for (const role of salesRoles) {
-      const set = await authz.permissionSets.get(roleKey(role));
-      if (!set) continue;
-      const grants = set.grants.filter(
-        (g) =>
-          !(
-            g.resource.type === 'page' && g.resource.id === 'crm-notifications'
-          ),
-      );
-      if (
-        !grants.some(
-          (g) =>
-            g.resource.type === 'page' && g.resource.id === MAIL_WORKSPACE_PAGE,
-        )
-      )
-        grants.push(pageGrant(MAIL_WORKSPACE_PAGE));
-      await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('crm-mail-v1');
-  }
-  // Activities became tasks (202610080001_crm_tasks): every set's grants on
-  // the activities operation, page and table are renamed once to the tasks
-  // ones, with the same actions and scopes. This runs in boot, before the
-  // plugin scans the stored grants at start and refuses any it no longer
-  // knows, which would stop the application.
-  if (!(await marker('crm-tasks-v1'))) {
-    for (const set of await authz.permissionSets.list()) {
-      const grants = taskGrants(set.grants);
-      if (grants)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('crm-tasks-v1');
-  }
-  // Accounts became companies (202610100001_crm_companies): every set's
-  // grants on the accounts operation, page and table are renamed once, the
-  // same way and for the same reason.
-  if (!(await marker('crm-companies-v1'))) {
-    for (const set of await authz.permissionSets.list()) {
-      const grants = companyGrants(set.grants);
-      if (grants)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('crm-companies-v1');
-  }
-  // The sales skills page and the capability to add the company's notes to
-  // the skills were removed: the skills are their SKILL.md files alone.
-  // Every set loses its grant of the page and the capability once, in boot,
-  // before the plugin scans the stored grants and refuses an action the
-  // resource no longer declares.
-  if (!(await marker('crm-skills-removed-v1'))) {
-    for (const set of await authz.permissionSets.list()) {
-      const grants = withoutSkillGrants(set.grants);
-      if (grants)
-        await authz.permissionSets.update(set.key, { ...set, grants });
-    }
-    await mark('crm-skills-removed-v1');
-  }
-  const initialized = await database
-    .query()
-    .selectFrom('crmSettings')
-    .select('id')
-    .where('id', '=', 'provisioned')
-    .executeTakeFirst();
-  if (!initialized) {
+
+  const sets = authz.permissionSets;
+  const migrate = (
+    id: string,
+    scope: 'sales' | 'all',
+    change: GrantMigration,
+  ) =>
+    runOnce(id, async () => {
+      const existing =
+        scope === 'all'
+          ? await sets.list()
+          : await Promise.all(
+              salesRoles.map((role) => sets.get(roleKey(role))),
+            );
+      for (const set of existing) {
+        if (!set) continue;
+        const grants = change(set.grants);
+        if (grants) await sets.update(set.key, { ...set, grants });
+      }
+    });
+  const grantSalesPageOnce = (page: string) =>
+    migrate(`${page}-v1`, 'sales', (grants) =>
+      grants.some((g) => g.resource.type === 'page' && g.resource.id === page)
+        ? undefined
+        : [...grants, pageGrant(page)],
+    );
+
+  await runOnce('authz-root-v1', () => moveLegacyAdministrator(authz));
+  await migrate('authz-resources-v1', 'sales', translateLegacyGrants);
+  await migrate('authz-composite-v1', 'all', compositeGrants);
+  await migrate('authz-export-v1', 'sales', exportGrants);
+  for (const page of [
+    'crm-decisions',
+    'crm-agents',
+    'crm-reports',
+    'crm-agent-chat',
+    'crm-whatsapp',
+  ])
+    await grantSalesPageOnce(page);
+  await migrate('crm-whatsapp-send-v1', 'sales', whatsappGrants);
+  await migrate('crm-mail-v1', 'sales', mailGrants);
+  await migrate('crm-tasks-v1', 'all', taskGrants);
+  await migrate('crm-companies-v1', 'all', companyGrants);
+  await migrate('crm-skills-removed-v1', 'all', withoutSkillGrants);
+  await runOnce('provisioned', async () => {
     // A generated app with one existing account has an unambiguous installer.
     // Never elevate an arbitrary member when multiple accounts already exist.
     const users = await listUsers(database);
@@ -476,17 +329,8 @@ export async function provisionCrm(
       )
         await authz.permissionSets.assign({ permissionSet: ROOT_SET, subject });
     }
-    if (users.length)
-      await database
-        .query()
-        .insertInto('crmSettings')
-        .values({
-          id: 'provisioned',
-          value: '{"version":1}',
-          updatedAt: new Date(),
-        })
-        .execute();
-  }
+    if (!users.length) return false;
+  });
 }
 
 // Renames grants on the former activities to the tasks: the operation
@@ -579,6 +423,48 @@ export function compositeGrants(
   return changed ? result : undefined;
 }
 
+const actionOf = new Map(
+  (Object.entries(operationOf) as [EntityAction, string][]).map(
+    ([action, operation]) => [operation, action] as const,
+  ),
+);
+function addLegacyScopes(target: EntityScopes, grant: PermissionGrant): void {
+  for (const operation of grant.actions) {
+    const action = actionOf.get(toText(operation.action));
+    if (!action) continue;
+    const policy = operation.policy as
+      { recordAccess?: readonly string[] } | undefined;
+    const scope = toText(policy?.recordAccess?.[0] ?? '');
+    if (action === 'create') target.create = {};
+    else if (action === 'delete')
+      target.delete = {
+        records: (['allRecords', 'recordsIOwn', 'recordsICreated'].includes(
+          scope,
+        )
+          ? scope
+          : 'recordsIOwn') as RecordScope,
+      };
+    else
+      target[action] = {
+        records: scope === 'allRecords' ? 'allRecords' : 'recordsIOwn',
+      };
+  }
+}
+
+function legacyCapabilities(grant: PermissionGrant): CapabilityAction[] {
+  const capabilities: CapabilityAction[] = [];
+  for (const operation of grant.actions) {
+    // The former "manage" capability gated exactly what "export" does.
+    const action =
+      toText(operation.action) === 'manage'
+        ? 'export'
+        : toText(operation.action);
+    if (['assign', 'approve', 'export'].includes(action))
+      capabilities.push(action as CapabilityAction);
+  }
+  return capabilities;
+}
+
 // Rewrites a set's grants from the raw form provisioning used to write
 // (collection grants per table, `page/*`, `crm/sales` capabilities) into
 // grants on the business operations, keeping the record scopes and the
@@ -589,11 +475,6 @@ export function translateLegacyGrants(
 ): PermissionGrant[] | undefined {
   const tables = new Map(
     entities.map((entity) => [definitions[entity].table, entity] as const),
-  );
-  const actionOf = new Map(
-    (Object.entries(operationOf) as [EntityAction, string][]).map(
-      ([action, operation]) => [operation, action] as const,
-    ),
   );
   const scopes: Partial<Record<Entity, EntityScopes>> = {};
   const capabilities: CapabilityAction[] = [];
@@ -607,26 +488,7 @@ export function translateLegacyGrants(
     if (entity) {
       legacy = true;
       const target = (scopes[entity] ??= {});
-      for (const operation of grant.actions) {
-        const action = actionOf.get(toText(operation.action));
-        if (!action) continue;
-        const policy = operation.policy as
-          { recordAccess?: readonly string[] } | undefined;
-        const scope = toText(policy?.recordAccess?.[0] ?? '');
-        if (action === 'create') target.create = {};
-        else if (action === 'delete')
-          target.delete = {
-            records: (['allRecords', 'recordsIOwn', 'recordsICreated'].includes(
-              scope,
-            )
-              ? scope
-              : 'recordsIOwn') as RecordScope,
-          };
-        else
-          target[action] = {
-            records: scope === 'allRecords' ? 'allRecords' : 'recordsIOwn',
-          };
-      }
+      addLegacyScopes(target, grant);
       continue;
     }
     if (grant.resource.type === 'page' && grant.resource.id === '*') {
@@ -635,15 +497,7 @@ export function translateLegacyGrants(
     }
     if (grant.resource.type === 'crm' && grant.resource.id === 'sales') {
       legacy = true;
-      for (const operation of grant.actions) {
-        // The former "manage" capability gated exactly what "export" does.
-        const action =
-          toText(operation.action) === 'manage'
-            ? 'export'
-            : toText(operation.action);
-        if (['assign', 'approve', 'export'].includes(action))
-          capabilities.push(action as CapabilityAction);
-      }
+      capabilities.push(...legacyCapabilities(grant));
       continue;
     }
     kept.push(grant);

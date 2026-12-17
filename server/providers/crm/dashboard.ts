@@ -11,7 +11,7 @@ import {
 import { array, type CrmService, type ListResult } from './service.js';
 import { allRecords, statistics } from './statistics.js';
 import { groupRecords, reports } from './reports.js';
-import { zoneOffsetMinutes } from './zone-time.js';
+import { endOfDay } from './zone-time.js';
 
 export { allRecords };
 
@@ -49,16 +49,7 @@ export async function agenda(
     });
   const settings = snapshot?.settings ?? (await service.settings());
   const now = snapshot?.now ?? new Date();
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: settings.timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
-  const endOfToday = new Date(
-    Date.parse(`${today}T23:59:59.999Z`) -
-      zoneOffsetMinutes(settings.timeZone, now) * 60000,
-  );
+  const endOfToday = endOfDay(now, settings.timeZone);
   const involvedId = team ? undefined : actor.id;
   return name === 'today'
     ? service.list(actor, 'tasks', {

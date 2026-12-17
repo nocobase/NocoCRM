@@ -1,3 +1,4 @@
+import { jsonValue } from '../crm/values.js';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { DatabaseManager } from '@nocobase/db';
 import { upsertCrmSetting } from '../crm/upsert-setting.js';
@@ -40,8 +41,7 @@ export async function assistantModelSetting(
   return parseAssistantSetting(row?.value);
 }
 export function parseAssistantSetting(input: unknown): AssistantModelSetting {
-  const raw: unknown = typeof input === 'string' ? JSON.parse(input) : input;
-  const value = (raw ?? {}) as Partial<AssistantModelSetting>;
+  const value = (jsonValue(input) ?? {}) as Partial<AssistantModelSetting>;
   return {
     models: Array.isArray(value.models)
       ? value.models.filter((key): key is string => typeof key === 'string')
