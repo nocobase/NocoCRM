@@ -744,7 +744,7 @@ export async function mergeLeads(
           .join('\n\n---\n\n')
           .slice(0, LONG_TEXT_LIMIT);
       } else if (pick === fromId) {
-        if (group.includes('status'))
+        if (unsaved && group.includes('status'))
           throw new CrmError('invalidInput', 400, key);
         for (const field of group) values[field] = other[field] ?? null;
       } else if (pick !== keepId) throw new CrmError('invalidInput', 400, key);

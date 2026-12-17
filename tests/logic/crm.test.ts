@@ -10096,6 +10096,7 @@ describe('duplicate leads and their merge', () => {
       company: '合并测试乙有限公司',
       phone: '+86 13900001234',
       jobTitle: '技术总监',
+      status: 'working',
       source: 'exhibition',
       message: '询问私有化报价',
     });
@@ -10108,7 +10109,7 @@ describe('duplicate leads and their merge', () => {
     await service.addComment(actor('rep'), 'leads', merged.id, '预算已批');
     const response = await request(`/leads/${kept.id}/merge`, 'rep', 'POST', {
       from: merged.id,
-      picks: { company: merged.id, message: 'both' },
+      picks: { company: merged.id, message: 'both', status: kept.id },
       followUp: false,
     });
     expect(response.status).toBe(200);
@@ -10116,6 +10117,7 @@ describe('duplicate leads and their merge', () => {
     expect(lead).toMatchObject({
       name: '林涛',
       company: '合并测试乙有限公司',
+      status: 'new',
       // Empty on the kept lead, so the other's value, unasked.
       jobTitle: null,
       source: 'website',
@@ -10139,6 +10141,58 @@ describe('duplicate leads and their merge', () => {
         comments: 1,
       },
     });
+  });
+  it("saves the other lead's status when accepting an AI merge proposal", async () => {
+    const details = {
+      name: 'Ada Park',
+      company: 'Merge Works',
+      email: 'ada@merge-status.test',
+      source: 'website',
+    };
+    const rep = actor('rep');
+    const kept = await service.save(rep, 'leads', {
+      ...details,
+      status: 'new',
+    });
+    const other = await service.save(rep, 'leads', {
+      ...details,
+      status: 'working',
+    });
+    const container = new ServiceContainer();
+    fakeModel(container, {
+      keep: 'A',
+      reason: 'Keep the original lead.',
+      fields: [{ field: 'status', pick: 'B', why: null }],
+    });
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    try {
+      const proposal = await mergeProposal(service, container, rep, kept.id, {
+        with: other.id,
+      });
+      expect(proposal).toMatchObject({
+        ai: true,
+        keepId: kept.id,
+        picks: { status: other.id },
+      });
+      const response = await request(
+        `/leads/${proposal.keepId}/merge`,
+        'rep',
+        'POST',
+        {
+          from: other.id,
+          picks: proposal.picks,
+          followUp: false,
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(await service.get(rep, 'leads', kept.id)).toMatchObject({
+        status: 'working',
+      });
+    } finally {
+      enabled.mockRestore();
+    }
   });
   it('finds what a lead not yet created repeats, however it is written', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
