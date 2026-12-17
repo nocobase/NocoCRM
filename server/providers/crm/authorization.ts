@@ -23,6 +23,7 @@ import {
   type Entity,
 } from './schema.js';
 import { ROOT_SET, roleKey, roles } from './roles.js';
+import { servedLocale } from './served-locale.js';
 import {
   CRM_CAPABILITIES_GROUP,
   CRM_GROUP,
@@ -755,21 +756,23 @@ type ScopeNode = ConditionNode | GroupNode;
 export function compileFilter(
   eb: ExpressionBuilder,
   scope: true | FilterAst,
+  alias?: string,
 ): Expression<SqlBool> {
   if (scope === true) return eb.and([]);
-  return compileNode(eb, (scope as unknown as { root: ScopeNode }).root);
+  return compileNode(eb, (scope as unknown as { root: ScopeNode }).root, alias);
 }
 function compileNode(
   eb: ExpressionBuilder,
   node: ScopeNode,
+  alias?: string,
 ): Expression<SqlBool> {
   if (node.kind === 'group') {
-    const parts = node.items.map((item) => compileNode(eb, item));
+    const parts = node.items.map((item) => compileNode(eb, item, alias));
     return node.logic === 'or' ? eb.or(parts) : eb.and(parts);
   }
   if (node.kind !== 'condition' || node.path.length !== 1)
     throw new CrmError('forbidden', 403);
-  const column = node.path[0];
+  const column = alias ? `${alias}.${node.path[0]}` : node.path[0];
   const raw = node.value;
   const value =
     typeof raw === 'string' ||
@@ -832,7 +835,7 @@ export function crmActor(
   const id = toText(person.id);
   return {
     id,
-    locale: person.locale?.startsWith('zh') ? 'zh-CN' : 'en-US',
+    locale: servedLocale(person.locale),
     scope: authz.for({
       principal: { type: 'user', id },
       subjects: [{ type: 'authenticated', id: '*' }],

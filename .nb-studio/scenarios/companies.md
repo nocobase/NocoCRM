@@ -28,6 +28,21 @@ function: Companies
     "key": "companies.churn",
     "title": "Record a lost customer",
     "expected": "The company shows Churned with the reason."
+  },
+  {
+    "key": "companies.required-hint",
+    "title": "Learn what a new company still needs before saving",
+    "expected": "Each empty required field says it is required right under it, in the interface language, and no browser message appears."
+  },
+  {
+    "key": "companies.discard-confirm",
+    "title": "Keep a half-filled company form after closing it by mistake",
+    "expected": "Closing the form asks whether to discard the changes, and Keep editing returns to the form with the typed values intact."
+  },
+  {
+    "key": "companies.phone-save",
+    "title": "Register a company on a phone",
+    "expected": "Save stays visible at the bottom of the form while scrolling and typing, and the new company appears in Companies."
   }
 ]
 ```

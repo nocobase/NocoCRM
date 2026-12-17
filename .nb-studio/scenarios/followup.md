@@ -17,7 +17,7 @@ function: AI follow-up
   {
     "key": "followup.enrich",
     "title": "Accept selected lead details",
-    "expected": "Only the selected suggested fields change on the lead."
+    "expected": "Only the selected details change on the lead. Industry, employee count, and source suggestions include valid custom options and exclude values outside the current lists."
   },
   {
     "key": "followup.decline",
@@ -42,12 +42,43 @@ function: AI follow-up
   {
     "key": "followup.fields",
     "title": "Accept selected deal details",
-    "expected": "The saved opportunity contains the accepted field values."
+    "expected": "The saved opportunity contains the selected values. Currency, business type, and source suggestions include valid custom options and exclude values outside the current lists."
+  },
+  {
+    "key": "followup.deal-company",
+    "title": "Accept an opportunity recommendation that includes company details",
+    "permission": true,
+    "expected": "An opportunity editor can accept the recommendation even when the company or a selected field is read-only. The company stays unchanged in that case. With write access, the selected company details are saved, including valid custom industry and employee count options."
   },
   {
     "key": "followup.approval",
     "title": "Request exceptions suggested for a deal",
     "expected": "The selected approvals appear as submitted requests for the opportunity."
+  },
+  {
+    "key": "followup.approvalCancel",
+    "title": "Back out of submitting approvals on a deal suggestion with an email",
+    "expected": "No email is sent, no approval is submitted and the suggestion is still waiting."
+  },
+  {
+    "key": "followup.sendRetry",
+    "title": "Send a deal suggestion's email again after the first send failed",
+    "expected": "The email is sent once, the suggestion is accepted and the opportunity shows the ticked values."
+  },
+  {
+    "key": "followup.companyFields",
+    "title": "Accept a deal suggestion's company details apart from the deal's own",
+    "expected": "The company and the opportunity each change only in the fields ticked for them."
+  },
+  {
+    "key": "followup.chatCard",
+    "title": "Wait in a conversation for a suggestion to finish",
+    "expected": "The conversation shows the finished suggestion with all its proposals ticked, without reloading."
+  },
+  {
+    "key": "followup.chatRevise",
+    "title": "Have a suggestion redone from a conversation",
+    "expected": "The conversation shows the redone suggestion with all its proposals ticked and an empty instruction box."
   }
 ]
 ```

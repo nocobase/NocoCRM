@@ -71,10 +71,8 @@ import { ROLES, matchCompany } from './opportunity-capture.js';
 import { normalizePhone } from './phone.js';
 import {
   CrmError,
-  currencies,
   definitions,
   object,
-  sources,
   stages,
   toText,
   type CrmRecord,
@@ -748,6 +746,11 @@ async function previousOf(
   return null;
 }
 
+// The field names a request picked, none when it named none.
+function picks(fields: unknown): ReadonlySet<string> {
+  return new Set(Array.isArray(fields) ? fields.map(toText) : []);
+}
+
 // The deal's fields the updates set, an amount as a number.
 const updateInput = (updates: readonly OpportunityUpdate[]): Row => {
   const input: Row = {};
@@ -1018,6 +1021,7 @@ function clip(
   verdict: Parsed,
   opportunity: CrmRecord,
   taskIds: Record<string, string>,
+  options: CrmSettings['options'],
   // Whom the next step may go to, by name, and the tasks' names by
   // reference, for any reference left in text.
   people: {
@@ -1043,17 +1047,18 @@ function clip(
     } else if (update.field === 'expectedCloseAt') {
       if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && Number.isFinite(Date.parse(raw)))
         value = raw;
-    } else if (update.field === 'currency') {
-      const code = raw.toUpperCase();
-      value = currencies.includes(code) ? code : null;
-    } else if (update.field === 'businessType' || update.field === 'source') {
+    } else if (
+      update.field === 'currency' ||
+      update.field === 'businessType' ||
+      update.field === 'source'
+    ) {
+      const option = update.field === 'currency' ? raw.toUpperCase() : raw;
       const allowed =
-        update.field === 'source'
-          ? sources
-          : (definitions.opportunities.fields.find(
-              (f) => f.key === 'businessType',
-            )?.options ?? []);
-      value = allowed.includes(raw) ? raw : null;
+        options[update.field] ??
+        definitions.opportunities.fields.find(
+          (field) => field.key === update.field,
+        )?.options;
+      value = allowed?.includes(option) ? option : null;
     } else value = raw.slice(0, LONG_TEXT_LIMIT) || null;
     const held = opportunity[update.field];
     const current =
@@ -1572,10 +1577,13 @@ export class OpportunityEvaluator {
         });
         return;
       }
-      const result = clip(parsed.data, opportunity, tasks.ids, {
-        owners,
-        names: tasks.names,
-      });
+      const result = clip(
+        parsed.data,
+        opportunity,
+        tasks.ids,
+        settings.options,
+        { owners, names: tasks.names },
+      );
       // The company's particulars this run's look-up found, each with the
       // page that states it; a revision keeps the old card's not yet
       // written, and when they were found.
@@ -1587,6 +1595,7 @@ export class OpportunityEvaluator {
           ? cleanEnrich(
               citedFindings(parsed.data.enrich, research.pages),
               company,
+              settings.options,
             )
           : [];
       const searchedAt = research
@@ -1711,6 +1720,8 @@ export class OpportunityEvaluator {
     // The proposed contacts the person kept, by their place in the card's
     // list; absent, all of them.
     contacts?: unknown,
+    // The company's findings to write; absent, `fields` names them too.
+    companyFields?: unknown,
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
     if (decision !== 'accept' && decision !== 'dismiss')
       throw new CrmError('invalidInput', 400, 'decision');
@@ -1726,6 +1737,7 @@ export class OpportunityEvaluator {
           plan,
           approvals,
           contacts,
+          companyFields,
         }),
     );
     // Its outcome recorded, the deal is followed up anew, reading it,
@@ -1761,6 +1773,7 @@ export class OpportunityEvaluator {
       plan?: unknown;
       approvals?: unknown;
       contacts?: unknown;
+      companyFields?: unknown;
     },
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
     const {
@@ -1771,6 +1784,7 @@ export class OpportunityEvaluator {
       plan,
       approvals,
       contacts,
+      companyFields,
     } = input;
     const opportunity = await this.service.get(
       prepared,
@@ -1901,11 +1915,14 @@ export class OpportunityEvaluator {
             query,
             opportunity,
             entry,
-            new Set(Array.isArray(fields) ? fields.map(toText) : []),
+            picks(companyFields === undefined ? fields : companyFields),
           ).catch((error: unknown) => {
             // A company the person may not edit keeps its fields; the
             // accept itself stands.
-            if (error instanceof CrmError && error.code === 'notFound')
+            if (
+              error instanceof CrmError &&
+              (error.code === 'notFound' || error.code === 'forbidden')
+            )
               return null;
             throw error;
           })
@@ -1937,10 +1954,13 @@ export class OpportunityEvaluator {
     opportunityId: string,
     entryId: string,
     fields: unknown,
+    // The company's findings to write; absent, `fields` names them too.
+    companyFields?: unknown,
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
-    if (!Array.isArray(fields) || !fields.length)
+    const chosen = picks(fields);
+    const company = companyFields === undefined ? chosen : picks(companyFields);
+    if (!chosen.size && !company.size)
       throw new CrmError('invalidInput', 400, 'fields');
-    const chosen = new Set(fields.map(toText));
     return this.service.mutate(
       { ...actor, via: 'assistant' },
       async (prepared, query: QueryAdapter) => {
@@ -1962,7 +1982,7 @@ export class OpportunityEvaluator {
         const entry = readEntry<OpportunityVerdict>(row);
         // The company's findings, once per card.
         const findings = (entry.ai.result?.enrich ?? []).some((f) =>
-          chosen.has(f.field),
+          company.has(f.field),
         );
         if (findings && entry.ai.enrichedAt)
           throw new CrmError('evaluationDecided', 409);
@@ -1972,7 +1992,7 @@ export class OpportunityEvaluator {
               query,
               opportunity,
               entry,
-              chosen,
+              company,
             )
           : null;
         // The deal's own fields, written ahead of the accept when an

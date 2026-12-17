@@ -52,6 +52,7 @@ import {
   DecidePreparationInput,
   DecideReviewInput,
   EnrichInput,
+  EnrichOpportunityInput,
   EntryParams,
   EvaluateInput,
   LeadDuplicateSchema,
@@ -687,6 +688,7 @@ export function registerOperationRoutes(
           body.task,
           body.approvals,
           body.contacts,
+          body.companyFields,
         ),
       });
     },
@@ -708,7 +710,7 @@ export function registerOperationRoutes(
       },
     }),
     apiValidator('param', EntryParams.opportunities),
-    apiValidator('json', EnrichInput),
+    apiValidator('json', EnrichOpportunityInput),
     async (c) => {
       const run = ai.opportunities();
       if (!run) throw new CrmError('assistantUnavailable', 409);
@@ -719,6 +721,7 @@ export function registerOperationRoutes(
           opportunityId,
           entryId,
           c.req.valid('json').fields,
+          c.req.valid('json').companyFields,
         ),
       });
     },

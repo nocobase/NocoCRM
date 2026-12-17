@@ -17,7 +17,7 @@ import {
 } from './ai-model.js';
 import { guidanceCompany, settingsGuidance } from './guidance.js';
 import type { Actor } from './authorization.js';
-import { crmActor } from './authorization.js';
+import { compileFilter, conditions, crmActor } from './authorization.js';
 import { contactTime, isEndOfDay } from './zone-time.js';
 import { mergePlanDescription, planDescription } from './plan.js';
 import { followUpLead } from './feedback.js';
@@ -280,6 +280,28 @@ export async function latestEvaluation(
 const open = (entry: { status: string }): boolean =>
   entry.status === 'pending' || entry.status === 'running';
 
+async function editableIds(
+  service: CrmService,
+  actor: Actor,
+  entity: 'leads' | 'opportunities',
+  ids: string[],
+): Promise<string[]> {
+  if (!ids.length) return [];
+  try {
+    const { scope } = await conditions(actor, entity, 'update');
+    if (scope === true) return ids;
+    return await service.database
+      .query()
+      .selectFrom(definitions[entity].table)
+      .where('id', 'in', ids)
+      .where((eb) => compileFilter(eb, scope))
+      .pluck<string>('id');
+  } catch (error) {
+    if (error instanceof CrmError && error.code === 'forbidden') return [];
+    throw error;
+  }
+}
+
 export async function pendingDecisions(
   service: CrmService,
   actor: Actor,
@@ -346,38 +368,27 @@ export async function pendingDecisions(
   const editable = new Set<string>();
   const companies: Record<string, string> = {};
   for (const entity of ['leads', 'opportunities'] as const) {
-    const ids = [
-      ...new Set(
-        entries
-          .filter((entry) => entry.entity === entity)
-          .map((entry) => entry.recordId),
-      ),
-    ];
+    const cards = entries.filter((entry) => entry.entity === entity);
+    const ids = [...new Set(cards.map((entry) => entry.recordId))];
     if (!ids.length) continue;
-    const records = (
-      await service.list(actor, entity, {
-        ids: ids.join(','),
-        // The owner's alone: a manager handles a colleague's from the
-        // record's page.
-        ownerId: actor.id,
-        pageSize: 1000,
-      })
-    ).data;
-    for (const record of records) {
+    const records = await service.recentRecords(actor, entity, {
+      ids: ids.join(','),
+      // The owner's alone: a manager handles a colleague's from the
+      // record's page.
+      ownerId: actor.id,
+    });
+    for (const record of records)
       readable.set(`${entity}:${toText(record.id)}`, record);
-      try {
-        await service.get(
-          actor,
-          entity,
-          toText(record.id),
-          undefined,
-          'update',
-        );
-        editable.add(`${entity}:${toText(record.id)}`);
-      } catch {
-        // Read but not edited by this reader: not theirs to decide.
-      }
-    }
+    // Handled cards need read access only. Apply the update scope in SQL
+    // even when it references a field missing from the readable projection.
+    const pendingIds = new Set(
+      cards.filter(open).map((entry) => entry.recordId),
+    );
+    const candidates = records
+      .map((record) => toText(record.id))
+      .filter((id) => pendingIds.has(id));
+    for (const id of await editableIds(service, actor, entity, candidates))
+      editable.add(`${entity}:${id}`);
     if (entity === 'opportunities')
       Object.assign(
         companies,
@@ -406,13 +417,10 @@ export async function pendingDecisions(
     ),
   ];
   if (approvalIds.length)
-    for (const record of (
-      await service.list(actor, 'approvals', {
-        ids: approvalIds.join(','),
-        approverId: actor.id,
-        pageSize: 1000,
-      })
-    ).data) {
+    for (const record of await service.recentRecords(actor, 'approvals', {
+      ids: approvalIds.join(','),
+      approverId: actor.id,
+    })) {
       approvals.set(toText(record.id), record);
       readable.set(`approvals:${toText(record.id)}`, record);
       if (record.status === 'pending')
@@ -431,13 +439,10 @@ export async function pendingDecisions(
   ];
   if (taskIds.length) {
     const now = Date.now();
-    for (const record of (
-      await service.list(actor, 'tasks', {
-        ids: taskIds.join(','),
-        ownerId: actor.id,
-        pageSize: 1000,
-      })
-    ).data) {
+    for (const record of await service.recentRecords(actor, 'tasks', {
+      ids: taskIds.join(','),
+      ownerId: actor.id,
+    })) {
       readable.set(`tasks:${toText(record.id)}`, record);
       const due = record.dueAt ? Date.parse(toText(record.dueAt)) : NaN;
       if (record.status === 'open' && (Number.isNaN(due) || due >= now))
@@ -1543,6 +1548,7 @@ export class LeadEvaluator {
                 ...cleanEnrich(
                   citedFindings(parsed.data.enrich, research?.pages ?? []),
                   lead,
+                  settings.options,
                 ),
                 ...lastLookUp.items,
               ].filter(
@@ -1985,6 +1991,7 @@ const NOTHING =
 export function cleanEnrich(
   found: readonly { field: string; value: string; source: string | null }[],
   lead: CrmRecord,
+  options: CrmSettings['options'],
 ): Enrichment[] {
   const out: Enrichment[] = [];
   const byField = new Map(found.map((item) => [item.field, item]));
@@ -2016,9 +2023,11 @@ export function cleanEnrich(
         ? raw.slice(0, TEXT_LIMIT)
         : undefined;
     else if (item.field === 'industry')
-      value = industries.includes(raw) ? raw : undefined;
+      value = (options.industry ?? industries).includes(raw) ? raw : undefined;
     else if (item.field === 'employees')
-      value = employeeRanges.includes(raw) ? raw : undefined;
+      value = (options.employees ?? employeeRanges).includes(raw)
+        ? raw
+        : undefined;
     else if (item.field === 'country')
       value = isCountry(raw.toUpperCase()) ? raw.toUpperCase() : undefined;
     else if (item.field === 'state')
@@ -2037,7 +2046,7 @@ export function cleanEnrich(
         ? raw.toLowerCase().slice(0, TEXT_LIMIT)
         : undefined;
     else if (item.field === 'source')
-      value = sources.includes(raw) ? raw : undefined;
+      value = (options.source ?? sources).includes(raw) ? raw : undefined;
     else
       value = raw.slice(
         0,

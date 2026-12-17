@@ -97,7 +97,16 @@ export function ReviewPanel({
   const words = useAgentWords();
   const api = useCrmApi();
   const review = entry.ai.result;
-  const [comment, setComment] = useState(review?.comment ?? '');
+  const drafted = review?.comment ?? '';
+  const [comment, setComment] = useState(drafted);
+  // The draft the comment started from: a card drawn while the AI still
+  // worked takes the comment it then writes, unless the approver has
+  // already written their own.
+  const [seeded, setSeeded] = useState(drafted);
+  if (drafted !== seeded) {
+    setSeeded(drafted);
+    if (comment === seeded) setComment(drafted);
+  }
   const [busy, setBusy] = useState<
     'approve' | 'reject' | 'dismiss' | 'revise'
   >();

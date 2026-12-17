@@ -7,6 +7,9 @@ import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
+import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
+import locales from '../../server/locales/index.js';
+import { crmActor } from '../../server/providers/crm/authorization.js';
 import { createStandaloneServer } from '../../server/standalone.js';
 
 // CRM seeds import TypeScript server modules using .js specifiers.
@@ -22,6 +25,43 @@ const test = createAppTest({
     },
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
   },
+});
+
+test('the workspace remembers the first language tag for the signed-in user', async ({
+  testApp,
+  connection,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const check = async (header: string | undefined, expected: string) => {
+    const response = await admin.fetch('/workspace', {
+      headers: header ? { 'Accept-Language': header } : {},
+    });
+    expect(response.status).toBe(200);
+    const preference = await connection.query
+      .selectFrom('crmUserPreferences')
+      .select('locale')
+      .where('id', '=', admin.user.id)
+      .executeTakeFirstOrThrow();
+    expect(preference.locale).toBe(expected);
+  };
+  for (const locale of Object.keys(locales)) await check(locale, locale);
+  await check('zh-TW, zh-CN;q=0.8', 'zh-TW');
+  await check(undefined, 'en-US');
+  await check('fr-FR ;q=1, en-US;q=0.5', 'fr-FR');
+  await check('it-IT, de-DE;q=0.8', 'en-US');
+});
+
+test('background CRM actors keep each served locale and fall back to English', ({
+  app,
+}) => {
+  const authz = app.container.resolve(authorizationToken);
+  const actor = (locale?: string | null) =>
+    crmActor(authz, { id: 'owner', locale });
+  for (const locale of Object.keys(locales))
+    expect(actor(locale).locale).toBe(locale);
+  expect(actor('it-IT').locale).toBe('en-US');
+  expect(actor(null).locale).toBe('en-US');
+  expect(actor().locale).toBe('en-US');
 });
 
 test('only API responses receive nosniff and JSON retains its media type', async ({

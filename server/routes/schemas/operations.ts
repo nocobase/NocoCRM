@@ -84,9 +84,19 @@ export const DecideLeadEvaluationInput = z.strictObject({
   task: PlannedTask.optional(),
 });
 
+// A deal's own fields and its company's may share a name (a description,
+// a currency, a source): `fields` names the deal's updates and
+// `companyFields` the company's findings. Without `companyFields`,
+// `fields` names both, as before.
+const companyFindings = z.array(z.string()).meta({
+  description:
+    "The fields of its findings to write into the opportunity's company; without it, `fields` names them too.",
+});
+
 export const DecideOpportunityEvaluationInput = z.strictObject({
   decision: z.enum(['accept', 'dismiss']),
   fields: findings.optional(),
+  companyFields: companyFindings.optional(),
   task: PlannedTask.optional(),
   approvals: z
     .array(
@@ -108,6 +118,17 @@ export const DecideOpportunityEvaluationInput = z.strictObject({
 export const EnrichInput = z.strictObject({
   fields: findings.min(1),
 });
+
+export const EnrichOpportunityInput = z
+  .strictObject({
+    fields: findings,
+    companyFields: companyFindings.optional(),
+  })
+  .refine(
+    (input) =>
+      input.fields.length > 0 || (input.companyFields?.length ?? 0) > 0,
+    { message: 'Pick at least one field.', path: ['fields'] },
+  );
 
 // The owner's decision on a task's preparation: its points written into the
 // task's description, or the card set aside.

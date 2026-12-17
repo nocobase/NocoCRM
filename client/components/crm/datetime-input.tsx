@@ -113,7 +113,8 @@ export function DateTimeInput({
   label,
   value,
   autoFocus,
-  required,
+  invalid: marked,
+  describedBy,
   disabled,
   onChange,
   onKeyDown,
@@ -124,7 +125,10 @@ export function DateTimeInput({
   // The stored ISO instant, or empty.
   value: string | null | undefined;
   autoFocus?: boolean;
-  required?: boolean;
+  // Marked by the form around it, such as a required field left empty; the
+  // form says why under the field (describedBy names that message).
+  invalid?: boolean;
+  describedBy?: string;
   disabled?: boolean;
   // An ISO instant, or null once the text is cleared. Text that is not yet a
   // whole date and time changes nothing.
@@ -180,14 +184,14 @@ export function DateTimeInput({
         ref={inputRef}
         id={id}
         aria-label={label}
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || marked || undefined}
+        aria-describedby={describedBy}
         className='pr-9 tabular-nums'
         placeholder='yyyy-mm-dd HH:mm'
         inputMode='numeric'
         autoComplete='off'
         value={draft}
         autoFocus={autoFocus}
-        required={required}
         disabled={disabled}
         onChange={(event) => {
           const typed = event.target.value;

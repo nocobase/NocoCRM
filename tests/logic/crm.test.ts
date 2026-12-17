@@ -50,7 +50,8 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { driveManagerToken } from '@nocobase/app-server/drive';
-import { type DatabaseManager } from '@nocobase/db';
+import { type DatabaseManager, type FilterAst } from '@nocobase/db';
+import type { Knex } from 'knex';
 import {
   createTestDatabase,
   testDatabaseDialect,
@@ -102,6 +103,7 @@ import {
 } from '../../server/providers/crm/resources.js';
 import {
   CrmService,
+  RELATED_PAGE,
   type CrmMessage,
 } from '../../server/providers/crm/service.js';
 import { createCrmUserRoleScope } from '../../server/providers/crm/user-roles.js';
@@ -201,6 +203,7 @@ import {
   OpportunityEvaluator,
   checkTerms,
   latestOpportunityEvaluation,
+  opportunityEvaluatorToken,
 } from '../../server/providers/crm/opportunity-evaluation.js';
 import {
   leadSignal,
@@ -658,6 +661,10 @@ beforeAll(async () => {
   >);
   container.instance(authorizationToken, authorization);
   container.instance(crmToken, service);
+  container.instance(
+    opportunityEvaluatorToken,
+    new OpportunityEvaluator(service, container),
+  );
   container.instance(driveManagerToken, {
     use: () => ({
       getStream: (key: string) =>
@@ -951,6 +958,231 @@ describe('CRM API document', () => {
     ).toBe('convertLead');
     // Tasks are neither exported nor imported.
     expect(document.paths?.['/api/tasks/export']).toBeUndefined();
+  });
+});
+
+describe('CRM decision and detail queries', () => {
+  const matches = (field: string, value: string): FilterAst => ({
+    kind: 'filter',
+    version: 1,
+    root: {
+      kind: 'group',
+      logic: 'and',
+      items: [{ kind: 'condition', path: [field], operator: '$eq', value }],
+    },
+  });
+  const reader = async (id: string) => {
+    const user = actor(id);
+    const decisions: NonNullable<Actor['decisions']> = {};
+    for (const entity of entities)
+      decisions[`${entity}.read`] = await conditions(user, entity, 'read');
+    return { ...user, decisions };
+  };
+
+  it('batches pending cards by update scope and keeps handled cards on read-only leads', async () => {
+    const rep = await reader('rep');
+    const read = rep.decisions['leads.read']!;
+    rep.decisions['leads.read'] = {
+      ...read,
+      fields: read.fields.filter((field) => field !== 'source'),
+    };
+    rep.decisions['leads.update'] = {
+      ...read,
+      action: 'update',
+      scope: matches('source', 'website'),
+    };
+    const lead = (source: string) =>
+      service.save(actor('rep'), 'leads', {
+        name: randomUUID(),
+        source,
+      });
+    const editable = await lead('website');
+    const locked = await lead('exhibition');
+    const card = (recordId: string, aiStatus: string) => ({
+      id: randomUUID(),
+      recordId,
+      entity: 'leads',
+      actorId: rep.id,
+      action: 'ai',
+      source: 'ai',
+      aiStatus,
+      ai: JSON.stringify({ kind: 'evaluation' }),
+      changes: JSON.stringify({}),
+      createdAt: new Date().toISOString(),
+    });
+    const first = card(editable.id, 'pending');
+    const hidden = card(locked.id, 'pending');
+    const handled = card(locked.id, 'dismissed');
+    const cards = [first, hidden, handled];
+    const query = database.query();
+    onTestFinished(async () => {
+      await query
+        .deleteFrom('crmHistory')
+        .where(
+          'id',
+          'in',
+          cards.map((c) => c.id),
+        )
+        .execute();
+    });
+    const client = await database.connection().client<Knex>();
+    const list = async () => {
+      let reads = 0;
+      const count = ({ sql }: { sql: string }) => {
+        if (/\bcrm_leads\b/i.test(sql)) reads++;
+      };
+      client.on('query', count);
+      try {
+        const result = await pendingDecisions(service, rep, {
+          state: 'all',
+          pageSize: 100,
+        });
+        return { reads, ids: result.data.map((item) => item.id) };
+      } finally {
+        client.off('query', count);
+      }
+    };
+    await query.insertInto('crmHistory').values(first).execute();
+    const one = await list();
+    expect(one.reads).toBeGreaterThan(0);
+    expect(one.ids).toContain(first.id);
+    await query.insertInto('crmHistory').values([hidden, handled]).execute();
+    const mixed = await list();
+    expect(mixed.reads).toBe(one.reads);
+    expect(mixed.ids).toEqual(expect.arrayContaining([first.id, handled.id]));
+    expect(mixed.ids).not.toContain(hidden.id);
+    rep.decisions['leads.update'] = null;
+    const denied = await list();
+    expect(denied.ids).not.toContain(first.id);
+    expect(denied.ids).toContain(handled.id);
+  });
+
+  it('evaluates independent detail scopes without returning hidden fields or permission markers', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Scoped detail',
+    });
+    const user = await reader('manager');
+    const read = user.decisions['leads.read']!;
+    user.decisions['leads.read'] = {
+      ...read,
+      fields: ['id', 'name', 'status'],
+    };
+    user.decisions['leads.update'] = {
+      ...read,
+      action: 'update',
+      scope: matches('ownerId', 'rep'),
+    };
+    user.decisions['leads.delete'] = await conditions(
+      actor('manager'),
+      'leads',
+      'delete',
+    );
+    const detail = await service.detail(user, 'leads', lead.id);
+    expect(detail.record).toEqual({
+      id: lead.id,
+      name: lead.name,
+      status: lead.status,
+    });
+    expect(detail.permissions).toMatchObject({ edit: true, delete: false });
+    user.decisions['leads.read'] = {
+      ...read,
+      scope: matches('ownerId', 'manager'),
+    };
+    await expect(service.detail(user, 'leads', lead.id)).rejects.toMatchObject({
+      code: 'notFound',
+    });
+    await database
+      .query()
+      .updateTable('crmLeads')
+      .set({ status: 'converted' })
+      .where('id', '=', lead.id)
+      .execute();
+    expect(
+      (await service.detail(actor('admin'), 'leads', lead.id)).permissions,
+    ).toMatchObject({ edit: false, delete: false });
+  });
+
+  it('counts every blocker beyond the first page and outside the visible scope', async () => {
+    const manager = actor('manager');
+    const company = await service.save(manager, 'companies', {
+      name: 'Company with hidden records',
+    });
+    const deal = await service.save(manager, 'opportunities', {
+      name: 'Hidden deal',
+      ownerId: 'rep',
+      companyId: company.id,
+    });
+    const approval = await service.save(actor('rep'), 'approvals', {
+      name: 'Hidden approval',
+      opportunityId: deal.id,
+      topic: 'discount',
+      description: 'Terms',
+      approverId: 'manager',
+    });
+    await service.approvalAction(actor('rep'), approval.id, 'submit');
+    const contact = await service.save(manager, 'contacts', {
+      name: 'Visible contact',
+      companyId: company.id,
+    });
+    const query = database.query();
+    const row = await query
+      .selectFrom('crmContacts')
+      .selectAll()
+      .where('id', '=', contact.id)
+      .executeTakeFirstOrThrow();
+    await query
+      .insertInto('crmContacts')
+      .values(
+        Array.from({ length: RELATED_PAGE + 1 }, () => ({
+          ...row,
+          id: randomUUID(),
+        })),
+      )
+      .execute();
+    const all = await service.detail(manager, 'companies', company.id);
+    expect(object(all.related).contacts).toHaveLength(RELATED_PAGE);
+    expect(all.blockers).toEqual({
+      contacts: RELATED_PAGE + 2,
+      opportunities: 1,
+    });
+    const restricted = await reader('manager');
+    for (const entity of ['companies', 'opportunities'] as const)
+      restricted.decisions[`${entity}.delete`] = await conditions(
+        manager,
+        entity,
+        'delete',
+      );
+    for (const child of ['contacts', 'opportunities', 'approvals'] as const) {
+      const key = `${child}.read`;
+      restricted.decisions[key] = {
+        ...restricted.decisions[key]!,
+        scope: matches('id', contact.id),
+      };
+    }
+    const companyView = await service.detail(
+      restricted,
+      'companies',
+      company.id,
+    );
+    expect(companyView.relatedTotals).toMatchObject({
+      contacts: 1,
+      opportunities: 0,
+    });
+    expect(companyView.blockers).toEqual(all.blockers);
+    restricted.decisions['opportunities.read'] = await conditions(
+      manager,
+      'opportunities',
+      'read',
+    );
+    const dealView = await service.detail(restricted, 'opportunities', deal.id);
+    expect(object(dealView.relatedTotals).approvals).toBe(0);
+    expect(dealView.blockers).toEqual({ approvals: 1 });
+    expect(dealView.history).not.toContainEqual(
+      expect.objectContaining({ entity: 'approvals' }),
+    );
+    await expect(
+      service.remove(restricted, 'opportunities', deal.id),
+    ).rejects.toMatchObject({ code: 'relatedRecords' });
   });
 });
 
@@ -1835,6 +2067,10 @@ describe('CRM API security and domain rules', () => {
     expect(await involving('rep')).toContain(approval.id);
     expect(await involving('manager')).toContain(approval.id);
     expect(await involving('admin')).not.toContain(approval.id);
+    const mayApprove = async (user: string, id: string) =>
+      (await service.detail(actor(user), 'approvals', id)).permissions.approve;
+    expect(await mayApprove('manager', approval.id)).toBe(true);
+    expect(await mayApprove('admin', approval.id)).toBe(false);
     await expect(
       service.save(
         actor('rep'),
@@ -1874,6 +2110,7 @@ describe('CRM API security and domain rules', () => {
       approverId: 'manager',
     });
     await service.approvalAction(actor('manager'), toText(own.id), 'submit');
+    expect(await mayApprove('manager', own.id)).toBe(true);
     expect(
       (
         await service.approvalAction(
@@ -1883,6 +2120,7 @@ describe('CRM API security and domain rules', () => {
         )
       ).status,
     ).toBe('approved');
+    expect(await mayApprove('manager', own.id)).toBe(false);
     // Once someone else may approve, oneself is refused, on saving and on
     // submitting a draft saved before.
     const draft = await service.save(actor('manager'), 'approvals', {
@@ -4748,6 +4986,25 @@ async function checkLateFollowUp(
   expect(finished.mock.calls).toEqual([[replacementId]]);
 }
 
+// The model fixtures put a retired built-in value first. Keeping it would
+// hide the configured option for the same field.
+function crmWithCustomOptions() {
+  const crm = new CrmService(database, authorization);
+  crm.aiCheck = async () => true;
+  vi.spyOn(crm, 'settings').mockResolvedValue({
+    ...defaultSettings,
+    options: {
+      ...defaultSettings.options,
+      source: ['other', 'webinar'],
+      industry: ['robotics'],
+      employees: ['1-25'],
+      currency: ['USD', 'CHF'],
+      businessType: ['pilot'],
+    },
+  });
+  return crm;
+}
+
 describe('CRM lead evaluation', () => {
   // The model gateway as the evaluator asks it (tests/setup/model-fake.ts):
   // each turn answers `verdict`. `abortable`: kept for the tests that stop
@@ -4793,6 +5050,36 @@ describe('CRM lead evaluation', () => {
     );
   }
 
+  it('keeps only configured options on a lead follow-up card', async () => {
+    const crm = crmWithCustomOptions();
+    const rep = actor('rep');
+    const lead = await crm.save(rep, 'leads', { name: 'Custom lead options' });
+    onTestFinished(() => service.remove(actor('admin'), 'leads', lead.id));
+    const container = new ServiceContainer();
+    fakeModel(container, {
+      ...follow,
+      enrich: [
+        { field: 'industry', value: 'technology', source: 'Message' },
+        { field: 'industry', value: 'robotics', source: 'Message' },
+        { field: 'employees', value: '1-10', source: 'Message' },
+        { field: 'employees', value: '1-25', source: 'Message' },
+        { field: 'source', value: 'website', source: 'Message' },
+        { field: 'source', value: 'webinar', source: 'Message' },
+      ],
+    });
+    const evaluator = new LeadEvaluator(crm, container);
+    await evaluator.request(rep, lead.id);
+    await evaluator.idle();
+    const card = await latestEvaluation(crm, rep, lead.id);
+    expect(
+      card?.ai.result?.enrich.map(({ field, value }) => [field, value]),
+    ).toEqual([
+      ['industry', 'robotics'],
+      ['employees', '1-25'],
+      ['source', 'webinar'],
+    ]);
+  });
+
   // A follow-up suggests the lead's own fields from its material as well as
   // the company's from the web: each cleaned to what the field takes, with
   // where it came from.
@@ -4820,6 +5107,7 @@ describe('CRM lead evaluation', () => {
         { field: 'city', value: '无', source: '无' },
       ],
       { id: 'l1', company: '杭州老板电器', email: null },
+      defaultSettings.options,
     );
     expect(found).toEqual([
       {
@@ -4872,6 +5160,7 @@ describe('CRM lead evaluation', () => {
           { field: 'website', value: 'robam.com', source: '备注' },
         ],
         { id: 'l2' },
+        defaultSettings.options,
       ),
     ).toEqual([
       {
@@ -6621,6 +6910,172 @@ describe('CRM opportunity follow-up', () => {
       enabled.mockRestore();
     }
   });
+
+  async function companyCard(crm: CrmService, name: string, verdict: object) {
+    const { company, contact, opportunity } = await deal(name);
+    onTestFinished(async () => {
+      const admin = actor('admin');
+      await service.remove(admin, 'opportunities', opportunity.id);
+      await service.remove(admin, 'contacts', contact.id);
+      await service.remove(admin, 'companies', company.id);
+    });
+    const container = new ServiceContainer();
+    fakeModel(container, { ...advance, nextStep: null, ...verdict });
+    container.instance(
+      companySignalsToken,
+      new CompanySignals(crm, () =>
+        fakeSearcher(() => ({
+          text: 'Company profile [ref_1]',
+          pages: [{ title: 'Profile', url: 'https://profile.test/about' }],
+        })),
+      ),
+    );
+    const evaluator = new OpportunityEvaluator(crm, container);
+    await evaluator.request(actor('rep'), opportunity.id);
+    await evaluator.idle();
+    const card = await latestOpportunityEvaluation(
+      crm,
+      actor('rep'),
+      opportunity.id,
+    );
+    expect(card?.status).toBe('pending');
+    return { company, opportunity, card: card!, evaluator };
+  }
+
+  it.each(['company', 'field', 'record'])(
+    'accepts a deal without %s write access to the suggested company details',
+    async (access) => {
+      const crm = new CrmService(database, authorization);
+      crm.aiCheck = async () => true;
+      const { company, opportunity, card } = await companyCard(
+        crm,
+        `Restricted ${access}`,
+        {
+          enrich: [{ field: 'industry', value: 'technology', source: 'ref_1' }],
+        },
+      );
+      expect(card.ai.result?.enrich).toMatchObject([
+        { field: 'industry', value: 'technology' },
+      ]);
+      const path = `/opportunities/${opportunity.id}/evaluations/${card.id}`;
+      const body = { decision: 'accept', fields: ['industry'] };
+      const all = { fields: '*', recordAccess: ['allRecords'] } as const;
+      const sets = authorization.permissionSets;
+      const set = await sets.create({
+        key: `deal-without-${access}-write`,
+        grants: [
+          collectionGrant('crmLeads', { read: all }),
+          collectionGrant('crmOpportunities', {
+            read: all,
+            update: { ...all, fields: ['stage'] },
+          }),
+          collectionGrant('crmContacts', { read: all }),
+          collectionGrant('crmCompanies', {
+            read: all,
+            ...(access === 'field' && { update: { ...all, fields: ['name'] } }),
+            ...(access === 'record' && {
+              update: { ...all, recordAccess: ['recordsIOwn'] },
+            }),
+          }),
+        ],
+      });
+      const assignment = await sets.assign({
+        permissionSet: set.key,
+        subject: { type: 'user', id: 'restricted' },
+      });
+      onTestFinished(async () => {
+        await sets.revoke(assignment.id);
+        await sets.delete(set.key);
+      });
+      const direct = await request(`${path}/enrich`, 'restricted', 'POST', {
+        fields: body.fields,
+      });
+      expect(direct.status).toBe(access === 'record' ? 404 : 403);
+      const denied = await request(`${path}/decide`, 'restricted', 'POST', {
+        decision: 'accept',
+        fields: ['industry', 'amount'],
+      });
+      expect(denied.status).toBe(403);
+      const response = await request(
+        `${path}/decide`,
+        'restricted',
+        'POST',
+        body,
+      );
+      expect(response.status).toBe(200);
+      const saved = await latestOpportunityEvaluation(
+        crm,
+        actor('rep'),
+        opportunity.id,
+      );
+      expect(saved?.status).toBe('accepted');
+      expect(saved?.ai.enrichedFields).toBeUndefined();
+      expect(saved?.ai.enrichedAt).toBeUndefined();
+      expect(
+        (await service.get(actor('rep'), 'companies', company.id)).industry,
+      ).toBeNull();
+      const after = await service.get(
+        actor('rep'),
+        'opportunities',
+        opportunity.id,
+      );
+      expect(after.stage).toBe('validation');
+      expect(Number(after.amount)).toBe(50000);
+    },
+  );
+
+  it('keeps only configured options for the deal and its company', async () => {
+    const crm = crmWithCustomOptions();
+    const { company, opportunity, card, evaluator } = await companyCard(
+      crm,
+      'Custom deal options',
+      {
+        updates: [
+          { field: 'currency', value: 'EUR', reason: 'Quote' },
+          { field: 'currency', value: 'chf', reason: 'Quote' },
+          { field: 'source', value: 'website', reason: 'Lead' },
+          { field: 'source', value: 'webinar', reason: 'Lead' },
+          { field: 'businessType', value: 'renewal', reason: 'Quote' },
+          { field: 'businessType', value: 'pilot', reason: 'Quote' },
+        ],
+        enrich: [
+          { field: 'industry', value: 'technology', source: 'ref_1' },
+          { field: 'industry', value: 'robotics', source: 'ref_1' },
+          { field: 'employees', value: '1-10', source: 'ref_1' },
+          { field: 'employees', value: '1-25', source: 'ref_1' },
+        ],
+      },
+    );
+    const updates = {
+      currency: 'CHF',
+      source: 'webinar',
+      businessType: 'pilot',
+    };
+    const findings = { industry: 'robotics', employees: '1-25' };
+    const rep = actor('rep');
+    // If the options changed while the card was pending, a validation error
+    // on the company must still roll back the deal advance.
+    await expect(
+      appContainer
+        .resolve(opportunityEvaluatorToken)
+        .decide(rep, opportunity.id, card.id, 'accept', ['industry']),
+    ).rejects.toMatchObject({ code: 'invalidInput', field: 'industry' });
+    expect((await crm.get(rep, 'opportunities', opportunity.id)).stage).toBe(
+      'qualification',
+    );
+    await evaluator.decide(
+      rep,
+      opportunity.id,
+      card.id,
+      'accept',
+      Object.keys({ ...updates, ...findings }),
+    );
+    expect(await crm.get(rep, 'opportunities', opportunity.id)).toMatchObject(
+      updates,
+    );
+    expect(await crm.get(rep, 'companies', company.id)).toMatchObject(findings);
+  });
+
   // A follow-up fills or corrects the deal's own fields from its material:
   // each checked against what the field takes.
   it("suggests the deal's other fields too, each as the field takes it", async () => {
@@ -6740,6 +7195,93 @@ describe('CRM opportunity follow-up', () => {
           'businessType',
         ]),
       ).rejects.toMatchObject({ code: 'invalidInput' });
+    } finally {
+      enabled.mockRestore();
+    }
+  });
+
+  // A deal and its company share field names: the deal's updates and the
+  // company's findings are picked apart, so one of the same name is
+  // written only where it was ticked.
+  it("writes a deal's fields apart from its company's of the same name", async () => {
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    try {
+      const { company, opportunity } = await deal('同名字段');
+      const run = following({
+        ...advance,
+        stage: null,
+        recommendation: 'continue',
+        approvals: [],
+        updates: [
+          { field: 'description', value: '采购 200 套', reason: '邮件' },
+        ],
+      });
+      await run.evaluator.request(actor('rep'), opportunity.id);
+      await run.evaluator.idle();
+      const card = await latestOpportunityEvaluation(
+        service,
+        actor('rep'),
+        opportunity.id,
+      );
+      // The company's finding of the same name, as a web look-up gives it.
+      await database
+        .query()
+        .updateTable('crmHistory')
+        .set({
+          ai: JSON.stringify({
+            kind: 'evaluation',
+            ...card!.ai,
+            result: {
+              ...card!.ai.result,
+              enrich: [
+                {
+                  field: 'description',
+                  value: '精密零件制造商',
+                  source: null,
+                  current: null,
+                },
+              ],
+            },
+          }),
+        })
+        .where('id', '=', card!.id)
+        .execute();
+      // The company's alone: the deal keeps its description.
+      const written = await run.evaluator.enrich(
+        actor('rep'),
+        opportunity.id,
+        card!.id,
+        [],
+        ['description'],
+      );
+      expect(written.ai.enrichedFields).toEqual(['description']);
+      expect(written.ai.updatedFields).toBeUndefined();
+      expect(
+        (await service.get(actor('rep'), 'companies', company.id)).description,
+      ).toBe('精密零件制造商');
+      expect(
+        (await service.get(actor('rep'), 'opportunities', opportunity.id))
+          .description,
+      ).toBeFalsy();
+      // The deal's alone, with the accept, after the company's were written.
+      const accepted = await run.evaluator.decide(
+        actor('rep'),
+        opportunity.id,
+        card!.id,
+        'accept',
+        ['description'],
+        undefined,
+        undefined,
+        undefined,
+        [],
+      );
+      expect(accepted.ai.updatedFields).toEqual(['description']);
+      expect(
+        (await service.get(actor('rep'), 'opportunities', opportunity.id))
+          .description,
+      ).toBe('采购 200 套');
     } finally {
       enabled.mockRestore();
     }
@@ -10085,6 +10627,29 @@ describe('record notifications', () => {
     ]);
   });
 
+  it('notifies participants once on cancellation, even if the canceled task is edited or moved', async () => {
+    const owner = actor('rep');
+    const task = await service.save(owner, 'tasks', {
+      name: 'Planning meeting',
+      internalParticipants: ['other'],
+      dueAt: '2026-10-01T02:00:00.000Z',
+    });
+    await service.save(owner, 'tasks', { status: 'cancelled' }, task.id);
+    const messages = sentAbout(task.id);
+    expect(messages.map(([event, recipient]) => [event, recipient])).toEqual([
+      ['invited', 'other'],
+      ['cancelled', 'other'],
+    ]);
+    await service.save(owner, 'tasks', { name: 'Updated meeting' }, task.id);
+    await service.save(
+      owner,
+      'tasks',
+      { dueAt: '2026-10-02T02:00:00.000Z' },
+      task.id,
+    );
+    expect(sentAbout(task.id)).toEqual(messages);
+  });
+
   it('queues nothing when the change is rolled back, or while switched off', async () => {
     const before = sentMessages.length;
     await expect(
@@ -10589,6 +11154,11 @@ describe('phone numbers', () => {
       ['138 0000 5217', '13800005217'],
       ['+86 138-0145-3665', '13801453665'],
       ['008613801433591', '13801433591'],
+      ['8613801433591', '13801433591'],
+      ['008688888888', '088888888'],
+      ['0101234567', '010-1234567'],
+      ['01012345678', '010-12345678'],
+      ['057188888888', '0571-88888888'],
       ['0571 8888 8888', '0571-88888888'],
       ['(010) 1234-5678', '010-12345678'],
       ['+86 571 8888 8888', '0571-88888888'],
@@ -10615,6 +11185,31 @@ describe('phone numbers', () => {
       search: '139 1234 0099',
     });
     expect(found.data.map((l) => l.id)).toContain(lead.id);
+  });
+
+  it('formats new landlines for search and leaves earlier numbers alone on unrelated edits', async () => {
+    const rep = actor('rep');
+    const lead = await service.save(rep, 'leads', {
+      name: 'Landline',
+      phone: '057188888888',
+    });
+    expect(lead.phone).toBe('0571-88888888');
+    const found = await service.list(rep, 'leads', { search: '057188888888' });
+    expect(found.data.map((row) => row.id)).toContain(lead.id);
+
+    await service.database
+      .query()
+      .updateTable('crmLeads')
+      .set({ phone: '057188888888' })
+      .where('id', '=', lead.id)
+      .execute();
+    const edited = await service.save(
+      rep,
+      'leads',
+      { name: 'Renamed' },
+      lead.id,
+    );
+    expect(edited.phone).toBe('057188888888');
   });
 
   it('migrates the numbers already kept', async () => {
@@ -12547,30 +13142,31 @@ describe('agents and plans', () => {
     });
   });
 
+  const proposeRename = async (id: string) =>
+    (
+      await (
+        await asRun('/plans', ['crm.plans/create'], 'POST', {
+          title: 'Rename the lead',
+          steps: [
+            {
+              op: 'record.update',
+              params: {
+                entity: 'leads',
+                id,
+                values: { name: 'Renamed by plan' },
+              },
+            },
+          ],
+        })
+      ).json()
+    ).data as PlanOutcome['plan'];
+
   it('leaves a plan stale when its record changed since, and voids one on request', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Stale target',
       source: 'website',
     });
-    const propose = async () =>
-      (
-        await (
-          await asRun('/plans', ['crm.plans/create'], 'POST', {
-            title: 'Rename the lead',
-            steps: [
-              {
-                op: 'record.update',
-                params: {
-                  entity: 'leads',
-                  id: lead.id,
-                  values: { name: 'Renamed by plan' },
-                },
-              },
-            ],
-          })
-        ).json()
-      ).data as PlanOutcome['plan'];
-    const plan = await propose();
+    const plan = await proposeRename(lead.id);
     expect(plan.steps[0].check?.changes).toEqual([
       { field: 'name', from: 'Stale target', to: 'Renamed by plan' },
     ]);
@@ -12589,7 +13185,7 @@ describe('agents and plans', () => {
       'Stale target',
     );
 
-    const second = await propose();
+    const second = await proposeRename(lead.id);
     const voided = await (
       await request(`/plans/${second.id}/void`, 'rep', 'POST', {
         revision: second.revision,
@@ -12600,6 +13196,59 @@ describe('agents and plans', () => {
     const listed = await (await request('/plans?status=voided', 'rep')).json();
     expect(listed.data.map((p: { id: string }) => p.id)).toContain(second.id);
   });
+
+  it.each(['stale', 'failed'] as const)(
+    'does not overwrite or announce a late %s result after losing the claim',
+    async (outcome) => {
+      const lead = await service.save(actor('rep'), 'leads', {
+        name: `Late ${outcome}`,
+        source: 'website',
+      });
+      const plan = await proposeRename(lead.id);
+      // Another writer wins during the baseline check, before the step runs.
+      const get = service.get.bind(service);
+      const read = vi
+        .spyOn(service, 'get')
+        .mockImplementationOnce(async (...args) => {
+          await database
+            .query()
+            .updateTable('crmPlans')
+            .set({ status: 'pending' })
+            .where('id', '=', plan.id)
+            .where('status', '=', 'executing')
+            .execute();
+          if (outcome === 'stale') throw new Error('Record unavailable');
+          return get(...args);
+        });
+      // A successful baseline check is followed by the step's own read.
+      if (outcome === 'failed')
+        read.mockRejectedValueOnce(new Error('Step refused'));
+      try {
+        const response = await request(
+          `/plans/${plan.id}/execute`,
+          'rep',
+          'POST',
+          {
+            revision: plan.revision,
+          },
+        );
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { reason: 'CONFLICT' },
+        });
+        expect(read).toHaveBeenCalledTimes(outcome === 'stale' ? 1 : 2);
+      } finally {
+        read.mockRestore();
+      }
+      expect(await plans.get(actor('rep'), plan.id)).toMatchObject({
+        status: 'pending',
+        deciderUserId: null,
+        decidedAt: null,
+        failure: null,
+      });
+      expect(planOutcomes.some((item) => item.plan.id === plan.id)).toBe(false);
+    },
+  );
 
   const proposeLead = async (name: string) => {
     const created = await (
@@ -12618,6 +13267,38 @@ describe('agents and plans', () => {
     ).json();
     return created.data as PlanOutcome['plan'];
   };
+
+  it('returns one pending card for simultaneous identical proposals', async () => {
+    // Both requests must miss the initial lookup before either can insert.
+    const rehearse = plans.rehearse.bind(plans);
+    const ready = Promise.withResolvers<void>();
+    let finished = 0;
+    const rehearsal = vi
+      .spyOn(plans, 'rehearse')
+      .mockImplementation(async (...args) => {
+        const checks = await rehearse(...args);
+        if (++finished === 2) ready.resolve();
+        await ready.promise;
+        return checks;
+      });
+    const propose = () => proposeLead('Simultaneous visitor');
+    try {
+      const [first, second] = await Promise.all([propose(), propose()]);
+      expect(first.status).toBe('pending');
+      expect(second).toEqual(first);
+      const rows = await database
+        .query()
+        .selectFrom('crmPlans')
+        .select(['id', 'status'])
+        .where('proposerUserId', '=', 'rep')
+        .where('conversationId', '=', 'conversation-1')
+        .where('title', '=', first.title)
+        .execute();
+      expect(rows).toEqual([{ id: first.id, status: 'pending' }]);
+    } finally {
+      rehearsal.mockRestore();
+    }
+  });
 
   it.each(['execute', 'revise'] as const)(
     'rejects a void when %s wins after the plan was read',
@@ -15244,6 +15925,68 @@ describe('WhatsApp', () => {
         .where('action', '=', 'whatsapp')
         .execute(),
     ).toHaveLength(1);
+  });
+
+  it('carries the WhatsApp conversation to the new deal and only deals naming the converted contact', async () => {
+    const rep = actor('rep');
+    const lead = await service.save(rep, 'leads', {
+      name: 'Alex Rivera',
+      company: 'Rivera Tools',
+      phone: '+44 7700 900328',
+    });
+    await deliver(
+      delivery({ waId: '447700900328' }, [
+        text('wamid.convert-deal', 'Can we start a pilot?'),
+      ]),
+    );
+    await whatsapp.process();
+    const conversation = (
+      await service.historyOf(rep, 'leads', lead.id)
+    ).data.find((event) => event.action === 'whatsapp')?.changes;
+    expect(conversation).toMatchObject({ inbound: 1 });
+
+    const company = await service.save(rep, 'companies', {
+      name: lead.company,
+    });
+    const contact = await service.save(rep, 'contacts', {
+      name: lead.name,
+      companyId: company.id,
+    });
+    const existing = await service.save(rep, 'opportunities', {
+      name: 'Renewal',
+      companyId: company.id,
+      contacts: [{ contactId: contact.id, role: 'other' }],
+    });
+    const other = await service.save(rep, 'contacts', {
+      name: 'Jamie Rivera',
+      companyId: company.id,
+    });
+    const unrelated = await service.save(rep, 'opportunities', {
+      name: 'Other department',
+      companyId: company.id,
+      contacts: [{ contactId: other.id, role: 'other' }],
+    });
+    const response = await request(`/leads/${lead.id}/convert`, 'rep', 'POST', {
+      companyId: company.id,
+      contactId: contact.id,
+      createOpportunity: true,
+      followUp: false,
+    });
+    expect(response.status).toBe(200);
+    const { data } = (await response.json()) as { data: CrmRecord };
+    const timeline = async (id: string) => {
+      const history = await request(`/opportunities/${id}/history`, 'rep');
+      expect(history.status).toBe(200);
+      const page = (await history.json()) as { data: Row[] };
+      return page.data
+        .filter((event) => event.action === 'whatsapp')
+        .map((event) => event.changes);
+    };
+    expect(await timeline(unrelated.id)).toEqual([]);
+    expect(await timeline(existing.id)).toEqual([conversation]);
+    expect(await timeline(toText(data.convertedOpportunityId))).toEqual([
+      conversation,
+    ]);
   });
 
   it("keeps coexistence's echoes and history as the conversation's, counting only the customer's live messages as awaiting a reply", async () => {

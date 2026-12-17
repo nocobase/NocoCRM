@@ -154,7 +154,7 @@ describe('CRM forms and file interchange', () => {
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
     expect(state.api).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('This field is required')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Source' }));
     await userEvent.click(
       await screen.findByRole('option', { name: 'Website' }),
@@ -344,7 +344,13 @@ describe('CRM forms and file interchange', () => {
     state.locale = 'zh';
     state.api.mockRejectedValue(new Error('failed'));
     const onClose = vi.fn();
-    render(<RecordForm entity='leads' onClose={onClose} />);
+    render(
+      <RecordForm
+        entity='leads'
+        initial={{ source: 'website' }}
+        onClose={onClose}
+      />,
+    );
     fireEvent.change(screen.getByLabelText('姓名'), {
       target: { value: '新线索' },
     });
@@ -429,5 +435,272 @@ describe('CRM forms and file interchange', () => {
     ).toEqual(values);
     expect(csvCell('=HYPERLINK("bad")')).toMatch(/^"'/);
     expect(() => parseCsv('"unfinished')).toThrow('invalidCsv');
+  });
+});
+describe('record form feedback, leaving and phone layout', () => {
+  it('says what is missing under the field in the interface language, with no browser bubble', async () => {
+    const { container } = render(
+      <RecordForm entity='companies' onClose={vi.fn()} />,
+    );
+    const form = container.ownerDocument.querySelector('form');
+    expect(form).toHaveAttribute('novalidate');
+    // No native constraint is left for the browser to report in its own words.
+    expect(
+      container.ownerDocument.querySelectorAll(
+        'form [required], form [pattern]',
+      ),
+    ).toHaveLength(0);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save', exact: true }),
+    );
+    expect(state.api).not.toHaveBeenCalled();
+    const name = screen.getByLabelText('Name');
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(name).toHaveAccessibleDescription('This field is required');
+    expect(name).toHaveFocus();
+    await userEvent.type(name, 'Acme');
+    expect(name).not.toHaveAttribute('aria-invalid');
+    expect(name).not.toHaveAccessibleDescription('This field is required');
+  });
+  it('says it in Chinese under a Chinese interface', async () => {
+    state.locale = 'zh';
+    render(<RecordForm entity='companies' onClose={vi.fn()} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: '保存', exact: true }),
+    );
+    expect(screen.getByLabelText('名称')).toHaveAccessibleDescription(
+      '此字段必填',
+    );
+  });
+  it('checks an email address and shows a refusal about a field under it', async () => {
+    render(
+      <RecordForm
+        entity='contacts'
+        initial={{ name: 'Ada', companyId: 'co-1' }}
+        onClose={vi.fn()}
+      />,
+    );
+    const email = screen.getByLabelText('Email');
+    await userEvent.type(email, 'not-an-address');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save', exact: true }),
+    );
+    expect(state.api).not.toHaveBeenCalled();
+    expect(email).toHaveAccessibleDescription('Enter a valid email address');
+    await userEvent.clear(email);
+    await userEvent.type(email, 'ada@example.com');
+    // A refusal shaped as the server's, naming the field it is about.
+    state.api.mockRejectedValue({ code: 'invalidInput', field: 'phone' });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save', exact: true }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Phone')).toHaveAccessibleDescription(
+        'Check the values and try again.',
+      ),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it('asks before Esc or Cancel throws input away, and keeps it on "Keep editing"', async () => {
+    const onClose = vi.fn();
+    render(<RecordForm entity='companies' onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Acme');
+    await userEvent.keyboard('{Escape}');
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Discard changes?' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Name')).toHaveValue('Acme');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Discard' }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('closes an untouched form, or one changed back, without asking', async () => {
+    const onClose = vi.fn();
+    render(<RecordForm entity='companies' onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'A');
+    await userEvent.clear(screen.getByLabelText('Name'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+  it('asks before a new task with a title is closed', async () => {
+    const onClose = vi.fn();
+    render(<RecordForm entity='tasks' onClose={onClose} />, {
+      wrapper: withQueries,
+    });
+    await userEvent.type(screen.getByLabelText('Title'), 'Call back');
+    await userEvent.keyboard('{Escape}');
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Discard changes?' }),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('keeps Save in a bar outside the scrolling fields', () => {
+    render(<RecordForm entity='companies' onClose={vi.fn()} />);
+    expect(screen.getByLabelText('Name').closest('.overflow-y-auto')).not.toBe(
+      null,
+    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Save', exact: true })
+        .closest('.overflow-y-auto'),
+    ).toBe(null);
+  });
+});
+describe('record form review fixes', () => {
+  it('refuses a number the field cannot read instead of saving it empty', async () => {
+    render(
+      <RecordForm
+        entity='companies'
+        initial={{ name: 'Acme', source: 'website' }}
+        onClose={vi.fn()}
+      />,
+    );
+    const revenue = screen.getByLabelText('Annual revenue');
+    // What a browser reports for "123e": the text shows, the value is empty.
+    Object.defineProperty(revenue, 'validity', {
+      configurable: true,
+      value: { ...(revenue as HTMLInputElement).validity, badInput: true },
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save', exact: true }),
+    );
+    expect(state.api).not.toHaveBeenCalled();
+    expect(revenue).toHaveAccessibleDescription('Enter a number');
+    expect(revenue).toHaveFocus();
+  });
+  it('focuses a picker left empty and ties its message to it', async () => {
+    render(
+      <RecordForm
+        entity='companies'
+        initial={{ name: 'Acme' }}
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save', exact: true }),
+    );
+    const source = screen.getByRole('combobox', { name: 'Source' });
+    expect(source).toHaveFocus();
+    expect(source).toHaveAttribute('aria-invalid', 'true');
+    expect(source).toHaveAccessibleDescription('This field is required');
+    await userEvent.click(source);
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Website' }),
+    );
+    expect(source).not.toHaveAttribute('aria-invalid');
+  });
+  it('asks before switching to the AI entry with input, and switches at once without', async () => {
+    const onSwitch = vi.fn();
+    const tabs = (leave: (then: () => void) => void) => (
+      <button type='button' onClick={() => leave(onSwitch)}>
+        AI
+      </button>
+    );
+    const { unmount } = render(
+      <RecordForm entity='companies' tabs={tabs} onClose={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }));
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<RecordForm entity='companies' tabs={tabs} onClose={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Acme');
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Keep editing' }),
+    );
+    expect(onSwitch).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Name')).toHaveValue('Acme');
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Discard' }),
+    );
+    expect(onSwitch).toHaveBeenCalledTimes(2);
+  });
+  it('counts an unticked AI follow-up as a change', async () => {
+    state.assistant = true;
+    const onClose = vi.fn();
+    render(<RecordForm entity='opportunities' onClose={onClose} />);
+    await userEvent.click(
+      screen.getByRole('checkbox', {
+        name: 'AI follows up the opportunity at once',
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Discard changes?' }),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('says under the quick task what is missing or refused', async () => {
+    render(
+      <RecordForm
+        entity='tasks'
+        initial={{ ownerId: null }}
+        onClose={vi.fn()}
+      />,
+      { wrapper: withQueries },
+    );
+    await userEvent.type(screen.getByLabelText('Title'), 'Call back');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(state.api).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Owner: This field is required'),
+    ).toBeInTheDocument();
+  });
+  it('shows a refusal of a quick task field under the chips', async () => {
+    state.api.mockRejectedValue({ code: 'invalidInput', field: 'dueAt' });
+    render(<RecordForm entity='tasks' onClose={vi.fn()} />, {
+      wrapper: withQueries,
+    });
+    await userEvent.type(screen.getByLabelText('Title'), 'Call back');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(
+      await screen.findByText(/: Check the values and try again\.$/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it('asks before an edited record loses its changes, and closes an untouched one', async () => {
+    const onClose = vi.fn();
+    const record = {
+      name: 'Acme',
+      status: 'prospect',
+      ownerId: 'rep',
+      source: 'website',
+    };
+    const { unmount } = render(
+      <RecordForm
+        entity='companies'
+        id='co-1'
+        initial={record}
+        onClose={onClose}
+      />,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    render(
+      <RecordForm
+        entity='companies'
+        id='co-1'
+        initial={record}
+        onClose={onClose}
+      />,
+    );
+    await userEvent.clear(screen.getByLabelText('Name'));
+    await userEvent.type(screen.getByLabelText('Name'), 'Acme Group');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Keep editing' }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Name')).toHaveValue('Acme Group');
   });
 });
