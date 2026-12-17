@@ -57,26 +57,33 @@ export default class TestDataProvider extends ServiceProvider<Application> {
       filename?: string;
       host?: string;
     }>('database.connections.main');
-    const testName =
-      kind === 'perf'
-        ? /^(?:perf(?:ormance)?(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i
-        : /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i;
+    const testName = (name: string) =>
+      /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i.test(
+        name,
+      ) ||
+      (kind === 'perf' && /^perf(?:ormance)?(?:[_-][a-z0-9_-]+)?$/i.test(name));
     const sqliteFile = path.parse(db?.database || db?.filename || '');
     const localTest =
       config.get<string>('database.default') === 'main' &&
       db &&
       (db.dialect === 'sqlite'
         ? ['.sqlite', '.db'].includes(sqliteFile.ext) &&
-          testName.test(sqliteFile.name)
+          testName(sqliteFile.name)
         : ['postgres', 'mysql'].includes(db.dialect) &&
           ['127.0.0.1', '::1', 'localhost'].includes(db.host ?? '') &&
-          testName.test(db.database ?? ''));
+          testName(db.database ?? ''));
     if (!localTest)
       throw new Error(
         `Test data requires a dedicated local test database (${kind} or ${kind}.sqlite).`,
       );
 
     if (kind === 'perf') {
+      if (
+        !['127.0.0.1', '::1', 'localhost'].includes(
+          config.get<string>('server.host') ?? '',
+        )
+      )
+        throw new Error('Performance test data requires a loopback listener.');
       if (config.get('drive.disks.local.location') !== this.app.paths.storage())
         throw new Error(
           'Performance test data requires storage on the application local disk.',

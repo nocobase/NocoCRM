@@ -619,7 +619,32 @@ it('refuses to start the dataset outside an isolated instance', async () => {
     await expect(
       start({ 'database.connections.main': database }),
     ).rejects.toThrow(/local test database/);
-  await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
-    /APP_TEST_DATA_ISOLATED/,
+  const perf = {
+    'app.testData': 'perf',
+    'app.testDataIsolated': true,
+    'database.connections.main': {
+      dialect: 'postgres',
+      host: '127.0.0.1',
+      database: 'perf',
+    },
+  };
+  await expect(
+    start({ ...perf, 'app.testDataIsolated': undefined }),
+  ).rejects.toThrow(/APP_TEST_DATA_ISOLATED/);
+  await expect(
+    start({ ...perf, 'app.publicOrigin': 'https://crm.example.com' }),
+  ).rejects.toThrow(/127\.0\.0\.1/);
+  await expect(start({ ...perf, 'server.host': '0.0.0.0' })).rejects.toThrow(
+    /loopback listener/,
   );
+  await expect(
+    start({
+      ...perf,
+      'database.connections.main': {
+        dialect: 'postgres',
+        host: '127.0.0.1',
+        database: 'production',
+      },
+    }),
+  ).rejects.toThrow(/local test database/);
 });
