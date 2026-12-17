@@ -433,6 +433,120 @@ function readMessage(
   };
 }
 
+interface Delivery {
+  value: Record<string, unknown>;
+  phoneNumberId: string;
+  receivedAt: string;
+  events: WebhookEvent[];
+}
+
+function readEchoes({ value, phoneNumberId, receivedAt, events }: Delivery) {
+  const push = (event: InboundMessage | undefined): void => {
+    if (event) events.push(event);
+  };
+  // Coexistence: what the team sent from the WhatsApp Business app, to
+  // the customer the echo names.
+  for (const message of list(value.message_echoes))
+    push(
+      readMessage(message, {
+        phoneNumberId,
+        receivedAt,
+        direction: 'out',
+        origin: 'businessApp',
+        who: {
+          userId: text(message.to_user_id),
+          waId: text(message.to),
+        },
+      }),
+    );
+}
+
+function readHistory({ value, phoneNumberId, receivedAt, events }: Delivery) {
+  const push = (event: InboundMessage | undefined): void => {
+    if (event) events.push(event);
+  };
+  // Coexistence: the chat history, sent once after onboarding in
+  // chunks, a thread a customer (its id their number); a message from
+  // that number is the customer's, any other the team's. A business
+  // that declined to share it sends only errors.
+  for (const item of list(value.history))
+    for (const thread of list(item.threads)) {
+      const waId = text(thread.id);
+      for (const message of list(thread.messages)) {
+        const fromCustomer = !waId || text(message.from) === waId;
+        push(
+          readMessage(message, {
+            phoneNumberId,
+            receivedAt,
+            direction: fromCustomer ? 'in' : 'out',
+            origin: 'imported',
+            who: {
+              userId: text(
+                fromCustomer ? message.from_user_id : message.to_user_id,
+              ),
+              waId,
+            },
+          }),
+        );
+      }
+    }
+}
+
+function readMessages({ value, phoneNumberId, receivedAt, events }: Delivery) {
+  const push = (event: InboundMessage | undefined): void => {
+    if (event) events.push(event);
+  };
+  const people = list(value.contacts);
+  for (const message of list(value.messages)) {
+    const from = text(message.from);
+    const fromUser = text(message.from_user_id);
+    // The sender's profile: the contact with the same id or number,
+    // else the only one given.
+    const person =
+      people.find(
+        (p) =>
+          (fromUser && text(p.user_id) === fromUser) ||
+          (from && text(p.wa_id) === from),
+      ) ?? (people.length === 1 ? people[0] : {});
+    const profile = record(person.profile);
+    push(
+      readMessage(message, {
+        phoneNumberId,
+        receivedAt,
+        direction: 'in',
+        origin: 'customer',
+        who: {
+          userId: fromUser ?? text(person.user_id),
+          waId: from ?? text(person.wa_id),
+          username: text(profile.username) ?? text(person.username),
+          profileName: text(profile.name),
+        },
+      }),
+    );
+  }
+}
+
+function readStatuses({ value, phoneNumberId, receivedAt, events }: Delivery) {
+  for (const status of list(value.statuses)) {
+    const waMessageId = text(status.id);
+    const state = text(status.status);
+    if (!waMessageId || !state) continue;
+    const pricing = record(status.pricing);
+    const error = list(status.errors)[0];
+    events.push({
+      kind: 'status',
+      phoneNumberId,
+      waMessageId,
+      status: state,
+      errorCode: scalar(error?.code),
+      pricingCategory: text(pricing.category),
+      billable:
+        typeof pricing.billable === 'boolean' ? pricing.billable : undefined,
+      occurredAt: instant(status.timestamp, receivedAt),
+    });
+  }
+}
+
 export function webhookEvents(
   payload: unknown,
   receivedAt: string,
@@ -440,108 +554,23 @@ export function webhookEvents(
   const events: WebhookEvent[] = [];
   const body = record(payload);
   if (body.object !== 'whatsapp_business_account') return events;
-  const push = (event: InboundMessage | undefined): void => {
-    if (event) events.push(event);
-  };
   for (const entry of list(body.entry))
     for (const change of list(entry.changes)) {
       const value = record(change.value);
       const phoneNumberId = text(record(value.metadata).phone_number_id);
       if (!phoneNumberId) continue;
-      // Coexistence: what the team sent from the WhatsApp Business app, to
-      // the customer the echo names.
-      if (change.field === 'smb_message_echoes') {
-        for (const message of list(value.message_echoes))
-          push(
-            readMessage(message, {
-              phoneNumberId,
-              receivedAt,
-              direction: 'out',
-              origin: 'businessApp',
-              who: {
-                userId: text(message.to_user_id),
-                waId: text(message.to),
-              },
-            }),
-          );
-        continue;
-      }
-      // Coexistence: the chat history, sent once after onboarding in
-      // chunks, a thread a customer (its id their number); a message from
-      // that number is the customer's, any other the team's. A business
-      // that declined to share it sends only errors.
-      if (change.field === 'history') {
-        for (const item of list(value.history))
-          for (const thread of list(item.threads)) {
-            const waId = text(thread.id);
-            for (const message of list(thread.messages)) {
-              const fromCustomer = !waId || text(message.from) === waId;
-              push(
-                readMessage(message, {
-                  phoneNumberId,
-                  receivedAt,
-                  direction: fromCustomer ? 'in' : 'out',
-                  origin: 'imported',
-                  who: {
-                    userId: text(
-                      fromCustomer ? message.from_user_id : message.to_user_id,
-                    ),
-                    waId,
-                  },
-                }),
-              );
-            }
-          }
-        continue;
-      }
-      if (change.field !== 'messages') continue;
-      const people = list(value.contacts);
-      for (const message of list(value.messages)) {
-        const from = text(message.from);
-        const fromUser = text(message.from_user_id);
-        // The sender's profile: the contact with the same id or number,
-        // else the only one given.
-        const person =
-          people.find(
-            (p) =>
-              (fromUser && text(p.user_id) === fromUser) ||
-              (from && text(p.wa_id) === from),
-          ) ?? (people.length === 1 ? people[0] : {});
-        const profile = record(person.profile);
-        push(
-          readMessage(message, {
-            phoneNumberId,
-            receivedAt,
-            direction: 'in',
-            origin: 'customer',
-            who: {
-              userId: fromUser ?? text(person.user_id),
-              waId: from ?? text(person.wa_id),
-              username: text(profile.username) ?? text(person.username),
-              profileName: text(profile.name),
-            },
-          }),
-        );
-      }
-      for (const status of list(value.statuses)) {
-        const waMessageId = text(status.id);
-        const state = text(status.status);
-        if (!waMessageId || !state) continue;
-        const pricing = record(status.pricing);
-        const error = list(status.errors)[0];
-        events.push({
-          kind: 'status',
-          phoneNumberId,
-          waMessageId,
-          status: state,
-          errorCode: scalar(error?.code),
-          pricingCategory: text(pricing.category),
-          billable:
-            typeof pricing.billable === 'boolean'
-              ? pricing.billable
-              : undefined,
-          occurredAt: instant(status.timestamp, receivedAt),
-        });
+      const delivery = { value, phoneNumberId, receivedAt, events };
+      switch (change.field) {
+        case 'smb_message_echoes':
+          readEchoes(delivery);
+          break;
+        case 'history':
+          readHistory(delivery);
+          break;
+        case 'messages':
+          readMessages(delivery);
+          readStatuses(delivery);
+          break;
       }
     }
   return events;
