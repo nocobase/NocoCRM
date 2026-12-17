@@ -528,7 +528,8 @@ async function grantsOf(
   for (const key of gate) if (key.startsWith('crm.')) candidates.add(key);
   // The scan also uses declarations for routes without a CLI action.
   // Their administration labels can group several permissions (e.g.
-  // creating and deleting users). Never override a documented action.
+  // creating and deleting users). A sign-in-only action like colleagues
+  // stays in the gate's grants. Its declaration names the extra route check.
   for (const { action } of declarations) {
     if (!action || documented.has(action)) continue;
     if (action.startsWith('page:')) candidates.add(action);
@@ -539,7 +540,12 @@ async function grantsOf(
       actions.add(action);
   }
   for (const action of candidates) {
-    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(action);
+    // The Config plugin omits the settings type in its CLI actions, but
+    // its routes check the settings item even for callers outside Agents.
+    const resourceAction = action.startsWith('config.application/')
+      ? `settings:${action}`
+      : action;
+    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(resourceAction);
     if (typed) {
       if (
         await actor.scope.can({

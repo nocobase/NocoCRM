@@ -65,6 +65,8 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    // Exercise authorized configuration previews against the isolated store.
+    config: { store: { type: 'database' } },
     app: {
       publicOrigin: origin,
       testData: 'quality',
@@ -287,6 +289,8 @@ test(
     const admin = identity('administrator').grants;
     expect(admin).toEqual(
       expect.arrayContaining([
+        'config.application/read',
+        'config.application/update',
         'user/read',
         'agents.agents/view',
         'page:mail.workspace/access',
@@ -298,12 +302,7 @@ test(
       ]),
     );
     expect(new Set(admin).size).toBe(admin.length);
-    for (const action of [
-      'agents.runs/self',
-      'config.application/read',
-      'config.application/update',
-    ])
-      expect(admin).not.toContain(action);
+    expect(admin).not.toContain('agents.runs/self');
     // Four owners, a record of each kind apiece and a spare nothing refers to.
     for (const table of [
       'crmCompanies',
@@ -455,15 +454,37 @@ test(
       await call('administrator', 'GET', '/api/swagger')
     ).json()) as ApiDocument;
     checkManifestOperations(manifest, document);
-    for (const key of keys) {
-      const available = await call(key, 'GET', '/api/agents/available');
-      expect(available.ok).toBe(
-        identity(key).grants.includes('agents.agents/view'),
+    const mismatches: string[] = [];
+    const agree = (what: string, allowed: boolean, ok: boolean) => {
+      if (allowed !== ok)
+        mismatches.push(`${what}: ${allowed ? 'refused' : 'allowed'}`);
+    };
+    // Check framework actions against actual routes, independently of how
+    // the seed resolves grants. CRM routes have their own record checks below.
+    for (const [path, methods] of Object.entries(document.paths)) {
+      const action = methods.get?.['x-cli']?.action;
+      if (!action || action.startsWith('crm.') || path.includes('{')) continue;
+      for (const { key, grants } of manifest.identities) {
+        const response = await call(key, 'GET', path);
+        expect([200, 401, 403]).toContain(response.status);
+        agree(`${key} GET ${path}`, grants.includes(action), response.ok);
+      }
+    }
+    const expectedRevision = app.config.revisions?.().store;
+    for (const { key, grants } of manifest.identities) {
+      const preview = await call(key, 'PATCH', '/api/config', {
+        expectedRevision,
+        dryRun: true,
+        changes: [{ op: 'set', path: 'logging.level', value: 'warn' }],
+      });
+      expect(preview.status).toBe(key === 'administrator' ? 200 : 403);
+      agree(
+        `${key} PATCH /api/config`,
+        grants.includes('config.application/update'),
+        preview.ok,
       );
       const colleagues = await call(key, 'GET', '/api/colleagues');
-      expect(colleagues.ok).toBe(
-        identity(key).grants.includes('crm.leads/view'),
-      );
+      expect(colleagues.ok).toBe(grants.includes('crm.leads/view'));
     }
     // Without a run's conversation this operation returns 200 but shows
     // nothing, even to a caller without access to the suggestion.
@@ -484,11 +505,6 @@ test(
       const row = manifest.entities[table].find((r) => r.id === id);
       if (!row) throw new Error(`No ${table} ${id} in the manifest.`);
       return row;
-    };
-    const mismatches: string[] = [];
-    const agree = (what: string, allowed: boolean, ok: boolean) => {
-      if (allowed !== ok)
-        mismatches.push(`${what}: ${allowed ? 'refused' : 'allowed'}`);
     };
     for (const entry of manifest.protected) {
       const row = rowOf(entry.entity, entry.id);
