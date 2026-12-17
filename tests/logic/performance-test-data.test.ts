@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { register } from 'tsx/esm/api';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -13,6 +13,26 @@ import { crmToken } from '../../server/providers/crm/index.js';
 import { definitions, entities } from '../../server/providers/crm/schema.js';
 import { objectNames } from '../../server/routes/schemas/records.js';
 import { seedPerformanceData } from '../../server/test-data/perf/seed.js';
+
+// Only replace the sizes, before the startup provider loads the generators.
+// Keep all four approval states and cross the 250-row insert boundary.
+const full = vi.hoisted(() => process.env.PERFORMANCE_TEST_FULL === '1');
+vi.mock(import('../../server/test-data/perf/volumes.js'), async (original) => {
+  return full
+    ? original()
+    : {
+        volumes: {
+          companies: 32,
+          contacts: 96,
+          leads: 160,
+          opportunities: 96,
+          tasks: 320,
+          approvals: 16,
+        },
+        threads: 32,
+        chats: 16,
+      };
+});
 
 register();
 
@@ -42,6 +62,19 @@ test(
   'seeds a linked performance baseline with usable routes and verifies it on repeat startup',
   { timeout: 120_000 },
   async ({ app, testApp }) => {
+    const baseline = await vi.importActual<
+      typeof import('../../server/test-data/perf/volumes.js')
+    >('../../server/test-data/perf/volumes.js');
+    expect(baseline.volumes).toEqual({
+      companies: 2000,
+      contacts: 6000,
+      leads: 10000,
+      opportunities: 6000,
+      tasks: 20000,
+      approvals: 400,
+    });
+    expect(baseline.threads).toBe(2000);
+    expect(baseline.chats).toBe(1000);
     const read = (name: string) =>
       readFile(app.paths.storage('performance/' + name + '.json'), 'utf8');
     const raw = await read('manifest');
@@ -51,19 +84,35 @@ test(
     ) as Output['parameters'];
     expect(raw.includes(password)).toBe(false);
     expect(manifest.seed).toBe(1367);
-    expect(manifest.tableCounts).toMatchObject({
-      crmCompanies: 2000,
-      crmContacts: 6000,
-      crmLeads: 10000,
-      crmOpportunities: 6000,
-      crmTasks: 20000,
-      crmApprovals: 400,
-      crmHistory: 88800,
-      mailMessages: 10000,
-      crmWaMessages: 10000,
-      agConversations: 1000,
-      apikey: 2,
-    });
+    expect(manifest.tableCounts).toMatchObject(
+      full
+        ? {
+            crmCompanies: 2000,
+            crmContacts: 6000,
+            crmLeads: 10000,
+            crmOpportunities: 6000,
+            crmTasks: 20000,
+            crmApprovals: 400,
+            crmHistory: 88800,
+            mailMessages: 10000,
+            crmWaMessages: 10000,
+            agConversations: 1000,
+            apikey: 2,
+          }
+        : {
+            crmCompanies: 32,
+            crmContacts: 96,
+            crmLeads: 160,
+            crmOpportunities: 96,
+            crmTasks: 320,
+            crmApprovals: 16,
+            crmHistory: 1440,
+            mailMessages: 160,
+            crmWaMessages: 160,
+            agConversations: 16,
+            apikey: 2,
+          },
+    );
     for (const [table, rows] of Object.entries(manifest.entities))
       expect(rows.length).toBe(manifest.counts[table]);
     expect(manifest.entities.apikey.some((row) => 'key' in row)).toBe(false);

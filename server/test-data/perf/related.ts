@@ -15,13 +15,13 @@ import {
   timestamp,
   type Series,
 } from './fixtures.js';
+import { chats, threads } from './volumes.js';
 
 export const defaultAccessKey = 'perf-default-leads';
 export const serviceId = id('service');
 export const systemRole = 'system-key-' + serviceId;
 const accountId = id('mailbox');
 const mailbox = 'inbox@example.test';
-const threads = 2000;
 const messages = threads * 5;
 const sender = (i: number) => address(i % threads);
 const number = (i: number) => id('number', i % 2);
@@ -172,7 +172,7 @@ export function communications(): Series[] {
     },
     {
       table: 'agConversations',
-      count: 1000,
+      count: chats,
       row: (i) => ({
         id: id('chat', i),
         userId: admin,
@@ -187,7 +187,7 @@ export function communications(): Series[] {
     },
     {
       table: 'agConversationMessages',
-      count: 4000,
+      count: chats * 4,
       row: (i) => {
         const text =
           i % 2 === 0 ? 'Summarize proposal ' + i : 'Proposal summary ' + i;
