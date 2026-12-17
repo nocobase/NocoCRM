@@ -14,8 +14,11 @@ import { createCrmUserRoleScope } from '../../providers/crm/user-roles.js';
 import { encodeRow } from '../../providers/crm/values.js';
 import { conditions, crmActor } from '../../providers/crm/authorization.js';
 import { DEMO_MARKER } from '../../providers/crm/demo.js';
+import { APPROVAL_LIFECYCLE } from '../../lifecycles/approvals.js';
+import { createLifecycleRuntime } from '../../providers/lifecycles.js';
+import type { LifecycleRuntime } from '@nocobase/lifecycle';
 import { crmToken } from '../../providers/crm/index.js';
-import type { DatabaseConnection, Row } from '@nocobase/db';
+import type { DatabaseConnection } from '@nocobase/db';
 import { definitions, type Entity } from '../../providers/crm/schema.js';
 import {
   deletionChecks,
@@ -38,10 +41,27 @@ import {
   readersOf,
 } from './identities.js';
 
+import {
+  fixtureId,
+  record,
+  scenarios,
+  timestamp,
+  type Fixture,
+} from './fixtures.js';
+import { relatedRows } from './related.js';
+import {
+  adminGrants,
+  declarations,
+  conditions as operationConditions,
+} from './declarations.js';
+import { bindRelated, relationships } from './bindings.js';
+export { qualityValues, qualityMarker } from './fixtures.js';
+
 export const QUALITY_MARKER = 'quality-dataset-v1';
 
 /** What the marker row keeps: the ids the generator created. */
-interface QualityState {
+export interface QualityState {
+  extended?: boolean;
   version: 1;
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
@@ -81,10 +101,16 @@ export interface QualityManifest {
     read: string[];
     write: string[];
     readBack?: string;
-    boundary: 'record-action';
+    boundary: 'record-action' | 'personal';
     on?: string[];
   }[];
-  bindings: { values: Record<string, string> };
+  bindings: {
+    values: Record<string, string>;
+    paths: Record<string, Record<string, string>>;
+  };
+  counts: Record<string, number>;
+  declarations: typeof declarations;
+  conditions: typeof operationConditions;
   projects: never[];
   entities: Record<string, Record<string, string | null>[]>;
   disposableIdentities: {
@@ -111,10 +137,6 @@ export interface QualitySeedResult {
 const username = (key: string) =>
   `quality_${key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
 const emailOf = (name: string) => `${name}@example.test`;
-/** The synthetic marker a record's name carries; `kind` tells a spare or a test's copy apart. */
-export const qualityMarker = (entity: string, owner: string, kind = '') =>
-  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}${kind ? `-${kind.toUpperCase()}` : ''}`;
-
 /**
  * Refuses a database that holds business data the generator did not write:
  * configuration alone cannot protect a real database an isolated process was
@@ -170,11 +192,13 @@ export async function assertQualityIsolation(
           `Quality test data requires an isolated database without other business data (${table}).`,
         );
   }
+  const extra = state?.extended ? scenarios(state) : [];
   for (const entity of QUALITY_ENTITIES) {
     const own = allRecords(state)
       .flatMap((owned) => Object.values(owned))
       .map((records) => records[entity])
       .filter((id): id is string => Boolean(id));
+    own.push(...extra.filter((r) => r.entity === entity).map((r) => r.row.id));
     let rows = query.selectFrom(definitions[entity].table).select('id');
     if (own.length) rows = rows.where('id', 'not in', own);
     if (await rows.limit(1).executeTakeFirst())
@@ -197,47 +221,9 @@ async function readState(crm: CrmService): Promise<QualityState | undefined> {
   return value as QualityState;
 }
 
-/**
- * The values a record needs: its marker as name, and every required field,
- * relations pointing at `created` (the owner's company and opportunity).
- */
-export function qualityValues(
-  entity: Entity,
-  owner: string,
-  ownerId: string,
-  created: Partial<Record<Entity, string>>,
-  kind = '',
-): Row {
-  const values: Row = { name: qualityMarker(entity, owner, kind) };
-  for (const field of definitions[entity].fields) {
-    if (field.key === 'name') continue;
-    if (field.key === 'ownerId') values.ownerId = ownerId;
-    else if (!field.required) continue;
-    else if (field.type === 'select' && field.options?.length)
-      values[field.key] = field.options[0];
-    else if (field.relation === 'companies' && created.companies)
-      values[field.key] = created.companies;
-    else if (field.relation === 'opportunities' && created.opportunities)
-      values[field.key] = created.opportunities;
-    else if (field.relation === 'users') values[field.key] = ownerId;
-    else
-      throw new Error(
-        `Quality test data has no value for the required ${entity}.${field.key}.`,
-      );
-  }
-  return values;
-}
-
-const timestamp = '2026-01-12T10:00:00.000Z';
-export function fixtureId(key: string): string {
-  const hex = createHash('sha256')
-    .update(`${QUALITY_SEED}:${key}`)
-    .digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
 async function generate(
   app: Application,
+  runtime: LifecycleRuntime,
   connection: DatabaseConnection,
   password: string,
 ): Promise<QualityState> {
@@ -314,55 +300,114 @@ async function generate(
     });
   }
   for (const spec of QUALITY_IDENTITIES.filter((spec) => spec.owns)) {
-    const ownerId = state.identities[spec.key];
-
-    const created: Partial<Record<Entity, string>> = {};
-    const spares: Partial<Record<Entity, string>> = {};
+    state.records[spec.key] = {};
+    state.spares![spec.key] = {};
     for (const kind of ['', 'spare'])
       for (const entity of QUALITY_ENTITIES) {
-        const values = qualityValues(entity, spec.key, ownerId, created, kind);
-        const id = fixtureId(String(values.name));
-        const row = {
-          ...values,
-          id,
-          ownerId,
-          createdById: ownerId,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-          ...(entity === 'approvals' ? { status: 'draft' } : {}),
-          ...(entity === 'contacts' ? { employed: true } : {}),
-          ...(entity === 'opportunities' ? { contacts: [] } : {}),
-          ...(entity === 'tasks' ? { internalParticipants: [] } : {}),
-        };
-        await query
-          .insertInto(definitions[entity].table)
-          .values(encodeRow(row))
-          .execute();
-        await query
-          .insertInto('crmHistory')
-          .values({
-            id: fixtureId('created:' + id),
-            actorId: ownerId,
-            recordId: id,
-            entity,
-            action: 'created',
-            changes: JSON.stringify(values),
-            createdAt: timestamp,
-          })
-          .execute();
-        (kind ? spares : created)[entity] = id;
+        const fixture = record(state, entity, spec.key, kind);
+        await insertRecord(connection, runtime, fixture);
+        (kind ? state.spares! : state.records)[spec.key][entity] =
+          fixture.row.id;
       }
-    state.records[spec.key] = created;
-    state.spares![spec.key] = spares;
   }
+  return state;
+}
+
+async function insertRecord(
+  connection: DatabaseConnection,
+  runtime: LifecycleRuntime,
+  { entity, row }: Fixture,
+) {
+  const { query } = connection;
+  if (entity === 'approvals') {
+    // Creation binds the lifecycle definition and snapshots the approver rule.
+    // Fire its transitions without invoking the CRM's notification handlers.
+    const {
+      status,
+      submittedAt: _submitted,
+      decidedAt: _decided,
+      ...values
+    } = row;
+    const applicant = {
+      actor: { id: String(row.ownerId) },
+      transaction: connection,
+    };
+    await runtime.create(APPROVAL_LIFECYCLE, values, applicant);
+    if (status !== 'draft')
+      await runtime.fire(APPROVAL_LIFECYCLE, row.id, 'submit', applicant);
+    if (status === 'approved' || status === 'rejected')
+      await runtime.fire(
+        APPROVAL_LIFECYCLE,
+        row.id,
+        status === 'approved' ? 'approve' : 'reject',
+        {
+          actor: { id: String(row.approverId) },
+          transaction: connection,
+          input: { comment: row.name },
+        },
+      );
+  } else
+    await query
+      .insertInto(definitions[entity].table)
+      .values(encodeRow(row))
+      .execute();
   await query
-    .insertInto('crmSettings')
+    .insertInto('crmHistory')
     .values({
-      id: QUALITY_MARKER,
-      value: JSON.stringify(state),
-      updatedAt: new Date(),
+      id: fixtureId('created:' + row.id),
+      actorId: row.createdById,
+      recordId: row.id,
+      entity,
+      action: 'created',
+      changes: JSON.stringify({ name: row.name }),
+      createdAt: timestamp,
     })
     .execute();
+}
+
+async function populate(
+  app: Application,
+  connection: DatabaseConnection,
+  password: string,
+  existing?: QualityState,
+) {
+  const runtime = createLifecycleRuntime(
+    app.container.resolve(crmToken).database,
+    undefined,
+    () => new Date(timestamp),
+  );
+  const state =
+    existing ?? (await generate(app, runtime, connection, password));
+  const extras = scenarios(state);
+  for (const fixture of extras)
+    await insertRecord(connection, runtime, fixture);
+  const { query } = connection;
+  for (const { table, row } of relatedRows(state, extras))
+    await query.insertInto(table).values(row).execute();
+  await query
+    .insertInto('mailMessageFolders')
+    .values({
+      accountId: fixtureId('mailbox'),
+      messageId: fixtureId('mail'),
+      providerFolderId: 'INBOX',
+    })
+    .execute();
+  state.extended = true;
+  const marker = {
+    value: JSON.stringify(state),
+    updatedAt: new Date(timestamp),
+  };
+  if (existing)
+    await query
+      .updateTable('crmSettings')
+      .set(marker)
+      .where('id', '=', QUALITY_MARKER)
+      .execute();
+  else
+    await query
+      .insertInto('crmSettings')
+      .values({ id: QUALITY_MARKER, ...marker })
+      .execute();
   return state;
 }
 
@@ -388,6 +433,19 @@ async function grantsOf(
     const access = await conditions(actor, entity, COLLECTION_ACTION[verb]);
     grants.push(access.scope === true ? action : `${action}.related`);
   }
+  if (grants.includes('crm.search/view'))
+    grants.push(
+      'crm.workspace/use',
+      'page:mail.workspace/access',
+      'page:crm-whatsapp/access',
+    );
+  if (
+    await actor.scope.can({
+      resource: { type: 'settings', id: 'crm' },
+      action: 'manage',
+    })
+  )
+    grants.push(...adminGrants);
   return grants;
 }
 
@@ -412,91 +470,120 @@ async function manifestOf(
   }
   const entities: QualityManifest['entities'] = {};
   const protectedRecords: QualityManifest['protected'] = [];
-  const query = crm.database.query();
-  const referenced = async (entity: Entity, id: string) => {
-    for (const [child, field] of deletionChecks(entity))
-      if (
-        await query
-          .selectFrom(definitions[child].table)
-          .select('id')
-          .where(field, '=', id)
-          .executeTakeFirst()
-      )
-        return true;
-    return false;
-  };
+  const fixtures: Fixture[] = [];
   for (const [index, owned] of allRecords(state).entries())
     for (const [owner, records] of Object.entries(owned))
       for (const entity of QUALITY_ENTITIES) {
         const id = records[entity];
-        if (!id) continue;
-        const kind = index ? 'spare' : '';
-        const main = state.records[owner] ?? {};
-        const table = definitions[entity].table;
-        const param = objectNames[entity].param;
-        (entities[table] ??= []).push({
-          id,
-          kind: kind || 'main',
-          ownerKey: owner,
-          ownerId: state.identities[owner],
-          createdById: state.identities[owner],
-          ...((entity === 'contacts' || entity === 'opportunities') &&
-          main.companies
-            ? { companyId: main.companies }
-            : {}),
-          ...(entity === 'approvals' && main.opportunities
-            ? { opportunityId: main.opportunities }
-            : {}),
-        });
-        const markers = [qualityMarker(entity, owner, kind)];
-        const read = readersOf();
-        protectedRecords.push(
-          {
-            entity: table,
-            id,
-            markers,
-            read,
-            write: editorsOf(owner, entity),
-            readBack: `/api/${entity}/${id}`,
-            boundary: 'record-action',
-          },
-          {
-            entity: table,
-            id,
-            markers,
-            read,
-            // Nobody deletes a record others point at; its spare carries the boundary.
-            write: (await referenced(entity, id))
-              ? []
-              : deletersOf(owner, entity),
-            boundary: 'record-action',
-            on: [`DELETE /api/${entity}/{${param}}`],
-          },
-          // Anyone who may read a record may comment on it (records.ts).
-          {
-            entity: table,
-            id,
-            markers,
-            read,
-            write: read,
-            boundary: 'record-action',
-            on: [`POST /api/${entity}/{${param}}/comments`],
-          },
-        );
+        if (id)
+          fixtures.push(
+            record(state, entity, owner, index ? 'spare' : '', {}, id),
+          );
       }
+  const extras = scenarios(state);
+  fixtures.push(...extras);
+  for (const { entity, owner, kind, row } of fixtures) {
+    const { id, name } = row;
+    const table = definitions[entity].table;
+    const param = objectNames[entity].param;
+    const base = {
+      entity: table,
+      id,
+      markers: [name],
+      read: readersOf(),
+      readBack: `/api/${entity}/${id}`,
+      boundary: 'record-action' as const,
+    };
+    const referenced = deletionChecks(entity).some(([child, field]) =>
+      fixtures.some((f) => f.entity === child && f.row[field] === id),
+    );
+    const converted = row.status === 'converted';
+    const locked = entity === 'approvals' && row.status !== 'draft';
+    const creator = kind === 'shared' ? 'manager' : owner;
+    const editors =
+      converted || locked
+        ? []
+        : editorsOf(row.ownerId === null ? 'manager' : owner, entity);
+    const deleters =
+      converted || referenced
+        ? []
+        : locked
+          ? ['administrator']
+          : deletersOf(creator, entity);
+    (entities[table] ??= []).push({
+      id,
+      kind,
+      ownerKey: row.ownerId === null ? null : owner,
+      ...relationships(row),
+      ...(kind === 'shared'
+        ? { participantId: state.identities.otherRepresentative }
+        : {}),
+      ...(entity === 'opportunities' && kind !== 'main' && kind !== 'spare'
+        ? { contactId: state.records[owner].contacts! }
+        : {}),
+    });
+    protectedRecords.push(
+      { ...base, write: editors },
+      { ...base, write: deleters, on: [`DELETE /api/${entity}/{${param}}`] },
+      {
+        ...base,
+        write: base.read,
+        on: [`POST /api/${entity}/{${param}}/comments`],
+      },
+    );
+    if (row.status === 'pending') {
+      protectedRecords.push(
+        {
+          ...base,
+          write: ['manager'],
+          on: ['approve', 'reject', 'review', 'reviews/{entryId}/decide'].map(
+            (action) => 'POST /api/approvals/{approvalId}/' + action,
+          ),
+        },
+        {
+          ...base,
+          write: [owner],
+          on: ['POST /api/approvals/{approvalId}/withdraw'],
+        },
+      );
+    }
+  }
   const representative = state.records.representative ?? {};
   const values: Record<string, string> = {
-    userId: state.identities.representative,
+    userId: state.disposable.find((d) => d.targetId)!.targetId!,
   };
   for (const entity of QUALITY_ENTITIES)
     if (representative[entity])
       values[objectNames[entity].param] = representative[entity];
+  const bindings: QualityManifest['bindings'] = { values, paths: {} };
+  const schedule = await crm.database
+    .query()
+    .selectFrom('scheduleDefinitions')
+    .select('id')
+    .where('key', '=', 'crm.lead-signals')
+    .executeTakeFirst();
+  if (schedule) values.scheduleId = String(schedule.id);
+  const created = await crm.database
+    .query()
+    .selectFrom('crmHistory')
+    .select(['id', 'recordId', 'entity', 'actorId', 'action'])
+    .where('action', '=', 'created')
+    .orderBy('id', 'asc')
+    .execute();
+  entities.crmHistory = created.map((row) => ({
+    id: String(row.id),
+    ...relationships(row),
+  }));
+  bindRelated(state, extras, bindings, entities, protectedRecords);
   return {
     seed: QUALITY_SEED,
+    counts: {},
+    declarations,
+    conditions: operationConditions,
     identities,
     authentication: QUALITY_AUTHENTICATION,
     protected: protectedRecords,
-    bindings: { values },
+    bindings,
     projects: [],
     entities,
     disposableIdentities: state.disposable.map((person, index) => ({
@@ -524,11 +611,11 @@ export async function seedQualityData(
   const crm = app.container.resolve(crmToken);
   const existing = await readState(crm);
   await assertQualityIsolation(crm, existing);
-  const state =
-    existing ??
-    (await crm.database.transaction((connection) =>
-      generate(app, connection, password),
-    ));
+  const state = existing?.extended
+    ? existing
+    : await crm.database.transaction((connection) =>
+        populate(app, connection, password, existing),
+      );
   const manifest = await manifestOf(app, crm, state);
   const counts: Record<string, number> = {
     identities: manifest.identities.length,
@@ -536,11 +623,12 @@ export async function seedQualityData(
   };
   for (const [table, rows] of Object.entries(manifest.entities))
     counts[table] = rows.length;
+  manifest.counts = counts;
   return {
     seed: QUALITY_SEED,
     digest: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
     durationMs: Math.round(performance.now() - started),
-    reused: Boolean(existing),
+    reused: Boolean(existing?.extended),
     counts,
     manifest,
   };
