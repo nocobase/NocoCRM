@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { renderCrm } from '../helpers/crm-client.js';
 import { headerActions } from '../../client/header-actions.js';
 import { AssistantHeaderButton } from '../../client/components/crm/assistant-header-button.js';
+// The Demo Mode and Agents plugins are not registered here: stand-ins for
+// their menu and hooks, which the test steers through `state`.
 vi.mock('@nocobase/app-plugin-demo-mode/client/menu', () => ({
   DemoModeMenu: () => null,
 }));
@@ -37,15 +40,12 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', () => ({
     },
   }),
 }));
+// The assistant's readiness reads the Agents plugin's services.
 vi.mock('../../client/components/crm/agent-chat/ask.js', () => ({
   useAgentReadiness: () => state.readiness,
   useAssistantSwitchedOff: () => false,
   listedConversations: (pages: { items: unknown[] }[] | undefined) =>
     (pages ?? []).flatMap((page) => page.items),
-}));
-vi.mock('../../client/components/crm/api.js', () => ({
-  toText: (value: unknown) => String(value ?? ''),
-  useCrmText: () => ({ text: (key: string) => key }),
 }));
 
 beforeEach(() => {
@@ -74,9 +74,9 @@ it('has the demo entry and the assistant, and neither a settings nor an inbox en
   ).toBe(AssistantHeaderButton);
 });
 
-it('opens the panel where it was left, as ⌘J does, and closes it again', () => {
-  const { rerender } = render(<AssistantHeaderButton />);
-  const button = screen.getByRole('button', { name: 'dock.open' });
+it('opens the panel where it was left, as ⌘J does, and closes it again', async () => {
+  const { rerender } = await renderCrm(<AssistantHeaderButton />);
+  const button = screen.getByRole('button', { name: 'Ask AI' });
   expect(button.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(button);
   expect(state.toggleChat).toHaveBeenCalledTimes(1);
@@ -84,14 +84,14 @@ it('opens the panel where it was left, as ⌘J does, and closes it again', () =>
   rerender(<AssistantHeaderButton />);
   expect(
     screen
-      .getByRole('button', { name: 'dock.open' })
+      .getByRole('button', { name: 'Ask AI' })
       .getAttribute('aria-expanded'),
   ).toBe('true');
 });
 
-it('says why, disabled, while the assistant cannot answer, and waits while it loads', () => {
+it('says why, disabled, while the assistant cannot answer, and waits while it loads', async () => {
   state.readiness = { state: 'unavailable', reason: 'Not set up' };
-  const { rerender } = render(<AssistantHeaderButton />);
+  const { rerender } = await renderCrm(<AssistantHeaderButton />);
   const button = screen.getByRole('button', { name: 'Not set up' });
   expect(button.hasAttribute('disabled')).toBe(true);
   state.readiness = { state: 'loading' };
@@ -99,11 +99,11 @@ it('says why, disabled, while the assistant cannot answer, and waits while it lo
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('opens the first conversation on a demo site, where they can be read', () => {
+it('opens the first conversation on a demo site, where they can be read', async () => {
   state.readiness = { state: 'unavailable', reason: 'Demo site' };
   state.demoSite = true;
-  const { rerender } = render(<AssistantHeaderButton />);
-  const button = screen.getByRole('button', { name: 'dock.open' });
+  const { rerender } = await renderCrm(<AssistantHeaderButton />);
+  const button = screen.getByRole('button', { name: 'Ask AI' });
   expect(button.hasAttribute('disabled')).toBe(false);
   fireEvent.click(button);
   expect(state.openChat).toHaveBeenCalledWith({
@@ -114,14 +114,14 @@ it('opens the first conversation on a demo site, where they can be read', () => 
   // One already open stays; an open panel closes.
   state.conversationId = 'c2';
   rerender(<AssistantHeaderButton />);
-  fireEvent.click(screen.getByRole('button', { name: 'dock.open' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
   expect(state.toggleChat).toHaveBeenCalledTimes(1);
   expect(state.openChat).toHaveBeenCalledTimes(1);
   // One remembered but gone (the demo reset, another account's): the
   // first again.
   state.conversationId = 'gone';
   rerender(<AssistantHeaderButton />);
-  fireEvent.click(screen.getByRole('button', { name: 'dock.open' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
   expect(state.openChat).toHaveBeenLastCalledWith({
     conversationId: 'c1',
     view: 'chat',

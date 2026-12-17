@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultSettings } from '../../server/providers/crm/schema.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // A record's Mail tab acting on a conversation's message: read or unread,
 // and deleted, which moves it to the mailbox's trash where the provider can
@@ -23,10 +23,8 @@ const message = {
   receivedAt: '2026-10-09T01:00:00.000Z',
 };
 
-// Only the reader's own mail here: no colleagues' conversations.
-vi.mock('../../client/components/crm/colleagues-mail.js', () => ({
-  useColleaguesMail: () => undefined,
-}));
+// The Mail plugin is not registered here: stand-ins for its client, its
+// conversation view and the CRM's hooks that read its mailboxes.
 vi.mock('@nocobase/app-plugin-mail/client', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@nocobase/app-plugin-mail/client')
@@ -67,17 +65,6 @@ vi.mock('@nocobase/app-plugin-mail/client/components', () => ({
     </ul>
   ),
 }));
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  useToaster: () => ({ show: vi.fn() }),
-}));
-vi.mock('@nocobase/i18n/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/i18n/client')>()),
-  useTranslation: () => ({
-    t: (_key: string, options?: { defaultValue?: string }) =>
-      options?.defaultValue ?? '',
-  }),
-}));
 vi.mock('../../client/components/crm/mail-composer.js', () => ({
   useMailComposer: () => ({
     available: true,
@@ -105,14 +92,6 @@ vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
   }),
   useMailSent: () => () => undefined,
 }));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmText: () => ({ text: (key: string) => key }),
-  useMetadata: () => ({ data: { settings: { timeZone: 'UTC' } } }),
-}));
-
 const { RecordMailPanel } =
   await import('../../client/components/crm/record-mail.js');
 
@@ -126,21 +105,19 @@ beforeEach(() => {
   }));
   state.deleteMessage.mockResolvedValue(undefined);
 });
-afterEach(cleanup);
 
-function show(): void {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <RecordMailPanel target={{ addresses: ['a@x.example'] }} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+async function show(): Promise<void> {
+  await renderCrm(<RecordMailPanel target={{ addresses: ['a@x.example'] }} />, {
+    metadata: { settings: { ...defaultSettings, timeZone: 'UTC' } },
+    // The conversation view's labels are the Mail plugin's, whose namespace
+    // is not registered here; they fall back to their default wording.
+    strictTranslations: false,
+  });
 }
 
 describe("a record's Mail tab, on a message", () => {
   it('marks it unread at once, from what the API returns', async () => {
-    show();
+    await show();
     await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
     expect(await screen.findByText('read')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'toggle' }));
@@ -153,7 +130,7 @@ describe("a record's Mail tab, on a message", () => {
   });
 
   it('moves it to the trash, never deleting it outright', async () => {
-    show();
+    await show();
     await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
     await userEvent.click(
       await screen.findByRole('button', { name: 'delete' }),
@@ -164,7 +141,7 @@ describe("a record's Mail tab, on a message", () => {
 
   it('offers no delete where the provider cannot move messages', async () => {
     state.movable = false;
-    show();
+    await show();
     await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
     expect(await screen.findByText('read')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'delete' })).toBeNull();

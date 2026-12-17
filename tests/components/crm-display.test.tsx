@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AttachmentList } from '../../client/components/attachment-list.js';
 import { SafeImage } from '../../client/components/safe-image.js';
@@ -15,16 +16,22 @@ import { DealTerms } from '../../client/components/crm/evaluation/deal.js';
 import { StatusBadge } from '../../client/components/status-badge.js';
 import { fieldEditor } from '../../client/components/crm/field-editor.js';
 import { MultiChoice } from '../../client/components/crm/multi-choice.js';
+import { crmMetadata, crmText, renderCrm } from '../helpers/crm-client.js';
 
-vi.mock('../../client/components/crm/api.js', async (original) => ({
-  ...(await original<typeof import('../../client/components/crm/api.js')>()),
-  useCrmText: () => ({ language: 'en-US', text: (key: string) => key }),
-  useMetadata: () => ({ data: { settings: { timeZone: 'America/New_York' } } }),
-}));
+const { text } = await crmText();
+// The CRM's business time zone, west of UTC.
+const render = (ui: ReactElement) =>
+  renderCrm(ui, {
+    // A status the CRM has no word for renders through its defaultValue.
+    strictTranslations: false,
+    metadata: {
+      settings: { ...crmMetadata().settings, timeZone: 'America/New_York' },
+    },
+  });
 
 describe('CRM display controls', () => {
-  it('keeps active record and signal badges blue and informational markers on the primary color', () => {
-    render(
+  it('keeps active record and signal badges blue and informational markers on the primary color', async () => {
+    await render(
       <>
         <Status value='new' />
         <Status value='working' />
@@ -47,7 +54,10 @@ describe('CRM display controls', () => {
       'signals.types.hiring',
       'evaluation.deal.termStatus.pending',
     ]) {
-      expect(screen.getByText(label)).toHaveClass(
+      // A task's planned status has no word of the CRM's, and reads as
+      // itself (Status's defaultValue).
+      const shown = label === 'options.planned' ? 'planned' : text(label);
+      expect(await screen.findByText(shown)).toHaveClass(
         'text-info',
         'bg-info/10',
         'dark:bg-info/20',
@@ -62,8 +72,8 @@ describe('CRM display controls', () => {
 
   it.each([true, false])(
     'separates selected names in English with search enabled = %s',
-    (searchable) => {
-      render(
+    async (searchable) => {
+      await render(
         <MultiChoice
           searchable={searchable}
           label='Approvers'
@@ -75,10 +85,10 @@ describe('CRM display controls', () => {
           onChange={vi.fn()}
         />,
       );
-      expect(screen.getByText('Alex, Sam')).toBeDefined();
+      expect(await screen.findByText('Alex, Sam')).toBeDefined();
     },
   );
-  it('preserves a picked close date west of UTC while converting timestamps', () => {
+  it('preserves a picked close date west of UTC while converting timestamps', async () => {
     const field = { key: 'expectedCloseAt', type: 'date' } as const;
     const record = {
       id: 'a',
@@ -89,15 +99,16 @@ describe('CRM display controls', () => {
       updatedAt: '',
       expectedCloseAt: '2026-12-22',
     };
-    const { rerender } = render(<Value field={field} record={record} />);
-    expect(screen.getByText('2026-12-22')).toBeDefined();
-    rerender(
+    const first = await render(<Value field={field} record={record} />);
+    expect(await screen.findByText('2026-12-22')).toBeDefined();
+    first.unmount();
+    await render(
       <Value
         field={field}
         record={{ ...record, expectedCloseAt: '2026-12-22T00:00:00Z' }}
       />,
     );
-    expect(screen.getByText('2026-12-21')).toBeDefined();
+    expect(await screen.findByText('2026-12-21')).toBeDefined();
   });
   it('uses loaded user choices, record search for companies and task time for due dates', () => {
     expect(
@@ -123,20 +134,20 @@ describe('CRM display controls', () => {
     'data:text/html,unsafe',
     'file:///tmp/file',
     'https://[broken',
-  ])('does not link an unsupported image %s', (src) => {
-    render(<SafeImage src={src} alt='Diagram' />);
+  ])('does not link an unsupported image %s', async (src) => {
+    await render(<SafeImage src={src} alt='Diagram' />);
+    expect(await screen.findByText('Diagram')).toBeDefined();
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getByText('Diagram')).toBeDefined();
   });
-  it('keeps remote images opt-in and local thumbnails inline', () => {
-    render(
+  it('keeps remote images opt-in and local thumbnails inline', async () => {
+    await render(
       <>
         <SafeImage src='https://example.org/image' alt='Remote' />
         <SafeImage src='/chart' alt='Local' />
       </>,
     );
-    expect(screen.getByRole('link').getAttribute('href')).toBe(
+    expect((await screen.findByRole('link')).getAttribute('href')).toBe(
       'https://example.org/image',
     );
     expect(screen.getByRole('img').getAttribute('src')).toBe('/chart');
@@ -157,8 +168,10 @@ describe('CRM display controls', () => {
       image: true,
       url: '/logo',
     };
-    render(<AttachmentList files={[file, image]} onDownload={onDownload} />);
-    fireEvent.click(screen.getByText(file.name));
+    await render(
+      <AttachmentList files={[file, image]} onDownload={onDownload} />,
+    );
+    fireEvent.click(await screen.findByText(file.name));
     fireEvent.click(screen.getByLabelText('Download notes.pdf'));
     fireEvent.click(screen.getByLabelText('Preview logo.png'));
     fireEvent.click(await screen.findByLabelText('Download logo.png'));
@@ -167,7 +180,7 @@ describe('CRM display controls', () => {
   });
   it('picks a local calendar date without converting it to UTC', async () => {
     const onPick = vi.fn();
-    render(
+    await render(
       <InlineDate
         language='en-US'
         value={localDay('2026-03-07')}

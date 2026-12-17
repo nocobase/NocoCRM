@@ -31,7 +31,11 @@ const openTab = () =>
     selected: true,
   }).textContent;
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  // jsdom's elements have no scrollTo of their own; take back the stand-in.
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
+});
 
 it('stays on one line and scrolls sideways rather than wrapping', () => {
   render(<Row />);

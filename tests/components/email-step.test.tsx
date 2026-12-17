@@ -1,15 +1,37 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { crmZh } from '../../client/locales/crm/index.js';
+import type { ReactElement } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // An email follow-up step on its card: the draft changed there, sent to the
 // record's people (a deal's primary contact, the others copied) through the
 // Mail plugin as the person, which accepts the card; without a mailbox, the
 // draft is only copied.
 
+// The records the step reads its people from.
+const records: Record<string, unknown> = {
+  'opportunities/deal-1': {
+    id: 'deal-1',
+    contacts: [
+      { contactId: 'c-2', primary: false },
+      { contactId: 'c-1', primary: true },
+    ],
+  },
+  'contacts/c-1': { name: '王芳', email: 'wang@acme.cn' },
+  'contacts/c-2': { name: '李雷', email: 'li@acme.cn' },
+  'leads/lead-1': { name: '周晓', email: 'zhou@example.cn' },
+};
+const api = vi.fn(({ method, path }: ApiCall) =>
+  method === 'GET' && path in records
+    ? { data: { record: records[path] } }
+    : undefined,
+);
+
+// The Mail plugin is not registered here: stand-ins for its client, and
+// for the CRM's hooks that read its mailboxes and open its composer.
 const state = vi.hoisted(() => ({
-  api: vi.fn(),
   sendMessage: vi.fn(),
   compose: vi.fn(),
   senders: [{ id: 'acc-1', address: 'me@example.com' }] as {
@@ -27,79 +49,28 @@ vi.mock('@nocobase/app-plugin-mail/client', () => ({
   }),
   plainTextToMailHtml: (text: string) => `<p>${text}</p>`,
 }));
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  useToaster: () => ({ show: vi.fn() }),
-}));
 vi.mock('../../client/components/crm/mail-composer.js', () => ({
   useMailComposer: () => ({ compose: state.compose, composer: null }),
 }));
 vi.mock('../../client/components/crm/mail.js', () => ({
   useMailSetup: () => ({ senders: state.senders }),
 }));
-vi.mock('../../client/components/crm/common.js', () => ({
-  ErrorNotice: ({ error }: { error?: unknown }) =>
-    error ? <p role='alert'>{String(error)}</p> : null,
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useCrmText: () => ({
-      text: (key: string): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            crmZh,
-          );
-        return typeof value === 'string' ? value : key;
-      },
-      language: 'zh-CN',
-    }),
-  };
-});
-
 const { EmailStep } = await import('../../client/components/crm/email-step.js');
 
 beforeEach(() => {
-  state.api.mockReset();
+  api.mockClear();
   state.sendMessage.mockReset();
   state.compose.mockReset();
   state.senders = [{ id: 'acc-1', address: 'me@example.com' }];
   state.sendMessage.mockResolvedValue({ id: 's1', status: 'pending' });
-  state.api.mockImplementation(async (path: string) => {
-    if (path === 'opportunities/deal-1')
-      return {
-        data: {
-          record: {
-            id: 'deal-1',
-            contacts: [
-              { contactId: 'c-2', primary: false },
-              { contactId: 'c-1', primary: true },
-            ],
-          },
-        },
-      };
-    if (path === 'contacts/c-1')
-      return { data: { record: { name: '王芳', email: 'wang@acme.cn' } } };
-    if (path === 'contacts/c-2')
-      return { data: { record: { name: '李雷', email: 'li@acme.cn' } } };
-    if (path === 'leads/lead-1')
-      return {
-        data: { record: { name: '周晓', email: 'zhou@example.cn' } },
-      };
-    return { data: {} };
-  });
 });
-afterEach(cleanup);
+const renderStep = (ui: ReactElement) =>
+  renderCrm(ui, { api, locale: 'zh-CN' });
 
 describe('EmailStep', () => {
   it("sends a deal's email to its primary contact, copying the others, as changed on the card", async () => {
     const onSent = vi.fn().mockResolvedValue(undefined);
-    render(
+    await renderStep(
       <EmailStep
         entity='opportunities'
         recordId='deal-1'
@@ -108,7 +79,7 @@ describe('EmailStep', () => {
         onSent={onSent}
       />,
     );
-    const to = screen.getByRole('textbox', { name: '收件人' });
+    const to = await screen.findByRole('textbox', { name: '收件人' });
     await waitFor(() =>
       expect((to as HTMLInputElement).value).toBe('王芳 <wang@acme.cn>'),
     );
@@ -134,7 +105,7 @@ describe('EmailStep', () => {
   it('does not accept the card when the provider refuses the email', async () => {
     state.sendMessage.mockResolvedValue({ id: 's1', status: 'failed' });
     const onSent = vi.fn();
-    render(
+    await renderStep(
       <EmailStep
         entity='leads'
         recordId='lead-1'
@@ -157,7 +128,7 @@ describe('EmailStep', () => {
   // The plugin's composer takes bare addresses: a name sent with one ends
   // up in the address, which the provider refuses.
   it('opens the composer with bare addresses', async () => {
-    render(
+    await renderStep(
       <EmailStep
         entity='opportunities'
         recordId='deal-1'
@@ -181,9 +152,9 @@ describe('EmailStep', () => {
     });
   });
 
-  it('offers only to copy the draft without a mailbox', () => {
+  it('offers only to copy the draft without a mailbox', async () => {
     state.senders = [];
-    render(
+    await renderStep(
       <EmailStep
         entity='leads'
         recordId='lead-1'
@@ -192,7 +163,7 @@ describe('EmailStep', () => {
         onSent={vi.fn()}
       />,
     );
+    expect(await screen.findByRole('button', { name: /复制/u })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '发送邮件' })).toBeNull();
-    expect(screen.getByRole('button', { name: /复制/u })).toBeTruthy();
   });
 });

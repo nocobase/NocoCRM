@@ -1,69 +1,24 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ApiClientError } from '@nocobase/app-client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { crmZh } from '../../client/locales/crm/index.js';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
 import type { PlanView } from '../../client/components/crm/plans.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // A plan an agent proposed is decided on its card: what each step changes,
 // old value beside new, which steps to keep, and what came of the decision.
 
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  plans: [] as unknown[],
-}));
-
-// The assistant panel the conversation opens in (tests/setup/agent-chat-fake).
+// The assistant panel the conversation opens in (tests/setup/agent-chat-fake):
+// the Agents plugin's chat, which the fixture does not register.
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
   (await import('../setup/agent-chat-fake.js')).fakeChatModule(
     await importOriginal(),
   ),
 );
 const { chatFake } = await import('../setup/agent-chat-fake.js');
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'rep',
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [{ id: 'rep', name: '赵敏', roles: [], disabled: false }],
-    permissions: {},
-  };
-  // The Chinese wording, with plurals and placeholders as i18next fills them.
-  const lookup = (key: string): unknown =>
-    key
-      .split('.')
-      .reduce<unknown>(
-        (node, part) => (node as Record<string, unknown>)?.[part],
-        crmZh,
-      );
-  const text = (key: string, options: Record<string, unknown> = {}): string => {
-    const value =
-      'count' in options
-        ? (lookup(`${key}_other`) ?? lookup(key))
-        : lookup(key);
-    if (typeof value !== 'string') return key;
-    return value.replace(/\{\{(\w+)\}\}/gu, (_, name: string) =>
-      String(options[name] ?? ''),
-    );
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useCrmScopeKey: () => ['crm', 'rep', 'zh-CN'],
-    useMetadata: () => ({ data: metadata }),
-    useCrmText: () => ({ text, language: 'zh-CN' }),
-  };
-});
-
 const { PlanCard } = await import('../../client/components/crm/plan-card.js');
 
 const step = (
@@ -109,31 +64,46 @@ const plan = (overrides: Partial<PlanView> = {}): PlanView => ({
   ...overrides,
 });
 
-function renderWith(node: React.ReactNode): void {
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <MemoryRouter>{node}</MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
+// The plans listed for the conversation, and how a decision is answered.
+let plans: unknown[] = [];
+let decide: (call: ApiCall) => unknown = () => ({ data: {} });
+const api = vi.fn((call: ApiCall): unknown => {
+  if (call.method === 'GET' && call.path === 'plans')
+    return { data: plans, meta: { total: plans.length } };
+  if (call.method === 'POST') return decide(call);
+  return undefined;
+});
+
+// 赵敏, reading in Chinese.
+const renderWith = (node: ReactNode) =>
+  renderCrm(<>{node}</>, {
+    api,
+    locale: 'zh-CN',
+    metadata: {
+      users: [
+        {
+          id: 'rep',
+          name: '赵敏',
+          roles: [],
+          disabled: false,
+          canApprove: false,
+        },
+      ],
+    },
+  });
 
 beforeEach(() => {
   chatFake.reset();
-  state.plans = [];
-  state.api.mockReset();
-  state.api.mockImplementation(async (path: string) =>
-    path.startsWith('plans?')
-      ? { data: state.plans, meta: { total: state.plans.length } }
-      : { data: {} },
-  );
+  plans = [];
+  decide = () => ({ data: {} });
+  api.mockClear();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('a plan card', () => {
-  it('shows a paragraph changed with its old text above, struck and plain', () => {
+  it('shows a paragraph changed with its old text above, struck and plain', async () => {
     // The long text's fold measures itself.
     vi.stubGlobal(
       'ResizeObserver',
@@ -142,7 +112,7 @@ describe('a plan card', () => {
         disconnect(): void {}
       },
     );
-    renderWith(
+    await renderWith(
       <PlanCard
         plan={plan({
           steps: [
@@ -157,13 +127,13 @@ describe('a plan card', () => {
         })}
       />,
     );
-    const old = screen.getByText(/回顾最新进展/u);
+    const old = await screen.findByText(/回顾最新进展/u);
     expect(old.className).toContain('line-through');
     expect(old.className).toContain('line-clamp-2');
     expect(old.textContent).not.toContain('**');
   });
 
-  it('shows an email whole before it is sent, and whether it went', () => {
+  it('shows an email whole before it is sent, and whether it went', async () => {
     const email = {
       ...step(1, [], 'mail.send'),
       check: {
@@ -191,8 +161,10 @@ describe('a plan card', () => {
         changes: [{ field: 'status', from: 'pending', to: 'approved' }],
       },
     };
-    renderWith(<PlanCard plan={plan({ steps: [email, approve] })} />);
-    const card = screen.getByRole('region', { name: '更新周晓的线索' });
+    await renderWith(<PlanCard plan={plan({ steps: [email, approve] })} />);
+    const card = await screen.findByRole('region', {
+      name: '更新周晓的线索',
+    });
     expect(within(card).getByText('发送邮件')).toBeTruthy();
     expect(within(card).getByText('buyer@example.com')).toBeTruthy();
     expect(within(card).getByText('报价已批准')).toBeTruthy();
@@ -202,7 +174,7 @@ describe('a plan card', () => {
     expect(within(card).getByText('批准')).toBeTruthy();
   });
 
-  it('says an email of a plan carried out was not sent', () => {
+  it('says an email of a plan carried out was not sent', async () => {
     const email = {
       ...step(1, [], 'mail.send'),
       status: 'failed' as const,
@@ -221,7 +193,7 @@ describe('a plan card', () => {
         },
       },
     };
-    renderWith(
+    await renderWith(
       <PlanCard
         plan={plan({
           status: 'executed',
@@ -231,12 +203,12 @@ describe('a plan card', () => {
         })}
       />,
     );
-    expect(screen.getByText('未发送：邮件没能发出。')).toBeTruthy();
+    expect(await screen.findByText('未发送：邮件没能发出。')).toBeTruthy();
   });
 
   it.each(['pending', 'executed'] as const)(
     'names the company and deal a %s step creating a task links to',
-    (status) => {
+    async (status) => {
       const task = {
         ...step(
           1,
@@ -259,7 +231,7 @@ describe('a plan card', () => {
           ],
         },
       };
-      renderWith(
+      await renderWith(
         <PlanCard
           plan={plan({
             status,
@@ -273,12 +245,14 @@ describe('a plan card', () => {
           })}
         />,
       );
-      const card = screen.getByRole('region', { name: '更新周晓的线索' });
+      const card = await screen.findByRole('region', {
+        name: '更新周晓的线索',
+      });
       // Each by its name, linked to its page, not by what kind of record.
       expect(
-        within(card)
-          .getByRole('link', { name: '华光科技' })
-          .getAttribute('href'),
+        (
+          await within(card).findByRole('link', { name: '华光科技' })
+        ).getAttribute('href'),
       ).toContain('company-1');
       expect(
         within(card)
@@ -292,9 +266,11 @@ describe('a plan card', () => {
     },
   );
 
-  it('shows each change from its old value to its new one, without hover', () => {
-    renderWith(<PlanCard plan={plan()} />);
-    const card = screen.getByRole('region', { name: '更新周晓的线索' });
+  it('shows each change from its old value to its new one, without hover', async () => {
+    await renderWith(<PlanCard plan={plan()} />);
+    const card = await screen.findByRole('region', {
+      name: '更新周晓的线索',
+    });
     const old = within(card).getByText('周小');
     expect(old.closest('.line-through')).toBeTruthy();
     expect(within(card).getByText('展会上认识')).toBeTruthy();
@@ -302,38 +278,41 @@ describe('a plan card', () => {
   });
 
   it('carries out the steps kept, and its button counts them', async () => {
-    state.api.mockImplementation(async () => ({
+    decide = () => ({
       data: plan({ status: 'executed', deciderUserId: 'rep' }),
-    }));
-    renderWith(<PlanCard plan={plan()} />);
+    });
+    await renderWith(<PlanCard plan={plan()} />);
     await userEvent.click(
-      screen.getByRole('checkbox', { name: '保留第 2 步' }),
+      await screen.findByRole('checkbox', { name: '保留第 2 步' }),
     );
     const button = screen.getByRole('button', { name: '执行 1 项改动' });
     // In the primary, as the assistant's confirmation cards were.
     expect(button.className).toContain('bg-primary');
     await userEvent.click(button);
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith('plans/p1/execute', 'POST', {
-        revision: 3,
-        skip: [2],
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'plans/p1/execute',
+        json: { revision: 3, skip: [2] },
       }),
     );
   });
 
   it('says a plan that no longer exists is gone, and offers nothing', async () => {
-    state.api.mockRejectedValue(
-      new ApiClientError('gone', {
-        status: 404,
-        method: 'POST',
-        url: '/api/plans/p1/void',
-        payload: {
-          error: { status: 'NOT_FOUND', reason: 'NOT_FOUND', domain: 'crm' },
+    decide = () =>
+      Response.json(
+        {
+          error: {
+            message: 'gone',
+            status: 'NOT_FOUND',
+            reason: 'NOT_FOUND',
+            domain: 'crm',
+          },
         },
-      }),
-    );
-    renderWith(<PlanCard plan={plan()} />);
-    await userEvent.click(screen.getByRole('button', { name: '忽略' }));
+        { status: 404 },
+      );
+    await renderWith(<PlanCard plan={plan()} />);
+    await userEvent.click(await screen.findByRole('button', { name: '忽略' }));
     expect(await screen.findByText('这些建议的改动已不存在。')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '忽略' })).toBeNull();
     expect(document.activeElement?.textContent).toBe(
@@ -341,9 +320,9 @@ describe('a plan card', () => {
     );
   });
 
-  it('shows a plan being carried out without its buttons', () => {
-    renderWith(<PlanCard plan={plan({ status: 'executing' })} />);
-    expect(screen.getByText('执行中…')).toBeTruthy();
+  it('shows a plan being carried out without its buttons', async () => {
+    await renderWith(<PlanCard plan={plan({ status: 'executing' })} />);
+    expect(await screen.findByText('执行中…')).toBeTruthy();
     expect(screen.getByText('执行中')).toHaveClass(
       'text-info',
       'bg-info/10',
@@ -353,8 +332,8 @@ describe('a plan card', () => {
     expect(screen.queryByRole('button', { name: '忽略' })).toBeNull();
   });
 
-  it('says a plan was replaced by a newer one', () => {
-    renderWith(
+  it('says a plan was replaced by a newer one', async () => {
+    await renderWith(
       <PlanCard
         plan={plan({
           status: 'superseded',
@@ -362,15 +341,17 @@ describe('a plan card', () => {
         })}
       />,
     );
-    expect(screen.getByText('已替换')).toBeTruthy();
+    expect(await screen.findByText('已替换')).toBeTruthy();
     expect(screen.getByText(/已被后来提出的同类改动替换/u)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '忽略' })).toBeNull();
   });
 
-  it('explains a stale plan', () => {
-    renderWith(
+  it('explains a stale plan', async () => {
+    await renderWith(
       <PlanCard plan={plan({ status: 'stale', failure: { position: 1 } })} />,
     );
-    expect(screen.getByText(/涉及的记录在提出建议后被改动过/u)).toBeTruthy();
+    expect(
+      await screen.findByText(/涉及的记录在提出建议后被改动过/u),
+    ).toBeTruthy();
   });
 });

@@ -92,6 +92,12 @@ export interface RenderCrmOptions extends Omit<
   readonly grants?: AuthorizationSnapshot['permissions'];
   // Other namespaces the component reads besides the CRM's.
   readonly namespaces?: RenderWithAppOptions['namespaces'];
+  // Sees each request as sent, before it is answered: for a body answerApi
+  // does not read, such as an upload's form data.
+  readonly onRequest?: (request: Request) => void;
+  // Further methods of the authentication client, besides the session, for
+  // a page that calls them (the password reset request).
+  readonly auth?: Readonly<Record<string, unknown>>;
 }
 
 // Renders `ui` inside the CRM's test application. Every request the
@@ -106,34 +112,41 @@ export function renderCrm(ui: ReactElement, options: RenderCrmOptions = {}) {
     grants = [],
     namespaces,
     services,
+    onRequest,
+    auth,
     ...rest
   } = options;
   const workspace = crmMetadata(metadata);
   const session = user
     ? { data: { user, session: { id: `${user.id}-session` } }, error: null }
     : { data: null, error: null };
+  const answer = answerApi(async (call) => {
+    const answered = await api?.(call);
+    if (answered !== undefined) return answered;
+    if (call.method === 'GET' && call.path === 'workspace')
+      return { data: workspace };
+    if (call.method === 'GET' && call.path === 'authorization/permissions')
+      return {
+        data: { unrestricted: false, permissions: grants },
+      } satisfies { data: AuthorizationSnapshot };
+    return new Response(
+      JSON.stringify({ error: { message: `No answer for ${call.path}` } }),
+      { status: 404, headers: { 'content-type': 'application/json' } },
+    );
+  });
   return renderWithApp(<AuthenticationProvider>{ui}</AuthenticationProvider>, {
     ...rest,
     locale,
     namespace: CRM_NAMESPACE,
     namespaces: { [CRM_NAMESPACE]: crmLocales, ...namespaces },
-    fetch: answerApi(async (call) => {
-      const answer = await api?.(call);
-      if (answer !== undefined) return answer;
-      if (call.method === 'GET' && call.path === 'workspace')
-        return { data: workspace };
-      if (call.method === 'GET' && call.path === 'authorization/permissions')
-        return {
-          data: { unrestricted: false, permissions: grants },
-        } satisfies { data: AuthorizationSnapshot };
-      return new Response(
-        JSON.stringify({ error: { message: `No answer for ${call.path}` } }),
-        { status: 404, headers: { 'content-type': 'application/json' } },
-      );
-    }),
+    fetch: (request) => {
+      onRequest?.(request.clone());
+      return answer(request);
+    },
     services: (app) => {
       services?.(app);
       app.container.instance(authenticationClientToken, {
+        ...auth,
         getSession: async () => session,
         useSession: {
           get: () => session,

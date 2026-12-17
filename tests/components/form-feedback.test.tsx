@@ -10,7 +10,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackForm } from '../../client/components/feedback-form.js';
 import locales from '../../client/locales/index.js';
 
@@ -31,7 +31,12 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
     {},
   ] as unknown as DOMRectList);
+  // jsdom has no scrollIntoView; the element's own is put back after.
   HTMLElement.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });
 
 // Application change: the template's React Hook Form cases and its

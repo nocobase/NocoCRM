@@ -1,18 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ApiCall } from '@nocobase/app-testing/client';
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '../../client/components/ui/sidebar.js';
-import { crmEn } from '../../client/locales/crm/index.js';
+import { crmText, renderCrm } from '../helpers/crm-client.js';
 
 // The global search: ⌘K, keyword results grouped by kind, going to a record
 // or its list, and asking the AI, which opens its panel on the question.
@@ -21,22 +20,15 @@ const state = vi.hoisted(() => ({
   assistant: true,
   // A read-only demo site (Demo Mode).
   demoSite: false,
-  requests: [] as string[],
 }));
 
+// Demo Mode is another plugin, not registered here: its hook says whether
+// this is a demo site.
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => state.demoSite,
 }));
 
-function english(key: string, options: Record<string, unknown> = {}): string {
-  let value: unknown = crmEn;
-  for (const part of key.split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  const textValue = typeof value === 'string' ? value : key;
-  return textValue.replace(/\{\{(\w+)\}\}/gu, (_, name: string) =>
-    String(options[name] ?? ''),
-  );
-}
+const { text: english } = await crmText();
 
 const lead = {
   id: 'l1',
@@ -46,50 +38,30 @@ const lead = {
 };
 const company = { id: 'a1', name: 'Orbit Group', industry: 'retail' };
 
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  return {
-    ...actual,
-    useMetadata: () => ({
-      data: {
-        assistant: state.assistant,
-        definitions: {
-          leads: { fields: [{ key: 'status', type: 'select' }] },
-          companies: { fields: [{ key: 'industry', type: 'select' }] },
+// The search's results for any keyword, and whatever else the search
+// sends (keeping or discarding an answer) taken.
+const api = vi.fn((call: ApiCall): unknown => {
+  if (call.method === 'GET' && call.path === 'search')
+    return {
+      data: [
+        { entity: 'leads', total: 7, rows: [lead], titles: {}, names: {} },
+        {
+          entity: 'companies',
+          total: 1,
+          rows: [company],
+          titles: {},
+          names: {},
         },
-        settings: { timeZone: 'Asia/Shanghai' },
-      },
-    }),
-    useCrmText: () => ({ text: english, language: 'en-US' }),
-    useCrmScopeKey: () => ['crm', 'u1', 'en-US'],
-    useCrmApi:
-      () =>
-      (path: string): Promise<unknown> => {
-        state.requests.push(path);
-        if (path.startsWith('search?'))
-          return Promise.resolve({
-            data: [
-              {
-                entity: 'leads',
-                total: 7,
-                rows: [lead],
-                titles: {},
-                names: {},
-              },
-              {
-                entity: 'companies',
-                total: 1,
-                rows: [company],
-                titles: {},
-                names: {},
-              },
-            ],
-          });
-        return Promise.resolve({ data: [], total: 0 });
-      },
-  };
+      ],
+    };
+  if (call.path.startsWith('searchAnswers/')) return { data: {} };
+  return undefined;
 });
+// The paths the search asked, with their keyword.
+const requests = () =>
+  api.mock.calls.map(([call]) =>
+    call.query?.q ? `${call.path}?q=${String(call.query.q)}` : call.path,
+  );
 // The assistant on the Agents plugin (tests/setup/agent-chat-fake).
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
   (await import('../setup/agent-chat-fake.js')).fakeChatModule(
@@ -113,26 +85,28 @@ function Where() {
 }
 
 function renderSearch(extra?: ReactNode, open = true) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/tasks']}>
-        <SidebarProvider defaultOpen={open}>
-          <GlobalSearchProvider>
-            <SearchHeaderButton />
-            <SearchNavButton />
-            <span data-crm-search-host hidden />
-            <GlobalSearchDialog />
-            {extra}
-            <Routes>
-              <Route path='*' element={<Where />} />
-            </Routes>
-          </GlobalSearchProvider>
-        </SidebarProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  return renderCrm(
+    <SidebarProvider defaultOpen={open}>
+      <GlobalSearchProvider>
+        <SearchHeaderButton />
+        <SearchNavButton />
+        <span data-crm-search-host hidden />
+        <GlobalSearchDialog />
+        {extra}
+        <Routes>
+          <Route path='*' element={<Where />} />
+        </Routes>
+      </GlobalSearchProvider>
+    </SidebarProvider>,
+    {
+      api,
+      route: '/tasks',
+      metadata: {
+        // The AI can answer, and the assistant is left switched on.
+        assistant: state.assistant,
+        chat: state.assistant,
+      },
+    },
   );
 }
 
@@ -144,9 +118,15 @@ const pressShortcut = () =>
   });
 
 describe('the global search', () => {
+  // jsdom has no scrollIntoView, which cmdk calls; put back after each test.
+  const scrollIntoView = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollIntoView',
+  );
   beforeEach(() => {
     state.assistant = true;
-    state.requests = [];
+    state.demoSite = false;
+    api.mockClear();
     chatFake.reset();
     chatFake.messages = [
       {
@@ -178,11 +158,20 @@ describe('the global search', () => {
       removeEventListener: vi.fn(),
     }));
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (scrollIntoView)
+      Object.defineProperty(
+        Element.prototype,
+        'scrollIntoView',
+        scrollIntoView,
+      );
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
 
   it('opens with the shortcut, lists matches by kind, and goes to a record', async () => {
     const user = userEvent.setup();
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     const input = within(dialog).getByRole('combobox', {
@@ -195,7 +184,7 @@ describe('the global search', () => {
     expect(
       within(dialog).getByText(`${english('entities.companies')} · 1`),
     ).toBeTruthy();
-    expect(state.requests).toContain('search?q=orbit');
+    expect(requests()).toContain('search?q=orbit');
     // The typed word in bold, in the name and on the detail line.
     expect(
       within(dialog)
@@ -208,23 +197,25 @@ describe('the global search', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('sits beside the brand, and in the collapsed sidebar under the overview', () => {
+  it('sits beside the brand, and in the collapsed sidebar under the overview', async () => {
     const label = new RegExp(english('globalSearch.label'));
-    const { unmount } = renderSearch();
+    const { unmount } = await renderSearch();
     // Expanded: the icon button alone.
-    expect(screen.getAllByRole('button', { name: label })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: label })).toHaveLength(
+      1,
+    );
     expect(screen.queryByText(english('globalSearch.label'))).toBeNull();
     unmount();
     // Collapsed: the menu's item, which shows its label.
-    renderSearch(undefined, false);
-    expect(screen.getByText(english('globalSearch.label'))).toBeTruthy();
+    await renderSearch(undefined, false);
+    expect(await screen.findByText(english('globalSearch.label'))).toBeTruthy();
   });
 
   it("opens a kind's whole list with the search, and asks the AI from the last row", async () => {
     const user = userEvent.setup();
-    renderSearch();
+    await renderSearch();
     await user.click(
-      screen.getByRole('button', {
+      await screen.findByRole('button', {
         name: new RegExp(english('globalSearch.label')),
       }),
     );
@@ -265,15 +256,13 @@ describe('the global search', () => {
       }),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() =>
-      expect(state.requests).toContain('searchAnswers/c1/keep'),
-    );
+    await waitFor(() => expect(requests()).toContain('searchAnswers/c1/keep'));
     expect(chatFake.opened).toEqual([{ conversationId: 'c1', view: 'chat' }]);
   });
 
   it('discards an answer left for the results', async () => {
     const user = userEvent.setup();
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -288,7 +277,7 @@ describe('the global search', () => {
         name: english('globalSearch.backToResults'),
       }),
     );
-    await waitFor(() => expect(state.requests).toContain('searchAnswers/c1'));
+    await waitFor(() => expect(requests()).toContain('searchAnswers/c1'));
     expect(chatFake.opened).toEqual([]);
     // Back on the results, the question still typed.
     expect(
@@ -300,7 +289,7 @@ describe('the global search', () => {
 
   it('discards an answer whose conversation is created after the dialog closed', async () => {
     const user = userEvent.setup();
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -316,7 +305,7 @@ describe('the global search', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(chatFake.sent).toHaveLength(1));
-    await waitFor(() => expect(state.requests).toContain('searchAnswers/c1'));
+    await waitFor(() => expect(requests()).toContain('searchAnswers/c1'));
     expect(chatFake.stopped).toEqual(['c1']);
   });
 
@@ -324,7 +313,7 @@ describe('the global search', () => {
     const user = userEvent.setup();
     chatFake.messages = [];
     chatFake.outcome = 'failed';
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -343,7 +332,7 @@ describe('the global search', () => {
     const user = userEvent.setup();
     chatFake.messages = [];
     chatFake.pending = [{ clientId: 'm1', content: 'orbit', status: 'failed' }];
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -362,7 +351,7 @@ describe('the global search', () => {
     const user = userEvent.setup();
     chatFake.messages = [];
     chatFake.messagesError = new Error('offline');
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -379,7 +368,7 @@ describe('the global search', () => {
     const user = userEvent.setup();
     // A demo site takes no question.
     state.demoSite = true;
-    const first = renderSearch();
+    const first = await renderSearch();
     pressShortcut();
     let dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -396,10 +385,9 @@ describe('the global search', () => {
     ).toBeTruthy();
     first.unmount();
     state.demoSite = false;
-
     state.assistant = false;
     chatFake.reset();
-    renderSearch();
+    await renderSearch();
     pressShortcut();
     dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByRole('combobox'), 'orbit');
@@ -411,8 +399,8 @@ describe('the global search', () => {
     ).toBeNull();
   });
 
-  it('does not open over another dialog', () => {
-    renderSearch(<div role='dialog' aria-label='Another' />);
+  it('does not open over another dialog', async () => {
+    await renderSearch(<div role='dialog' aria-label='Another' />);
     pressShortcut();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true, isComposing: true });

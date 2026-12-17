@@ -1,76 +1,58 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import {
-  createMemoryRouter,
-  MemoryRouter,
-  Outlet,
-  Route,
-  RouterProvider,
-  Routes,
-} from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Outlet, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crmEn } from '../../client/locales/crm/index.js';
 import { WhatsAppComposer } from '../../client/components/crm/whatsapp/composer.js';
+import type { Metadata } from '../../client/components/crm/api.js';
+import { defaultSettings } from '../../server/providers/crm/schema.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The WhatsApp pages (client/pages/crm-whatsapp/, components/crm/whatsapp/,
 // pages/crm-whatsapp/connection.tsx): the messages as bubbles with their media,
 // the workspace's list and conversation with its actions, a record's tab,
 // and the connection page with its numbers and the number dialog.
 
-function english(key: string, options?: Record<string, unknown>): string {
-  let value: unknown = crmEn;
-  for (const part of key.split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  if (typeof value !== 'string')
-    return typeof options?.defaultValue === 'string'
-      ? options.defaultValue
-      : key;
-  return value.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
-    String(options?.[name] ?? ''),
-  );
-}
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  meta: {} as Record<string, unknown>,
-}));
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  // The unsaved-changes guard, whose provider the application shell gives.
-  useNavigationGuard: () => undefined,
-}));
-// The WhatsApp page's grant, which opening a conversation asks for.
-vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useCan: () => ({ can: true, isPending: false, error: undefined }),
-}));
-vi.mock('@nocobase/app-plugin-authentication/client', () => ({
-  useAuthentication: () => ({ refresh: async () => undefined }),
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmText: () => ({ text: english, language: 'en-US' }),
-  useCrmApi: () => state.api,
-  useCrmScopeKey: () => ['crm'],
-  useMetadata: () => ({ data: state.meta }),
-  useRefresh: () => async () => undefined,
-  // A picker names a record it was handed without asking here.
-  useRecord: () => ({ data: undefined }),
-  // Asked through the test's API, as the hook asks the application's.
-  useCrmQuery: (path: string, enabled = true) =>
-    useQuery({
-      queryKey: ['crm', path],
-      queryFn: () =>
-        (state.api(path) as Promise<{ data: unknown }>).then((r) => r.data),
-      enabled,
-    }),
-}));
+// What the pages ask the CRM's API, recorded as its hook takes it: the path
+// with its query, then, past a read, the method and the JSON body. Each test
+// answers through `state.api`; the workspace (`state.meta`) and the page
+// grants are the fixture's.
+const state = {
+  api: vi.fn<(path: string, method?: string, body?: unknown) => unknown>(),
+  meta: {} as Partial<Metadata>,
+  // The form data each upload or send carried, in order.
+  forms: [] as Promise<FormData>[],
+};
+const answer = async ({ method, path, query, json }: ApiCall) => {
+  if (path === 'workspace' || path === 'authorization/permissions')
+    return undefined;
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(query ?? {}))
+    for (const one of [value].flat()) search.append(name, one);
+  const target = search.size ? `${path}?${search.toString()}` : path;
+  const answered = await (method === 'GET'
+    ? state.api(target)
+    : json === undefined
+      ? state.api(target, method)
+      : state.api(target, method, json));
+  return answered ?? {};
+};
+const show = (ui: ReactElement, route = '/') =>
+  renderCrm(ui, {
+    api: answer,
+    route,
+    metadata: state.meta,
+    // The WhatsApp page's grant, which opening a conversation asks for.
+    grants: [
+      { resource: { type: 'page', id: 'crm-whatsapp' }, actions: ['access'] },
+    ],
+    onRequest: (request) => {
+      if (request.headers.get('content-type')?.startsWith('multipart/'))
+        state.forms.push(request.formData());
+    },
+  });
 
 const { WhatsAppMessages } =
   await import('../../client/components/crm/whatsapp/messages.js');
@@ -127,31 +109,35 @@ const conversation = {
   messages: [message('m1', '2026-10-14T08:00:00.000Z')],
   more: false,
 };
-const wrap = (ui: ReactElement): ReactElement => (
-  <QueryClientProvider
-    client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-  >
-    {ui}
-  </QueryClientProvider>
-);
-
+// jsdom draws no layout: the conversation scrolls to its end through
+// scrollTo, which it lacks; put back after each test.
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+const scrollTo = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTo');
 beforeEach(() => {
   state.api.mockReset();
+  state.forms = [];
   state.meta = {
     userId: 'u1',
     settingsAccess: true,
     users: [],
     whatsapp: { configured: true },
-    permissions: { leads: { create: false } },
+    permissions: {
+      leads: { create: false },
+    } as unknown as Metadata['permissions'],
     // WhatsApp's times read in the CRM's zone.
-    settings: { timeZone: 'UTC' },
+    settings: { ...defaultSettings, timeZone: 'UTC' },
   };
-  Element.prototype.scrollTo ??= () => undefined;
+  if (!scrollTo) Element.prototype.scrollTo = () => undefined;
+  return () => {
+    if (!scrollTo) Reflect.deleteProperty(Element.prototype, 'scrollTo');
+  };
 });
 
 describe('the messages', () => {
-  it("mark coexistence's messages by where they came from, an edit, and a deletion", () => {
-    render(
+  it("mark coexistence's messages by where they came from, an edit, and a deletion", async () => {
+    await show(
       <WhatsAppMessages
         messages={[
           message('h1', '2026-09-01T08:00:00.000Z', {
@@ -192,7 +178,7 @@ describe('the messages', () => {
   });
 
   it('open a stored photo in the preview dialog rather than a new tab', async () => {
-    render(
+    await show(
       <WhatsAppMessages
         messages={[
           message('m1', '2026-10-15T08:00:00.000Z', {
@@ -218,7 +204,14 @@ describe('the messages', () => {
   });
 
   it('open a stored file in the preview dialog rather than downloading it', async () => {
-    render(
+    // The preview reads the file itself, from its address on the server,
+    // which no server answers here.
+    const pdf = vi.fn(
+      async () =>
+        new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' })),
+    );
+    vi.stubGlobal('fetch', pdf);
+    await show(
       <WhatsAppMessages
         messages={[
           message('m1', '2026-10-15T08:00:00.000Z', {
@@ -246,9 +239,12 @@ describe('the messages', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
-  it("read their times and days in the CRM's time zone, not the browser's", () => {
-    state.meta = { ...state.meta, settings: { timeZone: 'America/New_York' } };
-    render(
+  it("read their times and days in the CRM's time zone, not the browser's", async () => {
+    state.meta = {
+      ...state.meta,
+      settings: { ...defaultSettings, timeZone: 'America/New_York' },
+    };
+    await show(
       <WhatsAppMessages
         messages={[message('m1', '2026-10-15T01:50:00.000Z')]}
         more={false}
@@ -260,8 +256,8 @@ describe('the messages', () => {
     expect(screen.getByText(/09:50\sPM/)).toBeTruthy();
   });
 
-  it('show a day separator, the media by its state, and who wrote each', () => {
-    render(
+  it('show a day separator, the media by its state, and who wrote each', async () => {
+    await show(
       <WhatsAppMessages
         messages={[
           message('m1', '2026-10-14T08:00:00.000Z'),
@@ -331,15 +327,14 @@ describe('the messages', () => {
 });
 
 describe('the workspace', () => {
-  const routes = (path: string): ReactElement =>
-    wrap(
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path='/whatsapp' element={<WhatsAppPage />}>
-            <Route path=':conversationId' element={<ConversationPane />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+  const routes = (path: string) =>
+    show(
+      <Routes>
+        <Route path='/whatsapp' element={<WhatsAppPage />}>
+          <Route path=':conversationId' element={<ConversationPane />} />
+        </Route>
+      </Routes>,
+      path,
     );
   const respond = (overrides: Record<string, unknown> = {}) =>
     state.api.mockImplementation(async (path: string, method = 'GET') => {
@@ -383,7 +378,7 @@ describe('the workspace', () => {
 
   it('lists the conversations with their state and opens one beside the list', async () => {
     respond();
-    render(routes('/whatsapp/c1?view=unlinked'));
+    await routes('/whatsapp/c1?view=unlinked');
     const list = await screen.findByRole('list');
     const row = within(list).getByRole('link', { name: /Ana Souza/ });
     expect(row.getAttribute('aria-current')).toBe('page');
@@ -438,7 +433,7 @@ describe('the workspace', () => {
         ) => Promise<unknown>,
       ),
     );
-    const { unmount } = render(routes('/whatsapp?view=all'));
+    const { unmount } = await routes('/whatsapp?view=all');
     const list = await screen.findByRole('list');
     expect(await within(list).findByText('Abroad')).toBeTruthy();
     // A switch of which number's inbox the page shows, in its header, not a
@@ -460,7 +455,7 @@ describe('the workspace', () => {
     expect(numberSwitch.textContent).toContain('Abroad · +44 7700 900123');
     unmount();
     // Picked from the address: the list asks for that number's alone.
-    render(routes('/whatsapp?view=all&number=n2'));
+    await routes('/whatsapp?view=all&number=n2');
     await waitFor(() =>
       expect(state.api).toHaveBeenCalledWith(
         'whatsapp/conversations?view=all&numberId=n2&page=1&pageSize=50',
@@ -474,7 +469,7 @@ describe('the workspace', () => {
         data: [{ id: 'n1', phone: '+1 555 0100', name: 'Sales', mode: 'api' }],
       },
     });
-    render(routes('/whatsapp?view=all'));
+    await routes('/whatsapp?view=all');
     expect(await screen.findByText('Sales · +1 555 0100')).toBeTruthy();
     expect(
       screen.queryByRole('combobox', { name: crmEn.whatsapp.numberFilter }),
@@ -484,7 +479,7 @@ describe('the workspace', () => {
   it('sets a customer aside at once, and offers to restore them', async () => {
     const user = userEvent.setup();
     respond();
-    render(routes('/whatsapp/c1'));
+    await routes('/whatsapp/c1');
     await user.click(
       await screen.findByRole('button', {
         name: 'Actions for Ana Souza',
@@ -509,7 +504,7 @@ describe('the workspace', () => {
   it("deletes a conversation for the connection's managers after asking, and goes back to the list", async () => {
     const user = userEvent.setup();
     respond();
-    render(routes('/whatsapp/c1?view=all'));
+    await routes('/whatsapp/c1?view=all');
     await user.click(
       await screen.findByRole('button', { name: 'Actions for Ana Souza' }),
     );
@@ -541,7 +536,7 @@ describe('the workspace', () => {
     const user = userEvent.setup();
     state.meta = { ...state.meta, settingsAccess: false };
     respond();
-    render(routes('/whatsapp/c1'));
+    await routes('/whatsapp/c1');
     await user.click(
       await screen.findByRole('button', { name: 'Actions for Ana Souza' }),
     );
@@ -563,7 +558,7 @@ describe('the workspace', () => {
       },
     });
     // All by default, and for an old address naming the Mine there was.
-    render(routes('/whatsapp?view=mine'));
+    await routes('/whatsapp?view=mine');
     expect(await screen.findByText(crmEn.whatsapp.empty.title)).toBeTruthy();
     expect(screen.getByText(crmEn.whatsapp.choose)).toBeTruthy();
   });
@@ -592,33 +587,26 @@ describe('changing a link', () => {
         return { data: [], meta: { total: 0, titles: {} } };
       return {};
     });
-    render(
-      wrap(
-        <RouterProvider
-          router={createMemoryRouter(
-            [
-              {
-                // The conversation's context alone: its header's record
-                // link needs the application shell.
-                path: '/whatsapp/:conversationId',
-                element: (
-                  <Outlet
-                    context={{
-                      conversation: linked,
-                      settle: () => undefined,
-                      focusName: () => undefined,
-                    }}
-                  />
-                ),
-                children: [
-                  { path: 'link', element: <LinkConversationDialog /> },
-                ],
-              },
-            ],
-            { initialEntries: ['/whatsapp/c1/link'] },
-          )}
-        />,
-      ),
+    await show(
+      <Routes>
+        {/* The conversation's context alone: its header's record link needs
+          the application shell. */}
+        <Route
+          path='/whatsapp/:conversationId'
+          element={
+            <Outlet
+              context={{
+                conversation: linked,
+                settle: () => undefined,
+                focusName: () => undefined,
+              }}
+            />
+          }
+        >
+          <Route path='link' element={<LinkConversationDialog />} />
+        </Route>
+      </Routes>,
+      '/whatsapp/c1/link',
     );
     const dialog = await screen.findByRole('dialog');
     expect(
@@ -645,8 +633,8 @@ describe("a record's WhatsApp tab", () => {
     state.api.mockResolvedValueOnce({
       data: { messages: [], more: false, people: [], person: null },
     });
-    const { unmount } = render(
-      wrap(<RecordWhatsAppPanel entity='leads' id='l1' />),
+    const { unmount } = await show(
+      <RecordWhatsAppPanel entity='leads' id='l1' />,
     );
     expect(await screen.findByText(crmEn.whatsapp.tabEmptyTitle)).toBeTruthy();
     unmount();
@@ -703,13 +691,7 @@ describe("a record's WhatsApp tab", () => {
               },
             },
     );
-    render(
-      wrap(
-        <MemoryRouter>
-          <RecordWhatsAppPanel entity='companies' id='co1' />
-        </MemoryRouter>,
-      ),
-    );
+    await show(<RecordWhatsAppPanel entity='companies' id='co1' />);
     // The latest to write first, the other a tab away.
     expect(await screen.findByText('Message m1')).toBeTruthy();
     expect(screen.queryByText('Message m2')).toBe(null);
@@ -804,29 +786,19 @@ describe('the connection settings', () => {
       return {};
     });
   const page = (path: string) =>
-    render(
-      wrap(
-        <RouterProvider
-          router={createMemoryRouter(
-            [
-              {
-                path: '/whatsapp/connection',
-                element: <WhatsAppSettingsPage />,
-                children: [
-                  { path: 'numbers/new', element: <WhatsAppNumberDialog /> },
-                ],
-              },
-            ],
-            { initialEntries: [path] },
-          )}
-        />,
-      ),
+    show(
+      <Routes>
+        <Route path='/whatsapp/connection' element={<WhatsAppSettingsPage />}>
+          <Route path='numbers/new' element={<WhatsAppNumberDialog />} />
+        </Route>
+      </Routes>,
+      path,
     );
 
   it('asks for the app secret until it is stored, and lists the numbers with their mode', async () => {
     const user = userEvent.setup();
     respond();
-    page('/whatsapp/connection');
+    await page('/whatsapp/connection');
     const save = await screen.findByRole('button', {
       name: crmEn.whatsappSettings.save,
     });
@@ -893,7 +865,7 @@ describe('the connection settings', () => {
   it('adds a number, coexistence by default, asking for its id and token', async () => {
     const user = userEvent.setup();
     respond();
-    page('/whatsapp/connection/numbers/new');
+    await page('/whatsapp/connection/numbers/new');
     const dialog = await screen.findByRole('dialog');
     await user.click(
       within(dialog).getByRole('button', {
@@ -944,27 +916,22 @@ describe('the connection settings', () => {
 describe('the reply box', () => {
   const hoursAgo = (hours: number): string =>
     new Date(Date.now() - hours * 3_600_000).toISOString();
-  const box = (
-    extra: Record<string, unknown> = {},
-    onSent = vi.fn(),
-  ): ReturnType<typeof render> =>
-    render(
-      wrap(
-        <WhatsAppComposer
-          conversation={{
-            ...conversation,
-            lastInboundAt: hoursAgo(3.5),
-            number: {
-              id: 'n1',
-              phone: '+1 555 0100',
-              name: 'Sales',
-              mode: 'api',
-            },
-            ...extra,
-          }}
-          onSent={onSent}
-        />,
-      ),
+  const box = (extra: Record<string, unknown> = {}, onSent = vi.fn()) =>
+    show(
+      <WhatsAppComposer
+        conversation={{
+          ...conversation,
+          lastInboundAt: hoursAgo(3.5),
+          number: {
+            id: 'n1',
+            phone: '+1 555 0100',
+            name: 'Sales',
+            mode: 'api',
+          },
+          ...extra,
+        }}
+        onSent={onSent}
+      />,
     );
   beforeEach(() => {
     state.meta = { ...state.meta, sendWhatsApp: true };
@@ -974,45 +941,44 @@ describe('the reply box', () => {
     const onSent = vi.fn();
     const next = { ...conversation, messages: [] };
     state.api.mockResolvedValue({ data: next });
-    box({}, onSent);
-    expect(screen.getByText('Reply window: 20 h left')).toBeTruthy();
+    await box({}, onSent);
+    expect(await screen.findByText('Reply window: 20 h left')).toBeTruthy();
     const input = screen.getByRole('textbox', {
       name: crmEn.whatsapp.composer.placeholder,
     });
     await userEvent.type(input, 'Here it is.{Enter}');
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(next));
-    const [path, method, body] = state.api.mock.calls[0] as [
-      string,
-      string,
-      FormData,
-    ];
+    const [path, method] = state.api.mock.calls[0] as [string, string];
     expect([path, method]).toEqual([
       'whatsapp/conversations/c1/messages',
       'POST',
     ]);
-    expect(body.get('text')).toBe('Here it is.');
+    expect(state.forms).toHaveLength(1);
+    expect((await state.forms[0]!).get('text')).toBe('Here it is.');
     expect((input as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('says why it is absent: no permission, the window closed, no number', () => {
+  it('says why it is absent: no permission, the window closed, no number', async () => {
     state.meta = { ...state.meta, sendWhatsApp: false };
-    const { unmount } = box();
-    expect(screen.getByText(crmEn.whatsapp.composer.noPermission)).toBeTruthy();
+    const { unmount } = await box();
+    expect(
+      await screen.findByText(crmEn.whatsapp.composer.noPermission),
+    ).toBeTruthy();
     unmount();
     state.meta = { ...state.meta, sendWhatsApp: true };
-    box({ lastInboundAt: hoursAgo(30) }).unmount();
-    box({
+    (await box({ lastInboundAt: hoursAgo(30) })).unmount();
+    await box({
       lastInboundAt: hoursAgo(30),
       number: { id: 'n1', phone: '+1', name: 'Sales', mode: 'coexistence' },
     });
     expect(
-      screen.getByText(crmEn.whatsapp.composer.windowClosedApp),
+      await screen.findByText(crmEn.whatsapp.composer.windowClosedApp),
     ).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('on a demo number, keeps the box open whenever they last wrote, and says nothing leaves', () => {
-    box({
+  it('on a demo number, keeps the box open whenever they last wrote, and says nothing leaves', async () => {
+    await box({
       lastInboundAt: hoursAgo(72),
       number: {
         id: 'n9',
@@ -1021,12 +987,14 @@ describe('the reply box', () => {
         mode: 'demo',
       },
     });
-    expect(screen.getByText(crmEn.whatsapp.composer.demo)).toBeTruthy();
+    expect(await screen.findByText(crmEn.whatsapp.composer.demo)).toBeTruthy();
     expect(screen.getByRole('textbox')).toBeTruthy();
   });
 
-  it('cannot send to a customer known only by a username', () => {
-    box({ contact: { ...customer, phone: null, username: 'kevin' } });
-    expect(screen.getByText(crmEn.whatsapp.composer.noRecipient)).toBeTruthy();
+  it('cannot send to a customer known only by a username', async () => {
+    await box({ contact: { ...customer, phone: null, username: 'kevin' } });
+    expect(
+      await screen.findByText(crmEn.whatsapp.composer.noRecipient),
+    ).toBeTruthy();
   });
 });

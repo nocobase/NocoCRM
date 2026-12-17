@@ -1,59 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
-import { crmZh } from '../../client/locales/crm/index.js';
+import type { Metadata } from '../../client/components/crm/api.js';
+import zhCN from '../../client/locales/zh-CN.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The task list reads as a to-do list: open tasks by when they are due,
 // then what is done or cancelled, folded at first, each ticked or set aside
 // in place.
-
-const state = vi.hoisted(() => ({ api: vi.fn() }));
-
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'rep',
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [
-      {
-        id: 'rep',
-        name: '赵敏',
-        roles: ['sales-representative'],
-        disabled: false,
-        canApprove: false,
-      },
-    ],
-    permissions: { tasks: { update: { all: false } } },
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useRefresh: () => () => Promise.resolve(),
-    useCrmScopeKey: () => ['crm', 'rep', 'zh-CN'],
-    useMetadata: () => ({ data: metadata }),
-    useCrmText: () => ({
-      text: (key: string): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            crmZh,
-          );
-        return typeof value === 'string' ? value : key;
-      },
-      language: 'zh-CN',
-    }),
-  };
-});
 
 const { TaskList } = await import('../../client/components/crm/task-list.js');
 
@@ -104,100 +60,115 @@ const page = (data: Record<string, unknown>[]) => ({
   },
 });
 
-function renderList(
+// The list's own feedback, in the application's wording.
+const feedback = zhCN.listFeedback;
+// A sales rep, 赵敏, who may update their own tasks only.
+const metadata: Partial<Metadata> = {
+  users: [
+    {
+      id: 'rep',
+      name: '赵敏',
+      roles: ['sales-representative'],
+      disabled: false,
+      canApprove: false,
+    },
+  ],
+  permissions: {
+    tasks: { update: { fields: '*', all: false } },
+  } as unknown as Metadata['permissions'],
+};
+// The open tasks, then the closed ones, as GET tasks answers them.
+const lists = (query: ApiCall['query']): unknown =>
+  query?.excludeStatus === 'open'
+    ? page([
+        task('done-1', '已完成的任务', 'completed'),
+        task('off-1', '已取消的任务', 'cancelled'),
+      ])
+    : page([
+        task('open-1', '我的待办', 'open'),
+        task('open-2', '别人的待办', 'open', 'other'),
+      ]);
+// What GET tasks answers in the test; changes answer as they are made.
+let answer: (call: ApiCall) => unknown = (call) => lists(call.query);
+const api = vi.fn((call: ApiCall): unknown =>
+  call.method === 'GET' && call.path === 'tasks'
+    ? answer(call)
+    : call.method === 'GET'
+      ? undefined
+      : { data: {} },
+);
+// The task list reads, by their query.
+const reads = () =>
+  api.mock.calls
+    .map(([call]) => call)
+    .filter((call) => call.method === 'GET' && call.path === 'tasks')
+    .map((call) => call.query ?? {});
+
+const renderList = (
   status = '',
   filters: { filtered?: boolean; onClear?: () => void } = {},
-): void {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+) =>
+  renderCrm(<Page status={status} {...filters} />, {
+    api,
+    locale: 'zh-CN',
+    metadata,
   });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <Page status={status} {...filters} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
 
 beforeEach(() => {
   localStorage.clear();
-  state.api.mockReset();
-  state.api.mockImplementation((path: string) =>
-    Promise.resolve(
-      path.includes('excludeStatus=open')
-        ? page([
-            task('done-1', '已完成的任务', 'completed'),
-            task('off-1', '已取消的任务', 'cancelled'),
-          ])
-        : path.startsWith('tasks?')
-          ? page([
-              task('open-1', '我的待办', 'open'),
-              task('open-2', '别人的待办', 'open', 'other'),
-            ])
-          : { data: {} },
-    ),
-  );
+  answer = (call) => lists(call.query);
+  api.mockClear();
 });
-
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('the task list', () => {
   // A failed read is said so, with a retry, never drawn as an empty list
   // (components/crm/list-feedback.tsx).
   it('says a failed read failed and reads again on Retry', async () => {
     let fail = true;
-    state.api.mockImplementation((path: string) =>
+    answer = () =>
       fail
-        ? Promise.reject(new Error('offline'))
-        : Promise.resolve(
-            path.startsWith('tasks?')
-              ? page([task('open-1', '我的待办', 'open')])
-              : { data: {} },
-          ),
-    );
-    renderList();
-    expect(await screen.findByText('Unable to load list')).toBeTruthy();
-    expect(screen.queryByText('No data yet')).toBeNull();
+        ? new Response(null, { status: 503 })
+        : page([task('open-1', '我的待办', 'open')]);
+    // The read is tried again a few times, backing off, before it fails.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await renderList();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(await screen.findByText(feedback.failed)).toBeTruthy();
+    expect(screen.queryByText(feedback.empty)).toBeNull();
     fail = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: feedback.retry }));
     expect(await screen.findByText('我的待办')).toBeTruthy();
   });
 
   it('tells nothing yet from no results, and clears the filters', async () => {
-    state.api.mockImplementation(() => Promise.resolve(page([])));
-    renderList();
-    expect(await screen.findByText('No data yet')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
-    cleanup();
+    answer = () => page([]);
+    const first = await renderList();
+    expect(await screen.findByText(feedback.empty)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: feedback.clear })).toBeNull();
+    first.unmount();
     const onClear = vi.fn();
-    renderList('', { filtered: true, onClear });
-    expect(await screen.findByText('No results')).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Clear filters' }),
-    );
+    await renderList('', { filtered: true, onClear });
+    expect(await screen.findByText(feedback.noResults)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: feedback.clear }));
     expect(onClear).toHaveBeenCalledOnce();
   });
 
   it('lists what is to do, then what is closed folded away', async () => {
-    renderList();
+    await renderList();
     expect(await screen.findByText('我的待办')).toBeTruthy();
     const closedGroup = screen.getByRole('button', { name: /已结束/ });
     expect(closedGroup.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('已完成的任务')).toBeNull();
     // Open tasks soonest first; what is done latest first.
-    const paths = state.api.mock.calls.map(([path]) => String(path));
-    expect(
-      paths.some(
-        (p) => p.includes('status=open') && p.includes('orderBy=dueAt'),
-      ),
-    ).toBe(true);
-    expect(
-      paths.some(
-        (p) =>
-          p.includes('excludeStatus=open') && p.includes('orderBy=-updatedAt'),
-      ),
-    ).toBe(true);
+    expect(reads()).toContainEqual(
+      expect.objectContaining({ status: 'open', orderBy: 'dueAt' }),
+    );
+    expect(reads()).toContainEqual(
+      expect.objectContaining({ excludeStatus: 'open', orderBy: '-updatedAt' }),
+    );
     await userEvent.click(closedGroup);
     expect(await screen.findByText('已完成的任务')).toBeTruthy();
     expect(screen.getByText('我的待办')).toBeTruthy();
@@ -213,21 +184,16 @@ describe('the task list', () => {
   });
 
   it('shows the tasks due later at first, only the closed ones folded', async () => {
-    state.api.mockImplementation((path: string) =>
-      Promise.resolve(
-        path.includes('excludeStatus=open')
-          ? page([task('done-1', '已完成的任务', 'completed')])
-          : path.startsWith('tasks?')
-            ? page([
-                {
-                  ...task('later-1', '下个月的待办', 'open'),
-                  dueAt: '2099-01-05T01:00:00.000Z',
-                },
-              ])
-            : { data: {} },
-      ),
-    );
-    renderList();
+    answer = ({ query }) =>
+      query?.excludeStatus === 'open'
+        ? page([task('done-1', '已完成的任务', 'completed')])
+        : page([
+            {
+              ...task('later-1', '下个月的待办', 'open'),
+              dueAt: '2099-01-05T01:00:00.000Z',
+            },
+          ]);
+    await renderList();
     expect(await screen.findByText('下个月的待办')).toBeTruthy();
     expect(
       screen
@@ -242,40 +208,52 @@ describe('the task list', () => {
   });
 
   it('completes a task through its outcome dialog and opens it again', async () => {
-    renderList();
+    await renderList();
     await screen.findByText('我的待办');
+    // Someone else's task is not the reader's to tick, once the reader's
+    // permissions are read.
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('checkbox', { name: '标记为已完成' })[1]!
+          .hasAttribute('data-disabled'),
+      ).toBe(true),
+    );
     const boxes = screen.getAllByRole('checkbox', { name: '标记为已完成' });
-    // Someone else's task is not the reader's to tick.
-    expect(boxes[1].hasAttribute('data-disabled')).toBe(true);
     // Ticking asks what came of it, as the task page's Complete does.
-    await userEvent.click(boxes[0]);
+    await userEvent.click(boxes[0]!);
     const dialog = await screen.findByRole('dialog');
-    expect(state.api).not.toHaveBeenCalledWith(
-      'tasks/open-1',
-      'PATCH',
-      expect.anything(),
+    expect(api).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'PATCH', path: 'tasks/open-1' }),
     );
     await userEvent.click(within(dialog).getByRole('button', { name: '完成' }));
-    expect(state.api).toHaveBeenCalledWith(
-      'tasks/open-1/recordOutcome',
-      'POST',
-      expect.objectContaining({ outcome: '' }),
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'tasks/open-1/recordOutcome',
+        json: expect.objectContaining({ outcome: '' }),
+      }),
     );
     await userEvent.click(screen.getByRole('button', { name: /已结束/ }));
     await userEvent.click(
       await screen.findByRole('checkbox', { name: '重新打开' }),
     );
-    expect(state.api).toHaveBeenCalledWith('tasks/done-1', 'PATCH', {
-      status: 'open',
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'PATCH',
+        path: 'tasks/done-1',
+        json: { status: 'open' },
+      }),
+    );
   });
 
   it('lists one status alone when the filters pick it', async () => {
-    renderList('completed');
+    await renderList('completed');
     await screen.findByText('我的待办');
     expect(screen.queryByRole('tab')).toBeNull();
-    const paths = state.api.mock.calls.map(([path]) => String(path));
-    expect(paths.every((p) => !p.includes('excludeStatus'))).toBe(true);
-    expect(paths.some((p) => p.includes('status=completed'))).toBe(true);
+    expect(reads().every((query) => !('excludeStatus' in query))).toBe(true);
+    expect(reads()).toContainEqual(
+      expect.objectContaining({ status: 'completed' }),
+    );
   });
 });

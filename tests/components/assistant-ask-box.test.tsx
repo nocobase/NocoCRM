@@ -1,48 +1,26 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { AuthenticationProvider } from '@nocobase/app-plugin-authentication/client';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { crmEn } from '../../client/locales/crm/index.js';
+import { useMetadata } from '../../client/components/crm/api.js';
+import { crmText, renderCrm } from '../helpers/crm-client.js';
 
 // The overview's ask box: its suggested questions always shown, what it asks
 // the panel for, and how it waits for the metadata and the chat.
 
-// The crm locale's English text by its dotted key.
-function english(key: string): string {
-  let value: unknown = crmEn;
-  for (const part of key.split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  return typeof value === 'string' ? value : key;
-}
+const { text: english } = await crmText();
 
 // The startup mode is independent of workspace loading.
 const demo = vi.hoisted(() => ({ enabled: false }));
-// Whether the CRM finds a model to ask.
-const model = vi.hoisted(() => ({ ready: true }));
+// Whether the CRM finds a model to ask (the metadata's `assistant`).
+let modelReady = true;
 
+// The Demo Mode plugin's switch, which this test does not register.
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => demo.enabled,
 }));
 
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  return {
-    ...actual,
-    useCrmText: () => ({ text: english, language: 'en-US' }),
-    // No workspace here but whether a model can answer (the metadata's
-    // `assistant`).
-    useMetadata: () => ({
-      data: { assistant: model.ready },
-      isLoading: false,
-    }),
-  };
-});
 // The assistant on the Agents plugin, with two models (tests/setup/agent-chat-fake).
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
   (await import('../setup/agent-chat-fake.js')).fakeChatModule(
@@ -57,6 +35,28 @@ const QWEN = { modelService: 'qwen', model: 'qwen-max' };
 const { AssistantAskBox } =
   await import('../../client/components/crm/assistant-ask-box.js');
 
+// The box as the overview renders it, once the workspace says whether a
+// model can answer.
+function Ready({ children }: { children: ReactElement }): ReactElement {
+  return useMetadata().data ? children : <p />;
+}
+async function render(ui: ReactElement) {
+  const view = await renderCrm(<Ready>{ui}</Ready>, {
+    metadata: { assistant: modelReady, chat: true },
+  });
+  await screen.findByRole('textbox');
+  return {
+    ...view,
+    // Rendered again inside the same providers, so the box keeps its state.
+    rerender: (next: ReactElement) =>
+      view.rerender(
+        <AuthenticationProvider>
+          <Ready>{next}</Ready>
+        </AuthenticationProvider>,
+      ),
+  };
+}
+
 // What was asked of the assistant: each question as created and sent.
 function asked(): Record<string, unknown>[] {
   return chatFake.sent.map((message, index) => ({
@@ -70,18 +70,19 @@ describe("the overview's ask box", () => {
   beforeEach(() => {
     chatFake.open = false;
     chatFake.reset();
-    model.ready = true;
+    modelReady = true;
+    demo.enabled = false;
     localStorage.clear();
   });
 
   it('offers no question of its own, only those the page gives, sending one with a click', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<AssistantAskBox />);
+    const { unmount } = await render(<AssistantAskBox />);
     expect(
       screen.queryByRole('list', { name: english('dock.suggestions') }),
     ).toBeNull();
     unmount();
-    render(
+    await render(
       <AssistantAskBox
         questions={[
           { key: 'closingSoon', text: '3 deals are due to close soon' },
@@ -100,7 +101,7 @@ describe("the overview's ask box", () => {
 
   it('sends what is typed with Enter, not while an input method composes, and clears itself', async () => {
     const user = userEvent.setup();
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     const input = screen.getByRole('textbox', {
       name: english('dock.placeholder'),
     });
@@ -116,7 +117,7 @@ describe("the overview's ask box", () => {
 
   it('moves from the box through its tools with Tab', async () => {
     const user = userEvent.setup();
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     await user.click(screen.getByRole('textbox'));
     // Then the paperclip and the model; the send button is disabled while
     // the box is empty, so Tab skips it.
@@ -130,9 +131,9 @@ describe("the overview's ask box", () => {
     ).toHaveFocus();
   });
 
-  it('keeps its place disabled while the agents load', () => {
+  it('keeps its place disabled while the agents load', async () => {
     chatFake.loading = true;
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     expect(
       screen.getByRole('textbox', { name: english('dock.placeholder') }),
     ).toBeDisabled();
@@ -141,8 +142,8 @@ describe("the overview's ask box", () => {
   it('says why when the chat cannot start, and sends nothing', async () => {
     const user = userEvent.setup();
     // No model to ask: the assistant is not set up.
-    model.ready = false;
-    render(<AssistantAskBox />);
+    modelReady = false;
+    await render(<AssistantAskBox />);
     expect(
       screen.getByRole('textbox', { name: english('agentPanel.notSetUp') }),
     ).toBeDisabled();
@@ -154,8 +155,8 @@ describe("the overview's ask box", () => {
   it('opens the panel on the question on a read-only demo site, sending nothing', async () => {
     const user = userEvent.setup();
     demo.enabled = true;
-    try {
-      render(<AssistantAskBox />);
+    {
+      await render(<AssistantAskBox />);
       const input = screen.getByRole('textbox', {
         name: english('dock.placeholder'),
       });
@@ -170,13 +171,11 @@ describe("the overview's ask box", () => {
         draft: 'Hello',
       });
       expect(input).toHaveValue('');
-    } finally {
-      demo.enabled = false;
     }
   });
 
-  it('takes focus back when the panel it opened closes with focus left in it', () => {
-    const { rerender } = render(<AssistantAskBox />);
+  it('takes focus back when the panel it opened closes with focus left in it', async () => {
+    const { rerender } = await render(<AssistantAskBox />);
     const input = screen.getByRole('textbox', {
       name: english('dock.placeholder'),
     });
@@ -197,10 +196,10 @@ describe("the overview's ask box", () => {
     expect(input).toHaveFocus();
   });
 
-  it('leaves focus alone when a panel opened from elsewhere closes', () => {
+  it('leaves focus alone when a panel opened from elsewhere closes', async () => {
     const button = document.createElement('button');
     document.body.append(button);
-    const { rerender } = render(<AssistantAskBox />);
+    const { rerender } = await render(<AssistantAskBox />);
     act(() => button.focus());
     chatFake.open = true;
     act(() => rerender(<AssistantAskBox />));
@@ -214,7 +213,7 @@ describe("the overview's ask box", () => {
 
   it('grows past one line: Shift+Enter breaks the line, Enter sends both', async () => {
     const user = userEvent.setup();
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     const input = screen.getByRole('textbox', {
       name: english('dock.placeholder'),
     });
@@ -228,7 +227,7 @@ describe("the overview's ask box", () => {
 
   it('uploads files as they are picked and sends them with the question', async () => {
     const user = userEvent.setup();
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     await user.upload(
       screen.getByTestId('ask-files'),
       new File(['x'], 'brief.pdf', { type: 'application/pdf' }),
@@ -249,7 +248,7 @@ describe("the overview's ask box", () => {
 
   it('runs the new conversation on the model picked, remembered in the browser', async () => {
     const user = userEvent.setup();
-    const first = render(<AssistantAskBox />);
+    const first = await render(<AssistantAskBox />);
     await user.click(
       screen.getByRole('combobox', { name: english('dock.model') }),
     );
@@ -265,7 +264,7 @@ describe("the overview's ask box", () => {
       }),
     );
     first.unmount();
-    render(<AssistantAskBox />);
+    await render(<AssistantAskBox />);
     expect(
       screen.getByRole('combobox', { name: english('dock.model') }),
     ).toHaveTextContent('GPT 5');

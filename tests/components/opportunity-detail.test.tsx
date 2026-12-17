@@ -1,24 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  definitions,
-  defaultSettings,
-  probabilities,
-} from '../../server/providers/crm/schema.js';
-import { crmZh } from '../../client/locales/crm/index.js';
+import { Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Metadata } from '../../client/components/crm/api.js';
+import { probabilities } from '../../server/providers/crm/schema.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The opportunity page is laid out as the lead's: company / name heading
 // the particulars, the stage a row among them, the tabs on the right.
 
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
+const state = {
   record: {} as Record<string, unknown>,
   canDelete: true,
-}));
+};
 
 // No mail in these pages: the Mail plugin needs the application root, which
 // these tests do not mount (tests/components/record-mail.test.tsx covers mail).
@@ -39,100 +35,67 @@ vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
     composer: null,
   }),
 }));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'rep',
-    assign: true,
-    approve: false,
-    export: false,
-    settingsAccess: false,
-    assistant: true,
-    probabilities,
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [
-      {
-        id: 'rep',
-        name: '赵敏',
-        roles: ['sales-representative'],
-        disabled: false,
-        canApprove: false,
-      },
-    ],
-    permissions: {
-      contacts: { create: false },
-      tasks: { create: false },
-      approvals: { create: false },
+// What GET /workspace answers: a sales rep who may assign, with the AI
+// able to follow up, and who may create none of the related records.
+const metadata: Partial<Metadata> = {
+  assign: true,
+  assistant: true,
+  chat: true,
+  probabilities,
+  users: [
+    {
+      id: 'rep',
+      name: '赵敏',
+      roles: ['sales-representative'],
+      disabled: false,
+      canApprove: false,
     },
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useRefresh: () => () => Promise.resolve(),
-    useSessionUserId: () => 'rep',
-    useCrmScopeKey: () => ['crm', 'rep', 'zh-CN'],
-    useAssistantAvailable: () => true,
-    useMetadata: () => ({ data: metadata }),
-    useMore: (
-      _base: unknown,
-      initial?: { data: unknown[]; total: number },
-    ) => ({
-      records: initial?.data ?? [],
-      total: initial?.total ?? 0,
-      titles: {},
-      hasMore: false,
-      loading: false,
-      loadMore: () => Promise.resolve(),
-    }),
-    useCrmQuery: (path: string) =>
-      path === 'opportunities/opp-1'
-        ? {
-            isLoading: false,
-            data: {
-              record: state.record,
-              titles: { 'company-1': '沃格光电' },
-              names: {},
-              related: { approvals: [] },
-              relatedTotals: {},
-              history: [],
-              historyTotal: 0,
-              permissions: {
-                edit: true,
-                delete: state.canDelete,
-                approve: false,
-              },
-            },
-          }
-        : path === 'metadata'
-          ? { isLoading: false, data: metadata }
-          : { isLoading: false, data: undefined },
-    useCrmText: () => ({
-      text: (key: string, values?: Record<string, unknown>): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            crmZh,
-          );
-        return typeof value === 'string'
-          ? value.replace(/\{\{(\w+)\}\}/g, (_, k: string) =>
-              String(values?.[k] ?? ''),
-            )
-          : key;
+  ],
+  permissions: {
+    contacts: { create: false },
+    tasks: { create: false },
+    approvals: { create: false },
+  } as unknown as Metadata['permissions'],
+};
+// The API as the page asks it: the deal, its company, no evaluation and no
+// files; the stage changes answer as saved.
+const api = vi.fn((call: ApiCall): unknown => {
+  const { method, path } = call;
+  if (method === 'GET' && path === 'opportunities/opp-1')
+    return {
+      data: {
+        record: state.record,
+        titles: { 'company-1': '沃格光电' },
+        names: {},
+        related: { approvals: [] },
+        relatedTotals: {},
+        history: [],
+        historyTotal: 0,
+        permissions: { edit: true, delete: state.canDelete, approve: false },
       },
-      language: 'zh-CN',
-    }),
-  };
+    };
+  // Its company, as the company card reads it.
+  if (method === 'GET' && path === 'companies')
+    return {
+      data: [{ id: 'company-1', name: '沃格光电' }],
+      meta: { total: 1, page: 1, pageSize: 1, titles: {}, names: {} },
+    };
+  // No AI evaluation yet, no files on its comments.
+  if (method === 'GET' && path === 'opportunities/opp-1/evaluations/latest')
+    return { data: null };
+  if (method === 'GET' && path === 'opportunities/opp-1/comments/attachments')
+    return { data: [] };
+  if (method === 'PATCH')
+    return { data: { ...state.record, ...(call.json as object) } };
+  return undefined;
 });
 
 // The long text's fold measures itself; jsdom has no observer to do so.
-globalThis.ResizeObserver ??= class {
+class NoResizeObserver {
   observe(): void {}
   unobserve(): void {}
   disconnect(): void {}
-} as unknown as typeof ResizeObserver;
+}
 
 const { default: EntityDetail } =
   await import('../../client/pages/crm-entity-detail.js');
@@ -141,27 +104,23 @@ function Where(): ReactElement {
   return <output data-testid='where'>{useLocation().pathname}</output>;
 }
 
-function renderPage(path = '/opportunities/opp-1'): void {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route
-            path='/:entity/:id/*'
-            element={
-              <>
-                <EntityDetail entity='opportunities' id='opp-1' />
-                <Where />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+async function renderPage(path = '/opportunities/opp-1'): Promise<void> {
+  await renderCrm(
+    <Routes>
+      <Route
+        path='/:entity/:id/*'
+        element={
+          <>
+            <EntityDetail entity='opportunities' id='opp-1' />
+            <Where />
+          </>
+        }
+      />
+    </Routes>,
+    { api, route: path, locale: 'zh-CN', metadata },
   );
+  // The page has its record.
+  await screen.findAllByRole('heading', { level: 1, name: /供应链集成系统/ });
 }
 
 const deal = {
@@ -180,18 +139,18 @@ const deal = {
 };
 
 beforeEach(() => {
-  state.api.mockReset();
-  // The plans agents proposed that would change the record: none.
-  state.api.mockImplementation(async (path: string) =>
-    path.startsWith('plans') ? { data: [], meta: { total: 0 } } : { data: {} },
-  );
+  vi.stubGlobal('ResizeObserver', NoResizeObserver);
+  api.mockClear();
   state.record = { ...deal };
   state.canDelete = true;
 });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('the opportunity page', () => {
-  it('heads the column with the company and the name, the particulars in two cards', () => {
-    renderPage();
+  it('heads the column with the company and the name, the particulars in two cards', async () => {
+    await renderPage();
     for (const heading of screen.getAllByRole('heading', { level: 1 })) {
       expect(heading.textContent).toContain('沃格光电');
       expect(heading.textContent).toContain('供应链集成系统');
@@ -206,8 +165,8 @@ describe('the opportunity page', () => {
     expect(screen.queryByRole('button', { name: /赢单/ })).toBeNull();
   });
 
-  it("shows the open stage's win probability beside the stage, not as a row of its own", () => {
-    renderPage();
+  it("shows the open stage's win probability beside the stage, not as a row of its own", async () => {
+    await renderPage();
     const chance = `${Math.round(probabilities.contact * 100)}%`;
     const stage = screen.getByRole('button', { name: '阶段' });
     expect(stage.textContent).toContain(chance);
@@ -215,25 +174,25 @@ describe('the opportunity page', () => {
     expect(screen.queryByText('关闭时间')).toBeNull();
   });
 
-  it('shows no probability for a won deal, its closing told by the timeline', () => {
+  it('shows no probability for a won deal, its closing told by the timeline', async () => {
     state.record = {
       ...deal,
       stage: 'won',
       closedAt: '2026-10-05T02:00:00.000Z',
     };
-    renderPage();
+    await renderPage();
     expect(screen.queryByText('100%')).toBeNull();
     expect(screen.queryByText('关闭时间')).toBeNull();
   });
 
-  it('shows the resume date while paused', () => {
+  it('shows the resume date while paused', async () => {
     state.record = {
       ...deal,
       stage: 'paused',
       pauseReason: 'budgetDeferred',
       resumeAt: '2026-11-01',
     };
-    renderPage();
+    await renderPage();
     expect(screen.getByText('预计恢复日期')).toBeTruthy();
   });
 
@@ -244,7 +203,7 @@ describe('the opportunity page', () => {
       pauseReason: 'budgetDeferred',
       resumeAt: '2026-11-01',
     };
-    renderPage();
+    await renderPage();
     await userEvent.click(screen.getByRole('button', { name: '阶段' }));
     await userEvent.click(
       await screen.findByRole('menuitem', { name: '输单' }),
@@ -252,16 +211,22 @@ describe('the opportunity page', () => {
     await userEvent.click(
       await screen.findByRole('menuitem', { name: '价格' }),
     );
-    expect(state.api).toHaveBeenCalledWith('opportunities/opp-1', 'PATCH', {
-      lostReason: 'price',
-      pauseReason: null,
-      resumeAt: null,
-      stage: 'lost',
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'PATCH',
+        path: 'opportunities/opp-1',
+        json: {
+          lostReason: 'price',
+          pauseReason: null,
+          resumeAt: null,
+          stage: 'lost',
+        },
+      }),
+    );
   });
 
   it('gives each of the five tabs its place, the timeline without a count', async () => {
-    renderPage();
+    await renderPage();
     for (const name of ['动态', '任务', '联系人', '审批', '附件'])
       expect(
         screen.getAllByRole('tab', { name: new RegExp(name) }),
@@ -269,13 +234,15 @@ describe('the opportunity page', () => {
     for (const tab of screen.getAllByRole('tab', { name: /动态/ }))
       expect(tab.textContent).toBe('动态');
     await userEvent.click(screen.getAllByRole('tab', { name: /联系人/ })[0]);
-    expect(screen.getByTestId('where').textContent).toBe(
-      '/opportunities/opp-1/contacts',
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe(
+        '/opportunities/opp-1/contacts',
+      ),
     );
   });
 
-  it('keeps asking the AI to follow up among the actions beside the heading, not in the tab bar', () => {
-    renderPage();
+  it('keeps asking the AI to follow up among the actions beside the heading, not in the tab bar', async () => {
+    await renderPage();
     const followUp = screen.getByRole('button', { name: /跟进/ });
     expect(followUp.closest('[role="tablist"]')).toBeNull();
     // The record's header, which holds the heading and no tabs.
@@ -284,27 +251,27 @@ describe('the opportunity page', () => {
     expect(within(header).queryByRole('tab')).toBeNull();
   });
 
-  it('offers no follow-up on a won deal', () => {
+  it('offers no follow-up on a won deal', async () => {
     state.record = {
       ...deal,
       stage: 'won',
       closedAt: '2026-10-05T02:00:00.000Z',
     };
-    renderPage();
+    await renderPage();
     expect(screen.queryByRole('button', { name: /跟进/ })).toBeNull();
   });
 
   it('puts deleting the deal in the More menu only for whoever may delete', async () => {
-    renderPage();
+    await renderPage();
     await userEvent.click(screen.getByRole('button', { name: '更多…' }));
     expect(
       await screen.findByRole('menuitem', { name: '删除商机' }),
     ).toBeTruthy();
   });
 
-  it('leaves the More menu out without delete permission', () => {
+  it('leaves the More menu out without delete permission', async () => {
     state.canDelete = false;
-    renderPage();
+    await renderPage();
     expect(screen.queryByRole('button', { name: '更多…' })).toBeNull();
   });
 });

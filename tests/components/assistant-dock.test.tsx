@@ -1,14 +1,10 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { AuthenticationProvider } from '@nocobase/app-plugin-authentication/client';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { crmEn } from '../../client/locales/crm/index.js';
+import type { ReactElement, ReactNode } from 'react';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { useMetadata } from '../../client/components/crm/api.js';
+import { crmMetadata, crmText, renderCrm } from '../helpers/crm-client.js';
 
 // The assistant's dock at the bottom of the page: what it shows on a page and
 // a record, what it asks the panel for, and when it stays out of the way.
@@ -24,38 +20,13 @@ const state = vi.hoisted(() => ({
   assistant: true,
 }));
 
+// The Demo Mode plugin's switch, which this test does not register.
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
   useDemoMode: () => state.demoSite,
 }));
 
-// The crm locale's English text by its dotted key, with {{name}} filled in.
-function english(key: string, options: Record<string, unknown> = {}): string {
-  let value: unknown = crmEn;
-  for (const part of key.split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  const textValue = typeof value === 'string' ? value : key;
-  return textValue.replace(/\{\{(\w+)\}\}/gu, (_, name: string) =>
-    String(options[name] ?? ''),
-  );
-}
+const { text: english } = await crmText();
 
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  return {
-    ...actual,
-    useCrmText: () => ({ text: english, language: 'en-US' }),
-    // No workspace here but whether a model can answer and the dock's
-    // switch.
-    useMetadata: () => ({
-      data: {
-        assistant: state.assistant,
-        settings: { assistantDock: state.dock },
-      },
-      isLoading: false,
-    }),
-  };
-});
 // The assistant on the Agents plugin, with two models (tests/setup/agent-chat-fake).
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
   (await import('../setup/agent-chat-fake.js')).fakeChatModule(
@@ -64,6 +35,7 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) =>
 );
 const { chatFake } = await import('../setup/agent-chat-fake.js');
 const MODEL = { modelService: 'qwen', model: 'qwen-max' };
+// The phone's width, which jsdom does not lay out.
 vi.mock('../../client/hooks/use-mobile.js', () => ({
   useIsMobile: () => state.mobile,
 }));
@@ -92,13 +64,52 @@ function asked(): Record<string, unknown>[] {
   });
 }
 
-function renderDock(path = '/', record?: { name?: string }) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      {record && <RecordPage name={record.name} />}
-      <AssistantDock />
-    </MemoryRouter>,
+// The dock once the workspace says whether a model can answer and whether
+// the company keeps the dock on.
+function Ready({ children }: { children: ReactNode }): ReactElement {
+  return useMetadata().data ? (
+    <>
+      {children}
+      <span data-testid='workspace-read' />
+    </>
+  ) : (
+    <span />
   );
+}
+const inside = (ui: ReactNode) => (
+  <AuthenticationProvider>
+    <Ready>{ui}</Ready>
+  </AuthenticationProvider>
+);
+async function renderDock(path = '/', record?: { name?: string }) {
+  // The page as the dock sees it: the record's page, if any, beside it.
+  const page = (dock: ReactElement) => (
+    <>
+      {record && <RecordPage name={record.name} />}
+      {dock}
+    </>
+  );
+  const view = await show(page(<AssistantDock />), path);
+  return {
+    ...view,
+    rerender: (dock: ReactElement) => view.rerender(page(dock)),
+  };
+}
+async function show(ui: ReactElement, path: string) {
+  const view = await renderCrm(<Ready>{ui}</Ready>, {
+    route: path,
+    metadata: {
+      assistant: state.assistant,
+      chat: true,
+      settings: { ...crmMetadata().settings, assistantDock: state.dock },
+    },
+  });
+  await screen.findByTestId('workspace-read');
+  return {
+    ...view,
+    // Rendered again inside the same providers, so the dock keeps its state.
+    rerender: (next: ReactElement) => view.rerender(inside(next)),
+  };
 }
 
 describe('the assistant dock', () => {
@@ -107,13 +118,14 @@ describe('the assistant dock', () => {
     state.mobile = false;
     state.demoSite = false;
     state.assistant = true;
+    state.dock = true;
     chatFake.reset();
     localStorage.clear();
   });
 
   it("shows the page's suggested questions when focused, and sends one with a click", async () => {
     const user = userEvent.setup();
-    renderDock('/leads');
+    await renderDock('/leads');
     const input = screen.getByRole('textbox', {
       name: english('dock.placeholder'),
     });
@@ -142,7 +154,7 @@ describe('the assistant dock', () => {
 
   it("asks about the page's record, its kind named in the placeholder, and clears itself", async () => {
     const user = userEvent.setup();
-    renderDock('/leads/l1', { name: 'Tang Rui' });
+    await renderDock('/leads/l1', { name: 'Tang Rui' });
     const input = screen.getByRole('textbox', {
       name: 'Ask anything about this lead…',
     });
@@ -167,7 +179,7 @@ describe('the assistant dock', () => {
 
   it('sends with Enter, but not while an input method is composing', async () => {
     const user = userEvent.setup();
-    renderDock('/tasks');
+    await renderDock('/tasks');
     const input = screen.getByRole('textbox');
     await user.type(input, '逾期');
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true });
@@ -180,7 +192,7 @@ describe('the assistant dock', () => {
 
   it('opens into the composer when clicked, and Tab goes through its tools to the suggestions', async () => {
     const user = userEvent.setup();
-    renderDock('/leads');
+    await renderDock('/leads');
     // One line: no files or model until it is used.
     expect(
       screen.queryByRole('button', { name: english('dock.attach') }),
@@ -217,7 +229,7 @@ describe('the assistant dock', () => {
 
   it('closes on a press outside even when the page keeps focus, as the board does when it drags', async () => {
     const user = userEvent.setup();
-    renderDock('/opportunities');
+    await renderDock('/opportunities');
     await user.click(screen.getByRole('textbox'));
     expect(
       screen.getByRole('button', { name: english('dock.attach') }),
@@ -238,7 +250,7 @@ describe('the assistant dock', () => {
 
   it('veils the page while in use, a click on the veil closing it and reaching nothing below', async () => {
     const user = userEvent.setup();
-    const { container } = renderDock('/contacts');
+    const { container } = await renderDock('/contacts');
     await user.click(screen.getByRole('textbox'));
     const veil = container.querySelector('[data-dock-veil]');
     expect(veil).not.toBeNull();
@@ -251,7 +263,7 @@ describe('the assistant dock', () => {
 
   it('keeps itself open while it holds a file, and sends the file with the record', async () => {
     const user = userEvent.setup();
-    renderDock('/leads/l1', { name: 'Tang Rui' });
+    await renderDock('/leads/l1', { name: 'Tang Rui' });
     await user.click(screen.getByRole('textbox'));
     await user.upload(
       screen.getByTestId('ask-files'),
@@ -270,7 +282,7 @@ describe('the assistant dock', () => {
 
   it('keeps the text when Esc closes the suggestions', async () => {
     const user = userEvent.setup();
-    renderDock('/leads');
+    await renderDock('/leads');
     const input = screen.getByRole('textbox');
     await user.click(input);
     expect(screen.getByRole('list')).toBeTruthy();
@@ -282,23 +294,17 @@ describe('the assistant dock', () => {
     expect(input).toHaveValue('draft');
   });
 
-  it('stays one line when a panel opened from elsewhere closes', () => {
+  it('stays one line when a panel opened from elsewhere closes', async () => {
     // Opened from the header's button, then back from the conversations
     // page: the dock comes back with the panel open, and the panel closes.
     const header = document.createElement('button');
     document.body.append(header);
     act(() => header.focus());
     chatFake.open = true;
-    const { rerender } = renderDock('/contacts');
+    const { rerender } = await renderDock('/contacts');
     header.remove();
     chatFake.open = false;
-    act(() =>
-      rerender(
-        <MemoryRouter initialEntries={['/contacts']}>
-          <AssistantDock />
-        </MemoryRouter>,
-      ),
-    );
+    act(() => rerender(<AssistantDock />));
     expect(screen.getByRole('textbox')).not.toHaveFocus();
     expect(
       screen.queryByRole('button', { name: english('dock.attach') }),
@@ -307,7 +313,7 @@ describe('the assistant dock', () => {
 
   it('gets focus back, still one line, when the panel it opened closes', async () => {
     const user = userEvent.setup();
-    const { rerender } = renderDock('/contacts');
+    const { rerender } = await renderDock('/contacts');
     const input = screen.getByRole('textbox');
     await user.type(input, 'Who is new?');
     await user.keyboard('{Enter}');
@@ -316,20 +322,10 @@ describe('the assistant dock', () => {
     chatFake.open = true;
     act(() => {
       (document.activeElement as HTMLElement | null)?.blur();
-      rerender(
-        <MemoryRouter initialEntries={['/contacts']}>
-          <AssistantDock />
-        </MemoryRouter>,
-      );
+      rerender(<AssistantDock />);
     });
     chatFake.open = false;
-    act(() =>
-      rerender(
-        <MemoryRouter initialEntries={['/contacts']}>
-          <AssistantDock />
-        </MemoryRouter>,
-      ),
-    );
+    act(() => rerender(<AssistantDock />));
     const back = screen.getByRole('textbox');
     expect(back).toHaveFocus();
     // Not opened by itself: no tools, no suggestions.
@@ -344,9 +340,9 @@ describe('the assistant dock', () => {
     ).toBeTruthy();
   });
 
-  it('stays out of the way: agents loading, panel open, the overview, filled pages', () => {
+  it('stays out of the way: agents loading, panel open, the overview, filled pages', async () => {
     chatFake.loading = true;
-    const loading = renderDock('/leads');
+    const loading = await renderDock('/leads');
     expect(screen.queryByRole('textbox')).toBeNull();
     loading.unmount();
 
@@ -365,16 +361,16 @@ describe('the assistant dock', () => {
       // Personal settings, since template 2.0.0-beta.7.
       '/me/preferences',
     ]) {
-      const page = renderDock(path);
+      const page = await renderDock(path);
       expect(screen.queryByRole('textbox')).toBeNull();
       page.unmount();
     }
-    const accounts = renderDock('/mail/accounts');
+    const accounts = await renderDock('/mail/accounts');
     expect(screen.getByRole('textbox')).toBeTruthy();
     accounts.unmount();
 
     chatFake.open = true;
-    renderDock('/leads');
+    await renderDock('/leads');
     // Hidden, not unmounted, so text being typed survives.
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(
@@ -382,21 +378,17 @@ describe('the assistant dock', () => {
     ).toBeTruthy();
   });
 
-  it('is not shown when the company switched it off', () => {
+  it('is not shown when the company switched it off', async () => {
     state.dock = false;
-    try {
-      renderDock('/leads');
-      expect(screen.queryByRole('textbox')).toBeNull();
-      expect(screen.queryByRole('button')).toBeNull();
-    } finally {
-      state.dock = true;
-    }
+    await renderDock('/leads');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('says why when the chat cannot start, and sends nothing', async () => {
     const user = userEvent.setup();
     state.assistant = false;
-    renderDock('/leads');
+    await renderDock('/leads');
     const input = screen.getByRole('textbox', {
       name: english('agentChat.offline.noModel'),
     });
@@ -409,7 +401,7 @@ describe('the assistant dock', () => {
   it('lays no veil over the page when pressed while it cannot ask', async () => {
     const user = userEvent.setup();
     state.assistant = false;
-    const { container } = renderDock('/leads');
+    const { container } = await renderDock('/leads');
     const input = screen.getByRole('textbox', {
       name: english('agentChat.offline.noModel'),
     });
@@ -422,22 +414,19 @@ describe('the assistant dock', () => {
   it('binds its document listeners once, not again on every key', async () => {
     const user = userEvent.setup();
     const added = vi.spyOn(document, 'addEventListener');
-    try {
-      renderDock('/contacts');
-      const focusins = (): number =>
-        added.mock.calls.filter(([type]) => type === 'focusin').length;
-      const before = focusins();
-      await user.type(screen.getByRole('textbox'), 'Who is new');
-      expect(focusins()).toBe(before);
-    } finally {
-      added.mockRestore();
-    }
+    onTestFinished(() => added.mockRestore());
+    await renderDock('/contacts');
+    const focusins = (): number =>
+      added.mock.calls.filter(([type]) => type === 'focusin').length;
+    const before = focusins();
+    await user.type(screen.getByRole('textbox'), 'Who is new');
+    expect(focusins()).toBe(before);
   });
 
   it('opens the panel on the question about the record on a demo site, sending nothing', async () => {
     const user = userEvent.setup();
     state.demoSite = true;
-    renderDock('/leads/l1', { name: 'Tang Rui' });
+    await renderDock('/leads/l1', { name: 'Tang Rui' });
     const input = screen.getByRole('textbox', {
       name: 'Ask anything about this lead…',
     });
@@ -457,9 +446,9 @@ describe('the assistant dock', () => {
     expect(chatFake.pinned[0]).toMatchObject({ id: 'l1' });
   });
 
-  it('shows nothing on a phone, where the header opens the panel', () => {
+  it('shows nothing on a phone, where the header opens the panel', async () => {
     state.mobile = true;
-    renderDock('/leads/l1', { name: 'Tang Rui' });
+    await renderDock('/leads/l1', { name: 'Tang Rui' });
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -478,18 +467,8 @@ describe('the assistant dock', () => {
         </>
       );
     }
-    const { rerender } = render(
-      <MemoryRouter initialEntries={['/leads/l1']}>
-        <Swap first />
-      </MemoryRouter>,
-    );
-    act(() =>
-      rerender(
-        <MemoryRouter initialEntries={['/leads/l1']}>
-          <Swap first={false} />
-        </MemoryRouter>,
-      ),
-    );
+    const { rerender } = await show(<Swap first />, '/leads/l1');
+    act(() => rerender(<Swap first={false} />));
     const input = screen.getByRole('textbox', {
       name: 'Ask anything about this lead…',
     });

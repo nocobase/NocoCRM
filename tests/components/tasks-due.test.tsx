@@ -1,57 +1,50 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The count beside Tasks in the menu: the reader's open tasks due by the end
 // of today in the business time zone, those overdue included, for whoever
 // sees the tasks page.
 
-const state = vi.hoisted(() => ({ api: vi.fn(), can: true }));
-
-vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useCan: () => ({ can: state.can }),
-}));
+// The inbox's count and refresh are the notification plugin's, which the
+// fixture does not register.
 vi.mock('@nocobase/app-plugin-notification-in-app/client/inbox', () => ({
   useInboxRefresh: () => undefined,
   useInboxUnreadCount: () => ({ data: 0 }),
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmApi: () => state.api,
-  useCrmScopeKey: () => ['crm', 'rep'],
-  useMetadata: () => ({
-    data: {
-      userId: 'rep',
-      users: [{ id: 'rep' }],
-      settings: { timeZone: 'Asia/Shanghai' },
-    },
-  }),
 }));
 
 const { useTasksDue } =
   await import('../../client/components/crm/waiting-count.js');
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider
-    client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-  >
-    {children}
-  </QueryClientProvider>
+const api = vi.fn((call: ApiCall): unknown =>
+  call.method === 'GET' && call.path === 'tasks'
+    ? {
+        data: [],
+        meta: { page: 1, pageSize: 1, total: 4, titles: {}, names: {} },
+      }
+    : undefined,
 );
+const taskCalls = () =>
+  api.mock.calls.map(([call]) => call).filter((call) => call.path === 'tasks');
+
+function Count() {
+  return <output aria-label='Tasks due'>{useTasksDue()}</output>;
+}
+
+const renderCount = (canSeeTasks: boolean) =>
+  renderCrm(<Count />, {
+    api,
+    grants: canSeeTasks
+      ? [{ resource: { type: 'page', id: 'crm-tasks' }, actions: ['access'] }]
+      : [],
+  });
 
 beforeEach(() => {
   // 22:30 on 3 December in Shanghai.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-03T14:30:00Z'));
-  state.api.mockReset();
-  state.api.mockResolvedValue({
-    data: [],
-    meta: { page: 1, pageSize: 1, total: 4, titles: {}, names: {} },
-  });
-  state.can = true;
+  api.mockClear();
 });
 
 afterEach(() => {
@@ -59,17 +52,38 @@ afterEach(() => {
 });
 
 it("counts the reader's open tasks due by the end of the business day", async () => {
-  const { result } = renderHook(() => useTasksDue(), { wrapper });
-  await waitFor(() => expect(result.current).toBe(4));
-  // The day's last instant in Shanghai, 23:59:59.999 at UTC+8.
-  expect(state.api).toHaveBeenCalledWith(
-    `tasks?involvedId=rep&status=open&dueTo=${encodeURIComponent('2026-12-03T15:59:59.999Z')}&pageSize=1`,
+  await renderCount(true);
+  await waitFor(() =>
+    expect(screen.getByLabelText('Tasks due').textContent).toBe('4'),
   );
+  // The day's last instant in Shanghai, 23:59:59.999 at UTC+8.
+  expect(taskCalls()).toEqual([
+    {
+      method: 'GET',
+      path: 'tasks',
+      query: {
+        involvedId: 'rep',
+        status: 'open',
+        dueTo: '2026-12-03T15:59:59.999Z',
+        pageSize: '1',
+      },
+    },
+  ]);
 });
 
-it('asks nothing for someone who does not see the tasks page', () => {
-  state.can = false;
-  const { result } = renderHook(() => useTasksDue(), { wrapper });
-  expect(result.current).toBe(0);
-  expect(state.api).not.toHaveBeenCalled();
+it('asks nothing for someone who does not see the tasks page', async () => {
+  await renderCount(false);
+  // The workspace and the permissions read, the count staying at none.
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'authorization/permissions' }),
+    ),
+  );
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'workspace' }),
+    ),
+  );
+  expect(screen.getByLabelText('Tasks due').textContent).toBe('0');
+  expect(taskCalls()).toEqual([]);
 });

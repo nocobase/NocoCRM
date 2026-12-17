@@ -1,27 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ApiCall } from '@nocobase/app-testing/client';
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  definitions,
-  defaultSettings,
-  probabilities,
-} from '../../server/providers/crm/schema.js';
-import { crmZh } from '../../client/locales/crm/index.js';
+import { Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Metadata } from '../../client/components/crm/api.js';
+import { probabilities } from '../../server/providers/crm/schema.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The company, contact and approval pages are laid out as the lead's: the
 // heading over grouped particulars, every action under it, tabs on the right.
 
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
+const state = {
   entity: 'companies' as string,
   record: {} as Record<string, unknown>,
   related: {} as Record<string, unknown>,
@@ -31,7 +27,7 @@ const state = vi.hoisted(() => ({
   history: [] as Record<string, unknown>[],
   // The approval's latest AI review, when it has one.
   review: null as Record<string, unknown> | null,
-}));
+};
 
 // No mail in these pages: the Mail plugin needs the application root, which
 // these tests do not mount (tests/components/record-mail.test.tsx covers mail).
@@ -52,112 +48,94 @@ vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
     composer: null,
   }),
 }));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    get userId() {
-      return state.userId;
+// What GET /workspace answers: the reader, a sales rep, may assign and
+// decide approvals but create none of the related records.
+const metadata = (): Partial<Metadata> => ({
+  userId: state.userId,
+  assign: true,
+  approve: true,
+  assistant: true,
+  chat: true,
+  probabilities,
+  users: [
+    {
+      id: 'rep',
+      name: '赵敏',
+      roles: ['sales-representative'],
+      disabled: false,
+      canApprove: false,
     },
-    assign: true,
-    approve: true,
-    export: false,
-    settingsAccess: false,
-    assistant: true,
-    probabilities,
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [
-      {
-        id: 'rep',
-        name: '赵敏',
-        roles: ['sales-representative'],
-        disabled: false,
-        canApprove: false,
-      },
-      {
-        id: 'manager',
-        name: '李明',
-        roles: ['sales-manager'],
-        disabled: false,
-        canApprove: true,
-      },
-    ],
-    permissions: {
-      contacts: { create: false },
-      tasks: { create: false },
-      approvals: { create: false, delete: false },
-      opportunities: { create: false },
+    {
+      id: 'manager',
+      name: '李明',
+      roles: ['sales-manager'],
+      disabled: false,
+      canApprove: true,
     },
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useRefresh: () => () => Promise.resolve(),
-    useSessionUserId: () => 'rep',
-    useCrmScopeKey: () => ['crm', 'rep', 'zh-CN'],
-    useAssistantAvailable: () => true,
-    useMetadata: () => ({ data: metadata }),
-    useMore: (
-      _base: unknown,
-      initial?: { data: unknown[]; total: number },
-    ) => ({
-      records: initial?.data ?? [],
-      total: initial?.total ?? 0,
-      titles: {},
-      hasMore: false,
-      loading: false,
-      loadMore: () => Promise.resolve(),
-    }),
-    useCrmQuery: (path: string) =>
-      path === `${state.entity}/rec-1`
-        ? {
-            isLoading: false,
-            data: {
-              record: state.record,
-              titles: { 'company-1': '沃格光电', 'opp-1': '沃格光电 / 供应链' },
-              names: {},
-              related: state.related,
-              relatedTotals: {},
-              history: state.history,
-              historyTotal: state.history.length,
-              permissions: {
-                edit: true,
-                delete: state.canDelete,
-                approve: state.canApprove,
-              },
-            },
-          }
-        : path === 'approvals/rec-1/reviews/latest'
-          ? { isLoading: false, data: state.review }
-          : path === 'metadata'
-            ? { isLoading: false, data: metadata }
-            : { isLoading: false, data: undefined },
-    useCrmText: () => ({
-      text: (key: string, values?: Record<string, unknown>): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            crmZh,
-          );
-        return typeof value === 'string'
-          ? value.replace(/\{\{(\w+)\}\}/g, (_, k: string) =>
-              String(values?.[k] ?? ''),
-            )
-          : key;
+  ],
+  permissions: {
+    contacts: { create: false },
+    tasks: { create: false },
+    approvals: { create: false, delete: false },
+    opportunities: { create: false },
+  } as unknown as Metadata['permissions'],
+});
+// The API as the page asks it: the record with its related lists and
+// timeline, the approval's latest review, the names of what it refers
+// to and a comment's files, no evaluation; every change answers as done.
+const api = vi.fn((call: ApiCall): unknown => {
+  const { method, path, query } = call;
+  if (method !== 'GET') return { data: {} };
+  if (path === `${state.entity}/rec-1`)
+    return {
+      data: {
+        record: state.record,
+        titles: { 'company-1': '沃格光电', 'opp-1': '沃格光电 / 供应链' },
+        names: {},
+        related: state.related,
+        relatedTotals: {},
+        history: state.history,
+        historyTotal: state.history.length,
+        permissions: {
+          edit: true,
+          delete: state.canDelete,
+          approve: state.canApprove,
+        },
       },
-      language: 'zh-CN',
-    }),
-  };
+    };
+  if (path === 'approvals/rec-1/reviews/latest') return { data: state.review };
+  if (path.endsWith('/evaluations/latest')) return { data: null };
+  if (path.endsWith('/comments/attachments')) return { data: [] };
+  // A comment's files, each a PDF.
+  if (path === 'attachments')
+    return {
+      data: String(query?.ids)
+        .split(',')
+        .map((id) => ({
+          id,
+          filename: `${id}.pdf`,
+          createdAt: stamps.createdAt,
+          mimeType: 'application/pdf',
+          size: 1,
+          url: `/files/${id}`,
+        })),
+    };
+  if (query?.ids)
+    return {
+      data: String(query.ids)
+        .split(',')
+        .map((id) => ({ id, name: id === 'company-1' ? '沃格光电' : id })),
+      meta: { total: 1, page: 1, pageSize: 20, titles: {}, names: {} },
+    };
+  return undefined;
 });
 
 // The long text's fold measures itself; jsdom has no observer to do so.
-globalThis.ResizeObserver ??= class {
+class NoResizeObserver {
   observe(): void {}
   unobserve(): void {}
   disconnect(): void {}
-} as unknown as typeof ResizeObserver;
+}
 
 const { default: EntityDetail } =
   await import('../../client/pages/crm-entity-detail.js');
@@ -166,28 +144,36 @@ function Where(): ReactElement {
   return <output data-testid='where'>{useLocation().pathname}</output>;
 }
 
-function renderPage(path = `/${state.entity}/rec-1`): void {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path='/:entity' element={<Where />} />
-          <Route
-            path='/:entity/:id/*'
-            element={
-              <>
-                <EntityDetail entity={state.entity as 'companies'} id='rec-1' />
-                <Where />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+async function renderPage(path = `/${state.entity}/rec-1`): Promise<void> {
+  await renderCrm(
+    <Routes>
+      <Route path='/:entity' element={<Where />} />
+      <Route
+        path='/:entity/:id/*'
+        element={
+          <>
+            <EntityDetail entity={state.entity as 'companies'} id='rec-1' />
+            <Where />
+          </>
+        }
+      />
+    </Routes>,
+    {
+      api,
+      route: path,
+      locale: 'zh-CN',
+      // Region names and option values without a word of the CRM's read
+      // through their defaultValue.
+      strictTranslations: false,
+      user: { id: state.userId },
+      metadata: metadata(),
+    },
   );
+  // The page has its record.
+  await screen.findAllByRole('heading', {
+    level: 1,
+    name: new RegExp(String(state.record.name)),
+  });
 }
 
 const stamps = {
@@ -196,17 +182,17 @@ const stamps = {
 };
 
 beforeEach(() => {
-  state.api.mockReset();
-  // The plans agents proposed that would change the record: none.
-  state.api.mockImplementation(async (path: string) =>
-    path.startsWith('plans') ? { data: [], meta: { total: 0 } } : { data: {} },
-  );
+  vi.stubGlobal('ResizeObserver', NoResizeObserver);
+  api.mockClear();
   state.canDelete = true;
   state.userId = 'rep';
   state.canApprove = true;
   state.related = {};
   state.history = [];
   state.review = null;
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('the company page', () => {
@@ -230,8 +216,8 @@ describe('the company page', () => {
     };
   });
 
-  it('heads the page with the name and groups the particulars, with no header or ID line', () => {
-    renderPage();
+  it('heads the page with the name and groups the particulars, with no header or ID line', async () => {
+    await renderPage();
     for (const heading of screen.getAllByRole('heading', { level: 1 }))
       expect(heading.textContent).toContain('杭州海康威视');
     expect(screen.queryByText(/ID: rec-1/)).toBeNull();
@@ -242,8 +228,8 @@ describe('the company page', () => {
     expect(screen.queryByText('地区')).toBeNull();
   });
 
-  it('lists the leads it came from', () => {
-    renderPage();
+  it('lists the leads it came from', async () => {
+    await renderPage();
     const company = screen
       .getByRole('heading', { name: '公司档案' })
       .closest('section') as HTMLElement;
@@ -251,8 +237,8 @@ describe('the company page', () => {
     expect(within(company).getByRole('link', { name: /张伟/ })).toBeTruthy();
   });
 
-  it('offers no AI button of its own: the assistant is asked from the dock', () => {
-    renderPage();
+  it('offers no AI button of its own: the assistant is asked from the dock', async () => {
+    await renderPage();
     expect(screen.queryByRole('button', { name: /问 AI/ })).toBeNull();
     // Nor the former canned shortcuts: the dock suggests such questions.
     for (const name of ['总结客户', '调研公司', '发现销售机会'])
@@ -281,8 +267,8 @@ describe("the company page's churn reason", () => {
     state.related = { contacts: [], opportunities: [] };
   });
 
-  it("keeps a churned company's reason editable as its own row", () => {
-    renderPage();
+  it("keeps a churned company's reason editable as its own row", async () => {
+    await renderPage();
     expect(screen.getByRole('button', { name: '流失原因' })).toBeTruthy();
   });
 });
@@ -295,7 +281,7 @@ describe('the way back', () => {
   });
 
   it('leads the heading and, opened from a link, goes back to its list; a phone names the kind of record', async () => {
-    renderPage();
+    await renderPage();
     const back = screen.getByRole('button', {
       name: /返回|navigation.back|Back/,
     });
@@ -304,11 +290,13 @@ describe('the way back', () => {
     expect(back.parentElement?.contains(heading)).toBe(true);
     expect(screen.getByText('联系人')).toBeTruthy();
     await userEvent.click(back);
-    expect(screen.getByTestId('where').textContent).toBe('/contacts');
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/contacts'),
+    );
   });
 
   it('offers a pencil after the heading it may edit, which opens its editor', async () => {
-    renderPage();
+    await renderPage();
     const heading = screen.getAllByRole('heading', { level: 1 })[0];
     const pencil = within(heading).getAllByRole('button', {
       name: '编辑此项',
@@ -332,8 +320,8 @@ describe('the contact page', () => {
     state.related = { opportunities: [] };
   });
 
-  it('heads the page with the name and its company, and has no attachments tab', () => {
-    renderPage();
+  it('heads the page with the name and its company, and has no attachments tab', async () => {
+    await renderPage();
     for (const heading of screen.getAllByRole('heading', { level: 1 })) {
       expect(heading.textContent).toContain('周晓');
       expect(heading.textContent).toContain('沃格光电');
@@ -366,7 +354,7 @@ describe('the approval page', () => {
   });
 
   it('gives the approver the decision and the marker, created and updated among its details', async () => {
-    renderPage();
+    await renderPage();
     expect(await screen.findByRole('button', { name: /通过/ })).toBeTruthy();
     expect(screen.getByText('待我审批')).toBeTruthy();
     // When it was created and last changed close its details; the rest of
@@ -382,7 +370,7 @@ describe('the approval page', () => {
   // status under the buttons, and asking for it while the approval waits,
   // one button whether it is the first review or another.
   it('offers the AI review to the approver while it waits', async () => {
-    renderPage();
+    await renderPage();
     expect(
       await screen.findAllByRole('button', { name: /辅助审批/ }),
     ).toHaveLength(1);
@@ -397,7 +385,7 @@ describe('the approval page', () => {
       createdAt: '2026-10-01T04:00:00.000Z',
       ai: { result: { recommendation: 'conditional' } },
     };
-    renderPage();
+    await renderPage();
     // The chip names it; what it recommends and where it stands are in
     // its name and on hover.
     expect(
@@ -415,7 +403,7 @@ describe('the approval page', () => {
     ).toBeTruthy();
     cleanup();
     state.userId = 'someone';
-    renderPage();
+    await renderPage();
     expect(
       screen.queryByRole('button', { name: '重新运行 AI 辅助审批' }),
     ).toBeNull();
@@ -423,22 +411,22 @@ describe('the approval page', () => {
 
   // The review is the approver's alone: the applicant, like anyone else,
   // may not ask for one.
-  it('withholds asking for it from everyone but the approver', () => {
+  it('withholds asking for it from everyone but the approver', async () => {
     for (const userId of ['applicant', 'someone']) {
       state.userId = userId;
-      renderPage();
+      await renderPage();
       expect(screen.queryByRole('button', { name: /辅助审批/ })).toBeNull();
       cleanup();
     }
   });
 
-  it('shows the applicant no marker', () => {
+  it('shows the applicant no marker', async () => {
     state.userId = 'applicant';
-    renderPage();
+    await renderPage();
     expect(screen.queryByText('待我审批')).toBeNull();
   });
 
-  it('tells the decision and its comment in the timeline', () => {
+  it('tells the decision and its comment in the timeline', async () => {
     state.record = {
       ...state.record,
       status: 'approved',
@@ -460,7 +448,7 @@ describe('the approval page', () => {
         createdAt: '2026-10-02T03:00:00.000Z',
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.queryByText('审批时间')).toBeNull();
     // Not a field of the page any more.
     expect(screen.queryByText('审批意见')).toBeNull();
@@ -472,7 +460,7 @@ describe('the approval page', () => {
 // A person's edits of one field, one after another, read as the last of
 // them, from the value before the first.
 describe('the timeline', () => {
-  it("keeps the last of one person's consecutive edits of the same field", () => {
+  it("keeps the last of one person's consecutive edits of the same field", async () => {
     state.entity = 'companies';
     state.record = { id: 'rec-1', name: '杭州海康威视', ownerId: 'rep' };
     const edit = (id: string, from: string | null, to: string, at: string) => ({
@@ -494,7 +482,7 @@ describe('the timeline', () => {
         actorId: 'manager',
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.getByText('0571-3')).toBeTruthy();
     expect(screen.queryByText('0571-2')).toBeNull();
     expect(screen.queryByText('0571-1')).toBeNull();
@@ -534,7 +522,7 @@ describe("a comment's thread", () => {
         ],
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.getByText('我来约时间')).toBeTruthy();
     // The comment's own reply, then the reply's.
     const [answer] = screen.getAllByRole('button', { name: '回复' });
@@ -544,11 +532,17 @@ describe("a comment's thread", () => {
     expect((box as HTMLTextAreaElement).value).toBe('');
     await userEvent.type(box, '好的');
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
-    expect(state.api).toHaveBeenCalledWith('companies/rec-1/comments', 'POST', {
-      text: '好的',
-      mentions: [],
-      replyTo: 'n1',
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'companies/rec-1/comments',
+        json: {
+          text: '好的',
+          mentions: [],
+          replyTo: 'n1',
+        },
+      }),
+    );
   });
 
   it('asks before taking a file off a comment being edited', async () => {
@@ -558,7 +552,7 @@ describe("a comment's thread", () => {
         changes: { text: '带附件的评论', attachments: ['f1'] },
       },
     ];
-    renderPage();
+    await renderPage();
     // The comment's own menu, the last of the page's.
     await userEvent.click(
       screen.getAllByRole('button', { name: '更多…' }).at(-1)!,
@@ -573,7 +567,9 @@ describe("a comment's thread", () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     // Still there, nothing deleted.
     expect(screen.getByRole('button', { name: /^移除/ })).toBeTruthy();
-    expect(state.api).not.toHaveBeenCalledWith('comments/n1', 'DELETE');
+    expect(api).not.toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'DELETE', path: 'comments/n1' }),
+    );
   });
 
   it("takes a file off one's own posted comment from its card, keeping the text, once confirmed", async () => {
@@ -587,16 +583,22 @@ describe("a comment's thread", () => {
         },
       },
     ];
-    renderPage();
+    await renderPage();
     const [first] = screen.getAllByRole('button', { name: /^移除/ });
     await userEvent.click(first);
     const dialog = await screen.findByRole('dialog', { name: '移除此附件？' });
     await userEvent.click(within(dialog).getByRole('button', { name: '确认' }));
-    expect(state.api).toHaveBeenCalledWith('comments/n1', 'PATCH', {
-      text: '报价单见附件',
-      mentions: ['manager'],
-      attachments: ['f2'],
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'PATCH',
+        path: 'comments/n1',
+        json: {
+          text: '报价单见附件',
+          mentions: ['manager'],
+          attachments: ['f2'],
+        },
+      }),
+    );
   });
 
   it('deletes a posted comment whose only content is the file taken off, saying so first', async () => {
@@ -606,28 +608,33 @@ describe("a comment's thread", () => {
         changes: { text: '', attachments: ['f1'] },
       },
     ];
-    renderPage();
+    await renderPage();
     await userEvent.click(screen.getByRole('button', { name: /^移除/ }));
     const dialog = await screen.findByRole('dialog', { name: '移除此附件？' });
     expect(within(dialog).getByText(/整条评论会被删除/u)).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: '确认' }));
-    expect(state.api).toHaveBeenCalledWith('comments/n1', 'DELETE');
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'DELETE',
+        path: 'comments/n1',
+      }),
+    );
   });
 
-  it("offers no removal on a colleague's comment's files", () => {
+  it("offers no removal on a colleague's comment's files", async () => {
     state.history = [
       {
         ...comment('n1', 'manager', '他的附件'),
         changes: { text: '他的附件', attachments: ['f1'] },
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.queryByRole('button', { name: /^移除/ })).toBeNull();
   });
 
   it('sends a reply on Enter, but not on Shift+Enter or while an input method composes', async () => {
     state.history = [comment('n1', 'manager', '客户想看演示')];
-    renderPage();
+    await renderPage();
     const [answer] = screen.getAllByRole('button', { name: '回复' });
     await userEvent.click(answer);
     const box = screen.getByRole('textbox', { name: '回复' });
@@ -635,17 +642,24 @@ describe("a comment's thread", () => {
     fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
     fireEvent.keyDown(box, { key: 'Enter', keyCode: 229 });
     await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
-    expect(state.api).not.toHaveBeenCalledWith(
-      'companies/rec-1/comments',
-      'POST',
-      expect.anything(),
+    expect(api).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'POST',
+        path: 'companies/rec-1/comments',
+      }),
     );
     await userEvent.keyboard('{Enter}');
-    expect(state.api).toHaveBeenCalledWith('companies/rec-1/comments', 'POST', {
-      text: '好的\n',
-      mentions: [],
-      replyTo: 'n1',
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'companies/rec-1/comments',
+        json: {
+          text: '好的\n',
+          mentions: [],
+          replyTo: 'n1',
+        },
+      }),
+    );
   });
 
   it('lists a reply to a reply at the same level, saying whom it answers, and answers a reply', async () => {
@@ -670,7 +684,7 @@ describe("a comment's thread", () => {
         ],
       },
     ];
-    renderPage();
+    await renderPage();
     // One level, in the order they were written, each naming whom it answers.
     const first = screen.getByText('我来约时间').closest('.min-w-0');
     expect(first?.textContent).not.toContain('周三下午可以');
@@ -681,11 +695,17 @@ describe("a comment's thread", () => {
     await userEvent.click(replyButtons[1]);
     await userEvent.type(screen.getByRole('textbox', { name: '回复' }), '好');
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
-    expect(state.api).toHaveBeenCalledWith('companies/rec-1/comments', 'POST', {
-      text: '好',
-      mentions: [],
-      replyTo: 'r1',
-    });
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'companies/rec-1/comments',
+        json: {
+          text: '好',
+          mentions: [],
+          replyTo: 'r1',
+        },
+      }),
+    );
   });
 
   it('folds a long thread to its first and last replies until unfolded', async () => {
@@ -701,7 +721,7 @@ describe("a comment's thread", () => {
         })),
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.getByText('一')).toBeTruthy();
     expect(screen.getByText('五')).toBeTruthy();
     expect(screen.queryByText('三')).toBeNull();
@@ -712,7 +732,7 @@ describe("a comment's thread", () => {
       expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it("keeps a deleted comment's place for its replies", () => {
+  it("keeps a deleted comment's place for its replies", async () => {
     state.history = [
       {
         ...comment('n1', 'rep', ''),
@@ -727,7 +747,7 @@ describe("a comment's thread", () => {
         ],
       },
     ];
-    renderPage();
+    await renderPage();
     expect(screen.getByText('此评论已删除')).toBeTruthy();
     expect(screen.getByText('收到')).toBeTruthy();
     // Its author may no longer edit what is gone.

@@ -1,20 +1,22 @@
+import {
+  createTestI18nRuntime,
+  TestI18nProvider,
+} from '@nocobase/i18n/testing';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import enUS from '../../client/locales/en-US.js';
 import { ActivityPanel } from '../../client/pages/auth/activity-panel.js';
+import { CRM_NAMESPACE, crmLocales } from '../helpers/crm-client.js';
 
-// The English copy, looked up by its dotted key.
-const read = (key: string): string =>
-  key
-    .split('.')
-    .reduce<unknown>(
-      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
-      enUS,
-    ) as string;
-
-vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({ t: read, i18n: { language: 'en-US' } }),
-}));
+// The application's real English wording, as the sign-in page reads it.
+const runtime = await createTestI18nRuntime({
+  application: { namespace: CRM_NAMESPACE, resources: crmLocales },
+});
+const renderPanel = () =>
+  render(
+    <TestI18nProvider runtime={runtime}>
+      <ActivityPanel />
+    </TestI18nProvider>,
+  );
 
 afterEach(() => {
   vi.useRealTimers();
@@ -33,7 +35,7 @@ const advance = (steps: number, ms = 2200) => {
 // again.
 it('turns the lead into an opportunity and closes it, step by step', () => {
   vi.useFakeTimers();
-  render(<ActivityPanel />);
+  renderPanel();
   expect(
     screen.getByRole('heading', {
       name: 'From the first lead to the signed deal.',
