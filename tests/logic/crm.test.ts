@@ -943,6 +943,8 @@ describe('CRM API security and domain rules', () => {
     expect((await request('/leads', 'rep')).status).toBe(200);
     expect((await request('/systemSettings', 'rep')).status).toBe(403);
     expect((await request('/systemSettings', 'manager')).status).toBe(403);
+    expect((await request('/workspace')).status).toBe(401);
+    expect((await request('/workspace', 'outsider')).status).toBe(403);
     expect((await request('/workspace', 'admin')).status).toBe(200);
     expect(
       await actor('admin').scope.can({
@@ -974,6 +976,61 @@ describe('CRM API security and domain rules', () => {
     });
     expect((await router.request('/unrelated')).status).toBe(404);
   });
+
+  it.for([
+    {
+      key: 'company-reader',
+      grant: entityGrant('companies', { view: { records: 'recordsIOwn' } }),
+      companies: { read: { all: false }, create: false },
+      settingsAccess: false,
+    },
+    {
+      key: 'company-creator',
+      grant: entityGrant('companies', { create: {} }),
+      companies: { read: false, create: expect.any(Object) },
+      settingsAccess: false,
+    },
+    {
+      key: 'settings-manager',
+      grant: {
+        resource: { type: 'crm', id: 'settings' },
+        actions: [{ action: 'manage' }],
+      },
+      companies: { read: false, create: false },
+      settingsAccess: true,
+    },
+  ])(
+    'opens the workspace for a $key without lead access',
+    async ({ key, grant, companies, settingsAccess }, { onTestFinished }) => {
+      const sets = authorization.permissionSets;
+      await sets.create({ key, grants: [grant] });
+      const assignment = await sets.assign({
+        permissionSet: key,
+        subject: { type: 'user', id: 'outsider' },
+      });
+      onTestFinished(async () => {
+        await sets.revoke(assignment.id);
+        await sets.delete(key);
+      });
+
+      const response = await request('/workspace', 'outsider');
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        data: {
+          permissions: { companies, leads: { read: false } },
+          settingsAccess,
+          users: [],
+        },
+      });
+      expect((await request('/leads', 'outsider')).status).toBe(403);
+      expect((await request('/companies', 'outsider')).status).toBe(
+        companies.read ? 200 : 403,
+      );
+      expect((await request('/systemSettings', 'outsider')).status).toBe(
+        settingsAccess ? 200 : 403,
+      );
+    },
+  );
   it('offers the assistant only while there is a model and refuses the retired AI switch', async () => {
     // The tests set up no model to ask, so the pages offer no assistant
     // entry.

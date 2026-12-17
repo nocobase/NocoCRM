@@ -183,7 +183,7 @@ export function registerWorkspaceRoutes(
       const actor = c.get('actor');
       // Reading the workspace must not persist preferences in a read-only demo.
       if (!isDemoMode(app.container)) await service.rememberLocale(actor);
-      const permissions: Record<string, unknown> = {};
+      const permissions: Record<string, Record<string, unknown>> = {};
       // What the person may read, kept for the page-context resolvers of
       // the Agents plugin (CrmService.rememberReads).
       const reads: Record<string, DatabaseAuthorizationConditions | null> = {};
@@ -212,8 +212,12 @@ export function registerWorkspaceRoutes(
         permissions[entity] = actions;
       }
       service.rememberReads(actor.id, reads);
-      await conditions(actor, 'leads', 'read');
       const settingsAccess = await capability(actor, 'manage', 'settings');
+      const hasEntityAccess = Object.values(permissions).some((actions) =>
+        Object.values(actions).some(Boolean),
+      );
+      if (!hasEntityAccess && !settingsAccess)
+        throw new CrmError('forbidden', 403);
       return c.json({
         data: {
           definitions,
@@ -222,7 +226,8 @@ export function registerWorkspaceRoutes(
           permissions,
           settings: await service.settings(),
           userId: actor.id,
-          users: await service.users(actor),
+          // The user directory still requires lead read access.
+          users: reads['leads.read'] ? await service.users(actor) : [],
           export: await capability(actor, 'export'),
           assign: await capability(actor, 'assign'),
           approve: await capability(actor, 'approve'),
