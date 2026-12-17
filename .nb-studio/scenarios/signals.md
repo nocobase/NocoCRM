@@ -17,7 +17,17 @@ function: Company signals
   {
     "key": "signals.check",
     "title": "Request fresh company news",
-    "expected": "The check history records the outcome for the requested company."
+    "expected": "When the check finds several new events with sources, the company's Signals list shows each one."
+  },
+  {
+    "key": "signals.nothing-new",
+    "title": "Confirm that a company has no new signals",
+    "expected": "The check history shows “Nothing new” when the report contains no qualifying events."
+  },
+  {
+    "key": "signals.unreadable",
+    "title": "Find out why a company news check failed",
+    "expected": "The check history marks an unreadable report as failed and the company's last checked date stays unchanged."
   },
   {
     "key": "signals.source",

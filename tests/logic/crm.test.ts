@@ -2176,6 +2176,56 @@ describe('CRM API security and domain rules', () => {
     }
   });
 
+  it('keeps an unreadable signal check due until a readable empty result starts the week', async () => {
+    const rep = actor('rep');
+    const company = await service.save(rep, 'companies', { name: 'Retry Co' });
+    const id = toText(company.id);
+    await signals.watch(rep, id, true);
+    const day = 86_400_000;
+    const previous = new Date(Date.now() - 8 * day).toISOString();
+    await database
+      .query()
+      .updateTable('crmCompanies')
+      .set({ signalsCheckedAt: previous })
+      .where('id', '=', id)
+      .execute();
+    const due = async (now: Date) =>
+      (await signals.due(now, 1000)).some((row) => toText(row.id) === id);
+    const checks = () =>
+      database
+        .query()
+        .selectFrom('crmSignalChecks')
+        .select(['status', 'error'])
+        .where('companyId', '=', id)
+        .orderBy('createdAt')
+        .execute();
+    web.calls = [];
+    web.answers.push(
+      { text: 'A report in prose.', pages: [] },
+      { text: 'Still unreadable.', pages: [] },
+    );
+    await expect(signals.checkNow(rep, id)).rejects.toMatchObject({
+      code: 'signalsFailed',
+      status: 503,
+    });
+    expect(web.calls).toEqual([{ search: true }, { search: false }]);
+    expect(await checks()).toEqual([
+      { status: 'failed', error: expect.stringMatching(/unreadable/i) },
+    ]);
+    expect((await signals.of(rep, id)).checkedAt).toBe(previous);
+    expect(await due(new Date())).toBe(true);
+
+    web.answers.push({ text: '{"events":[]}', pages: [] });
+    expect((await signals.checkNow(rep, id)).found).toEqual([]);
+    expect(await checks()).toMatchObject([
+      { status: 'failed' },
+      { status: 'nothing' },
+    ]);
+    const checkedAt = Date.parse((await signals.of(rep, id)).checkedAt!);
+    expect(await due(new Date(checkedAt + 7 * day - 1))).toBe(false);
+    expect(await due(new Date(checkedAt + 7 * day + 1))).toBe(true);
+  });
+
   it("tells a company's signal to its owner and its open deals' owners", async () => {
     const company = await service.save(actor('manager'), 'companies', {
       name: 'Told Co',
@@ -2428,8 +2478,8 @@ describe('CRM API security and domain rules', () => {
     await signals.checkNow(actor('rep'), companyId);
     web.answers.push(answer('funding', 'Acting Co raises a Series C.'));
     await signals.checkNow(actor('rep'), companyId);
-    // A failed search is logged, its reason kept.
-    web.answers.push({ text: '', pages: [] });
+    // An empty answer reshaped into a readable list with no events.
+    web.answers.push({ text: '', pages: [] }, { text: '[]', pages: [] });
     web.calls = [];
     await signals.checkNow(actor('rep'), companyId);
     const checks = await database
