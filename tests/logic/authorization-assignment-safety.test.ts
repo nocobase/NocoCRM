@@ -2,7 +2,9 @@
 
 import { randomUUID } from 'node:crypto';
 import { register } from 'tsx/esm/api';
-import { expect, it } from 'vitest';
+import { expect } from 'vitest';
+import { authorizationToken } from '@nocobase/app-plugin-authorization';
+import { PermissionSetSubjectNotAllowedError } from '@nocobase/authorization/permission-sets';
 import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
@@ -15,18 +17,6 @@ import { createStandaloneServer } from '../../server/standalone.js';
 // specifiers (database/main/seeds/202610040001_crm_sales_permission_sets.ts),
 // which Node resolves only through a TypeScript loader, as `pnpm dev` runs.
 register();
-
-type Assignment = {
-  subjectType: unknown;
-  subjectId: unknown;
-  permissionSetKey: unknown;
-};
-
-function unexpectedGlobalAssignments(
-  assignments: readonly Assignment[],
-): Assignment[] {
-  return assignments.filter((assignment) => assignment.subjectId === '*');
-}
 
 const test = createAppTest({
   createServer: createStandaloneServer,
@@ -61,12 +51,13 @@ const test = createAppTest({
 test('initialization does not silently grant business roles to every signed-in user', async ({
   connection,
 }) => {
-  const assignments = await connection.query
+  const globalAssignments = await connection.query
     .selectFrom('authorizationPermissionSetAssignments')
     .select(['subjectType', 'subjectId', 'permissionSetKey'])
+    .where('subjectId', '=', '*')
     .execute();
   expect(
-    unexpectedGlobalAssignments(assignments),
+    globalAssignments,
     'Global role assignments must be explicitly requested and editable in administration. Use per-user role assignments by default; do not remove this guard to make a feature accessible.',
   ).toEqual([]);
   const member = await connection.query
@@ -138,34 +129,17 @@ test('shows editable Member defaults and keeps an explicitly roleless person wit
   expect((await person.fetch('/users')).status).toBe(403);
 });
 
-it('detects wildcard recipients regardless of the role name, while preserving explicit user assignments', () => {
-  const global = {
-    subjectType: 'authenticated',
-    subjectId: '*',
-    permissionSetKey: 'task-member',
-  };
-  expect(
-    unexpectedGlobalAssignments([
-      {
-        subjectType: 'authenticated',
-        subjectId: '*',
-        permissionSetKey: 'member',
-      },
-      {
-        subjectType: 'user',
-        subjectId: 'user-1',
-        permissionSetKey: 'task-member',
-      },
-      global,
-      { ...global, subjectType: 'everyone' },
-    ]),
-  ).toEqual([
-    {
-      subjectType: 'authenticated',
-      subjectId: '*',
-      permissionSetKey: 'member',
-    },
-    global,
-    { ...global, subjectType: 'everyone' },
-  ]);
+test('rejects wildcard assignments of the user-only member and root roles', async ({
+  app,
+}) => {
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const subject = { type: 'authenticated', id: '*' };
+  for (const permissionSet of ['member', 'root']) {
+    await expect(
+      sets.assign({ permissionSet, subject }),
+    ).rejects.toBeInstanceOf(PermissionSetSubjectNotAllowedError);
+    expect(await sets.listAssignments(permissionSet)).not.toContainEqual(
+      expect.objectContaining({ subject }),
+    );
+  }
 });
