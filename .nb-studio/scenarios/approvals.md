@@ -47,7 +47,7 @@ function: Approvals
   {
     "key": "approvals-approver-decides",
     "title": "Only the named approver approves a pending request",
-    "expected": "The named approver sees Approve and Reject on the pending approval and approving it shows the approval as approved; the applicant sees only Withdraw, and another sales manager sees neither action.",
+    "expected": "Only the assigned approver sees Approve and Reject on the pending request, including an applicant who was the sole eligible approver and selected themselves. An applicant who selected someone else sees only Withdraw. Once approved, the request shows Approved.",
     "permission": true
   },
   {

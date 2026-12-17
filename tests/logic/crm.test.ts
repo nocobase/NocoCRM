@@ -1780,6 +1780,10 @@ describe('CRM API security and domain rules', () => {
     expect(await involving('rep')).toContain(approval.id);
     expect(await involving('manager')).toContain(approval.id);
     expect(await involving('admin')).not.toContain(approval.id);
+    const mayApprove = async (user: string, id: string) =>
+      (await service.detail(actor(user), 'approvals', id)).permissions.approve;
+    expect(await mayApprove('manager', approval.id)).toBe(true);
+    expect(await mayApprove('admin', approval.id)).toBe(false);
     await expect(
       service.save(
         actor('rep'),
@@ -1819,6 +1823,7 @@ describe('CRM API security and domain rules', () => {
       approverId: 'manager',
     });
     await service.approvalAction(actor('manager'), toText(own.id), 'submit');
+    expect(await mayApprove('manager', own.id)).toBe(true);
     expect(
       (
         await service.approvalAction(
@@ -1828,6 +1833,7 @@ describe('CRM API security and domain rules', () => {
         )
       ).status,
     ).toBe('approved');
+    expect(await mayApprove('manager', own.id)).toBe(false);
     // Once someone else may approve, oneself is refused, on saving and on
     // submitting a draft saved before.
     const draft = await service.save(actor('manager'), 'approvals', {
@@ -10293,6 +10299,29 @@ describe('record notifications', () => {
     ]);
   });
 
+  it('notifies participants once on cancellation, even if the canceled task is edited or moved', async () => {
+    const owner = actor('rep');
+    const task = await service.save(owner, 'tasks', {
+      name: 'Planning meeting',
+      internalParticipants: ['other'],
+      dueAt: '2026-10-01T02:00:00.000Z',
+    });
+    await service.save(owner, 'tasks', { status: 'cancelled' }, task.id);
+    const messages = sentAbout(task.id);
+    expect(messages.map(([event, recipient]) => [event, recipient])).toEqual([
+      ['invited', 'other'],
+      ['cancelled', 'other'],
+    ]);
+    await service.save(owner, 'tasks', { name: 'Updated meeting' }, task.id);
+    await service.save(
+      owner,
+      'tasks',
+      { dueAt: '2026-10-02T02:00:00.000Z' },
+      task.id,
+    );
+    expect(sentAbout(task.id)).toEqual(messages);
+  });
+
   it('queues nothing when the change is rolled back, or while switched off', async () => {
     const before = sentMessages.length;
     await expect(
@@ -10797,6 +10826,11 @@ describe('phone numbers', () => {
       ['138 0000 5217', '13800005217'],
       ['+86 138-0145-3665', '13801453665'],
       ['008613801433591', '13801433591'],
+      ['8613801433591', '13801433591'],
+      ['008688888888', '088888888'],
+      ['0101234567', '010-1234567'],
+      ['01012345678', '010-12345678'],
+      ['057188888888', '0571-88888888'],
       ['0571 8888 8888', '0571-88888888'],
       ['(010) 1234-5678', '010-12345678'],
       ['+86 571 8888 8888', '0571-88888888'],
@@ -10823,6 +10857,31 @@ describe('phone numbers', () => {
       search: '139 1234 0099',
     });
     expect(found.data.map((l) => l.id)).toContain(lead.id);
+  });
+
+  it('formats new landlines for search and leaves earlier numbers alone on unrelated edits', async () => {
+    const rep = actor('rep');
+    const lead = await service.save(rep, 'leads', {
+      name: 'Landline',
+      phone: '057188888888',
+    });
+    expect(lead.phone).toBe('0571-88888888');
+    const found = await service.list(rep, 'leads', { search: '057188888888' });
+    expect(found.data.map((row) => row.id)).toContain(lead.id);
+
+    await service.database
+      .query()
+      .updateTable('crmLeads')
+      .set({ phone: '057188888888' })
+      .where('id', '=', lead.id)
+      .execute();
+    const edited = await service.save(
+      rep,
+      'leads',
+      { name: 'Renamed' },
+      lead.id,
+    );
+    expect(edited.phone).toBe('057188888888');
   });
 
   it('migrates the numbers already kept', async () => {
