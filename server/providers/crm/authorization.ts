@@ -23,6 +23,7 @@ import {
   type Entity,
 } from './schema.js';
 import { ROOT_SET, roleKey, roles } from './roles.js';
+import { servedLocale } from './served-locale.js';
 import {
   CRM_CAPABILITIES_GROUP,
   CRM_GROUP,
@@ -796,7 +797,7 @@ export function crmActor(
   const id = toText(person.id);
   return {
     id,
-    locale: person.locale?.startsWith('zh') ? 'zh-CN' : 'en-US',
+    locale: servedLocale(person.locale),
     scope: authz.for({
       principal: { type: 'user', id },
       subjects: [{ type: 'authenticated', id: '*' }],

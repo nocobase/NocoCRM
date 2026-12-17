@@ -10,6 +10,11 @@ function: Personal settings
     "expected": "The page labels use the selected language after reload."
   },
   {
+    "key": "preferences.notification-language",
+    "title": "Receive CRM notifications in the selected language",
+    "expected": "After switching languages and reopening the workspace, the user sees new assignment notifications in the selected language, including Traditional Chinese when selected."
+  },
+  {
     "key": "preferences.theme",
     "title": "Choose an appearance",
     "expected": "The selected theme persists after reload."
