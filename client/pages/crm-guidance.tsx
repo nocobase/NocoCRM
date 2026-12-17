@@ -119,7 +119,11 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
             <Button
               variant='outline'
               disabled={busy || (!custom && draft === null)}
-              onClick={() => setRestoring(true)}
+              onClick={() => {
+                // An earlier failed save is not this restore's reason.
+                setError(undefined);
+                setRestoring(true);
+              }}
             >
               {text('guidanceRestore')}
             </Button>

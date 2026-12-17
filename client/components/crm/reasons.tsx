@@ -301,8 +301,12 @@ export function StageField({
                   onClick={() => {
                     const takeOver = instead[value];
                     if (takeOver) takeOver();
-                    else if (needed) setAsking(value);
-                    else void commit({ [field]: value, ...clearedReasons });
+                    else if (needed) {
+                      // The reason dialog opens clean, not with an earlier
+                      // change's failure.
+                      setError(undefined);
+                      setAsking(value);
+                    } else void commit({ [field]: value, ...clearedReasons });
                   }}
                 >
                   {text(`options.${value}`)}

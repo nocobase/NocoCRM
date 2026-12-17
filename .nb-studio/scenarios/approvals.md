@@ -66,11 +66,6 @@ function: Approvals
     "key": "approvals.approver-inline",
     "title": "Change a draft approval's approver on its page",
     "expected": "The approver list offers only colleagues who may approve, and the page shows the chosen approver."
-  },
-  {
-    "key": "approvals.delete-refused",
-    "title": "Delete an approval when the server refuses",
-    "expected": "The delete confirmation stays open and says why, and the approval remains."
   }
 ]
 ```

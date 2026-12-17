@@ -1084,7 +1084,8 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       // No list page carries the generic assistant button: the global entry
       // and the record pages' own shortcuts cover it.
     >
-      <ErrorNotice error={error} />
+      {/* Shown in the reason dialog while it is open, not twice. */}
+      {invalidating ? null : <ErrorNotice error={error} />}
       {entity === 'tasks' && view === 'list' ? (
         // Tasks read as a to-do list, not a table; the records they concern
         // open in a drawer over it.
@@ -1302,9 +1303,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                     return;
                   // Dragging is the whole gesture: the status changes on drop.
                   // A closing status that must carry a reason asks for it first.
-                  if (reasonFor(entity, stage))
+                  if (reasonFor(entity, stage)) {
+                    // The reason dialog opens clean, not with an earlier
+                    // move's failure.
+                    setError(undefined);
                     setInvalidating({ record: dragged, stage });
-                  else void move(dragged, { [definition.statusField!]: stage });
+                  } else
+                    void move(dragged, { [definition.statusField!]: stage });
                 }}
                 renderCard={(record, titles, ai) => (
                   <Card
