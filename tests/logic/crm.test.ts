@@ -10429,15 +10429,22 @@ describe('record notifications', () => {
       first.id,
     );
     expect(second.replyToId).toBe(first.id);
-    // The author was told of the first reply; the second tells the earlier
-    // replier, and the author through the mention only.
-    await vi.waitFor(async () =>
+    // The mention and reply notifications run independently. Check who was
+    // told about each comment, regardless of which delivery finished first.
+    await vi.waitFor(() =>
       expect(
-        (await queued(lead.id)).map(([event, recipient]) => [event, recipient]),
+        sentMessages
+          .filter((message) => message.recordId === id)
+          .map(({ event, recipientId, commentId }) => [
+            event,
+            recipientId,
+            commentId,
+          ])
+          .sort(),
       ).toEqual([
-        ['replied', 'rep'],
-        ['mentioned', 'rep'],
-        ['replied', 'manager'],
+        ['mentioned', 'rep', second.id],
+        ['replied', 'manager', second.id],
+        ['replied', 'rep', first.id],
       ]),
     );
     // The timeline reads the thread as one entry, its replies oldest first.
