@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
@@ -18,6 +19,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     auth: {
       secret: 'test-auth-secret-at-least-32-characters',

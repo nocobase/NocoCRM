@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { demoAdminUsername } from './support/demo-mode.js';
+import { demoAdminUsername, setDemoLocale } from './support/demo-mode.js';
 
 const origin = process.env.DEMO_TEST_ORIGIN;
 test.skip(!origin, 'Set DEMO_TEST_ORIGIN to the dedicated demo deployment.');
@@ -32,9 +32,7 @@ test('plugin settings and account menu use the existing dataset and preserve rea
   );
   expect(login.status()).toBe(200);
   expect((await context.request.get(`${api}/swagger`)).status()).toBe(200);
-  await context.addInitScript(() =>
-    localStorage.setItem('nocobase.locale:/main/', 'zh-CN'),
-  );
+  await setDemoLocale(context.request, origin!, 'zh-CN');
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${origin}/main/settings/demo-data`);
@@ -151,10 +149,10 @@ test('plugin settings remain readable in English and on a narrow dark screen', a
     { headers: { Origin: origin! } },
   );
   expect(login.status()).toBe(200);
-  await context.addInitScript(() => {
-    localStorage.setItem('nocobase.locale:/main/', 'en-US');
-    localStorage.setItem('nocobase:main:theme:color-scheme', 'dark');
-  });
+  await setDemoLocale(context.request, origin!, 'en-US');
+  await context.addInitScript(() =>
+    localStorage.setItem('nocobase:main:theme:color-scheme', 'dark'),
+  );
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`${origin}/main/settings/demo-data`);
   await expect(page.getByText('Daily reset', { exact: true })).toBeVisible({
@@ -187,11 +185,25 @@ test('plugin settings remain readable in English and on a narrow dark screen', a
 test('anonymous home entry opens Super Admin and preserves an existing salesperson session', async ({
   page,
   context,
+  request,
 }) => {
   const api = `${origin}/main/api`;
-  await context.addInitScript(() =>
-    localStorage.setItem('nocobase.locale:/main/', 'en-US'),
+  // Set the language in a separate API session. Transfer only its locale
+  // cookie so the first navigation still has to sign in anonymously.
+  const login = await request.post(
+    `${api}/demoMode/accounts/${demoAdminUsername}/signIn`,
+    {
+      headers: { Origin: origin! },
+    },
   );
+  expect(login.status()).toBe(200);
+  await setDemoLocale(request, origin!, 'en-US');
+  const locale = (await request.storageState()).cookies.filter(({ name }) =>
+    name.endsWith('_i18n_locale'),
+  );
+  expect(locale).toHaveLength(1);
+  await context.addCookies(locale);
+  expect((await context.request.get(`${api}/users`)).status()).toBe(401);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${origin}/main/`);

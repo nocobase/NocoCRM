@@ -1,6 +1,7 @@
 import { objectNames } from '../../routes/schemas/records.js';
 import type { Entity } from '../../providers/crm/schema.js';
-import { id, identities, volumes } from './fixtures.js';
+import { id, identities } from './fixtures.js';
+import { volumes } from './volumes.js';
 import { defaultAccessKey, serviceId } from './related.js';
 
 export function bindings(scheduleId: string, assignmentId: string) {

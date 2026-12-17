@@ -1,10 +1,5 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from '@playwright/test';
-import { demoAdminUsername } from './support/demo-mode.js';
+import { expect, test, type Page } from '@playwright/test';
+import { demoAdminUsername, setDemoLocale } from './support/demo-mode.js';
 
 // Destructive lifecycle verification is restricted to the isolated local copy.
 const origin = process.env.DEMO_TEST_ORIGIN;
@@ -14,18 +9,6 @@ test.skip(
   !local || process.env.DEMO_TEST_LIFECYCLE !== 'true',
   'Requires an explicitly enabled local demo copy.',
 );
-
-// The plugin keeps a visitor's language in cookies of their own, set through
-// the preferences API the language switcher calls, not in localStorage.
-const useChinese = async (request: APIRequestContext, api: string) =>
-  expect(
-    (
-      await request.put(`${api}/users/me/preferences/i18n.locale`, {
-        headers: { Origin: origin! },
-        data: { value: 'zh-CN' },
-      })
-    ).status(),
-  ).toBe(200);
 
 // The plugin's Demo data page is read-only for every account: it reports
 // the state and the daily reset, and offers no data operation, which an
@@ -62,7 +45,7 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
       )
     ).status(),
   ).toBe(200);
-  await useChinese(context.request, api);
+  await setDemoLocale(context.request, origin!, 'zh-CN');
   const before = (
     await (await context.request.get(`${api}/leads`)).json()
   ).data.map((row: { id: string }) => row.id);
@@ -99,7 +82,7 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
         expect(data.failure).toBeNull();
         return data.state;
       },
-      { timeout: 240_000, intervals: [2000] },
+      { timeout: 240_000, intervals: [500, 1000] },
     )
     .toBe('ready');
   await page.reload();
@@ -151,11 +134,12 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
         expect(data.failure).toBeNull();
         return data.state;
       },
-      { timeout: 240_000, intervals: [2000] },
+      { timeout: 240_000, intervals: [500, 1000] },
     )
     .toBe('ready');
-  expect((await status()).counts).toEqual(firstCounts);
-  expect((await status()).counts).toMatchObject({
+  const secondCounts = (await status()).counts;
+  expect(secondCounts).toEqual(firstCounts);
+  expect(secondCounts).toMatchObject({
     crmLeads: expectedLeadCount,
     crmCompanies: 28,
     crmContacts: 54,
@@ -188,7 +172,7 @@ test('clear keeps its administrator signed in and able to generate the dataset a
       )
     ).status(),
   ).toBe(200);
-  await useChinese(context.request, api);
+  await setDemoLocale(context.request, origin!, 'zh-CN');
   await page.goto(`${origin}/main/settings/demo-data?tab=schedule`);
   await expect(page.getByText('每日重置', { exact: true })).toBeVisible({
     timeout: 90_000,
@@ -248,7 +232,7 @@ test('clear keeps its administrator signed in and able to generate the dataset a
         expect(data.failure).toBeNull();
         return data.state;
       },
-      { timeout: 180_000, intervals: [2000] },
+      { timeout: 180_000, intervals: [500, 1000] },
     )
     .toBe('ready');
   await page.reload();

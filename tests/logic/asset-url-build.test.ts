@@ -30,6 +30,11 @@ beforeAll(async () => {
     await copyFile(path.join(appRoot, file), path.join(root, file));
   }
   await symlink(
+    path.join(appRoot, 'scripts'),
+    path.join(root, 'scripts'),
+    'junction',
+  );
+  await symlink(
     path.join(appRoot, 'node_modules'),
     path.join(root, 'node_modules'),
     'junction',
