@@ -955,6 +955,66 @@ describe('CRM API document', () => {
 });
 
 describe('CRM API security and domain rules', () => {
+  it('counts recent completions and legacy tasks dated only by their due date', async () => {
+    const count = async () => {
+      const board = await dashboard(service, actor('rep'), {});
+      return Number((board.business as Row).completedThisMonth);
+    };
+    const initial = await count();
+    const task = await service.save(actor('rep'), 'tasks', {
+      name: 'Recent contact',
+      status: 'completed',
+    });
+    const old = new Date(Date.now() - 60 * 86400000);
+    const change = (completedAt: Date | null, dueAt: Date) =>
+      database
+        .query()
+        .updateTable('crmTasks')
+        .set({ completedAt, dueAt })
+        .where('id', '=', task.id)
+        .execute();
+    try {
+      await change(new Date(), old);
+      expect(await count()).toBe(initial + 1);
+      await change(null, new Date());
+      expect(await count()).toBe(initial + 1);
+      await change(old, old);
+      expect(await count()).toBe(initial);
+    } finally {
+      await database
+        .query()
+        .deleteFrom('crmTasks')
+        .where('id', '=', task.id)
+        .execute();
+    }
+  });
+
+  it('serves the workspace without model choices when the stored selection is malformed', async () => {
+    const id = 'ai-assistant-models';
+    await database
+      .query()
+      .insertInto('crmSettings')
+      .values({
+        id,
+        value: '{',
+        updatedAt: new Date(),
+      })
+      .execute();
+    try {
+      const response = await request('/workspace', 'admin');
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        data: { assistantModels: [] },
+      });
+    } finally {
+      await database
+        .query()
+        .deleteFrom('crmSettings')
+        .where('id', '=', id)
+        .execute();
+    }
+  });
+
   it('rejects anonymous and unpermitted requests and serves permitted users', async () => {
     expect((await request('/leads')).status).toBe(401);
     expect((await request('/leads', 'outsider')).status).toBe(403);

@@ -88,6 +88,7 @@ const refusal = () =>
   });
 
 async function renderFeedback(element: ReactElement) {
+  const session = { data: { user: { id: 'rep', name: 'Representative' } } };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -99,9 +100,11 @@ async function renderFeedback(element: ReactElement) {
       fetch: answerApi(api),
       services: (app) =>
         app.container.instance(authenticationClientToken, {
-          getSession: async () => ({
-            data: { user: { id: 'rep', name: 'Representative' } },
-          }),
+          getSession: async () => session,
+          useSession: {
+            get: () => session,
+            subscribe: () => () => undefined,
+          },
         }),
     },
   );

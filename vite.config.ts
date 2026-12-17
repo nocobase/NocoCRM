@@ -1,7 +1,7 @@
 import { createAppViteConfig } from '@nocobase/dev-config/vite/app';
 import { loadAppVitePlugins } from '@nocobase/dev-config/vite/plugins';
 import path from 'path';
-import { crmEn, crmZh } from './client/locales/crm/index.js';
+import { runnerImport } from 'vite';
 import {
   createDevClientConfigPlugin,
   createDevProxy,
@@ -28,6 +28,13 @@ export default createAppViteConfig(async (environment) => {
   const viteHmrHost = env.APP_VITE_HMR_HOST;
   const viteDevPort = numberFromEnv(env.APP_VITE_DEV_PORT) ?? 5173;
 
+  const loadDictionary = () =>
+    runnerImport<typeof import('./client/locales/crm/index.js')>(
+      path.resolve(__dirname, 'client/locales/crm/index.ts'),
+      { configFile: false, envFile: false },
+    );
+  let dictionary: ReturnType<typeof loadDictionary> | undefined;
+
   return {
     root: __dirname,
     ...(command === 'build' ? { base: env.CDN_BASE_URL?.trim() || './' } : {}),
@@ -45,11 +52,12 @@ export default createAppViteConfig(async (environment) => {
           if (importer.endsWith('/client/locales/zh-CN.ts'))
             return '\0crm:zh-CN';
         },
-        load(id) {
-          if (id === '\0crm:en-US')
-            return `export const crmEn = ${JSON.stringify(crmEn)};`;
-          if (id === '\0crm:zh-CN')
-            return `export const crmZh = ${JSON.stringify(crmZh)};`;
+        async load(id) {
+          if (id !== '\0crm:en-US' && id !== '\0crm:zh-CN') return;
+          dictionary ??= loadDictionary();
+          const { module } = await dictionary;
+          const key = id === '\0crm:en-US' ? 'crmEn' : 'crmZh';
+          return `export const ${key} = ${JSON.stringify(module[key])};`;
         },
       },
       ...(await loadAppVitePlugins({ appRoot: __dirname, environment })),

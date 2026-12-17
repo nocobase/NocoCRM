@@ -116,7 +116,22 @@ export async function dashboard(
   ) => {
     const { select, fields } = await service.filtered(actor, entity, filters);
     const required = ['id', 'ownerId', 'createdAt', 'status', ...columns];
-    return select
+    // Completed tasks feed this calendar month and the last four calendar
+    // weeks. Keep 31 days before the business date (including a time-zone
+    // margin). The existing local day checks decide the exact boundaries.
+    let scoped = select;
+    if (entity === 'tasks' && filters.status === 'completed') {
+      const since = new Date(Date.parse(today) - 31 * 86400000).toISOString();
+      const dates = ['completedAt', 'dueAt'].filter((key) =>
+        fields.includes(key),
+      );
+      if (!dates.length) return [];
+      // A task without a visible completion time falls back to its due date.
+      scoped = scoped.where((eb) =>
+        eb.or(dates.map((key) => eb(key, '>=', since))),
+      );
+    }
+    return scoped
       .clearSelect()
       .select(fields.filter((field) => required.includes(field)))
       .orderBy('createdAt', 'desc')

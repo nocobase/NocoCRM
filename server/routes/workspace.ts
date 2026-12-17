@@ -268,6 +268,16 @@ export function registerWorkspaceRoutes(
       ]);
       const values = new Map(rows.map((row) => [row.id, row.value]));
       const switches = parseSwitches(values.get(AGENT_SWITCHES));
+      let availableModels: string[] = [];
+      try {
+        availableModels = offeredModels(
+          models.map(modelKeyOf),
+          parseAssistantSetting(values.get(ASSISTANT_MODELS)),
+        );
+      } catch (error) {
+        // A damaged model selection must not prevent users opening the CRM.
+        if (!(error instanceof SyntaxError)) throw error;
+      }
       const assistantSwitch = switches.assistant?.enabled !== false;
       const assistant = await service.assistantEnabled(models.length > 0);
       const library = jsonValue(values.get(SKILLS_MARKER)) as {
@@ -289,10 +299,7 @@ export function registerWorkspaceRoutes(
           assistant,
           chat: assistant && assistantSwitch,
           assistantSwitch,
-          assistantModels: offeredModels(
-            models.map(modelKeyOf),
-            parseAssistantSetting(values.get(ASSISTANT_MODELS)),
-          ),
+          assistantModels: availableModels,
           whatsapp: { configured },
           agents: switchesOf(switches),
           workAgentNames: await workAgentNames(agents, service.database, {
