@@ -1,5 +1,5 @@
 import { isDeal, useVerdictLabel } from './verdict-label.js';
-export { VerdictBadge } from './verdict-badge.js';
+import { Row } from './evaluation-row.js';
 import { copyText } from '@nocobase/app-client';
 import {
   Fragment,
@@ -1948,33 +1948,6 @@ const NO_CHANGE =
 function clip(value: string, length: number): string {
   const flat = value.replace(/\s+/g, ' ').trim();
   return flat.length > length ? `${flat.slice(0, length).trimEnd()}…` : flat;
-}
-
-// A labelled row of the verdict's list: the label, in the reader's
-// punctuation, and its value.
-// A card's row, label and value (also the approval review's,
-// approval-review.tsx, so every AI card reads alike).
-export function Row({
-  label,
-  children,
-  wide = false,
-}: {
-  label: string;
-  children: ReactNode;
-  // A value with a layout of its own (an email draft) under its label,
-  // across the whole list rather than in the values' column.
-  wide?: boolean;
-}): ReactElement {
-  const { language } = useCrmText();
-  return (
-    <>
-      <dt className={`text-muted-foreground ${wide ? 'col-span-2' : ''}`}>
-        {label}
-        {language.startsWith('zh') ? '：' : ':'}
-      </dt>
-      <dd className={`min-w-0 ${wide ? 'col-span-2' : ''}`}>{children}</dd>
-    </>
-  );
 }
 
 // The verdict as a list, label and value per row, the labels in a column of

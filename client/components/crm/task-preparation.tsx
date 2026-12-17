@@ -7,7 +7,7 @@ import { Spinner } from '../ui/spinner.js';
 import { Textarea } from '../ui/textarea.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 import { ErrorNotice } from './common.js';
-import { Row } from './lead-evaluation.js';
+import { Row } from './evaluation-row.js';
 import { AiStatusWord } from './ai-status-word.js';
 import { aiStateWords } from './ai-state-words.js';
 import { doesTask } from '../../../server/providers/crm/task-participants.js';

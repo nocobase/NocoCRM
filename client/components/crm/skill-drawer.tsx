@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { Button } from '#components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '#components/ui/sheet';
 import { ErrorNotice, Loading } from './common.js';
-import { Markdown } from './markdown.js';
+import { Markdown } from './record-markdown.js';
 import { useCrmApi, useCrmText } from './api.js';
 
 // A skill of the Agents plugin's library in a drawer over the page that

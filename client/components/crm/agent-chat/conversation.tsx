@@ -58,9 +58,8 @@ import {
 } from '../api.js';
 import { AutoLoadMore } from '../auto-load.js';
 import { ErrorNotice } from '../common.js';
-import { Markdown } from '../markdown.js';
-import { PlanCard } from '../plan-card.js';
-import { SuggestionCard } from './suggestion-card.js';
+import { Markdown } from '../record-markdown.js';
+import { deferred } from '../deferred.js';
 import { usePlans } from '../plans.js';
 import {
   ASSISTANT_AGENT_ID,
@@ -80,6 +79,15 @@ import { StartingPoint } from './starting-point.js';
 import { liveStep, stepWords } from './step-text.js';
 import { DEFAULT_TIME_ZONE } from '../../../../server/providers/crm/zone-time.js';
 import { AssistantAvatar } from '../assistant-avatar.js';
+
+// A conversation with only text needs neither the plan editor nor the
+// follow-up, approval and task cards.
+const PlanCard = deferred(
+  async () => (await import('../plan-card.js')).PlanCard,
+);
+const SuggestionCard = deferred(
+  async () => (await import('./suggestion-card.js')).SuggestionCard,
+);
 
 // One conversation with the assistant, or a new one (`conversationId`
 // null): its messages, the notices of what happened meanwhile, the plans it
