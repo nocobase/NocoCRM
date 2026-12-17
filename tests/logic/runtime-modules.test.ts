@@ -35,7 +35,21 @@ function sourceExports(source: string): string[] {
 describe('runtime modules', () => {
   it('shares every installed component with shims exporting what its source exports', async () => {
     const modules = await collectSharedModules({ appRoot, componentsDir });
-    const { manifest } = await createRuntimeModulesOutput({ appRoot, modules });
+    const packages = [
+      'react',
+      'react/jsx-runtime',
+      'cn',
+      'class-variance-authority',
+      '@base-ui/react/popover',
+    ];
+    // Emit every application component, but avoid loading unrelated package
+    // subpaths into the TypeScript program and evaluating each one in Node.
+    const { manifest } = await createRuntimeModulesOutput({
+      appRoot,
+      modules: modules.filter(
+        ({ kind, id }) => kind !== 'package' || packages.includes(id),
+      ),
+    });
     const files = (await readdir(componentsDir)).filter((file) =>
       file.endsWith('.tsx'),
     );
@@ -48,13 +62,7 @@ describe('runtime modules', () => {
         exports: sourceExports(source),
       });
     }
-    for (const id of [
-      'react',
-      'react/jsx-runtime',
-      'cn',
-      'class-variance-authority',
-      '@base-ui/react/popover',
-    ])
+    for (const id of packages)
       expect({
         id,
         shared: (manifest.modules[id]?.exports.length ?? 0) > 0,

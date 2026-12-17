@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -17,10 +17,11 @@ import packageMetadata from '../../package.json' with { type: 'json' };
 it('checks every internal package without selecting the root application and propagates a failed check', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'app-internal-checks-'));
   try {
-    cpSync(
-      path.resolve(import.meta.dirname, '../../scripts'),
-      path.join(root, 'scripts'),
-      { recursive: true },
+    const entry = 'scripts/check-packages.mjs';
+    mkdirSync(path.join(root, 'scripts'));
+    copyFileSync(
+      path.resolve(import.meta.dirname, '../..', entry),
+      path.join(root, entry),
     );
     writeFileSync(
       path.join(root, 'pnpm-workspace.yaml'),
@@ -53,13 +54,12 @@ it('checks every internal package without selecting the root application and pro
         "require('node:fs').writeFileSync('checked', 'yes');\n",
       );
     }
-    const run = () =>
-      spawnSync('pnpm', ['check:packages'], {
-        cwd: root,
-        encoding: 'utf8',
-        timeout: 30_000,
-      });
-    expect(run().status).toBe(0);
+    const options = { cwd: root, encoding: 'utf8', timeout: 30_000 } as const;
+    // Check success and failure through the package script. Keep real
+    // pnpm workspace discovery and child scripts for every fixture below.
+    const script = () => spawnSync('pnpm', ['check:packages'], options);
+    expect(script().status).toBe(0);
+    const run = () => spawnSync(process.execPath, [entry], options);
     for (const name of ['first', 'second']) {
       expect(
         readFileSync(path.join(root, 'packages', name, 'checked'), 'utf8'),
@@ -69,21 +69,21 @@ it('checks every internal package without selecting the root application and pro
       path.join(root, 'packages/second/check.cjs'),
       'process.exit(7);\n',
     );
-    expect(run().status).not.toBe(0);
+    expect(script().status).toBeGreaterThan(0);
     rmSync(path.join(root, 'packages/first/checked'));
     writeFileSync(
       path.join(root, 'packages/second/package.json'),
       JSON.stringify({ name: 'fixture-second', scripts: { check: '  ' } }),
     );
     const missing = run();
-    expect(missing.status).not.toBe(0);
+    expect(missing.status).toBeGreaterThan(0);
     expect(missing.stderr).toContain('packages/second');
     expect(existsSync(path.join(root, 'packages/first/checked'))).toBe(false);
     writeFileSync(
       path.join(root, 'packages/second/package.json'),
       JSON.stringify({ name: 'fixture-second' }),
     );
-    expect(run().status).not.toBe(0);
+    expect(run().status).toBeGreaterThan(0);
     // pnpm workspace exclusions apply to both the preflight and the script run.
     writeFileSync(
       path.join(root, 'pnpm-workspace.yaml'),

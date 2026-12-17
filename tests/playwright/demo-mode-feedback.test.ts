@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { demoAdminUsername } from './support/demo-mode.js';
+import { demoAdminUsername, setDemoLocale } from './support/demo-mode.js';
 
 const origin = process.env.DEMO_TEST_ORIGIN;
 test.skip(!origin, 'Set DEMO_TEST_ORIGIN to a dedicated read-only demo.');
@@ -57,9 +57,7 @@ test('demo refusals restore autosaved fields and leave submitted drafts with one
   const before = (
     await (await context.request.get(`${api}/leads/${lead.id}`)).json()
   ).data.record;
-  await context.addInitScript(() =>
-    localStorage.setItem('nocobase.locale:/main/', 'en-US'),
-  );
+  await setDemoLocale(context.request, origin!, 'en-US');
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${origin}/main/leads/${lead.id}`);
@@ -147,7 +145,7 @@ test('demo refusals restore autosaved fields and leave submitted drafts with one
   ).data.record;
   expect(after).toEqual(before);
 
-  await page.goto(`${origin}/main/leads`);
+  await page.locator('a[href="/main/leads"]:visible').first().click();
   await page.locator('a[href*="leads/"]').first().waitFor();
   await page.getByRole('button', { name: 'New lead', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New lead', exact: true });
