@@ -1350,12 +1350,14 @@ export class OpportunityEvaluator {
     status: EvaluationEntry['status'],
     ai: EvaluationEntry<OpportunityVerdict>['ai'],
   ): Promise<void> {
-    await this.service.database
+    const { updatedCount } = await this.service.database
       .query()
       .updateTable('crmHistory')
       .set({ aiStatus: status, ai: JSON.stringify(ai) })
       .where('id', '=', id)
+      .where('aiStatus', '=', 'running')
       .execute();
+    if (!updatedCount) return;
     // A conversation that asked for it hears what it came to.
     await this.service.aiFinished?.(id).catch(() => undefined);
   }

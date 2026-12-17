@@ -10,6 +10,11 @@ function: AI follow-up
     "expected": "A recommendation waits for a decision on the lead."
   },
   {
+    "key": "followup.lead-rerun",
+    "title": "Ask the assistant to rerun a lead follow-up while the first is running",
+    "expected": "Only the new recommendation awaits a decision. The earlier card stays superseded, and the conversation shows no success or failure message for it."
+  },
+  {
     "key": "followup.enrich",
     "title": "Accept selected lead details",
     "expected": "Only the selected suggested fields change on the lead."
@@ -28,6 +33,11 @@ function: AI follow-up
     "key": "followup.deal",
     "title": "Apply a recommended deal advance",
     "expected": "The opportunity moves to the accepted stage."
+  },
+  {
+    "key": "followup.deal-rerun",
+    "title": "Ask the assistant to rerun an opportunity follow-up while the first is running",
+    "expected": "Only the new recommendation awaits a decision. The earlier card stays superseded, and the conversation shows no success or failure message for it."
   },
   {
     "key": "followup.fields",
