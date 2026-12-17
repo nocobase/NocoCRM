@@ -31,11 +31,13 @@ function install(): FakeViewport {
 describe('a dialog above the phone keyboard', () => {
   it('changes nothing without a keyboard', () => {
     install();
-    expect(renderHook(() => useKeyboardFit()).result.current).toBeUndefined();
+    expect(
+      renderHook(() => useKeyboardFit(null)).result.current,
+    ).toBeUndefined();
   });
   it('fits the dialog into what the keyboard leaves, and lets go when it closes', () => {
     const view = install();
-    const { result } = renderHook(() => useKeyboardFit());
+    const { result } = renderHook(() => useKeyboardFit(null));
     act(() => {
       view.height = 500;
       view.offsetTop = 20;
@@ -51,7 +53,7 @@ describe('a dialog above the phone keyboard', () => {
   });
   it('leaves a pinch zoom alone', () => {
     const view = install();
-    const { result } = renderHook(() => useKeyboardFit());
+    const { result } = renderHook(() => useKeyboardFit(null));
     act(() => {
       view.height = 422;
       view.scale = 2;

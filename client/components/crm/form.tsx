@@ -1308,7 +1308,10 @@ export function RecordForm({
       }}
     />
   );
-  const keyboardFit = useKeyboardFit();
+  // The fields' scrolling body, so a field typed in stays in sight above a
+  // phone's keyboard.
+  const [scrollBody, setScrollBody] = useState<HTMLDivElement | null>(null);
+  const keyboardFit = useKeyboardFit(scrollBody);
   // Each field's problem, in the interface language, before any request.
   const check = (form: HTMLFormElement | null): Record<string, string> => {
     const found: Record<string, string> = {};
@@ -1695,7 +1698,10 @@ export function RecordForm({
                 onSubmit={submit}
                 className='flex min-h-0 flex-1 flex-col'
               >
-                <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6'>
+                <div
+                  ref={setScrollBody}
+                  className='min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6'
+                >
                   <ErrorNotice error={error} />
                   {typeof notice === 'function' ? notice(unfilled) : notice}
                   {grid}
