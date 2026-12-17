@@ -388,13 +388,16 @@ export async function populateDemo(
   } catch (error) {
     if (claim.settings)
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
+    // The import's own error is what the administrator reads: a cleanup
+    // that fails as well (cleanupDemoArtifacts still clears the marker, so
+    // the import can be tried again at once) does not replace it.
     await cleanupDemoArtifacts(
       service,
       claim.manifest,
       mailboxes,
       chats,
       whatsapp,
-    );
+    ).catch(() => undefined);
     throw error;
   } finally {
     importPercent = undefined;
@@ -3389,7 +3392,9 @@ export async function restoreDemoImporter(service: CrmService, value: unknown) {
 }
 
 // A failed or abandoned sample import shares its database with real records.
-// Only the manifest's own artifacts can be taken back here.
+// Only the manifest's own artifacts can be taken back here. The marker goes
+// whatever fails on the way, so a new import is not refused (as one under
+// way) for the ten minutes a claim takes to count as abandoned.
 export async function cleanupDemoArtifacts(
   service: CrmService,
   manifest: Manifest | undefined,
@@ -3398,22 +3403,25 @@ export async function cleanupDemoArtifacts(
   whatsapp?: WhatsAppService,
 ) {
   setDemoMailLanguage(undefined);
-  if (manifest) {
-    await restoreDemoImporter(service, manifest);
-    if (mailboxes)
-      for (const { userId, accountId } of manifest.mailAccounts ?? [])
-        await mailboxes.remove(userId, accountId).catch(() => undefined);
-    if (chats && manifest.chats?.length)
-      await chats.remove(manifest.chats).catch(() => undefined);
-    await deleteRecords(service, manifest);
-    if (manifest.whatsapp?.fileIds?.length)
-      await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+  try {
+    if (manifest) {
+      await restoreDemoImporter(service, manifest);
+      if (mailboxes)
+        for (const { userId, accountId } of manifest.mailAccounts ?? [])
+          await mailboxes.remove(userId, accountId).catch(() => undefined);
+      if (chats && manifest.chats?.length)
+        await chats.remove(manifest.chats).catch(() => undefined);
+      await deleteRecords(service, manifest);
+      if (manifest.whatsapp?.fileIds?.length)
+        await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+    }
+  } finally {
+    await service.database
+      .query()
+      .deleteFrom('crmSettings')
+      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
+      .execute();
   }
-  await service.database
-    .query()
-    .deleteFrom('crmSettings')
-    .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-    .execute();
 }
 
 // Deletes the rows a manifest records, with their history and queued

@@ -147,6 +147,7 @@ import {
   CrmPlans,
   crmPlansToken,
   type PlanOutcome,
+  type PlanStepInput,
 } from '../../server/providers/crm/plans/engine.js';
 import {
   crmActionGate,
@@ -480,6 +481,19 @@ const actor = (id: string): Actor => ({
     subjects: [{ type: 'authenticated', id: '*' }],
   }),
 });
+// Fixes the AI's language for the tests of one describe, whatever the tests
+// before left it at, and puts it back after: the follow-ups write, quote
+// and name things in it.
+const pinAiLanguage = (language: string): void => {
+  let before: string;
+  beforeAll(async () => {
+    before = (await service.settings()).aiLanguage;
+    await service.saveSettings(actor('admin'), { aiLanguage: language });
+  });
+  afterAll(async () => {
+    await service.saveSettings(actor('admin'), { aiLanguage: before });
+  });
+};
 beforeAll(async () => {
   folder = await mkdtemp(resolve(tmpdir(), 'crm-test-'));
   testDatabase = await createEphemeralDatabase();
@@ -5267,6 +5281,8 @@ function crmWithCustomOptions() {
 }
 
 describe('CRM lead evaluation', () => {
+  // The cards are written in Chinese, as the verdicts below are.
+  pinAiLanguage('zh-CN');
   // The model gateway as the evaluator asks it (tests/setup/model-fake.ts):
   // each turn answers `verdict`. `abortable`: kept for the tests that stop
   // the application mid-run; every fake call gives up on a signal already
@@ -6674,6 +6690,8 @@ describe('CRM lead evaluation', () => {
 });
 
 describe('CRM opportunity follow-up', () => {
+  // The cards are written in Chinese, as the verdicts below are.
+  pinAiLanguage('zh-CN');
   // The model gateway as the follow-up asks it (tests/setup/model-fake.ts):
   // each turn answers `verdict`.
   const following = (verdict: unknown) => {
@@ -9467,6 +9485,10 @@ describe('demo dataset', () => {
     const removed: string[] = [];
     const chats: string[] = [];
     const remove = vi.fn(async (_ids: readonly string[]) => undefined);
+    // What the import had done when it failed: the manager role granted
+    // and the media uploaded, so their removal below is shown, not assumed.
+    let grantedAtFailure: Awaited<ReturnType<typeof managers>> = [];
+    let filesAtFailure: string[] = [];
     await expect(
       populateDemo(
         service,
@@ -9494,11 +9516,17 @@ describe('demo dataset', () => {
         whatsapp,
         {
           progress: async (fraction) => {
-            if (fraction === 0.99) throw new Error('Final checkpoint failed');
+            if (fraction !== 0.99) return;
+            grantedAtFailure = await managers();
+            filesAtFailure = await files();
+            throw new Error('Final checkpoint failed');
           },
         },
       ),
     ).rejects.toThrow('Final checkpoint failed');
+    expect(grantedAtFailure).toHaveLength(1);
+    expect(filesAtFailure.length).toBeGreaterThan(before.length);
+    expect(filesAtFailure).toEqual(expect.arrayContaining(before));
     expect(connected.length).toBeGreaterThan(0);
     expect(removed).toEqual(connected);
     expect(chats.length).toBeGreaterThan(0);
@@ -9552,6 +9580,84 @@ describe('demo dataset', () => {
         .executeTakeFirst(),
     ).toBeUndefined();
     expect(await assigned()).toBe(true);
+  });
+
+  it('reports the import error and can be imported again at once when removing its media fails', async () => {
+    const marker = () =>
+      database
+        .query()
+        .selectFrom('crmSettings')
+        .select('id')
+        .where('id', 'in', [DEMO_MARKER, 'demo-mail'])
+        .execute();
+    const failAt = (at: number, message: string): DemoImportOptions => ({
+      progress: async (fraction) => {
+        if (fraction === at) throw new Error(message);
+      },
+    });
+    const { demoAccounts: accounts, demoMailboxes, demoChats } = demoPlugins();
+    const tryImport = (options: DemoImportOptions) =>
+      populateDemo(
+        service,
+        service.authz,
+        actor('admin'),
+        accounts,
+        'en-US',
+        demoMailboxes,
+        demoChats,
+        whatsapp,
+        options,
+      );
+    let leftMedia: string[];
+    // The media cannot be removed at all (the storage gone, say): the
+    // import's own error still reaches the administrator.
+    const removal = vi
+      .spyOn(whatsapp, 'removeDemoFiles')
+      .mockRejectedValue(new Error('Storage not configured'));
+    try {
+      await expect(
+        tryImport(failAt(0.99, 'Final checkpoint failed')),
+      ).rejects.toThrow('Final checkpoint failed');
+      expect(removal).toHaveBeenCalledTimes(1);
+    } finally {
+      leftMedia = [...(removal.mock.calls[0]?.[0] ?? [])];
+      removal.mockRestore();
+    }
+    expect(leftMedia.length).toBeGreaterThan(0);
+    // The media left behind goes, for the tests after.
+    await whatsapp.removeDemoFiles(leftMedia);
+    expect(await marker()).toEqual([]);
+    // Not refused as an import under way: this one runs, and fails on its
+    // own first checkpoint.
+    await expect(tryImport(failAt(0.05, 'Retried'))).rejects.toThrow('Retried');
+    expect(await marker()).toEqual([]);
+  }, 120000);
+
+  it('removes the demo media rows when their stored files are already gone', async () => {
+    const lost = await whatsapp.storeFile(
+      new File(['lost'], 'lost.txt', { type: 'text/plain' }),
+    );
+    const kept = await whatsapp.storeFile(
+      new File(['kept'], 'kept.txt', { type: 'text/plain' }),
+    );
+    deletedMedia.mockImplementation(async (key: string) => {
+      if (key === `wa/${lost}`) throw new Error('No such object');
+    });
+    try {
+      await whatsapp.removeDemoFiles([lost, kept]);
+    } finally {
+      deletedMedia.mockImplementation(async () => undefined);
+    }
+    expect(deletedMedia).toHaveBeenCalledWith(`wa/${lost}`);
+    expect(deletedMedia).toHaveBeenCalledWith(`wa/${kept}`);
+    expect(
+      await database
+        .query()
+        .selectFrom('crmFiles')
+        .select('id')
+        .where('id', 'in', [lost, kept])
+        .execute(),
+    ).toEqual([]);
   });
 
   it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {
@@ -14287,6 +14393,125 @@ describe('agents and plans', () => {
     expect(after.steps[1].result).toEqual({ code: 'mailFailed' });
   });
 
+  it('converts a lead, records a task outcome, and submits and withdraws an approval in plans the person confirms', async () => {
+    const source = {
+      agentId: 'agent-1',
+      agentName: 'AI',
+      runId: 'run-1',
+      conversationId: 'conversation-1',
+    };
+    const carryOut = async (title: string, steps: PlanStepInput[]) => {
+      const plan = await plans.create(actor('rep'), { title, steps }, source);
+      return {
+        plan,
+        executed: await plans.execute(actor('rep'), plan.id, {
+          revision: plan.revision,
+        }),
+      };
+    };
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Plan Convert',
+      company: 'Plan Convert Works',
+      source: 'website',
+    });
+    const task = await service.save(actor('rep'), 'tasks', {
+      name: 'Call Plan Convert',
+      status: 'open',
+      dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+      leadId: lead.id,
+    });
+    const company = await service.save(actor('rep'), 'companies', {
+      name: 'Plan Approval Works',
+    });
+    const opportunity = await service.save(actor('rep'), 'opportunities', {
+      name: 'Plan approval deal',
+      companyId: company.id,
+    });
+    const approval = await service.save(actor('rep'), 'approvals', {
+      name: 'Planned extra discount',
+      opportunityId: opportunity.id,
+      topic: 'discount',
+      description: 'Five percent',
+      approverId: 'manager',
+    });
+
+    // One plan each: a step's check is taken where the rehearsal stands, so
+    // a later step on a record an earlier one changes reads as stale.
+    const outcome = await carryOut('Close the call', [
+      {
+        op: 'task.recordOutcome',
+        params: {
+          taskId: task.id,
+          outcome: 'Budget confirmed',
+          followUp: false,
+        },
+      },
+    ]);
+    // Rehearsed first: the step says what it will change.
+    expect(outcome.plan.steps[0].check?.changes).toEqual([
+      { field: 'status', from: 'open', to: 'completed' },
+      { field: 'result', from: null, to: 'Budget confirmed' },
+    ]);
+    expect(outcome.executed.status).toBe('executed');
+    expect(await service.get(actor('rep'), 'tasks', task.id)).toMatchObject({
+      status: 'completed',
+      result: 'Budget confirmed',
+    });
+
+    const conversion = await carryOut('Convert the lead', [
+      {
+        op: 'lead.convert',
+        params: {
+          leadId: lead.id,
+          conversion: {
+            createOpportunity: true,
+            opportunityName: 'Plan Convert rollout',
+          },
+          followUp: false,
+        },
+      },
+    ]);
+    // The call done counts as contact, so the lead is worked by then.
+    expect(conversion.plan.steps[0].check?.changes).toEqual([
+      { field: 'status', from: 'working', to: 'converted' },
+    ]);
+    expect(conversion.executed.status).toBe('executed');
+    const converted = await service.get(actor('rep'), 'leads', lead.id);
+    expect(converted.status).toBe('converted');
+    expect(
+      await service.get(
+        actor('rep'),
+        'opportunities',
+        toText(converted.convertedOpportunityId),
+      ),
+    ).toMatchObject({ name: 'Plan Convert rollout' });
+
+    const submission = await carryOut('Ask for the discount', [
+      {
+        op: 'approval.submit',
+        params: { approvalId: approval.id, comment: 'Please decide.' },
+      },
+    ]);
+    expect(submission.plan.steps[0].check?.changes).toEqual([
+      { field: 'status', from: 'draft', to: 'pending' },
+    ]);
+    expect(submission.executed.status).toBe('executed');
+    expect(
+      (await service.get(actor('rep'), 'approvals', approval.id)).status,
+    ).toBe('pending');
+
+    const second = await carryOut('Take the request back', [
+      { op: 'approval.withdraw', params: { approvalId: approval.id } },
+    ]);
+    expect(second.plan.steps[0].check?.changes).toEqual([
+      { field: 'status', from: 'pending', to: 'withdrawn' },
+    ]);
+    expect(second.executed.status).toBe('executed');
+    expect(
+      (await service.get(actor('rep'), 'approvals', approval.id)).status,
+    ).toBe('withdrawn');
+  });
+
   it('checks a record about to be created for duplicates, and looks a new company up on the web for the conversation', async () => {
     await service.save(actor('rep'), 'leads', {
       name: 'Dup Person',
@@ -15900,6 +16125,56 @@ describe('the attachment cleanup', () => {
         .where('conversationId', '=', 'sa-closed')
         .execute(),
     ).toEqual([]);
+  });
+
+  it('treats a search answer already gone as discarded and sweeps the rest past one that fails', async () => {
+    const query = service.database.query();
+    const old = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    for (const id of ['sg-gone', 'sg-stuck', 'sg-next'])
+      await query
+        .insertInto('agConversations')
+        .values({ id, userId: 'rep', source: 'crm-search', createdAt: old })
+        .execute();
+    const notFound = Object.assign(new Error('Conversation not found.'), {
+      code: 'CONVERSATION_NOT_FOUND',
+    });
+    const deleted: string[] = [];
+    const conversations = {
+      delete: vi.fn(async (userId: string, id: string) => {
+        // Deleted meanwhile by another request: its row still read here.
+        if (id === 'sg-gone') throw notFound;
+        if (id === 'sg-stuck') throw new Error('Storage unavailable');
+        deleted.push(id);
+        await query
+          .deleteFrom('agConversations')
+          .where('id', '=', id)
+          .where('userId', '=', userId)
+          .execute();
+      }),
+    };
+    // Leaving one already gone is done, not an error.
+    await expect(
+      discardSearchAnswer(service, conversations, 'rep', 'sg-gone'),
+    ).resolves.toBeUndefined();
+    // Any other failure still reaches whoever discarded it.
+    await expect(
+      discardSearchAnswer(service, conversations, 'rep', 'sg-stuck'),
+    ).rejects.toThrow('Storage unavailable');
+    // The sweep reports the one it cannot delete and goes on.
+    const failures: string[] = [];
+    const pass = await sweepSearchAnswers(
+      service,
+      conversations,
+      new Date(),
+      (_error, id) => failures.push(id),
+    );
+    expect(failures).toEqual(['sg-stuck']);
+    expect(deleted).toEqual(['sg-next']);
+    expect(pass).toEqual({ deleted: 1, failed: 1 });
+    await query
+      .deleteFrom('agConversations')
+      .where('id', 'in', ['sg-gone', 'sg-stuck'])
+      .execute();
   });
 });
 
