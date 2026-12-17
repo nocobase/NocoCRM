@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { register } from 'tsx/esm/api';
@@ -219,6 +220,7 @@ describe('the CRM notification templates', () => {
 const test = createAppTest({
   createServer: createStandaloneServer,
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     spa: {
       indexPath: fileURLToPath(new URL('../../index.html', import.meta.url)),

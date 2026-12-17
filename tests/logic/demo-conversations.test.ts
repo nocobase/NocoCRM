@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
@@ -19,6 +20,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
     // No key: no model service is provisioned, so no chat model.

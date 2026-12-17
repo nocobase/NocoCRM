@@ -1,3 +1,4 @@
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import CrmProvider from '../../server/providers/crm/index.js';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
@@ -53,7 +54,6 @@ import { driveManagerToken } from '@nocobase/app-server/drive';
 import { type DatabaseManager, type FilterAst } from '@nocobase/db';
 import type { Knex } from 'knex';
 import {
-  createTestDatabase,
   testDatabaseDialect,
   type TestDatabase,
 } from '@nocobase/app-testing/server';
@@ -469,7 +469,7 @@ const actor = (id: string): Actor => ({
 });
 beforeAll(async () => {
   folder = await mkdtemp(resolve(tmpdir(), 'crm-test-'));
-  testDatabase = await createTestDatabase();
+  testDatabase = await createEphemeralDatabase();
   database = testDatabase.database;
   // The in-app notification plugin's items, as the demo's removal reads them.
   await database.builder().createCollection('notificationInAppItems', (c) => {
@@ -9734,7 +9734,7 @@ describe('resolved titles and paged filters', () => {
 });
 
 it('maps legacy industry and country text to codes and back', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const migrator = isolated.createMigrator({
@@ -9818,7 +9818,7 @@ it('rejects country and subdivision values outside ISO 3166', async () => {
 });
 
 it('reverses the CRM migration on a real database', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const migrator = isolated.createMigrator({
@@ -10171,7 +10171,7 @@ it('reverses the CRM migration on a real database', async () => {
 it.skipIf(testDatabaseDialect() !== 'sqlite')(
   'rewrites legacy epoch timestamps so repository reads succeed',
   async () => {
-    const test = await createTestDatabase();
+    const test = await createEphemeralDatabase();
     const isolated = test.database;
     try {
       const schedulerRoot = resolve(

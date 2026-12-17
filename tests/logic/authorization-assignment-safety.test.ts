@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import { register } from 'tsx/esm/api';
 import { expect, it } from 'vitest';
@@ -32,6 +33,7 @@ const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     auth: {
       secret: 'test-auth-secret-at-least-32-characters',
