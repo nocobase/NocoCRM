@@ -165,6 +165,7 @@ test('demo keeps reads available and refuses mutations even for root', async ({
     });
     expect({ path, status: response.status }).toEqual({ path, status: 400 });
     expect(response.headers.get('server-timing')).toContain('demo-read-only');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await response.json()).toMatchObject({
       error: { reason: 'DEMO_READ_ONLY' },
     });
