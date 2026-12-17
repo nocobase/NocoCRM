@@ -1,8 +1,7 @@
 import { objectNames } from '../../routes/schemas/records.js';
-import { QUALITY_ENTITIES } from './identities.js';
 import type { Row } from '@nocobase/db';
 import { fixtureId, type Fixture } from './fixtures.js';
-import { editorsOf, readersOf } from './identities.js';
+import { QUALITY_ENTITIES, editorsOf, readersOf } from './identities.js';
 import { relatedRows } from './related.js';
 import type { QualityManifest, QualityState } from './seed.js';
 
@@ -37,6 +36,10 @@ export function bindRelated(
   const scenarioId = (kind: string) =>
     extras.find((f) => f.kind === kind)!.row.id;
   Object.assign(values, {
+    kindId: 'crm.approval-pending',
+    connection: 'main',
+    collection: 'crmLeads',
+    disk: 'local',
     entity: 'leads',
     list: 'leads',
     agent: 'assistant',

@@ -27,8 +27,36 @@ import {
 // The CRM's seeds import its TypeScript server code with `.js` specifiers.
 register();
 
+function relatedWrite(
+  entry: QualityManifest['protected'][number],
+  action: string | null,
+) {
+  const { entity, id, markers, readBack } = entry;
+  switch (entity) {
+    case 'agConversations':
+      return { method: 'PATCH', path: readBack, body: { title: markers[0] } };
+    case 'notificationInAppItems':
+      return { method: 'POST', path: `${readBack}/${id}/markRead`, body: {} };
+    case 'crmHistory':
+      if (action === 'comment')
+        return {
+          method: 'PATCH',
+          path: '/api/comments/' + id,
+          body: { text: markers[0] + ' edited' },
+        };
+      break;
+    case 'crmSignals':
+      return {
+        method: 'PATCH',
+        path: '/api/signals/' + id,
+        body: { status: 'dismissed' },
+      };
+  }
+  return undefined;
+}
+
 const origin = 'http://127.0.0.1:13999';
-const password = 'quality-test-password';
+const password = randomUUID();
 const test = createAppTest({
   createServer: createStandaloneServer,
   connections: ['main'],
@@ -81,6 +109,9 @@ test(
     expect(identity('representative').grants).toEqual(
       expect.arrayContaining([
         'crm.leads/view',
+        'crm.sales/sendWhatsApp',
+        'page:mail.workspace/access',
+        'page:crm-whatsapp/access',
         'crm.leads/edit.related',
         'crm.approvals/delete.related',
       ]),
@@ -272,6 +303,10 @@ test(
         ).toBe(true);
       }
     expect(manifest.bindings.values.scheduleId).toBeTruthy();
+    expect(manifest.bindings.writes.userId).toBeTruthy();
+    expect(manifest.identities.map((i) => i.id)).not.toContain(
+      manifest.bindings.writes.userId,
+    );
     const rowOf = (table: string, id: string) => {
       const row = manifest.entities[table].find((r) => r.id === id);
       if (!row) throw new Error(`No ${table} ${id} in the manifest.`);
@@ -289,7 +324,7 @@ test(
       ) as Entity;
       if (!entity) {
         for (const key of keys) {
-          const response = await call(key, 'GET', entry.readBack!);
+          const response = await call(key, 'GET', entry.readBack);
           expect(response.status).toBeLessThan(500);
           const body = await response.text();
           agree(
@@ -297,34 +332,14 @@ test(
             entry.read.includes(key),
             response.ok && body.includes(entry.markers[0]),
           );
-          const action =
-            entry.entity === 'agConversations'
-              ? ([
-                  'PATCH',
-                  entry.readBack!,
-                  { title: entry.markers[0] },
-                ] as const)
-              : entry.entity === 'notificationInAppItems'
-                ? ([
-                    'POST',
-                    entry.readBack + '/' + entry.id + '/markRead',
-                    {},
-                  ] as const)
-                : entry.entity === 'crmHistory' && row.action === 'comment'
-                  ? ([
-                      'PATCH',
-                      '/api/comments/' + entry.id,
-                      { text: entry.markers[0] + ' edited' },
-                    ] as const)
-                  : entry.entity === 'crmSignals'
-                    ? ([
-                        'PATCH',
-                        '/api/signals/' + entry.id,
-                        { status: 'dismissed' },
-                      ] as const)
-                    : null;
+          const action = relatedWrite(entry, row.action);
           if (action) {
-            const write = await call(key, action[0], action[1], action[2]);
+            const write = await call(
+              key,
+              action.method,
+              action.path,
+              action.body,
+            );
             expect(write.status).toBeLessThan(500);
             agree(
               key + ' editing ' + entry.entity,
@@ -359,7 +374,25 @@ test(
             comment.ok,
           );
         }
-      } else if (entry.on[0].startsWith('POST')) {
+      } else if (entry.on[0].endsWith('/claim')) {
+        expect(manifest.bindings.paths[entry.on[0]].leadId).toBe(entry.id);
+        for (const key of keys) {
+          const claimed = await call(key, 'POST', path + '/claim');
+          agree(
+            key + ' claiming a pooled lead',
+            entry.write.includes(key),
+            claimed.ok,
+          );
+          if (claimed.ok)
+            expect(
+              (
+                await call(key, 'POST', path + '/release', {
+                  reason: 'Quality check',
+                })
+              ).ok,
+            ).toBe(true);
+        }
+      } else if (entry.on[0].startsWith('POST') && entity === 'approvals') {
         // Try every outsider first so a successful transition cannot mask
         // an authorization failure behind the new state.
         const operation = entry.on.find((op) => op.endsWith('/' + row.kind));
@@ -377,7 +410,7 @@ test(
           expect(decision.status).toBeLessThan(500);
           agree(key + ' ' + operation, entry.write.includes(key), decision.ok);
         }
-      } else {
+      } else if (entry.on[0].startsWith('DELETE')) {
         // Refusals on the record itself; each allowed deletion on a copy of
         // it, so the dataset stays whole for the remaining checks.
         for (const key of keys.filter((k) => !entry.write.includes(k))) {
@@ -451,6 +484,8 @@ it('refuses to start the dataset outside an isolated instance', async () => {
       'app.testData': 'quality',
       'app.publicOrigin': origin,
       'drive.disks.local.driver': 'fs',
+      'drive.default': 'local',
+      'database.default': 'main',
       'app.testDataPassword': password,
       ...settings,
     };
@@ -469,6 +504,10 @@ it('refuses to start the dataset outside an isolated instance', async () => {
   );
   await expect(start({ 'drive.disks.local.driver': 's3' })).rejects.toThrow(
     /driver=fs/,
+  );
+  await expect(start({ 'drive.default': 's3' })).rejects.toThrow(/local disk/);
+  await expect(start({ 'jobs.default': 'redis' })).rejects.toThrow(
+    /memory workers/,
   );
   await expect(start({ 'app.testDataPassword': 'short' })).rejects.toThrow(
     /QUALITY_SEED_PASSWORD/,

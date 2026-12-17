@@ -12,7 +12,11 @@ import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { authenticationToken } from '@nocobase/app-plugin-authentication/server';
 import { createCrmUserRoleScope } from '../../providers/crm/user-roles.js';
 import { encodeRow } from '../../providers/crm/values.js';
-import { conditions, crmActor } from '../../providers/crm/authorization.js';
+import {
+  capability,
+  conditions,
+  crmActor,
+} from '../../providers/crm/authorization.js';
 import { DEMO_MARKER } from '../../providers/crm/demo.js';
 import { APPROVAL_LIFECYCLE } from '../../lifecycles/approvals.js';
 import { createLifecycleRuntime } from '../../providers/lifecycles.js';
@@ -100,12 +104,13 @@ export interface QualityManifest {
     markers: string[];
     read: string[];
     write: string[];
-    readBack?: string;
+    readBack: string;
     boundary: 'record-action' | 'personal';
     on?: string[];
   }[];
   bindings: {
     values: Record<string, string>;
+    writes: Record<string, string>;
     paths: Record<string, Record<string, string>>;
   };
   counts: Record<string, number>;
@@ -115,6 +120,7 @@ export interface QualityManifest {
   entities: Record<string, Record<string, string | null>[]>;
   disposableIdentities: {
     id: string;
+    key: string;
     username: string;
     source: 'generated';
     purpose: 'session-invalidation';
@@ -156,42 +162,33 @@ export async function assertQualityIsolation(
     throw new Error(
       'Quality test data requires a database without the sample data.',
     );
-  if (!state) {
-    // Only the installation administrator may already be present.
-    if (
-      await query
-        .selectFrom('user')
-        .select('id')
-        .orderBy('id', 'asc')
-        .limit(1)
-        .offset(1)
-        .executeTakeFirst()
+  const people = state
+    ? [
+        ...Object.values(state.identities),
+        ...state.disposable.flatMap((person) =>
+          person.targetId ? [person.id, person.targetId] : [person.id],
+        ),
+      ]
+    : [];
+  // Apart from the generated accounts only the installation administrator
+  // can be present. Never trust a marker to authorize arbitrary user IDs.
+  const users = await query
+    .selectFrom('user')
+    .select(['id', 'username'])
+    .limit(people.length + 2)
+    .execute();
+  if (
+    users.length > people.length + 1 ||
+    people.some(
+      (id) =>
+        !users.some(
+          (u) => u.id === id && String(u.username).startsWith('quality_'),
+        ),
     )
-      throw new Error(
-        'Quality test data requires an isolated database without other users.',
-      );
-    for (const table of [
-      'crmHistory',
-      'crmPlans',
-      'crmFiles',
-      'crmSignals',
-      'crmWaNumbers',
-      'crmWaContacts',
-      'crmWaConversations',
-      'crmWaMessages',
-      'mailAccounts',
-      'agConversations',
-      'notificationDispatches',
-      'notificationInAppItems',
-      'notificationDeliveries',
-    ])
-      if (
-        await query.selectFrom(table).select('id').limit(1).executeTakeFirst()
-      )
-        throw new Error(
-          `Quality test data requires an isolated database without other business data (${table}).`,
-        );
-  }
+  )
+    throw new Error(
+      'Quality test data requires an isolated database without other users.',
+    );
   const extra = state?.extended ? scenarios(state) : [];
   for (const entity of QUALITY_ENTITIES) {
     const own = allRecords(state)
@@ -199,13 +196,91 @@ export async function assertQualityIsolation(
       .map((records) => records[entity])
       .filter((id): id is string => Boolean(id));
     own.push(...extra.filter((r) => r.entity === entity).map((r) => r.row.id));
-    let rows = query.selectFrom(definitions[entity].table).select('id');
-    if (own.length) rows = rows.where('id', 'not in', own);
-    if (await rows.limit(1).executeTakeFirst())
+    const rows = await query
+      .selectFrom(definitions[entity].table)
+      .select(['id', 'name'])
+      .limit(own.length + 1)
+      .execute();
+    if (
+      rows.length !== own.length ||
+      rows.some(
+        (row) =>
+          !own.includes(String(row.id)) ||
+          !String(row.name).startsWith(`QUALITY-${QUALITY_SEED}-`),
+      )
+    )
       throw new Error(
         `Quality test data requires an isolated database without other business data (${definitions[entity].table}).`,
       );
   }
+  const linked = state?.extended ? relatedRows(state, extra) : [];
+  for (const table of [
+    'crmPlans',
+    'crmPlanRows',
+    'crmFiles',
+    'crmFileUploads',
+    'crmSignals',
+    'crmSignalChecks',
+    'crmAiWatches',
+    'crmWaNumbers',
+    'crmWaContacts',
+    'crmWaConversations',
+    'crmWaMessages',
+    'crmWaInbox',
+    'crmWaIdentities',
+    'mailAccounts',
+    'mailMessages',
+    'mailFolders',
+    'mailSubmissions',
+    'mailOutbox',
+    'agConversations',
+    'agConversationMessages',
+    'agRuns',
+    'agRunRequests',
+    'notificationDispatches',
+    'notificationInAppItems',
+    'notificationDeliveries',
+    'notificationDeliveryAttempts',
+  ]) {
+    const ids = linked.filter((r) => r.table === table).map((r) => r.row.id);
+    const rows = await query
+      .selectFrom(table)
+      .select('id')
+      .limit(ids.length + 1)
+      .execute();
+    if (
+      rows.length !== ids.length ||
+      rows.some((row) => !ids.includes(String(row.id)))
+    )
+      throw new Error(
+        `Quality test data requires an isolated database without other business data (${table}).`,
+      );
+  }
+  const ids = allRecords(state).flatMap((owners) =>
+    Object.values(owners).flatMap((records) => Object.values(records)),
+  );
+  ids.push(...extra.map((f) => f.row.id));
+  let history = query.selectFrom('crmHistory').select('id');
+  if (ids.length) history = history.where('recordId', 'not in', ids);
+  if (await history.limit(1).executeTakeFirst())
+    throw new Error(
+      'Quality test data requires an isolated database without unrelated history.',
+    );
+  if (
+    (await query
+      .selectFrom('mailCredentials')
+      .select('reference')
+      .limit(1)
+      .executeTakeFirst()) ||
+    (await query
+      .selectFrom('agModelServices')
+      .select('name')
+      .limit(1)
+      .executeTakeFirst())
+  )
+    throw new Error(
+      'Quality test data requires a database without external mail or model integrations.',
+    );
 }
 
 async function readState(crm: CrmService): Promise<QualityState | undefined> {
@@ -433,19 +508,25 @@ async function grantsOf(
     const access = await conditions(actor, entity, COLLECTION_ACTION[verb]);
     grants.push(access.scope === true ? action : `${action}.related`);
   }
-  if (grants.includes('crm.search/view'))
-    grants.push(
-      'crm.workspace/use',
-      'page:mail.workspace/access',
-      'page:crm-whatsapp/access',
-    );
-  if (
-    await actor.scope.can({
-      resource: { type: 'settings', id: 'crm' },
-      action: 'manage',
-    })
-  )
-    grants.push(...adminGrants);
+  // Sending WhatsApp messages is a human capability outside the agent gate.
+  if (await capability(actor, 'sendWhatsApp'))
+    grants.push('crm.sales/sendWhatsApp');
+  if (grants.includes('crm.search/view')) grants.push('crm.workspace/use');
+  for (const page of ['mail.workspace', 'crm-whatsapp']) {
+    if (
+      await actor.scope.can({
+        resource: { type: 'page', id: page },
+        action: 'access',
+      })
+    )
+      grants.push(`page:${page}/access`);
+  }
+  // System settings belong to the root identity on this permission ladder.
+  const roles = await createCrmUserRoleScope(crm.authz).get(
+    userId,
+    crm.database.connection(),
+  );
+  if (roles.includes('root')) grants.push(...adminGrants);
   return grants;
 }
 
@@ -531,6 +612,24 @@ async function manifestOf(
         on: [`POST /api/${entity}/{${param}}/comments`],
       },
     );
+    if (entity === 'leads' || entity === 'opportunities')
+      protectedRecords.push({
+        ...base,
+        write: converted || kind === 'pool' ? [] : base.read,
+        on: [`POST /api/${entity}/{${param}}/evaluate`],
+      });
+    if (entity === 'tasks')
+      protectedRecords.push({
+        ...base,
+        write: kind === 'shared' ? [owner, 'otherRepresentative'] : [owner],
+        on: ['POST /api/tasks/{taskId}/prepare'],
+      });
+    if (kind === 'pool')
+      protectedRecords.push({
+        ...base,
+        write: base.read.filter((k) => k !== 'administrator'),
+        on: ['POST /api/leads/{leadId}/claim'],
+      });
     if (row.status === 'pending') {
       protectedRecords.push(
         {
@@ -550,12 +649,17 @@ async function manifestOf(
   }
   const representative = state.records.representative ?? {};
   const values: Record<string, string> = {
-    userId: state.disposable.find((d) => d.targetId)!.targetId!,
+    userId: state.identities.representative,
   };
   for (const entity of QUALITY_ENTITIES)
     if (representative[entity])
       values[objectNames[entity].param] = representative[entity];
-  const bindings: QualityManifest['bindings'] = { values, paths: {} };
+  const target = state.disposable.find((d) => d.targetId)?.targetId;
+  const bindings: QualityManifest['bindings'] = {
+    values,
+    writes: target ? { userId: target } : {},
+    paths: {},
+  };
   const schedule = await crm.database
     .query()
     .selectFrom('scheduleDefinitions')
@@ -568,6 +672,11 @@ async function manifestOf(
     .selectFrom('crmHistory')
     .select(['id', 'recordId', 'entity', 'actorId', 'action'])
     .where('action', '=', 'created')
+    .where(
+      'recordId',
+      'in',
+      fixtures.map((f) => f.row.id),
+    )
     .orderBy('id', 'asc')
     .execute();
   entities.crmHistory = created.map((row) => ({
@@ -588,6 +697,7 @@ async function manifestOf(
     entities,
     disposableIdentities: state.disposable.map((person, index) => ({
       id: person.id,
+      key: `disposable${index}`,
       username: `quality_disposable_${index}`,
       source: 'generated',
       purpose: 'session-invalidation',
