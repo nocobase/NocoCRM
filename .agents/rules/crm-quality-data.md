@@ -6,6 +6,10 @@ Read this before changing the quality dataset or adding a business table, record
 
 Use a fresh local instance with its own `APP_STORAGE_DIR`, an empty business database, `APP_PUBLIC_ORIGIN=http://127.0.0.1:<port>`, `APP_TEST_DATA=quality` and a private 12–128 character `QUALITY_SEED_PASSWORD` supplied by the test environment. The normal configuration has neither test setting. A production build can run in this isolated setup. Keep sample data, Demo Mode, external model services, mail credentials and shared workers off.
 
+Disable outbound email services on the quality instance, including SMTP channels and the system mailer. Actions performed during tests, such as approval decisions, can trigger notifications even though generation itself sends nothing.
+
+Keep the WhatsApp number in demo mode. With a test-only application encryption key, even an administrator gets 404 for update, delete and check. Without that key, update fails earlier with 503. Do not connect a real number to test these operations.
+
 The main database must be SQLite (for example `DB_FILENAME=/path/to/quality.sqlite`) or loopback PostgreSQL/MySQL (`DB_DATABASE=quality`). Test names are `quality`, a suffixed `quality_…` or `quality-…`, `test_…` or the database test harness's `nbt_…`. SQLite files end in `.sqlite` or `.db`. The default disk must be local filesystem storage. The optional performance dataset is still unsupported.
 
 `server/config/app.ts` declares the settings. The last provider in `server/providers/index.ts`, `server/test-data/provider.ts`, awaits generation in `ready()` and writes `quality/manifest.json` in application storage. A missing switch skips all fixture work. A failed isolation check stops startup before fixture writes.

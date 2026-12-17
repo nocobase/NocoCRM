@@ -612,16 +612,26 @@ async function manifestOf(
         on: [`POST /api/${entity}/{${param}}/comments`],
       },
     );
+    // Evaluation checks update scope before queuing a request. A converted
+    // lead still accepts that request even though saving edits is locked.
     if (entity === 'leads' || entity === 'opportunities')
       protectedRecords.push({
         ...base,
-        write: converted || kind === 'pool' ? [] : base.read,
+        write:
+          kind === 'pool' || row.stage === 'won' || row.stage === 'lost'
+            ? []
+            : editorsOf(owner, entity),
         on: [`POST /api/${entity}/{${param}}/evaluate`],
       });
     if (entity === 'tasks')
       protectedRecords.push({
         ...base,
-        write: kind === 'shared' ? [owner, 'otherRepresentative'] : [owner],
+        write:
+          row.status !== 'open'
+            ? []
+            : kind === 'shared'
+              ? [owner, 'otherRepresentative']
+              : [owner],
         on: ['POST /api/tasks/{taskId}/prepare'],
       });
     if (kind === 'pool')

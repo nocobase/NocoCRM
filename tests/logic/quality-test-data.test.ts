@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { register } from 'tsx/esm/api';
 import { expect, it } from 'vitest';
@@ -18,6 +18,7 @@ import {
   type Entity,
 } from '../../server/providers/crm/schema.js';
 import { objectNames } from '../../server/routes/schemas/records.js';
+import { aiWorkers } from '../../server/routes/context.js';
 import {
   qualityValues,
   seedQualityData,
@@ -58,6 +59,8 @@ function relatedWrite(
 const origin = 'http://127.0.0.1:13999';
 const password = randomUUID();
 const test = createAppTest({
+  // Keep the intercepted AI job dispatch and changed records local to one test.
+  scope: 'test',
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
@@ -70,6 +73,8 @@ const test = createAppTest({
       secret: 'test-auth-secret-at-least-32-characters',
       trustedOrigins: [origin, 'http://localhost'],
     },
+    // Reach the number eligibility check instead of failing on missing encryption keys.
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
     notification: {
       channels: {
@@ -85,6 +90,100 @@ const test = createAppTest({
     },
   },
 });
+
+type Call = (
+  key: string,
+  method: string,
+  path: string,
+  body?: Record<string, unknown>,
+) => Promise<Response>;
+
+async function checkDemoNumber(manifest: QualityManifest, call: Call) {
+  const { numberId } = manifest.bindings.values;
+  expect(
+    manifest.protected.find(
+      (p) => p.entity === 'crmWaNumbers' && p.id === numberId,
+    ),
+  ).toMatchObject({ write: [], on: ['/api/whatsapp/numbers*'] });
+  const numberPath = '/api/whatsapp/numbers/{numberId}';
+  for (const operation of [
+    `PUT ${numberPath}`,
+    `DELETE ${numberPath}`,
+    `POST ${numberPath}/check`,
+  ]) {
+    expect(
+      manifest.conditions.find((c) => c.on.includes(operation)),
+    ).toMatchObject({
+      reason: expect.stringMatching(/demo.*Meta/),
+      errors: [{ status: 404 }],
+    });
+    const [method, pattern] = operation.split(' ');
+    const path = pattern.replace('{numberId}', numberId);
+    const body = method === 'PUT' ? { wabaId: 'quality' } : undefined;
+    expect((await call('administrator', method, path, body)).status).toBe(404);
+    expect((await call('representative', method, path, body)).status).toBe(403);
+  }
+}
+
+async function checkAiWrites(
+  app: Parameters<typeof aiWorkers>[0],
+  manifest: QualityManifest,
+  call: Call,
+) {
+  const crm = app.container.resolve(crmToken);
+  const keys = manifest.identities.map((i) => i.key);
+  const mismatches: string[] = [];
+  // Exercise the real API up to job dispatch. No model or worker runs.
+  const workers = aiWorkers(app);
+  const jobs: string[] = [];
+  for (const worker of [
+    workers.leads(),
+    workers.opportunities(),
+    workers.tasks(),
+  ])
+    worker!.useJobs(async ({ entryId }) => {
+      jobs.push(entryId);
+    });
+  crm.aiCheck = async () => true;
+  for (const table of ['crmLeads', 'crmOpportunities', 'crmTasks']) {
+    const action = table === 'crmTasks' ? 'prepare' : 'evaluate';
+    for (const row of manifest.entities[table]) {
+      const entry = manifest.protected.find(
+        (p) => p.id === row.id && p.on?.[0].endsWith('/' + action),
+      )!;
+      const path = `${entry.readBack}/${action}`;
+      for (const key of keys) {
+        const response = await call(key, 'POST', path, {});
+        const result = await response.json();
+        const label = `${key} ${path} ${row.kind}`;
+        if (
+          key === row.ownerKey &&
+          ['won', 'lost', 'completed'].includes(String(row.kind))
+        ) {
+          expect(response.status).toBe(400);
+          expect(result).toMatchObject({
+            error: {
+              reason:
+                action === 'prepare' ? 'TASK_NOT_OPEN' : 'OPPORTUNITY_CLOSED',
+            },
+          });
+        }
+        if (response.ok) {
+          expect(response.status).toBe(201);
+          expect(result).toMatchObject({
+            data: { id: jobs.pop(), recordId: row.id },
+          });
+        } else {
+          expect([400, 403, 404]).toContain(response.status);
+        }
+        if (entry.write.includes(key) !== response.ok)
+          mismatches.push(`${label}: HTTP ${response.status}`);
+      }
+    }
+  }
+  expect(jobs).toEqual([]);
+  expect(mismatches).toEqual([]);
+}
 
 test(
   'builds the quality dataset at startup, matching what the API enforces',
@@ -213,12 +312,7 @@ test(
         ),
       ),
     );
-    const call = (
-      key: string,
-      method: string,
-      path: string,
-      body?: Record<string, unknown>,
-    ) =>
+    const call: Call = (key, method, path, body) =>
       sessions.get(key)!.fetch(path.replace(/^\/api/, ''), {
         method,
         headers: {
@@ -444,6 +538,9 @@ test(
       }
     }
     expect(mismatches).toEqual([]);
+    await checkDemoNumber(manifest, call);
+    // Run last because new AI requests supersede the fixture history.
+    await checkAiWrites(app, manifest, call);
   },
 );
 

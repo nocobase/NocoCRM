@@ -167,7 +167,7 @@ export function bindRelated(
         );
         break;
       case 'crmWaNumbers':
-        protect(readers, admin, '/api/whatsapp/numbers', 'record-action', [
+        protect(readers, [], '/api/whatsapp/numbers', 'record-action', [
           '/api/whatsapp/numbers*',
         ]);
         break;

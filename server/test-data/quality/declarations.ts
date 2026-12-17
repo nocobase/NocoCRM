@@ -334,6 +334,16 @@ export const adminGrants = [
 ];
 export const conditions = [
   {
+    on: [
+      'PUT /api/whatsapp/numbers/{numberId}',
+      'DELETE /api/whatsapp/numbers/{numberId}',
+      'POST /api/whatsapp/numbers/{numberId}/check',
+    ],
+    reason:
+      'The demo number returns 404 even for administrators. Successful updates, deletions and checks cannot be verified without a real number, which could contact Meta.',
+    errors: [{ status: 404 }],
+  },
+  {
     on: ['/api/demoMode/*'],
     reason:
       'Demo Mode is off on this isolated instance; its configuration and data routes answer 404',
