@@ -101,6 +101,14 @@ import { jsonTextLike } from './json-text.js';
 // The approval statuses that carry a message, named by the status.
 const approvalEvents = ['pending', 'withdrawn', 'approved', 'rejected'];
 
+interface HistoryOptions {
+  page?: number;
+  pageSize?: number;
+  source?: string;
+  // Only the comments, for the comments beside a record's particulars.
+  action?: string;
+}
+
 export interface ListOptions {
   search?: string;
   status?: string;
@@ -903,7 +911,7 @@ export class CrmService {
         }
       }
     }
-    return { select, fields };
+    return { select, fields, unrestricted: access.scope === true };
   }
   // Where any of the fields holds the text, ignoring case. LIKE does so on
   // SQLite (for ASCII letters) and on MySQL (by its default collation), but
@@ -974,6 +982,33 @@ export class CrmService {
       );
     }
     return named;
+  }
+  // Decisions and history use the newest 1,000 matches, never a page count.
+  async recentRecords(
+    actor: Actor,
+    entity: Entity,
+    options: Pick<
+      ListOptions,
+      | 'ids'
+      | 'ownerId'
+      | 'approverId'
+      | 'leadId'
+      | 'companyId'
+      | 'opportunityId'
+    >,
+  ): Promise<CrmRecord[]> {
+    const { select } = await this.filtered(
+      actor,
+      entity,
+      options,
+      this.database.query(),
+    );
+    const rows = await select
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'asc')
+      .limit(1000)
+      .execute();
+    return rows.map((row) => decodeRow(row) as CrmRecord);
   }
   async list(
     actor: Actor,
@@ -1171,15 +1206,20 @@ export class CrmService {
     actor: Actor,
     entity: Entity,
     id: string,
-    options: {
-      page?: number;
-      pageSize?: number;
-      source?: string;
-      // Only the comments, for the comments beside a record's particulars.
-      action?: string;
-    } = {},
+    options: HistoryOptions = {},
   ): Promise<{ data: Row[]; total: number; page: number; pageSize: number }> {
     const subject = await this.get(actor, entity, id);
+    return this.recordHistory(actor, entity, id, subject, options);
+  }
+
+  private async recordHistory(
+    actor: Actor,
+    entity: Entity,
+    id: string,
+    subject: CrmRecord,
+    options: HistoryOptions,
+    linkedApprovals?: Promise<CrmRecord[]>,
+  ) {
     // Mail from before the record existed (mail-timeline.ts reaches 180
     // days back) is one entry at the end of its story, `mailBefore`, its
     // conversations inside, rather than one entry per conversation, under
@@ -1225,9 +1265,9 @@ export class CrmService {
     )[entity];
     const tasks = new Map<string, CrmRecord>();
     if (link && options.action !== 'comment')
-      for (const task of (
-        await this.list(actor, 'tasks', { [link]: id, pageSize: 1000 })
-      ).data)
+      for (const task of await this.recentRecords(actor, 'tasks', {
+        [link]: id,
+      }))
         tasks.set(toText(task.id), task);
     const taskIds = [...tasks.keys()];
     // A deal's approvals the reader may read: submitted, decided and
@@ -1235,12 +1275,10 @@ export class CrmService {
     // changes: an approval's AI review stays its approver's.
     const approvals = new Map<string, CrmRecord>();
     if (entity === 'opportunities' && options.action !== 'comment')
-      for (const approval of (
-        await this.list(actor, 'approvals', {
+      for (const approval of await (linkedApprovals ??
+        this.recentRecords(actor, 'approvals', {
           opportunityId: id,
-          pageSize: 1000,
-        })
-      ).data)
+        })))
         approvals.set(toText(approval.id), approval);
     const approvalIds = [...approvals.keys()];
     const taskFields = taskIds.length
@@ -1557,83 +1595,54 @@ export class CrmService {
       });
     return { data, total, page, pageSize };
   }
+  // Keep permission predicates in SQL: they can use columns the reader
+  // cannot see. A scoped action matches at most the same primary key.
+  private async detailRecord(actor: Actor, entity: Entity, id: string) {
+    const read = await conditions(actor, entity, 'read');
+    const fields = outputFields(entity, read);
+    if (!fields.length) throw new CrmError('forbidden', 403);
+    const table = definitions[entity].table;
+    let select = this.database
+      .query()
+      .selectFrom(`${table} as subject`)
+      .select(fields.map((field) => `subject.${field}`))
+      .where('subject.id', '=', id)
+      .where((eb) => compileFilter(eb, read.scope, 'subject'));
+    const check = async (action: 'update' | 'delete', alias: string) => {
+      try {
+        const access = await conditions(actor, entity, action);
+        if (access.scope === true) return true;
+        select = select
+          .leftJoin(`${table} as ${alias}`, (join) =>
+            join
+              .onRef(`${alias}.id`, '=', 'subject.id')
+              .on((eb) => compileFilter(eb, access.scope, alias)),
+          )
+          .select(`${alias}.id as ${alias}Id`);
+      } catch (error) {
+        if (!(error instanceof CrmError && error.code === 'forbidden'))
+          throw error;
+      }
+      return false;
+    };
+    const editAll = await check('update', 'editable');
+    const deleteAll = await check('delete', 'deletable');
+    const row = await select.executeTakeFirst();
+    if (!row) throw new CrmError('notFound', 404);
+    const { editableId, deletableId, ...visible } = row;
+    return {
+      record: decodeRow(visible) as CrmRecord,
+      canEdit: editAll || editableId != null,
+      canDelete: deleteAll || deletableId != null,
+    };
+  }
+
   // The record with the first page of its history and of each related list;
   // the page asks for further pages through the list and history endpoints.
   async detail(actor: Actor, entity: Entity, id: string): Promise<Row> {
-    const record = await this.get(actor, entity, id);
-    const historyPage = await this.historyOf(actor, entity, id);
-    const history = historyPage.data;
-    const historyTotal = historyPage.total;
-    const related: Partial<Record<Entity, CrmRecord[]>> = {};
-    const relatedTotals: Partial<Record<Entity, number>> = {};
-    const firstPage = async (
-      child: Entity,
-      options: ListOptions,
-    ): Promise<void> => {
-      const result = await this.list(actor, child, {
-        ...options,
-        pageSize: RELATED_PAGE,
-      });
-      related[child] = result.data;
-      relatedTotals[child] = result.total;
-    };
-    const link: ListOptions =
-      entity === 'leads'
-        ? { leadId: id }
-        : entity === 'companies'
-          ? { companyId: id }
-          : entity === 'opportunities'
-            ? { opportunityId: id }
-            : entity === 'contacts'
-              ? { contactId: id }
-              : {};
-    if (['leads', 'companies', 'contacts', 'opportunities'].includes(entity))
-      await firstPage('tasks', { ...link, sort: 'dueAt' });
-    if (entity === 'companies') {
-      await firstPage('contacts', { companyId: id });
-      await firstPage('opportunities', { companyId: id });
-    }
-    // Where the object came from: the leads whose conversion produced it.
-    // Read for the "converted from" line, and on companies for the delete check.
-    const convertedBy: Partial<Record<Entity, string>> = {
-      companies: 'convertedCompanyId',
-      contacts: 'convertedContactId',
-      opportunities: 'convertedOpportunityId',
-    };
-    const convertedField = convertedBy[entity];
-    if (convertedField) {
-      const leadAccess = await conditions(actor, 'leads', 'read');
-      related.leads = await this.database
-        .query()
-        .selectFrom('crmLeads')
-        .select(outputFields('leads', leadAccess))
-        .where(convertedField, '=', id)
-        .where((eb) => compileFilter(eb, leadAccess.scope))
-        .execute();
-    }
-    if (entity === 'contacts')
-      await firstPage('opportunities', { contactId: id });
-    if (entity === 'opportunities') {
-      await firstPage('approvals', { opportunityId: id });
-      // The people a deal can involve come from its company; the page
-      // offers the first of them and asks for more on demand.
-      if (record.companyId)
-        await firstPage('contacts', { companyId: toText(record.companyId) });
-    }
-    let canEdit = false;
-    let canDelete = false;
-    try {
-      await this.get(actor, entity, id, this.database.query(), 'update');
-      canEdit = true;
-    } catch {
-      /* Unauthorized controls are hidden; APIs check again. */
-    }
-    try {
-      await this.get(actor, entity, id, this.database.query(), 'delete');
-      canDelete = true;
-    } catch {
-      /* Same boundary as update. */
-    }
+    const subject = await this.detailRecord(actor, entity, id);
+    const { record } = subject;
+    let { canEdit, canDelete } = subject;
     if (entity === 'leads' && record.status === 'converted')
       canEdit = canDelete = false;
     if (entity === 'approvals') {
@@ -1645,26 +1654,116 @@ export class CrmService {
         canDelete &&
         (canEdit || (await capability(actor, 'manage', 'settings')));
     }
-    // Counts of what would block a delete, keyed by child object, so the
-    // confirmation dialog can name them instead of failing afterwards.
+    const related: Partial<Record<Entity, CrmRecord[]>> = {};
+    const relatedTotals: Partial<Record<Entity, number>> = {};
     const blockers: Partial<Record<Entity, number>> = {};
-    if (canDelete) {
-      const query = this.database.query();
-      for (const [child, field] of deletionChecks(entity)) {
-        const row = await query
-          .selectFrom(definitions[child].table)
-          .select((eb) => [eb.fn.countAll().as('n')])
-          .where(field, '=', id)
-          .executeTakeFirst();
-        const n = Number(row?.n ?? 0);
-        if (n) blockers[child] = n;
+    const query = this.database.query();
+    const checks = new Map(canDelete ? deletionChecks(entity) : []);
+    // Only a complete read scope on the very same foreign key can replace
+    // a delete check. Hidden rows still prevent deletion.
+    const reuseTotal = (child: Entity, field: string, total: number) => {
+      if (checks.get(child) !== field) return;
+      checks.delete(child);
+      if (total) blockers[child] = total;
+    };
+    const firstPage = async (child: Entity, options: ListOptions) => {
+      const result = await this.list(actor, child, {
+        ...options,
+        pageSize: RELATED_PAGE,
+      });
+      related[child] = result.data;
+      relatedTotals[child] = result.total;
+    };
+    const byParent = async (
+      child: Entity,
+      field: 'companyId' | 'opportunityId',
+      parent: string,
+    ) => {
+      const { select, unrestricted } = await this.filtered(
+        actor,
+        child,
+        { [field]: parent },
+        query,
+      );
+      // History needs the newest 1,000 approvals. The related tab shows
+      // the first page of that same ordering.
+      const limit = child === 'approvals' ? 1000 : RELATED_PAGE;
+      const rows = await select
+        .orderBy('createdAt', 'desc')
+        .orderBy('id', 'asc')
+        .limit(limit + 1)
+        .execute();
+      let total = rows.length;
+      if (total > limit) {
+        const count = await select
+          .clearSelect()
+          .select((eb) => [eb.fn.countAll().as('total')])
+          .executeTakeFirstOrThrow();
+        total = Number(count.total);
       }
+      const data = rows
+        .slice(0, limit)
+        .map((row) => decodeRow(row) as CrmRecord);
+      related[child] = data.slice(0, RELATED_PAGE);
+      relatedTotals[child] = total;
+      if (unrestricted && parent === id) reuseTotal(child, field, total);
+      return data;
+    };
+    const convertedFrom = async (field: string) => {
+      const access = await conditions(actor, 'leads', 'read');
+      related.leads = await query
+        .selectFrom('crmLeads')
+        .select(outputFields('leads', access))
+        .where(field, '=', id)
+        .where((eb) => compileFilter(eb, access.scope))
+        .execute();
+      if (access.scope === true)
+        reuseTotal('leads', field, related.leads.length);
+    };
+    const pages: Promise<unknown>[] = [];
+    let approvals: Promise<CrmRecord[]> | undefined;
+    if (entity === 'leads')
+      pages.push(firstPage('tasks', { leadId: id, sort: 'dueAt' }));
+    if (entity === 'companies')
+      pages.push(
+        firstPage('tasks', { companyId: id, sort: 'dueAt' }),
+        byParent('contacts', 'companyId', id),
+        byParent('opportunities', 'companyId', id),
+        convertedFrom('convertedCompanyId'),
+      );
+    if (entity === 'contacts')
+      pages.push(
+        firstPage('tasks', { contactId: id, sort: 'dueAt' }),
+        firstPage('opportunities', { contactId: id }),
+        convertedFrom('convertedContactId'),
+      );
+    if (entity === 'opportunities') {
+      approvals = byParent('approvals', 'opportunityId', id);
+      pages.push(
+        firstPage('tasks', { opportunityId: id, sort: 'dueAt' }),
+        approvals,
+        convertedFrom('convertedOpportunityId'),
+      );
+      if (record.companyId)
+        pages.push(byParent('contacts', 'companyId', toText(record.companyId)));
+    }
+    const [{ data: history, total: historyTotal }] = await Promise.all([
+      this.recordHistory(actor, entity, id, record, {}, approvals),
+      ...pages,
+    ]);
+    for (const [child, field] of checks) {
+      const row = await query
+        .selectFrom(definitions[child].table)
+        .select((eb) => [eb.fn.countAll().as('n')])
+        .where(field, '=', id)
+        .executeTakeFirst();
+      const n = Number(row?.n ?? 0);
+      if (n) blockers[child] = n;
     }
     // What deleting a contact would edit rather than block: the opportunities
     // that list it. Counted by reading, as the lists are JSON.
     const unlinks: Partial<Record<Entity, number>> = {};
     if (canDelete && entity === 'contacts') {
-      const query = this.database.query();
       for (const [child, table, field] of [
         ['opportunities', 'crmOpportunities', 'contacts'],
       ] as const) {
