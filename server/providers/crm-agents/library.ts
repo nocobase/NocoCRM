@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
-import type { DatabaseManager } from '@nocobase/db';
+import {
+  isUniqueConstraintViolation,
+  type DatabaseManager,
+} from '@nocobase/db';
+import type { Logger } from '@nocobase/logging';
 import { METHOD_SKILLS } from './skill.js';
 
 // @temporary(nocobase-official): an application cannot ship skills into the
@@ -23,10 +27,37 @@ import { METHOD_SKILLS } from './skill.js';
 
 export const SKILLS_MARKER = 'agents-skills-v1';
 
+type SkillLogger = Pick<Logger, 'warn'>;
+
+// Error messages may include the skill's contents.
+function failureCode(error: unknown): string {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    typeof error.code === 'string'
+  )
+    return error.code;
+  return error instanceof Error ? error.name : typeof error;
+}
+
+async function shippedSkill(dir: string, slug: string, logger: SkillLogger) {
+  try {
+    return await readFile(join(dir, slug, 'SKILL.md'), 'utf8');
+  } catch (error) {
+    logger.warn(
+      { slug, code: failureCode(error) },
+      'Could not read shipped CRM skill',
+    );
+    return null;
+  }
+}
+
 export async function provisionSkills(
   agents: Agents,
   database: DatabaseManager,
   dir: string,
+  logger: SkillLogger,
 ): Promise<void> {
   const query = database.query();
   const marker = await query
@@ -46,15 +77,20 @@ export async function provisionSkills(
           updatedAt: new Date(),
         })
         .execute();
-    } catch {
+    } catch (error) {
+      if (!isUniqueConstraintViolation(error))
+        logger.warn(
+          { code: failureCode(error) },
+          'Could not initialize CRM skill marker',
+        );
       return;
     }
   // Only the skills never put there: one whose id the marker holds stays as
   // an administrator left it, deleted included, while one that could not be
   // read at an earlier start (a deployment built without the files) is added
   // now.
-  const known = skillIdsOf(marker?.value);
-  await updateShipped(agents, known, dir);
+  const known = marker ? skillIdsOf(marker.value, logger) : {};
+  await updateShipped(agents, known, dir, logger);
   const missing = METHOD_SKILLS.filter((slug) => !known[slug]);
   if (!missing.length) return;
   // One a person added under the same name before is taken as it is.
@@ -68,9 +104,7 @@ export async function provisionSkills(
       added[slug] = existing;
       continue;
     }
-    const content = await readFile(join(dir, slug, 'SKILL.md'), 'utf8').catch(
-      () => null,
-    );
+    const content = await shippedSkill(dir, slug, logger);
     if (!content) continue;
     added[slug] = (await agents.skills.create(null, { content })).id;
   }
@@ -93,13 +127,17 @@ async function updateShipped(
   agents: Agents,
   ids: Record<string, string>,
   dir: string,
+  logger: SkillLogger,
 ): Promise<void> {
   for (const [slug, id] of Object.entries(ids)) {
-    const content = await readFile(join(dir, slug, 'SKILL.md'), 'utf8').catch(
-      () => null,
-    );
+    const content = await shippedSkill(dir, slug, logger);
     if (!content) continue;
-    const skill = await agents.skills.get(id).catch(() => null);
+    const skill = await agents.skills.get(id).catch((error: unknown) => {
+      const code = failureCode(error);
+      if (code !== 'SKILL_NOT_FOUND')
+        logger.warn({ slug, code }, 'Could not load CRM skill');
+      return null;
+    });
     if (
       !skill ||
       skill.slug !== slug ||
@@ -111,13 +149,22 @@ async function updateShipped(
     if (versions.some((version) => version.createdById !== null)) continue;
     await agents.skills
       .save(id, null, { content, files: [], expectedRevision: skill.version })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        const code = failureCode(error);
+        if (code !== 'REVISION_CONFLICT')
+          logger.warn({ slug, code }, 'Could not update CRM skill');
+      });
   }
 }
 
-function skillIdsOf(value: unknown): Record<string, string> {
+function skillIdsOf(
+  value: unknown,
+  logger: SkillLogger,
+): Record<string, string> {
   try {
-    const ids = (JSON.parse(String(value)) as { skillIds?: unknown }).skillIds;
+    const parsed: unknown =
+      typeof value === 'string' ? JSON.parse(value) : value;
+    const ids = (parsed as { skillIds?: unknown }).skillIds;
     return ids && typeof ids === 'object'
       ? Object.fromEntries(
           Object.entries(ids).filter(
@@ -127,6 +174,7 @@ function skillIdsOf(value: unknown): Record<string, string> {
         )
       : {};
   } catch {
+    logger.warn('Could not parse CRM skill marker');
     return {};
   }
 }

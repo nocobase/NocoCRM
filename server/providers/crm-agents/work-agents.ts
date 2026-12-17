@@ -1,6 +1,7 @@
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { Skill } from '@nocobase/app-plugin-agents/shared/skills';
 import type { DatabaseManager } from '@nocobase/db';
+import { upsertCrmSetting } from '../crm/upsert-setting.js';
 import { BACKGROUND_INSTRUCTIONS } from './background.js';
 
 // The CRM's work agents, one for each kind of work the AI does on its own,
@@ -157,26 +158,6 @@ async function readStored(database: DatabaseManager): Promise<Stored | null> {
   return row ? storedOf(row.value) : null;
 }
 
-async function writeStored(
-  database: DatabaseManager,
-  stored: Stored,
-  exists: boolean,
-): Promise<void> {
-  const query = database.query();
-  const value = JSON.stringify(stored);
-  if (exists)
-    await query
-      .updateTable('crmSettings')
-      .set({ value, updatedAt: new Date() })
-      .where('id', '=', WORK_AGENTS_SETTINGS)
-      .execute();
-  else
-    await query
-      .insertInto('crmSettings')
-      .values({ id: WORK_AGENTS_SETTINGS, value, updatedAt: new Date() })
-      .execute();
-}
-
 // What an administrator set for each work.
 export async function workAgentSettings(
   database: DatabaseManager,
@@ -191,30 +172,23 @@ export async function saveWorkAgent(
   work: Work,
   setting: Omit<WorkAgentSetting, 'skills'> & { skills?: string[] | null },
 ): Promise<void> {
-  const stored = await readStored(database);
   const instructions = setting.instructions?.trim()
     ? setting.instructions.trim()
     : null;
-  await writeStored(
-    database,
-    {
-      version: 1,
-      works: {
-        ...stored?.works,
-        [work]: {
-          model: setting.model,
-          // The shipped text kept as such, so a later release's applies.
-          instructions:
-            instructions === workInstructions(work) ? null : instructions,
-          skills:
-            setting.skills === undefined
-              ? (stored?.works[work]?.skills ?? null)
-              : setting.skills,
-        },
-      },
-    },
-    stored !== null,
-  );
+  await upsertCrmSetting(database, WORK_AGENTS_SETTINGS, (current) => {
+    const stored = storedOf(current);
+    stored.works[work] = {
+      model: setting.model,
+      // The shipped text kept as such, so a later release's applies.
+      instructions:
+        instructions === workInstructions(work) ? null : instructions,
+      skills:
+        setting.skills === undefined
+          ? (stored.works[work]?.skills ?? null)
+          : setting.skills,
+    };
+    return stored;
+  });
 }
 
 // Every chat model of the enabled services, in their order (no provider

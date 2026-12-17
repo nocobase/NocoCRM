@@ -1,5 +1,6 @@
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { DatabaseManager } from '@nocobase/db';
+import { upsertCrmSetting } from '../crm/upsert-setting.js';
 import { chatModels } from './work-agents.js';
 
 // The models a conversation with the assistant may answer with, as an
@@ -93,27 +94,10 @@ export async function saveAssistantModels(
     !(models.length ? models : offered).includes(setting.defaultModel)
   )
     return { invalid: 'defaultModel' };
-  const value = JSON.stringify({
+  await upsertCrmSetting(database, ASSISTANT_MODELS, {
     version: 1,
     models,
     defaultModel: setting.defaultModel,
   });
-  const query = database.query();
-  const exists = await query
-    .selectFrom('crmSettings')
-    .select('id')
-    .where('id', '=', ASSISTANT_MODELS)
-    .executeTakeFirst();
-  if (exists)
-    await query
-      .updateTable('crmSettings')
-      .set({ value, updatedAt: new Date() })
-      .where('id', '=', ASSISTANT_MODELS)
-      .execute();
-  else
-    await query
-      .insertInto('crmSettings')
-      .values({ id: ASSISTANT_MODELS, value, updatedAt: new Date() })
-      .execute();
   return null;
 }

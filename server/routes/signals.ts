@@ -1,4 +1,5 @@
 import type { Application } from '@nocobase/app-server/application';
+import { loggingToken } from '@nocobase/app-server/logging';
 import {
   apiErrorResponse,
   apiErrorResponses,
@@ -44,6 +45,23 @@ export function registerSignalRoutes(
   router: Hono<CrmEnv>,
 ): void {
   const signals = () => app.container.resolve(companySignalsToken);
+  // A failed delivery can include the conversation text in the database error.
+  const deliveryFailed =
+    (conversationId: string | null, companyId?: string) => (error: unknown) => {
+      app.container
+        .resolve(loggingToken)
+        .getLogger('crm-agents')
+        .warn(
+          {
+            conversationId,
+            companyId,
+            errorType: error instanceof Error ? error.name : typeof error,
+          },
+          companyId
+            ? 'Could not deliver company signal check result'
+            : 'Could not deliver company lookup result',
+        );
+    };
   const tags = ['Companies'];
   router.post(
     '/companies/capture',
@@ -110,7 +128,7 @@ export function registerSignalRoutes(
           (profile) => tell(profile),
           (error: unknown) => tell({ error }),
         )
-        .catch(() => undefined);
+        .catch(deliveryFailed(conversationId));
       return c.json({ data: { started: true } }, 202);
     },
   );
@@ -237,7 +255,7 @@ export function registerSignalRoutes(
           (result) => tell(result),
           (error: unknown) => tell({ error }),
         )
-        .catch(() => undefined);
+        .catch(deliveryFailed(conversationId, companyId));
       return c.json({ data: { started: true } }, 202);
     },
   );

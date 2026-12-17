@@ -114,6 +114,7 @@ export default class CrmAgentsProvider extends ServiceProvider<Application> {
       // Beside the compiled server, as the background runs read them: a
       // host may start the application from another root (NocoBase Studio).
       SKILLS_DIR,
+      this.app.container.resolve(loggingToken).getLogger('crm-agents'),
     );
     // The demo's conversations imported where no model was set up, which
     // the plugin will not read while they name none (placeholder-model.ts).

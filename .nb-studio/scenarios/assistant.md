@@ -20,6 +20,11 @@ function: AI assistant
     "expected": "The assistant's answer appears in the conversation for that record."
   },
   {
+    "key": "assistant.record-link",
+    "title": "Open a record from an assistant response",
+    "expected": "The link opens the correct record at its current address under the application base path. A suggestion link focuses the referenced card."
+  },
+  {
     "key": "assistant.suggestion-access",
     "title": "Ask Sales Expert to show an existing suggestion",
     "expected": "Only a reader with access to the record and its suggestion can see the card. Other users are denied access even when no conversation is running.",
