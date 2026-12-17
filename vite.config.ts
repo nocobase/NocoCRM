@@ -1,7 +1,7 @@
 import { createAppViteConfig } from '@nocobase/dev-config/vite/app';
 import { loadAppVitePlugins } from '@nocobase/dev-config/vite/plugins';
 import path from 'path';
-import { runnerImport } from 'vite';
+import { localeAssets } from './scripts/locale-assets.js';
 import {
   createDevClientConfigPlugin,
   createDevProxy,
@@ -28,56 +28,11 @@ export default createAppViteConfig(async (environment) => {
   const viteHmrHost = env.APP_VITE_HMR_HOST;
   const viteDevPort = numberFromEnv(env.APP_VITE_DEV_PORT) ?? 5173;
 
-  const loadDictionary = () =>
-    runnerImport<typeof import('./client/locales/crm/index.js')>(
-      path.resolve(__dirname, 'client/locales/crm/index.ts'),
-      { configFile: false, envFile: false },
-    );
-  let dictionary: ReturnType<typeof loadDictionary> | undefined;
-
   return {
     root: __dirname,
     ...(command === 'build' ? { base: env.CDN_BASE_URL?.trim() || './' } : {}),
     plugins: [
-      // The editable CRM dictionary pairs English and Chinese. Evaluate it
-      // at build time so each lazy locale loads only its own strings.
-      {
-        name: 'crm-locale-split',
-        apply: 'build',
-        enforce: 'pre',
-        // The shell asks all registered plugins for the same locale together.
-        // Group by language without merging unrelated routes into the entry.
-        outputOptions(options) {
-          if (options.inlineDynamicImports || options.manualChunks) return;
-          return {
-            ...options,
-            onlyExplicitManualChunks: true,
-            manualChunks(id) {
-              const locale =
-                /\/node_modules\/@nocobase\/app-plugin-[^/]+\/(?:client\/|shared\/)?locales\/(?:[^/]+\.)?([a-z]{2}-[A-Z]{2})\.ts$/.exec(
-                  id,
-                );
-              // Authentication imports its English errors synchronously.
-              if (locale && !id.includes('/app-plugin-authentication/'))
-                return `plugins-${locale[1]}`;
-            },
-          };
-        },
-        resolveId(source, importer) {
-          if (source !== './crm/index.js' || !importer) return;
-          if (importer.endsWith('/client/locales/en-US.ts'))
-            return '\0crm:en-US';
-          if (importer.endsWith('/client/locales/zh-CN.ts'))
-            return '\0crm:zh-CN';
-        },
-        async load(id) {
-          if (id !== '\0crm:en-US' && id !== '\0crm:zh-CN') return;
-          dictionary ??= loadDictionary();
-          const { module } = await dictionary;
-          const key = id === '\0crm:en-US' ? 'crmEn' : 'crmZh';
-          return `export const ${key} = ${JSON.stringify(module[key])};`;
-        },
-      },
+      localeAssets(__dirname),
       ...(await loadAppVitePlugins({ appRoot: __dirname, environment })),
       ...(devClientConfig ? [devClientConfig] : []),
     ],
