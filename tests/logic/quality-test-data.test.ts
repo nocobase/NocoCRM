@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { register } from 'tsx/esm/api';
 import { expect, it } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
@@ -104,7 +105,7 @@ async function checkDemoNumber(manifest: QualityManifest, call: Call) {
     manifest.protected.find(
       (p) => p.entity === 'crmWaNumbers' && p.id === numberId,
     ),
-  ).toMatchObject({ write: [], on: ['/api/whatsapp/numbers*'] });
+  ).toMatchObject({ write: [] });
   const numberPath = '/api/whatsapp/numbers/{numberId}';
   for (const operation of [
     `PUT ${numberPath}`,
@@ -185,6 +186,60 @@ async function checkAiWrites(
   expect(mismatches).toEqual([]);
 }
 
+type ApiDocument = {
+  paths: Record<string, Record<string, { 'x-cli'?: { action?: string } }>>;
+};
+
+function checkManifestOperations(
+  manifest: QualityManifest,
+  document: ApiDocument,
+) {
+  const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
+    Object.entries(methods).map(([method, operation]) => ({
+      path,
+      key: method.toUpperCase() + ' ' + path,
+      action: operation['x-cli']?.action,
+    })),
+  );
+  const matches = (pattern: string, op: (typeof operations)[number]) =>
+    [op.key, op.path].some((key) =>
+      pattern.endsWith('*')
+        ? key.startsWith(pattern.slice(0, -1))
+        : key === pattern,
+    );
+  for (const op of operations) {
+    if (
+      op.action &&
+      !manifest.authentication.signedInActions.includes(op.action)
+    )
+      continue;
+    expect(
+      manifest.declarations.some(
+        (d) =>
+          (d.action || (d.access && d.reason)) &&
+          d.on.some((pattern) => matches(pattern, op)),
+      ),
+    ).toBe(true);
+  }
+  // The scanner indexes markers by the base record, then applies matching overrides.
+  const base = manifest.protected.filter((entry) => !entry.on);
+  const ids = new Set(base.map((entry) => entry.id));
+  expect(ids.size).toBe(base.length);
+  for (const entry of manifest.protected) expect(ids.has(entry.id)).toBe(true);
+  const patterns = new Set([
+    ...Object.keys(manifest.bindings.paths),
+    ...manifest.protected.flatMap((entry) => entry.on ?? []),
+    ...manifest.declarations.flatMap((entry) => entry.on),
+    ...manifest.conditions.flatMap((entry) => entry.on),
+    ...manifest.disposableIdentities.map((entry) => entry.operation),
+  ]);
+  expect(
+    [...patterns].filter(
+      (pattern) => !operations.some((op) => matches(pattern, op)),
+    ),
+  ).toEqual([]);
+}
+
 test(
   'builds the quality dataset at startup, matching what the API enforces',
   { timeout: 300_000 },
@@ -225,7 +280,30 @@ test(
         'crm.sales/approve',
       ]),
     );
-    expect(identity('member').grants).toEqual(['crm.colleagues/view']);
+    expect(identity('member').grants).toEqual([
+      'agents.agents/view',
+      'crm.colleagues/view',
+    ]);
+    const admin = identity('administrator').grants;
+    expect(admin).toEqual(
+      expect.arrayContaining([
+        'user/read',
+        'agents.agents/view',
+        'page:mail.workspace/access',
+        'settings:mail.admin/manage',
+        'mail:mail.management/view',
+        'mail:mail.management/process',
+        'settings:crm/manage',
+        'user/manage',
+      ]),
+    );
+    expect(new Set(admin).size).toBe(admin.length);
+    for (const action of [
+      'agents.runs/self',
+      'config.application/read',
+      'config.application/update',
+    ])
+      expect(admin).not.toContain(action);
     // Four owners, a record of each kind apiece and a spare nothing refers to.
     for (const table of [
       'crmCompanies',
@@ -375,27 +453,28 @@ test(
       ).toEqual([]);
     const document = (await (
       await call('administrator', 'GET', '/api/swagger')
-    ).json()) as {
-      paths: Record<string, Record<string, { 'x-cli'?: { action?: string } }>>;
-    };
-    for (const [path, methods] of Object.entries(document.paths))
-      for (const [method, operation] of Object.entries(methods)) {
-        if (operation['x-cli']?.action) continue;
-        const operationKey = method.toUpperCase() + ' ' + path;
-        expect(
-          manifest.declarations.some(
-            (d) =>
-              (d.action || (d.access && d.reason)) &&
-              d.on.some((pattern) =>
-                [operationKey, path].some((k) =>
-                  pattern.endsWith('*')
-                    ? k.startsWith(pattern.slice(0, -1))
-                    : k === pattern,
-                ),
-              ),
-          ),
-        ).toBe(true);
-      }
+    ).json()) as ApiDocument;
+    checkManifestOperations(manifest, document);
+    for (const key of keys) {
+      const available = await call(key, 'GET', '/api/agents/available');
+      expect(available.ok).toBe(
+        identity(key).grants.includes('agents.agents/view'),
+      );
+      const colleagues = await call(key, 'GET', '/api/colleagues');
+      expect(colleagues.ok).toBe(
+        identity(key).grants.includes('crm.leads/view'),
+      );
+    }
+    // Without a run's conversation this operation returns 200 but shows
+    // nothing, even to a caller without access to the suggestion.
+    for (const key of ['member', 'otherRepresentative']) {
+      const response = await call(
+        key,
+        'POST',
+        `/api/decisions/${manifest.bindings.values.entryId}/show`,
+      );
+      expect(await response.json()).toEqual({ data: { shown: false } });
+    }
     expect(manifest.bindings.values.scheduleId).toBeTruthy();
     expect(manifest.bindings.writes.userId).toBeTruthy();
     expect(manifest.identities.map((i) => i.id)).not.toContain(
@@ -543,6 +622,47 @@ test(
     await checkAiWrites(app, manifest, call);
   },
 );
+
+// Studio supplies its scanner separately. Give its writes a fresh app and
+// forward every request through the app's own base path and authentication.
+const engine = process.env.QUALITY_PERMISSION_ENGINE;
+if (engine)
+  test('Studio reads the complete quality manifest', async ({
+    app,
+    testApp,
+  }) => {
+    const { scanPermissions } = await import(pathToFileURL(engine).href);
+    const manifest = JSON.parse(
+      await readFile(app.paths.storage('quality/manifest.json'), 'utf8'),
+    ) as QualityManifest;
+    const report = await scanPermissions({
+      manifest,
+      secrets: { QUALITY_SEED_PASSWORD: password },
+      origin,
+      request: (path: string, init: RequestInit) =>
+        testApp.fetch(
+          new Request(origin + testApp.publicBasePath + path, init),
+        ),
+    });
+    // This checks manifest compatibility. Keep the separate authorization
+    // findings visible without logging response bodies or session data.
+    console.info('Permission scan', report.summary);
+    expect(report.identities).toEqual(
+      manifest.identities.map(({ key }) =>
+        expect.objectContaining({ key, signedIn: true }),
+      ),
+    );
+    const sessions = report.log
+      .filter(
+        (r: { target: string; status: number }) =>
+          r.target === manifest.authentication.session.path && r.status === 200,
+      )
+      .map((r: { identity: string }) => r.identity);
+    for (const { key } of manifest.disposableIdentities)
+      expect(sessions).toContain(key);
+    expect(report.coverage).toMatchObject({ unused: [], uncovered: [] });
+    expect(report.coverage.operations).toBeGreaterThan(0);
+  });
 
 test('refuses a database holding business data it did not write', async ({
   app,
