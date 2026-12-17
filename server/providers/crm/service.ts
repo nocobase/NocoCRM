@@ -97,6 +97,7 @@ import {
   type Entity,
   type NotificationKind,
 } from './schema.js';
+import { capabilityActions } from './resources.js';
 import { jsonTextLike } from './json-text.js';
 
 // The approval statuses that carry a message, named by the status.
@@ -407,7 +408,7 @@ export class CrmService {
           prepared.decisions![`${toText(entity)}.${toText(action)}`] = null;
         }
       }
-    for (const action of ['assign', 'approve', 'export'])
+    for (const action of capabilityActions)
       prepared.capabilities![`sales.${toText(action)}`] = await capability(
         actor,
         action,

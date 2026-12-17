@@ -4547,6 +4547,29 @@ describe('CRM API security and domain rules', () => {
 });
 
 describe('CRM skills', () => {
+  it('snapshots the current WhatsApp reply permission for a sales representative', async () => {
+    const role = (await authorization.permissionSets.get(
+      roleKey('sales-representative'),
+    ))!;
+    const allowed = () =>
+      service.mutate(actor('rep'), (prepared) =>
+        capability(prepared, 'sendWhatsApp'),
+      );
+    expect(await allowed()).toBe(true);
+    try {
+      await authorization.permissionSets.update(role.key, {
+        ...role,
+        grants: role.grants.filter(
+          (grant) => grant.resource.id !== 'crm.sales',
+        ),
+      });
+      await provisionCrm(authorization, database);
+      expect(await allowed()).toBe(false);
+    } finally {
+      await authorization.permissionSets.update(role.key, role);
+    }
+  });
+
   it('gives existing sales roles the waiting-on-me page once', async () => {
     for (const role of ['sales-representative', 'sales-manager']) {
       const set = (await authorization.permissionSets.get(roleKey(role)))!;
@@ -4558,6 +4581,15 @@ describe('CRM skills', () => {
         ),
       });
     }
+    // Without resetting the marker, an administrator's removal survives boot.
+    await provisionCrm(authorization, database);
+    for (const role of ['sales-representative', 'sales-manager'])
+      expect(
+        (await authorization.permissionSets.get(roleKey(role)))!.grants.some(
+          (g) =>
+            g.resource.type === 'page' && g.resource.id === 'crm-decisions',
+        ),
+      ).toBe(false);
     await database
       .query()
       .deleteFrom('crmSettings')
