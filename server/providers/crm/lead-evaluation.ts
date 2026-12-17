@@ -1543,6 +1543,7 @@ export class LeadEvaluator {
                 ...cleanEnrich(
                   citedFindings(parsed.data.enrich, research?.pages ?? []),
                   lead,
+                  settings.options,
                 ),
                 ...lastLookUp.items,
               ].filter(
@@ -1985,6 +1986,7 @@ const NOTHING =
 export function cleanEnrich(
   found: readonly { field: string; value: string; source: string | null }[],
   lead: CrmRecord,
+  options: CrmSettings['options'],
 ): Enrichment[] {
   const out: Enrichment[] = [];
   const byField = new Map(found.map((item) => [item.field, item]));
@@ -2016,9 +2018,11 @@ export function cleanEnrich(
         ? raw.slice(0, TEXT_LIMIT)
         : undefined;
     else if (item.field === 'industry')
-      value = industries.includes(raw) ? raw : undefined;
+      value = (options.industry ?? industries).includes(raw) ? raw : undefined;
     else if (item.field === 'employees')
-      value = employeeRanges.includes(raw) ? raw : undefined;
+      value = (options.employees ?? employeeRanges).includes(raw)
+        ? raw
+        : undefined;
     else if (item.field === 'country')
       value = isCountry(raw.toUpperCase()) ? raw.toUpperCase() : undefined;
     else if (item.field === 'state')
@@ -2037,7 +2041,7 @@ export function cleanEnrich(
         ? raw.toLowerCase().slice(0, TEXT_LIMIT)
         : undefined;
     else if (item.field === 'source')
-      value = sources.includes(raw) ? raw : undefined;
+      value = (options.source ?? sources).includes(raw) ? raw : undefined;
     else
       value = raw.slice(
         0,

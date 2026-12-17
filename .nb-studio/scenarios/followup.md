@@ -17,7 +17,7 @@ function: AI follow-up
   {
     "key": "followup.enrich",
     "title": "Accept selected lead details",
-    "expected": "Only the selected suggested fields change on the lead."
+    "expected": "Only the selected details change on the lead. Industry, employee count, and source suggestions include valid custom options and exclude values outside the current lists."
   },
   {
     "key": "followup.decline",
@@ -42,7 +42,13 @@ function: AI follow-up
   {
     "key": "followup.fields",
     "title": "Accept selected deal details",
-    "expected": "The saved opportunity contains the accepted field values."
+    "expected": "The saved opportunity contains the selected values. Currency, business type, and source suggestions include valid custom options and exclude values outside the current lists."
+  },
+  {
+    "key": "followup.deal-company",
+    "title": "Accept an opportunity recommendation that includes company details",
+    "permission": true,
+    "expected": "An opportunity editor can accept the recommendation even when the company or a selected field is read-only. The company stays unchanged in that case. With write access, the selected company details are saved, including valid custom industry and employee count options."
   },
   {
     "key": "followup.approval",
