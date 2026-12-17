@@ -55,6 +55,9 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
   // Completed model results. Only a human decision is pending.
   const results = {
     leads: {
+      enrich: [
+        { field: 'jobTitle', value: 'Director', source: 'Quality note' },
+      ],
       recommendation: 'follow',
       grade: 'B',
       reasons: [],
@@ -64,6 +67,9 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
       questions: [],
     },
     opportunities: {
+      enrich: [
+        { field: 'industry', value: 'technology', source: 'Quality note' },
+      ],
       recommendation: 'continue',
       confidence: 'medium',
       stage: null,

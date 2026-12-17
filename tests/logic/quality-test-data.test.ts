@@ -427,7 +427,22 @@ test(
     const authz = app.container.resolve(authorizationToken);
     const query = crm.database.query();
     for (const [table, rows] of Object.entries(manifest.entities)) {
-      const persisted = await query.selectFrom(table).selectAll().execute();
+      let select = query.selectFrom(table).selectAll();
+      if (
+        [
+          'agAgents',
+          'agSkills',
+          'agSkillVersions',
+          'authorizationPermissionSets',
+          'authorizationPermissionSetAssignments',
+        ].includes(table)
+      )
+        select = select.where(
+          'id',
+          'in',
+          rows.map((r) => r.id),
+        );
+      const persisted = await select.execute();
       expect(persisted.length).toEqual(manifest.counts[table]);
       for (const {
         kind: _kind,
@@ -516,8 +531,9 @@ test(
     const show = (key: string, id: string) =>
       call(key, 'POST', `/api/decisions/${id}/show`);
     const leadEntry = manifest.bindings.values.entryId;
-    const taskEntry =
-      manifest.bindings.paths['POST /api/decisions/{entryId}/show'].entryId;
+    const taskEntry = String(
+      manifest.bindings.paths['POST /api/decisions/{entryId}/show'].entryId,
+    );
     expect((await show('member', leadEntry)).status).toBe(403);
     expect((await show('member', taskEntry)).status).toBe(403);
     expect((await show('otherRepresentative', taskEntry)).status).toBe(404);
@@ -528,6 +544,63 @@ test(
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: { shown: false } });
     }
+    // Both sales roles see all approvals, but only the named approver
+    // sees the AI review. Compare actual IDs rather than just HTTP status.
+    const approvals = manifest.entities.crmApprovals;
+    const reviewed =
+      manifest.bindings.paths['/api/approvals/{approvalId}/approve'].approvalId;
+    const review = manifest.protected.find(
+      (entry) =>
+        entry.entity === 'crmHistory' &&
+        entry.readBack === `/api/approvals/${String(reviewed)}/history`,
+    )!;
+    for (const key of keys) {
+      const list = await call(key, 'GET', '/api/approvals?pageSize=50');
+      const latest = await call(
+        key,
+        'GET',
+        `/api/approvals/${String(reviewed)}/reviews/latest`,
+      );
+      const card = await show(key, review.id);
+      if (key === 'member') {
+        expect([list.status, latest.status, card.status]).toEqual([
+          403, 403, 403,
+        ]);
+        continue;
+      }
+      expect(list.status).toBe(200);
+      const body = (await list.json()) as { data: { id: string }[] };
+      expect(body.data.map((row) => row.id).sort()).toEqual(
+        approvals.map((row) => row.id).sort(),
+      );
+      expect(latest.status).toBe(200);
+      expect((await latest.text()).includes(review.markers[0])).toBe(
+        key === 'manager',
+      );
+      expect(card.status).toBe(key === 'manager' ? 200 : 404);
+    }
+    // Linking changes the current contact and the destination lead.
+    const chat =
+      manifest.bindings.paths['/api/whatsapp/conversations*'].conversationId;
+    const link = `/api/whatsapp/conversations/${String(chat)}/link`;
+    const target = { leadId: manifest.bindings.values.leadId };
+    expect(
+      (await call('otherRepresentative', 'POST', link, target)).status,
+    ).toBe(404);
+    expect((await call('representative', 'POST', link, target)).ok).toBe(true);
+    // Better Auth clears the caller's cookies even if already signed out.
+    const anonymous = await testApp.fetch(
+      new Request(origin + testApp.publicBasePath + '/api/auth/sign-out', {
+        method: 'POST',
+        headers: { Origin: origin, 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    );
+    expect(anonymous.status).toBe(200);
+    expect(await anonymous.json()).toEqual({ success: true });
+    expect((await call('representative', 'GET', '/api/workspace')).status).toBe(
+      200,
+    );
     expect(manifest.bindings.values.scheduleId).toBeTruthy();
     expect(manifest.bindings.writes.userId).toBeTruthy();
     expect(manifest.identities.map((i) => i.id)).not.toContain(
@@ -710,6 +783,35 @@ if (engine)
       expect(sessions).toContain(key);
     expect(report.coverage).toMatchObject({ unused: [], uncovered: [] });
     expect(report.coverage.operations).toBeGreaterThan(0);
+    expect(report.summary.failed).toBe(0);
+    const unexplained = report.results.filter(
+      (r: { method: string; path: string; outcome: string }) =>
+        r.outcome === 'unverified' &&
+        !manifest.conditions.some((condition) =>
+          condition.on.some((pattern) =>
+            [r.path, r.method + ' ' + r.path].some((key) =>
+              pattern.endsWith('*')
+                ? key.startsWith(pattern.slice(0, -1))
+                : key === pattern,
+            ),
+          ),
+        ),
+    );
+    expect(unexplained.map((r: { path: string }) => r.path)).toEqual([]);
+    expect(report.results).toContainEqual(
+      expect.objectContaining({
+        method: 'POST',
+        path: '/api/whatsapp/conversations/{conversationId}/link',
+        outcome: 'passed',
+        checks: expect.arrayContaining([
+          expect.objectContaining({
+            identity: 'otherRepresentative',
+            status: 404,
+          }),
+          expect.objectContaining({ identity: 'representative', status: 200 }),
+        ]),
+      }),
+    );
     expect(report.results).toContainEqual(
       expect.objectContaining({
         path: '/api/decisions/{entryId}/show',
