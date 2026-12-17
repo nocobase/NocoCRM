@@ -56,3 +56,5 @@ Keep the identity-keyed `SessionPreparation` boundary: mounted private list cond
 ## Page data freshness
 
 Follow the synchronized [page data freshness rules](../skills/nocobase-app-development/references/frontend/references/api.md): ordinary pages have no persistent Refresh action. Preserve contextual read retries, write invalidation and live progress updates. Dependency upgrades do not rewrite application-owned pages or installed Registry source; reconcile them through the template upgrade workflow.
+
+The CRM's business sidebar owns the badge hooks so settings pages do not mount their polling subscriptions. Keep the global search shortcut marker in the shell even before its dialog loads. The search dialog and assistant panel load on first open, and the floating dock loads on pages that show it.

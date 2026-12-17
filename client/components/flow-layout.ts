@@ -87,6 +87,71 @@ export function flowLabelLines(text: string): string[] {
   return lines;
 }
 
+// The compact approval process is a fixed tree once the resubmit wire
+// is set aside. Use the same columns and port positions in every language.
+// A changed process or a different diagram still gets the general router.
+function approvalLayout(
+  graph: FlowDiagramGraph,
+): FlowDiagramLayout | undefined {
+  const approvedEnd = JSON.stringify(['$end', 'approved']);
+  const rejectedEnd = JSON.stringify(['$end', 'rejected']);
+  const positions = new Map<string, [number, number]>([
+    ['draft', [360, 34]],
+    ['pending', [360, 178]],
+    ['withdrawn', [132, 340]],
+    ['approved', [360, 340]],
+    ['rejected', [556, 340]],
+    [approvedEnd, [360, 424]],
+    [rejectedEnd, [556, 424]],
+  ]);
+  const parent = new Map([
+    ['pending', 'draft'],
+    ['withdrawn', 'pending'],
+    ['approved', 'pending'],
+    ['rejected', 'pending'],
+    [approvedEnd, 'approved'],
+    [rejectedEnd, 'rejected'],
+  ]);
+  if (
+    graph.nodes.length !== positions.size ||
+    graph.edges.length !== parent.size ||
+    graph.nodes.some((n) => !positions.has(n.id) || !n.width || !n.height) ||
+    graph.edges.some((e) => parent.get(e.target) !== e.source) ||
+    new Set(graph.edges.map((e) => e.target)).size !== parent.size
+  )
+    return;
+  const nodes = graph.nodes.map((n) => {
+    const [cx, cy] = positions.get(n.id)!;
+    const width = n.width!,
+      height = n.height!;
+    return { ...n, width, height, x: cx - width / 2, y: cy - height / 2 };
+  });
+  const edges = graph.edges.map((edge) => {
+    const source = nodes.find((n) => n.id === edge.source)!;
+    const target = nodes.find((n) => n.id === edge.target)!;
+    const x = target.x + target.width / 2;
+    const cx = source.x + source.width / 2;
+    const y = source.y + source.height;
+    const start = cx + (Math.sign(x - cx) * source.width) / 4;
+    const points = [
+      { x: start, y },
+      ...(cx === x
+        ? []
+        : [
+            { x: start, y: y + 8 },
+            { x, y: y + 8 },
+          ]),
+      { x, y: target.y },
+    ];
+    return {
+      ...edge,
+      points,
+      ...(edge.label ? { labelPosition: { x, y: (y + target.y) / 2 } } : {}),
+    };
+  });
+  return { width: 656, height: 452, nodes, edges };
+}
+
 type ElkConstructor = new (args?: ELKConstructorArguments) => ELK;
 let elkPromise: Promise<ELK> | undefined;
 
@@ -123,6 +188,10 @@ export async function layoutFlowDiagram(
     edgeIds.add(edge.id);
     if (!ids.has(edge.source) || !ids.has(edge.target))
       throw new Error(`Unknown endpoint: ${edge.id}`);
+  }
+  if (compact && direction === 'DOWN') {
+    const layout = approvalLayout(graph);
+    if (layout) return layout;
   }
   // Internal ids occupy their own namespace, regardless of caller-provided ids.
   const nodeIds = new Map(

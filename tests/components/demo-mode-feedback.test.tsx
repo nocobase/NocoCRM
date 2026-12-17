@@ -88,6 +88,7 @@ const refusal = () =>
   });
 
 async function renderFeedback(element: ReactElement) {
+  const session = { data: { user: { id: 'rep', name: 'Representative' } } };
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -99,9 +100,11 @@ async function renderFeedback(element: ReactElement) {
       fetch: answerApi(api),
       services: (app) =>
         app.container.instance(authenticationClientToken, {
-          getSession: async () => ({
-            data: { user: { id: 'rep', name: 'Representative' } },
-          }),
+          getSession: async () => session,
+          useSession: {
+            get: () => session,
+            subscribe: () => () => undefined,
+          },
         }),
     },
   );
@@ -190,7 +193,9 @@ describe('demo write feedback', () => {
       </>,
     );
     await userEvent.dblClick(screen.getByRole('button', { name: 'Tags' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tags' }));
+    await userEvent.click(
+      await screen.findByRole('combobox', { name: 'Tags' }),
+    );
     await userEvent.click(await screen.findByRole('option', { name: 'Other' }));
     await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
     await waitFor(() =>

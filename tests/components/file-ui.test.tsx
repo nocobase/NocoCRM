@@ -9,6 +9,7 @@ import {
   FileList,
   type FileRecord,
 } from '../../client/extensions/nocobase-file-component-ui/index.js';
+import { FilePreviewContent } from '../../client/extensions/nocobase-file-component-ui/components/previewers/file-preview-content.js';
 import enUS from '../../client/locales/en-US.js';
 import zhCN from '../../client/locales/zh-CN.js';
 
@@ -22,6 +23,34 @@ const image: FileRecord = {
   updatedAt: '2026-10-27T00:00:00Z',
   contentUrl: '/main/api/files/photo/content',
 };
+
+it('renders a Markdown attachment on demand without fetching remote images', async () => {
+  const runtime = await createTestI18nRuntime({
+    application: { namespace: 'crm', resources: enUS },
+    locale: 'en-US',
+  });
+  render(
+    <TestI18nProvider runtime={runtime}>
+      <FilePreviewContent
+        file={{
+          ...image,
+          filename: 'note.md',
+          ext: 'md',
+          mimeType: 'text/markdown',
+        }}
+        kind='markdown'
+        url='blob:note'
+        text={'# Summary\n\n![chart](https://example.org/chart.png)'}
+      />
+    </TestI18nProvider>,
+  );
+  expect(await screen.findByRole('heading', { name: 'Summary' })).toBeVisible();
+  expect(screen.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://example.org/chart.png',
+  );
+  expect(screen.queryByRole('img')).toBeNull();
+});
 
 it('offers SVG files for download without loading them as thumbnails', async () => {
   const runtime = await createTestI18nRuntime({

@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
 import { Textarea } from '../ui/textarea.js';
-import { Markdown } from './markdown.js';
+import { Markdown } from './record-markdown.js';
 import { LengthHint } from './length-hint.js';
 import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
 import { useCrmText } from './api.js';

@@ -1,3 +1,7 @@
+// How a mentioned colleague reads in a comment: in the primary purple, as a
+// chat app marks an @, on no fill of its own.
+export const MENTION_CLASS = 'font-medium text-primary';
+
 // A chat reply often breaks lines the way a message does, one thought per
 // line without a blank line between; Markdown would run those together,
 // so outside fenced code every single line break becomes a hard break.

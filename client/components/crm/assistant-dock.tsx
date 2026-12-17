@@ -18,7 +18,7 @@ import {
 } from './agent-chat/ask.js';
 import { AskComposer } from './assistant-ask-composer.js';
 import { useCurrentRecord, type CurrentRecord } from './current-record.js';
-import { isAnySettingsPath } from '../../routing/settings-shell.js';
+import { hideAssistantDock } from './dock-visibility.js';
 
 // The assistant's one general entry: a box floating at the bottom of the main
 // column (the application layout's <main>), in the manner of Clarify's "Ask
@@ -36,32 +36,6 @@ import { isAnySettingsPath } from '../../routing/settings-shell.js';
 // empty box. A phone has none: the header's ✨ button opens the panel there.
 // It hides while the panel is open, and on pages filled by panes of their own
 // that cannot leave room for it.
-
-// Pages the dock is not shown on: the overview, which opens on an ask box of
-// its own (assistant-ask-box.tsx); the Mail plugin's workspace, the inbox and
-// the WhatsApp page (its connection page with it), which fill the window
-// with fixed panes whose bottom (pagination, keyboard hints, the open
-// conversation's last messages) it would cover; the agents' conversations, which have a composer
-// of their own; and the Settings pages (their home of cards, users,
-// permission sets, API keys, scheduled tasks), whose tables and sticky save
-// bar it would cover, and
-// App foundation (the Foundation plugin's page), a Settings page of its
-// own, which keeps no room at its bottom for it.
-function hiddenOn(pathname: string): boolean {
-  return (
-    pathname === '/' ||
-    pathname === '/mail' ||
-    pathname === '/inbox' ||
-    pathname.startsWith('/inbox/') ||
-    pathname === '/whatsapp' ||
-    pathname.startsWith('/whatsapp/') ||
-    // The agents' conversations have a composer of their own.
-    pathname === '/agent-chat' ||
-    pathname.startsWith('/agent-chat/') ||
-    // System and personal settings (since template 2.0.0-beta.7, `/me`).
-    isAnySettingsPath(pathname)
-  );
-}
 
 // The questions a page suggests, by the kind of record it shows or else by
 // its path; keys under `dock.q` in the crm locale.
@@ -150,7 +124,7 @@ export function AssistantDock(): ReactElement | null {
     isMobile ||
     readiness.state === 'loading' ||
     switchedOff ||
-    hiddenOn(pathname) ||
+    hideAssistantDock(pathname) ||
     meta?.settings.assistantDock === false
   )
     return null;

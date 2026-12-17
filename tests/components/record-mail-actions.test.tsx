@@ -78,6 +78,13 @@ vi.mock('@nocobase/i18n/client', async (importOriginal) => ({
       options?.defaultValue ?? '',
   }),
 }));
+vi.mock('../../client/components/crm/mail-composer.js', () => ({
+  useMailComposer: () => ({
+    available: true,
+    compose: () => undefined,
+    composer: null,
+  }),
+}));
 vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('../../client/components/crm/mail.js')
@@ -90,11 +97,6 @@ vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
     ],
     senders: [],
     loading: false,
-  }),
-  useMailComposer: () => ({
-    available: true,
-    compose: () => undefined,
-    composer: null,
   }),
   useRecordMessages: () => ({
     data: [{ key: 'acc-1:c1', latest: message, count: 1, unread: false }],
