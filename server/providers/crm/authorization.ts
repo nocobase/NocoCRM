@@ -82,7 +82,17 @@ export interface Actor {
   quiet?: boolean;
 }
 export { roles, roleKey, roleOf, ROOT_SET } from './roles.js';
+const salesRoles = roles.filter((role) => role !== 'system-administrator');
+
 export function registerCrmResources(authz: AppAuthorization): void {
+  // Keep sales roles editable, but enforce the same user-only assignments
+  // as root and member in both the management API and transaction-bound calls.
+  authz.permissionSets.protect({
+    owner: 'crm',
+    keys: salesRoles.map(roleKey),
+    allow: ['create', 'update', 'delete', 'assign', 'revoke'],
+    assignableTo: ['user'],
+  });
   // Field, primary-key and ownership metadata come from the database; the
   // record-access strategies read `ownerId` and `createdById` by default.
   for (const entity of entities)
@@ -169,7 +179,6 @@ export async function provisionCrm(
   // `202610040001_crm_sales_permission_sets`; boot never creates or restores
   // one, so a set an administrator deleted stays deleted. What follows are
   // one-time changes to sets that already exist, each done once and marked.
-  const salesRoles = roles.filter((role) => role !== 'system-administrator');
   const marker = async (id: string): Promise<boolean> =>
     Boolean(
       await database

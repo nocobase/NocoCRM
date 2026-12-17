@@ -14,6 +14,7 @@ import {
   userAdministrationServiceToken,
 } from '@nocobase/app-plugin-authentication';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
+import { PermissionSetSubjectNotAllowedError } from '@nocobase/authorization/permission-sets';
 import { createStandaloneServer } from '../../server/standalone.js';
 
 register();
@@ -50,6 +51,94 @@ const json = (body: unknown, method = 'POST') => ({
     'Idempotency-Key': createOperationKey(),
   },
   body: JSON.stringify(body),
+});
+
+test('sales roles refuse audience assignments through both permission set operations', async ({
+  app,
+  connection,
+}) => {
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  for (const permissionSet of [
+    'crm-sales-representative',
+    'crm-sales-manager',
+  ]) {
+    const before = await sets.listAssignments(permissionSet);
+    for (const type of ['authenticated', 'everyone']) {
+      const subject = { type, id: '*' };
+      await expect(
+        sets.assign({ permissionSet, subject }),
+      ).rejects.toBeInstanceOf(PermissionSetSubjectNotAllowedError);
+      await expect(
+        connection.transaction((transaction) =>
+          sets.withTransaction(transaction).replaceSubjectAssignments({
+            subject,
+            managedPermissionSets: [permissionSet],
+            permissionSets: [permissionSet],
+          }),
+        ),
+      ).rejects.toBeInstanceOf(PermissionSetSubjectNotAllowedError);
+    }
+    expect(await sets.listAssignments(permissionSet)).toEqual(before);
+  }
+});
+
+test('only the selected user receives a sales role through the administration APIs', async ({
+  testApp,
+  app,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const role = 'crm-sales-representative';
+  const path = `/authorization/permissionSets/${role}/assignments`;
+  const login = { email: 'sales@example.test', password: randomUUID() };
+  const created = await admin.fetch(
+    '/users',
+    json({ ...login, name: 'Sales', roleScopes: { app: [] } }),
+  );
+  expect(created.status).toBe(201);
+  const subject = { type: 'user', id: (await created.json()).data.id };
+  const person = await signIn(testApp, login);
+  const before = await sets.listAssignments(role);
+  const wildcardUser = await admin.fetch(
+    '/users/*/roleScopes/app',
+    json({ value: [role] }, 'PUT'),
+  );
+  expect(wildcardUser.status).toBe(404);
+  expect((await wildcardUser.json()).error.reason).toBe('USER_NOT_FOUND');
+  for (const type of ['authenticated', 'everyone', 'user']) {
+    const response = await admin.fetch(
+      path,
+      json({ subject: { type, id: '*' } }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatchObject({
+      reason:
+        type === 'user'
+          ? 'INVALID_AUTHORIZATION_INPUT'
+          : 'PERMISSION_SET_SUBJECT_NOT_ALLOWED',
+      message: expect.stringContaining(role),
+    });
+  }
+  expect(await sets.listAssignments(role)).toEqual(before);
+  expect((await person.fetch('/leads')).status).toBe(403);
+
+  const assigned = await admin.fetch(path, json({ subject }));
+  expect(assigned.status).toBe(201);
+  expect((await assigned.json()).data).toMatchObject({
+    permissionSet: role,
+    subject,
+  });
+  expect((await person.fetch('/leads')).status).toBe(200);
+  expect((await person.fetch(path, json({ subject }))).status).toBe(403);
+  const replaced = await admin.fetch(
+    `/users/${subject.id}/roleScopes/app`,
+    json({ value: ['crm-sales-manager'] }, 'PUT'),
+  );
+  expect(replaced.status).toBe(200);
+  expect((await replaced.json()).data.roleScopes.app).toEqual([
+    'crm-sales-manager',
+  ]);
+  expect(await sets.listAssignments(role)).toEqual(before);
 });
 
 test('saved roles control direct API access while account basics remain usable', async ({
