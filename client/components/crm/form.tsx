@@ -9,6 +9,7 @@ import { FileDropZone } from './attachments.js';
 import { CommentFiles } from './comment-files.js';
 import { ConfirmDialog } from './confirm-dialog.js';
 import { editsAll, errorCode, fieldLabelKey, toText } from './api.js';
+import { fieldChoices } from './field-choices.js';
 import { useKeyboardFit } from './keyboard-fit.js';
 import { scrollWithinView } from './scroll-within-view.js';
 import {
@@ -16,7 +17,6 @@ import {
   DiscardScope,
   FORM_SUBMIT_EVENT,
 } from '../discard-guard.js';
-import { approverChoices } from './approver-choices.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import {
   Fragment,
@@ -722,34 +722,8 @@ export function RecordForm({
         .map((f) => f.key)
     : [];
   const names = titles ?? {};
-  const choices = (field: Field): { value: string; label: string }[] => {
-    if (field.relation === 'users')
-      return (
-        field.key === 'approverId'
-          ? approverChoices(meta?.users ?? [], meta?.userId)
-          : (meta?.users ?? [])
-      )
-        .filter(
-          (u) =>
-            !u.disabled &&
-            u.roles.length &&
-            // Only sellers own records; an administrator is not offered.
-            (field.key !== 'ownerId' ||
-              entity === 'approvals' ||
-              u.roles.some((r) =>
-                ['sales-representative', 'sales-manager'].includes(r),
-              )),
-        )
-        .map((u) => ({ value: u.id, label: u.name }));
-    const key =
-      field.key === 'type' && entity === 'companies'
-        ? 'companyType'
-        : field.key;
-    return (meta?.settings.options[key] ?? field.options ?? []).map((v) => ({
-      value: v,
-      label: text(`options.${toText(v)}`, { defaultValue: v }),
-    }));
-  };
+  const choices = (field: Field): { value: string; label: string }[] =>
+    fieldChoices(entity, field, meta, text);
   const fieldInput = (field: Field): ReactElement => {
     const value = input[field.key];
     const label = text(fieldLabelKey(entity, toText(field.key)));

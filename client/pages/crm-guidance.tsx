@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { Button } from '../components/ui/button.js';
 import { Textarea } from '../components/ui/textarea.js';
 import { CrmFrame, Loading, ErrorNotice } from '../components/crm/common.js';
@@ -52,18 +53,33 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
     setValue(next);
     setSaved(false);
   };
-  const save = async (businessGuidance = value): Promise<void> => {
+  // Why it did not save, if it did not: what the page shows changes only
+  // once it has.
+  const save = async (businessGuidance = value): Promise<unknown> => {
     setBusy(true);
     setError(undefined);
     try {
       await api('systemSettings', 'PUT', { businessGuidance });
       await refresh();
       setSaved(true);
+      return undefined;
     } catch (cause) {
       setError(cause);
+      return cause ?? new Error();
     } finally {
       setBusy(false);
     }
+  };
+  // The written guidance is replaced only once the shipped one is saved; a
+  // refusal keeps it in the box and its reason in the dialog. Demo Mode
+  // reports its own refusal, so the dialog simply closes.
+  const restore = async (): Promise<void> => {
+    const failure = await save('');
+    if (!failure) {
+      setDraft(null);
+      setValue('');
+    }
+    if (!failure || isDemoReadOnlyError(failure)) setRestoring(false);
   };
   // As wide as the Agents page's other pages (a narrower centred column
   // until 2026-12-02), the arrow ahead of the heading leading back to Agents
@@ -74,7 +90,7 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
       title={text('guidance')}
       description={text('guidanceHint')}
     >
-      <ErrorNotice error={error} />
+      {restoring ? null : <ErrorNotice error={error} />}
       {saved && (
         <p role='status' className='rounded-lg bg-primary/10 p-3 text-sm'>
           {text('settingsSaved')}
@@ -103,7 +119,11 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
             <Button
               variant='outline'
               disabled={busy || (!custom && draft === null)}
-              onClick={() => setRestoring(true)}
+              onClick={() => {
+                // An earlier failed save is not this restore's reason.
+                setError(undefined);
+                setRestoring(true);
+              }}
             >
               {text('guidanceRestore')}
             </Button>
@@ -119,12 +139,12 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
           description={text('guidanceRestoreHint')}
           confirmLabel={text('guidanceRestore')}
           busy={busy}
-          onCancel={() => setRestoring(false)}
-          onConfirm={() => {
-            setDraft(null);
-            change('');
-            void save('').then(() => setRestoring(false));
+          error={error}
+          onCancel={() => {
+            setError(undefined);
+            setRestoring(false);
           }}
+          onConfirm={() => void restore()}
         />
       )}
     </CrmFrame>

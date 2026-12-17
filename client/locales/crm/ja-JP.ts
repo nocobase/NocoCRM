@@ -174,8 +174,6 @@ export const crmJaJP: CrmWording = {
     partial: 'メールプロバイダーが次の宛先を拒否しました：{{recipients}}。',
     unknown:
       'メールが送信されたか確認できませんでした。再送信する前にメールボックスを確認してください。',
-    failed:
-      'メールを送信できませんでした。メールボックスで配信結果を確認してください。',
     logFailed:
       'メールは送信されましたが、その後の処理を完了できませんでした。ページを更新してもう一度お試しください。',
     noAccount:
@@ -499,10 +497,8 @@ export const crmJaJP: CrmWording = {
     sent: 'メールを送信しました。提案は採用済みになりました。',
     openComposer: 'メール作成画面で編集',
     addCc: 'CC',
-    notReady: '先に宛先、件名、本文を入力してください。',
     noMailbox:
       'メールボックスを接続するとここから送信できます。今は下書きをコピーしてください。',
-    noIdentity: 'このメールボックスには送信に使えるアドレスがありません。',
   },
   approvalQuick: {
     titlePlaceholder: '承認の内容',
@@ -2913,5 +2909,14 @@ export const crmJaJP: CrmWording = {
       '24 時間の返信可能期間が終了しました。WhatsApp では承認済みのテンプレートしか送れません。',
     noRecipient: 'このお客様には送信先の WhatsApp 番号がありません。',
     demoAccounts: 'デモアカウントを作成できませんでした。',
+    emailNotReady: '先に宛先、件名、本文を入力してください。',
+    noSendIdentity: 'このメールボックスには送信に使えるアドレスがありません。',
+    mailNotSent:
+      'メールを送信できませんでした。メールボックスで配信結果を確認してください。',
+    importTooLarge: 'ファイルが 5 MB を超えています。',
+    importColumns:
+      '列見出しはフィールドキーで、重複できません。テンプレートをダウンロードして確認してください。',
+    invalidCsv:
+      'ファイルを読み込めません。各行のセル数を見出しと揃え、配列フィールドには有効な JSON を入力してください。',
   },
 };

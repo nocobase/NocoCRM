@@ -61,6 +61,11 @@ function: Approvals
     "title": "An approval's AI review is shown only to its approver",
     "expected": "The approver sees the AI review on the approval's page; the applicant and other users opening the same approval do not see the review.",
     "permission": true
+  },
+  {
+    "key": "approvals.approver-inline",
+    "title": "Change a draft approval's approver on its page",
+    "expected": "The approver list offers only colleagues who may approve, and the page shows the chosen approver."
   }
 ]
 ```
