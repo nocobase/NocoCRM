@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 // (the same component as the assistant's replies) rather than the Registry
 // copy's `prose` classes, which need the Tailwind typography plugin this
 // application does not carry and otherwise show a plain wall of text.
-import { Markdown } from '#components/crm/markdown';
+import { deferred } from '#components/crm/deferred';
 
 import {
   resolveOfficeEmbedUrl,
@@ -19,6 +19,11 @@ import { FileThumbnail } from '../file-thumbnail.js';
 import { OfficeOpenXmlPreview } from './office-open-xml-preview.js';
 
 const OFFICE_PREVIEW_TIMEOUT_MS = 15_000;
+
+// Record timelines import file controls even when no preview is open.
+const Markdown = deferred(
+  async () => (await import('#components/crm/markdown')).Markdown,
+);
 
 export interface FilePreviewContentProps {
   readonly file: FileRecord;

@@ -751,35 +751,41 @@ it('refuses to start the dataset outside an isolated instance', async () => {
     { dialect: 'sqlite', database: 'crm.sqlite', filename: 'quality.sqlite' },
     { dialect: 'postgres', host: 'prod.example.com', database: 'quality' },
     { dialect: 'postgres', host: '127.0.0.1', database: 'crm' },
-    {
-      dialect: 'postgres',
-      host: 'localhost',
-      database: 'postgres',
-      schema: 'public',
-    },
-    {
-      dialect: 'postgres',
-      host: 'localhost',
-      database: 'postgres',
-      schema: ['nbt_crm', 'public'],
-    },
-    {
-      dialect: 'postgres',
-      host: 'prod.example.com',
-      database: 'postgres',
-      schema: 'nbt_crm',
-    },
-    {
-      dialect: 'mysql',
-      host: 'localhost',
-      database: 'crm',
-      schema: 'test_crm',
-    },
   ])
     await expect(
       start({ 'database.connections.main': database }),
     ).rejects.toThrow(/local test database/);
-  await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
-    /no performance test data/,
+  const perf = {
+    'app.testData': 'perf',
+    'app.testDataIsolated': true,
+    'database.connections.main': {
+      dialect: 'postgres',
+      host: '127.0.0.1',
+      database: 'perf',
+    },
+  };
+  await expect(
+    start({ ...perf, 'app.testDataIsolated': undefined }),
+  ).rejects.toThrow(/APP_TEST_DATA_ISOLATED/);
+  await expect(
+    start({ ...perf, 'app.publicOrigin': 'https://crm.example.com' }),
+  ).rejects.toThrow(/127\.0\.0\.1/);
+  await expect(start({ ...perf, 'server.host': '0.0.0.0' })).rejects.toThrow(
+    /loopback listener/,
   );
+  // The PostgreSQL harness isolates schemas. A test schema alone must never
+  // qualify a shared database for performance writes.
+  for (const target of [
+    { database: 'production' },
+    { database: 'postgres', schema: 'nbt_08h5531_12345_1_1_abcdef_0' },
+  ])
+    await expect(
+      start({
+        ...perf,
+        'database.connections.main': {
+          ...perf['database.connections.main'],
+          ...target,
+        },
+      }),
+    ).rejects.toThrow(/local test database/);
 });

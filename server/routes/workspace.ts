@@ -20,9 +20,9 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
   agentOverview,
-  agentSwitches,
-  assistantSwitchedOn,
-  chatEnabled,
+  AGENT_SWITCHES,
+  parseSwitches,
+  switchesOf,
   runningAgents,
   saveAgentSwitch,
   saveAssistantSwitch,
@@ -42,6 +42,7 @@ import {
   chatModels,
   saveWorkAgent,
   workAgentNames,
+  WORK_AGENTS_SETTINGS,
   workAgentRun,
   workAgentSettings,
   workSkills,
@@ -51,6 +52,10 @@ import {
 import { SKILLS_MARKER } from '../providers/crm-agents/library.js';
 import {
   assistantModels,
+  ASSISTANT_MODELS,
+  parseAssistantSetting,
+  offeredModels,
+  modelKeyOf,
   assistantModelSetting,
   saveAssistantModels,
 } from '../providers/crm-agents/assistant-models.js';
@@ -192,30 +197,34 @@ export function registerWorkspaceRoutes(
       // What the person may read, kept for the page-context resolvers of
       // the Agents plugin (CrmService.rememberReads).
       const reads: Record<string, DatabaseAuthorizationConditions | null> = {};
-      for (const entity of entities) {
-        const actions: Record<string, unknown> = {};
-        for (const action of ['read', 'create', 'update', 'delete']) {
-          try {
-            const access = await conditions(actor, entity, action);
-            if (action === 'read') reads[`${entity}.read`] = access;
-            actions[action] = {
-              fields:
-                action === 'read'
-                  ? outputFields(entity, access)
-                  : access.fields,
-              // Whether the action reaches every record or only a scope
-              // (one's own): the pages use it to offer a change on a
-              // record the user does not own only to someone who may make
-              // it, without a parallel notion of "manager".
-              all: access.scope === true,
-            };
-          } catch {
-            actions[action] = false;
-            if (action === 'read') reads[`${entity}.read`] = null;
-          }
-        }
-        permissions[entity] = actions;
-      }
+      await Promise.all(
+        entities.map(async (entity) => {
+          const actions: Record<string, unknown> = {};
+          await Promise.all(
+            ['read', 'create', 'update', 'delete'].map(async (action) => {
+              try {
+                const access = await conditions(actor, entity, action);
+                if (action === 'read') reads[`${entity}.read`] = access;
+                actions[action] = {
+                  fields:
+                    action === 'read'
+                      ? outputFields(entity, access)
+                      : access.fields,
+                  // Whether the action reaches every record or only a scope
+                  // (one's own): the pages use it to offer a change on a
+                  // record the user does not own only to someone who may make
+                  // it, without a parallel notion of "manager".
+                  all: access.scope === true,
+                };
+              } catch {
+                actions[action] = false;
+                if (action === 'read') reads[`${entity}.read`] = null;
+              }
+            }),
+          );
+          permissions[entity] = actions;
+        }),
+      );
       service.rememberReads(actor.id, reads);
       const settingsAccess = await capability(actor, 'manage', 'settings');
       const hasEntityAccess = Object.values(permissions).some((actions) =>
@@ -223,72 +232,82 @@ export function registerWorkspaceRoutes(
       );
       if (!hasEntityAccess && !settingsAccess)
         throw new CrmError('forbidden', 403);
+      const agents = app.container.has(agentsToken)
+        ? app.container.resolve(agentsToken)
+        : null;
+      // One request-local snapshot for the switches and all work agents.
+      const [
+        rows,
+        models,
+        users,
+        canExport,
+        assign,
+        approve,
+        sendWhatsApp,
+        configured,
+      ] = await Promise.all([
+        service.database
+          .query()
+          .selectFrom('crmSettings')
+          .select(['id', 'value'])
+          .where('id', 'in', [
+            'business',
+            AGENT_SWITCHES,
+            ASSISTANT_MODELS,
+            WORK_AGENTS_SETTINGS,
+            SKILLS_MARKER,
+          ])
+          .execute(),
+        agents ? chatModels(agents).catch(() => []) : [],
+        reads['leads.read'] ? service.users(actor) : [],
+        capability(actor, 'export'),
+        capability(actor, 'assign'),
+        capability(actor, 'approve'),
+        capability(actor, 'sendWhatsApp'),
+        app.container.resolve(whatsappToken).available(),
+      ]);
+      const values = new Map(rows.map((row) => [row.id, row.value]));
+      const switches = parseSwitches(values.get(AGENT_SWITCHES));
+      let availableModels: string[] = [];
+      try {
+        availableModels = offeredModels(
+          models.map(modelKeyOf),
+          parseAssistantSetting(values.get(ASSISTANT_MODELS)),
+        );
+      } catch (error) {
+        // A damaged model selection must not prevent users opening the CRM.
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+      const assistantSwitch = switches.assistant?.enabled !== false;
+      const assistant = await service.assistantEnabled(models.length > 0);
+      const library = jsonValue(values.get(SKILLS_MARKER)) as {
+        skillIds?: Record<string, unknown>;
+      } | null;
       return c.json({
         data: {
           definitions,
-          // Stage → win probability, shown beside each stage.
           probabilities,
           permissions,
-          settings: await service.settings(),
+          settings: service.businessSettings(values.get('business')),
           userId: actor.id,
-          // The user directory still requires lead read access.
-          users: reads['leads.read'] ? await service.users(actor) : [],
-          export: await capability(actor, 'export'),
-          assign: await capability(actor, 'assign'),
-          approve: await capability(actor, 'approve'),
-          // Whether the WhatsApp pages offer the reply box.
-          sendWhatsApp: await capability(actor, 'sendWhatsApp'),
+          users,
+          export: canExport,
+          assign,
+          approve,
+          sendWhatsApp,
           settingsAccess,
-          // Whether the CRM's AI can run at all, and whether the pages
-          // offer the assistant: that, and its switch on.
-          assistant: await service.assistantEnabled(),
-          chat: await chatEnabled(service),
-          // The assistant's own switch, whatever the models: the Agents page
-          // shows it switched on while no model is set up yet.
-          assistantSwitch: await assistantSwitchedOn(service),
-          // The models its conversations may answer with (an
-          // administrator's choice on its page); none when the models
-          // cannot be read, the pages then offering every one.
-          assistantModels: app.container.has(agentsToken)
-            ? await assistantModels(
-                app.container.resolve(agentsToken),
-                service.database,
-              ).catch(() => [])
-            : [],
-          // Whether the company's WhatsApp number is connected, or the demo
-          // dataset's number holds conversations, so records show their
-          // WhatsApp tab (whatsapp/service.ts).
-          whatsapp: {
-            configured: await app.container.resolve(whatsappToken).available(),
-          },
-          // Which of the agents' triggers are on, so a form offers "AI
-          // follows up at once" only while that would happen (agents.ts).
-          agents: await agentSwitches(service),
-          // The work agents' names, which the dialogs doing their work
-          // show, and the model each asks (work-agents.ts).
-          workAgentNames: await workAgentNames(
-            app.container.has(agentsToken)
-              ? app.container.resolve(agentsToken)
-              : null,
-            service.database,
-          ),
-          // The library ids of the CRM's method skills, by name (library.ts),
-          // so the agents' pages link to each on the Skills page.
+          assistant,
+          chat: assistant && assistantSwitch,
+          assistantSwitch,
+          assistantModels: availableModels,
+          whatsapp: { configured },
+          agents: switchesOf(switches),
+          workAgentNames: await workAgentNames(agents, service.database, {
+            settingsValue: values.get(WORK_AGENTS_SETTINGS),
+            models,
+          }),
           methodSkills: Object.fromEntries(
-            Object.entries(
-              (
-                jsonValue(
-                  (
-                    await service.database
-                      .query()
-                      .selectFrom('crmSettings')
-                      .select('value')
-                      .where('id', '=', SKILLS_MARKER)
-                      .executeTakeFirst()
-                  )?.value,
-                ) as { skillIds?: Record<string, unknown> } | null
-              )?.skillIds ?? {},
-            ).filter(
+            Object.entries(library?.skillIds ?? {}).filter(
               (entry): entry is [string, string] =>
                 typeof entry[1] === 'string' && entry[1] !== '',
             ),

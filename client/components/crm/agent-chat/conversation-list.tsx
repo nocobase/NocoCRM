@@ -1,10 +1,6 @@
 import { Button } from '#components/ui/button';
-import {
-  appUIMessageText,
-  type AppUIMessage,
-  type ConversationListPages,
-} from '@nocobase/app-plugin-agents/client/chat';
-import { useQuery, type UseInfiniteQueryResult } from '@tanstack/react-query';
+import type { ConversationListPages } from '@nocobase/app-plugin-agents/client/chat';
+import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import {
   useEffect,
   useState,
@@ -13,12 +9,11 @@ import {
   type Ref,
 } from 'react';
 import { NavLink } from 'react-router';
-import { relativeTime, toText, useCrmApi, useCrmText } from '../api.js';
+import { relativeTime, toText, useCrmText } from '../api.js';
 import { markdownLine } from '../line-breaks.js';
 import { AutoLoadMore } from '../auto-load.js';
 import { CrmListFeedback, ListFeedbackActions } from '../list-feedback.js';
 import { listStateShowsData, queryListState } from '../list-state.js';
-import { isNews } from './news.js';
 import { listedConversations, useAssistantName } from './ask.js';
 import { AssistantAvatar } from '../assistant-avatar.js';
 
@@ -149,12 +144,7 @@ export function ConversationList({
                         >
                           <span className='min-w-0 flex-1 truncate'>
                             <LastMessage
-                              id={conversation.id}
-                              // Read again when a message arrives, when a run
-                              // starts or ends (a reply streamed into its
-                              // message keeps the message's time), and when the
-                              // conversation changes.
-                              at={`${conversation.lastMessageAt}|${conversation.updatedAt}|${conversation.execution?.status ?? ''}`}
+                              conversation={conversation}
                               agent={agent}
                             />
                           </span>
@@ -223,36 +213,20 @@ function RowTarget({
   );
 }
 
-// The newest message of a conversation, as one plain line under its title,
-// led by who wrote it ("You:", or the agent's name); `at` is what it is read
-// again on: the plugin's list carries no preview, so each row reads its
-// conversation's last message, read again when the conversation moves on.
+// The app's override of the Agents list includes just the public text.
 export function LastMessage({
-  id,
-  at,
+  conversation,
   agent,
 }: {
-  id: string;
-  at: string;
+  conversation: {
+    id: string;
+    preview?: { role: 'user' | 'assistant'; text: string } | null;
+  };
   agent: string;
 }): ReactElement | null {
-  const api = useCrmApi();
-  const { data } = useQuery({
-    queryKey: ['crm', 'agent-chat', 'last-message', id, at],
-    // The newest few: the last may be a notice, or the CRM's news to the
-    // assistant (news.ts), neither of which a row previews.
-    queryFn: async () =>
-      (
-        await api<{ data: readonly AppUIMessage[] }>(
-          `agents/conversations/${encodeURIComponent(id)}/messages?pageSize=5`,
-        )
-      ).data.findLast(
-        (message) => message.role !== 'system' && !isNews(message),
-      ) ?? null,
-    staleTime: Infinity,
-  });
   const { text } = useCrmText();
-  const line = data ? markdownLine(appUIMessageText(data)) : '';
+  const data = conversation.preview;
+  const line = data ? markdownLine(data.text) : '';
   if (!line) return null;
   // The person's own last message is said to be theirs.
   return (

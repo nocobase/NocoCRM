@@ -144,8 +144,10 @@ it('shows who may approve now above the diagram, and edits the rule in a dialog 
   expect(within(summary).queryByRole('button', { name: 'Save' })).toBeNull();
   fireEvent.click(within(summary).getByRole('button', { name: 'Edit' }));
   const dialog = await screen.findByRole('dialog');
-  expect(within(dialog).getByText('The default: sales managers.')).toBeTruthy();
-  const save = within(dialog).getByRole('button', { name: 'Save' });
+  expect(
+    await within(dialog).findByText('The default: sales managers.'),
+  ).toBeTruthy();
+  const save = await within(dialog).findByRole('button', { name: 'Save' });
   // Nothing changed yet.
   expect((save as HTMLButtonElement).disabled).toBe(true);
   // A disabled user is not offered.
@@ -181,7 +183,9 @@ it('says in the dialog who set the rule and when, once an administrator has', as
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   const dialog = await screen.findByRole('dialog');
   expect(
-    within(dialog).getByText('Version 2, set by Li Ming at 2026-10-14 10:30.'),
+    await within(dialog).findByText(
+      'Version 2, set by Li Ming at 2026-10-14 10:30.',
+    ),
   ).toBeTruthy();
 });
 
@@ -207,7 +211,7 @@ it('opens who may approve from the diagram, the one parameter it binds, and clos
   act(() => configuration.onConfigure({}));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByText('Who may approve')).toBeTruthy();
-  const save = within(dialog).getByRole('button', { name: 'Save' });
+  const save = await within(dialog).findByRole('button', { name: 'Save' });
   expect((save as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(within(dialog).getByLabelText('Li Ming'));
   fireEvent.click(save);

@@ -73,7 +73,8 @@ export interface AgentSwitch {
 }
 export type AgentSwitches = Record<SwitchedAgent, AgentSwitch>;
 
-const ROW = 'agents';
+export const AGENT_SWITCHES = 'agents';
+const ROW = AGENT_SWITCHES;
 
 // The triggers off until an administrator switches them on: the daily
 // passes, which go over every open record each morning (their scheduler
@@ -90,7 +91,9 @@ async function storedSwitches(service: CrmService): Promise<StoredSwitches> {
     .select('value')
     .where('id', '=', ROW)
     .executeTakeFirst();
-  const raw = row?.value;
+  return parseSwitches(row?.value);
+}
+export function parseSwitches(raw: unknown): StoredSwitches {
   return (
     typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
   ) as StoredSwitches;
@@ -125,7 +128,9 @@ async function storeSwitches(
 export async function agentSwitches(
   service: CrmService,
 ): Promise<AgentSwitches> {
-  const stored = await storedSwitches(service);
+  return switchesOf(await storedSwitches(service));
+}
+export function switchesOf(stored: StoredSwitches): AgentSwitches {
   return Object.fromEntries(
     SWITCHED_AGENTS.map((agent) => [
       agent,

@@ -5,8 +5,6 @@ import {
   isEndOfDay,
   DEFAULT_TIME_ZONE,
 } from '../../server/providers/crm/zone-time.js';
-import { OpportunityCaptureDialog } from '../components/crm/opportunity-capture.js';
-import { CompanyCaptureDialog } from '../components/crm/company-capture.js';
 import {
   PAGE_SIZE,
   useCrmScopeKey,
@@ -88,16 +86,9 @@ import {
   Status,
   Value,
 } from '../components/crm/common.js';
-import { RecordForm } from '../components/crm/form.js';
-import { ReasonDialog } from '../components/crm/reasons.js';
 import { reasonFor } from '../components/crm/reason-rules.js';
-import { ImportDialog } from '../components/crm/import-export.js';
-import {
-  CaptureTabs,
-  LeadCaptureDialog,
-} from '../components/crm/lead-capture.js';
 import { downloadCsv } from '../components/crm/csv.js';
-import { SortableHead } from '../components/crm/sortable-table.js';
+import { SortableHead } from '../components/crm/sortable-head.js';
 import {
   CrmListFeedback,
   ListFeedbackActions,
@@ -110,6 +101,32 @@ import { AutoLoadMore } from '../components/crm/auto-load.js';
 import { TaskList } from '../components/crm/task-list.js';
 import { ClaimButton } from '../components/crm/lead-pool.js';
 import { canClaim, inPool } from '../components/crm/lead-pool-rules.js';
+
+// The list renders these editors only when a person opens one.
+const OpportunityCaptureDialog = lazy(async () => ({
+  default: (await import('../components/crm/opportunity-capture.js'))
+    .OpportunityCaptureDialog,
+}));
+const CompanyCaptureDialog = lazy(async () => ({
+  default: (await import('../components/crm/company-capture.js'))
+    .CompanyCaptureDialog,
+}));
+const RecordForm = lazy(async () => ({
+  default: (await import('../components/crm/form.js')).RecordForm,
+}));
+const ReasonDialog = lazy(async () => ({
+  default: (await import('../components/crm/reasons.js')).ReasonDialog,
+}));
+const ImportDialog = lazy(async () => ({
+  default: (await import('../components/crm/import-export.js')).ImportDialog,
+}));
+const CaptureTabs = lazy(async () => ({
+  default: (await import('../components/crm/lead-capture.js')).CaptureTabs,
+}));
+const LeadCaptureDialog = lazy(async () => ({
+  default: (await import('../components/crm/lead-capture.js'))
+    .LeadCaptureDialog,
+}));
 
 // A calendar cell lists this many before asking to show the rest.
 const CALENDAR_DAY_LIMIT = 5;
@@ -238,6 +255,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   // Unfiltered on purpose: the title shows how many leads exist, not how
   // many match the current filters. One row is enough to learn the total.
   const totals = useQuery({
+    enabled: scopeKey[1] !== 'anonymous',
     queryKey: [...scopeKey, `${toText(entity)}?pageSize=1`],
     queryFn: () => api<ListData>(`${toText(entity)}?pageSize=1`),
   });
@@ -1688,121 +1706,123 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           </div>
         </section>
       )}
-      {capturing && entity === 'opportunities' && (
-        <OpportunityCaptureDialog
-          draft={draft}
-          onDraft={setDraft}
-          onClose={() => {
-            setCapturing(false);
-            setDraft('');
-          }}
-          onForm={() => {
-            setCapturing(false);
-            setForm({ input: {} });
-          }}
-        />
-      )}
-      {capturing && entity === 'companies' && (
-        <CompanyCaptureDialog
-          draft={companyDraft}
-          onDraft={setCompanyDraft}
-          onClose={() => {
-            setCapturing(false);
-            setCompanyDraft({ name: '', note: '' });
-          }}
-          onForm={() => {
-            setCapturing(false);
-            // The name typed carries over into the form.
-            setForm({
-              input: companyDraft.name.trim()
-                ? { name: companyDraft.name.trim() }
-                : {},
-            });
-          }}
-        />
-      )}
-      {capturing && entity === 'leads' && (
-        <LeadCaptureDialog
-          draft={draft}
-          onDraft={setDraft}
-          onClose={() => {
-            setCapturing(false);
-            setDraft('');
-          }}
-          onForm={() => {
-            setCapturing(false);
-            setForm({ input: {} });
-          }}
-        />
-      )}
-      {form && (
-        <RecordForm
-          entity={entity}
-          initial={form.input}
-          id={form.id}
-          titles={lookup}
-          tabs={
-            (entity === 'leads' ||
-              entity === 'opportunities' ||
-              entity === 'companies') &&
-            !form.id &&
-            captureOffered
-              ? // Switching to the AI's entry leaves this form: unsaved
-                // input is asked about first, as on closing it.
-                (leave: (then: () => void) => void) => (
-                  <CaptureTabs
-                    current='form'
-                    onSwitch={() =>
-                      leave(() => {
-                        setForm(undefined);
-                        setCapturing(true);
-                      })
-                    }
-                  />
-                )
-              : undefined
-          }
-          onClose={() => {
-            setForm(undefined);
-            setDraft('');
-            setCompanyDraft({ name: '', note: '' });
-          }}
-          andThen={
-            entity === 'approvals'
-              ? {
-                  label: text('saveAndSubmit'),
-                  run: async (r) => {
-                    await api(`approvals/${toText(r.id)}/submit`, 'POST', {
-                      comment: '',
-                    });
-                  },
-                }
-              : undefined
-          }
-        />
-      )}
-      {importing && (
-        <ImportDialog entity={entity} onClose={() => setImporting(false)} />
-      )}
-      {invalidating && definition && (
-        <ReasonDialog
-          entity={entity}
-          stage={invalidating.stage}
-          title={recordTitle(entity, invalidating.record, lookup)}
-          busy={moving}
-          error={error}
-          onCancel={() => {
-            setError(undefined);
-            setInvalidating(undefined);
-          }}
-          onConfirm={(reasons) =>
-            void move(invalidating.record, {
-              [definition.statusField!]: invalidating.stage,
-              ...reasons,
-            })
-          }
-        />
-      )}
+      <Suspense fallback={null}>
+        {capturing && entity === 'opportunities' && (
+          <OpportunityCaptureDialog
+            draft={draft}
+            onDraft={setDraft}
+            onClose={() => {
+              setCapturing(false);
+              setDraft('');
+            }}
+            onForm={() => {
+              setCapturing(false);
+              setForm({ input: {} });
+            }}
+          />
+        )}
+        {capturing && entity === 'companies' && (
+          <CompanyCaptureDialog
+            draft={companyDraft}
+            onDraft={setCompanyDraft}
+            onClose={() => {
+              setCapturing(false);
+              setCompanyDraft({ name: '', note: '' });
+            }}
+            onForm={() => {
+              setCapturing(false);
+              // The name typed carries over into the form.
+              setForm({
+                input: companyDraft.name.trim()
+                  ? { name: companyDraft.name.trim() }
+                  : {},
+              });
+            }}
+          />
+        )}
+        {capturing && entity === 'leads' && (
+          <LeadCaptureDialog
+            draft={draft}
+            onDraft={setDraft}
+            onClose={() => {
+              setCapturing(false);
+              setDraft('');
+            }}
+            onForm={() => {
+              setCapturing(false);
+              setForm({ input: {} });
+            }}
+          />
+        )}
+        {form && (
+          <RecordForm
+            entity={entity}
+            initial={form.input}
+            id={form.id}
+            titles={lookup}
+            tabs={
+              (entity === 'leads' ||
+                entity === 'opportunities' ||
+                entity === 'companies') &&
+              !form.id &&
+              captureOffered
+                ? // Switching to the AI's entry leaves this form: unsaved
+                  // input is asked about first, as on closing it.
+                  (leave: (then: () => void) => void) => (
+                    <CaptureTabs
+                      current='form'
+                      onSwitch={() =>
+                        leave(() => {
+                          setForm(undefined);
+                          setCapturing(true);
+                        })
+                      }
+                    />
+                  )
+                : undefined
+            }
+            onClose={() => {
+              setForm(undefined);
+              setDraft('');
+              setCompanyDraft({ name: '', note: '' });
+            }}
+            andThen={
+              entity === 'approvals'
+                ? {
+                    label: text('saveAndSubmit'),
+                    run: async (r) => {
+                      await api(`approvals/${toText(r.id)}/submit`, 'POST', {
+                        comment: '',
+                      });
+                    },
+                  }
+                : undefined
+            }
+          />
+        )}
+        {importing && (
+          <ImportDialog entity={entity} onClose={() => setImporting(false)} />
+        )}
+        {invalidating && definition && (
+          <ReasonDialog
+            entity={entity}
+            stage={invalidating.stage}
+            title={recordTitle(entity, invalidating.record, lookup)}
+            busy={moving}
+            error={error}
+            onCancel={() => {
+              setError(undefined);
+              setInvalidating(undefined);
+            }}
+            onConfirm={(reasons) =>
+              void move(invalidating.record, {
+                [definition.statusField!]: invalidating.stage,
+                ...reasons,
+              })
+            }
+          />
+        )}
+      </Suspense>
     </CrmFrame>
   );
 }

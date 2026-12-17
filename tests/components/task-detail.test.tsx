@@ -209,9 +209,9 @@ describe('the task page', () => {
 
   // Its owner may have the AI prepare it, before the first preparation by
   // the button the chip later replaces (task-preparation.tsx).
-  it('offers the AI prep to the owner of an open task with a record', () => {
+  it('offers the AI prep to the owner of an open task with a record', async () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'AI 准备' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'AI 准备' })).toBeTruthy();
   });
 
   it('offers completing it only while the task is open', () => {

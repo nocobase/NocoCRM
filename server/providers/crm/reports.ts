@@ -2,12 +2,22 @@ import type { Row } from '@nocobase/db';
 import type { Actor } from './authorization.js';
 import { probabilities, stages, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
-import { allRecords } from './statistics.js';
 
 // The overview's reports beyond its counts (dashboard.ts): what was won and
 // what is likely to be, why deals are lost or paused, how long a deal takes
 // and where it waits, and, for the team, how much work each person does.
 // Each reads the records the reader may read, with the overview's scope.
+
+export function groupRecords<T extends Row>(rows: T[], field: string) {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = toText(row[field]);
+    const group = grouped.get(key) ?? [];
+    group.push(row);
+    grouped.set(key, group);
+  }
+  return grouped;
+}
 
 const DAY = 86400000;
 // Deals at least this likely (proposal on) count as the forecast's commit.
@@ -40,17 +50,20 @@ export async function reports(
     deals: CrmRecord[];
     sellers: readonly Row[];
     now?: Date;
+    ownerId?: string;
+    tasks?: CrmRecord[];
   },
 ): Promise<Row> {
   const { deals, timeZone } = input;
   const now = input.now ?? new Date();
-  const dayOf = (date: unknown): string =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(toText(date)));
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const dayOf = (value: unknown): string =>
+    value ? formatter.format(new Date(toText(value))) : '';
   const today = dayOf(now);
   const year = Number(today.slice(0, 4));
   const monthNumber = Number(today.slice(5, 7));
@@ -148,10 +161,7 @@ export async function reports(
         DAY,
     ),
   );
-  const changes = await stageChanges(
-    service,
-    deals.map((r) => toText(r.id)),
-  );
+  const changes = await stageChanges(service, actor, input.ownerId, deals);
   const stays = new Map<string, number[]>();
   const current = new Map<string, number>();
   for (const deal of deals) {
@@ -159,11 +169,11 @@ export async function reports(
     let stage = steps[0]?.from ?? toText(deal.stage);
     let entered = Date.parse(toText(deal.createdAt));
     for (const step of steps) {
-      if (Number.isFinite(entered) && step.at >= entered)
-        stays.set(stage, [
-          ...(stays.get(stage) ?? []),
-          (step.at - entered) / DAY,
-        ]);
+      if (Number.isFinite(entered) && step.at >= entered) {
+        const values = stays.get(stage) ?? [];
+        values.push((step.at - entered) / DAY);
+        stays.set(stage, values);
+      }
       stage = step.to;
       entered = step.at;
     }
@@ -210,7 +220,16 @@ export async function reports(
     reasons,
     cycle,
     ...(input.team
-      ? { activity: await activity(service, actor, input.sellers, dayOf, now) }
+      ? {
+          activity: await activity(
+            service,
+            actor,
+            input.sellers,
+            dayOf,
+            now,
+            input.tasks,
+          ),
+        }
       : {}),
   };
 }
@@ -218,27 +237,37 @@ export async function reports(
 // The stage changes of these deals, oldest first, from their history.
 async function stageChanges(
   service: CrmService,
-  ids: string[],
+  actor: Actor,
+  ownerId: string | undefined,
+  deals: CrmRecord[],
 ): Promise<Map<string, { from: string; to: string; at: number }[]>> {
   const result = new Map<string, { from: string; to: string; at: number }[]>();
-  for (let i = 0; i < ids.length; i += 500) {
-    const chunk = ids.slice(i, i + 500);
-    if (!chunk.length) continue;
-    const rows = await service.database
-      .query()
-      .selectFrom('crmHistory')
-      .select(['recordId', 'fromValue', 'toValue', 'createdAt'])
-      .where('entity', '=', 'opportunities')
-      .where('action', '=', 'stage')
-      .where('recordId', 'in', chunk)
-      .execute();
-    for (const row of rows) {
-      const at = Date.parse(toText(row.createdAt));
-      if (!Number.isFinite(at)) continue;
-      const list = result.get(toText(row.recordId)) ?? [];
-      list.push({ from: toText(row.fromValue), to: toText(row.toValue), at });
-      result.set(toText(row.recordId), list);
-    }
+  if (!deals.length) return result;
+  const readable = await service.readableIds(actor, 'opportunities');
+  const rows = await service.database
+    .query()
+    .selectFrom('crmHistory')
+    .select(['recordId', 'fromValue', 'toValue', 'createdAt'])
+    .where('entity', '=', 'opportunities')
+    .where('action', '=', 'stage')
+    .where((eb) =>
+      eb(
+        'recordId',
+        'in',
+        deals.length <= 500
+          ? deals.map((d) => d.id)
+          : ownerId
+            ? readable(eb).where('ownerId', '=', ownerId)
+            : readable(eb),
+      ),
+    )
+    .execute();
+  for (const row of rows) {
+    const at = Date.parse(toText(row.createdAt));
+    if (!Number.isFinite(at)) continue;
+    const list = result.get(toText(row.recordId)) ?? [];
+    list.push({ from: toText(row.fromValue), to: toText(row.toValue), at });
+    result.set(toText(row.recordId), list);
   }
   for (const list of result.values()) list.sort((a, b) => a.at - b.at);
   return result;
@@ -254,6 +283,7 @@ async function activity(
   sellers: readonly Row[],
   dayOf: (date: unknown) => string,
   now: Date,
+  completed?: CrmRecord[],
 ): Promise<Row> {
   const today = dayOf(now);
   const todayUtc = Date.parse(`${today}T00:00:00Z`);
@@ -272,9 +302,11 @@ async function activity(
   const from = new Date(
     Date.parse(`${weeks[0]}T00:00:00Z`) - DAY,
   ).toISOString();
-  const tasks = await allRecords(service, actor, 'tasks', {
-    status: 'completed',
-  });
+  const tasks =
+    completed ??
+    (await (
+      await service.filtered(actor, 'tasks', { status: 'completed' })
+    ).select.execute());
   const entries = await service.database
     .query()
     .selectFrom('crmHistory')
@@ -282,19 +314,20 @@ async function activity(
     .where('action', 'in', ['comment', 'mail'])
     .where('createdAt', '>=', from)
     .execute();
+  const byOwner = groupRecords(tasks, 'ownerId');
+  const byActor = groupRecords(entries, 'actorId');
   const rows = sellers.map((seller) => {
     const id = toText(seller.id);
     const counts = weeks.map(() => ({ tasks: 0, comments: 0, mails: 0 }));
-    for (const task of tasks) {
+    for (const task of byOwner.get(id) ?? []) {
       // Completed when it was, else when it was due, as the overview's
       // month counts it (statistics.ts).
       const done = task.completedAt ?? task.dueAt;
-      if (toText(task.ownerId) !== id || !done) continue;
+      if (!done) continue;
       const week = weekOf(done);
       if (week >= 0) counts[week].tasks++;
     }
-    for (const entry of entries) {
-      if (toText(entry.actorId) !== id) continue;
+    for (const entry of byActor.get(id) ?? []) {
       const week = weekOf(entry.occurredAt ?? entry.createdAt);
       if (week < 0) continue;
       if (entry.action === 'comment') counts[week].comments++;

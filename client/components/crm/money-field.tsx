@@ -3,7 +3,7 @@ import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { Input } from '../ui/input.js';
 import { Label } from '../ui/label.js';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
-import { Choice } from './form.js';
+import { Choice } from './choice.js';
 import {
   errorCode,
   money,

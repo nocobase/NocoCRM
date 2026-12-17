@@ -2,6 +2,10 @@
 import type { Application } from '@nocobase/app-server/application';
 import type { AppApiRouteContribution } from '@nocobase/app-server/router';
 
-const apiRouteOverrides: readonly AppApiRouteContribution<Application>[] = [];
+import agentsListConversations from './@nocobase/app-plugin-agents/routes/conversations/get.js';
+
+const apiRouteOverrides: readonly AppApiRouteContribution<Application>[] = [
+  agentsListConversations,
+];
 
 export default apiRouteOverrides;

@@ -1,6 +1,6 @@
 import { crmNoticeRenderer } from './inbox-notices.js';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import {
   infoCategory,
   todayCategory,
@@ -13,7 +13,6 @@ import { useCrmText } from './api.js';
 import {
   DECISIONS_CATEGORY,
   DECISION_PARAM,
-  isDecided,
   useDecisions,
 } from './inbox-decisions-data.js';
 import { DecisionDetail, DecisionList } from './inbox-decisions-view.js';
@@ -82,31 +81,12 @@ function decisionsCategory(label: string): InboxCollectionCategory {
 }
 
 function useDecisionsCollection({
-  filter,
   selectedId,
   onSelect,
-  params,
 }: InboxCollectionInput): InboxCollectionState {
   const query = useDecisions();
   const items = useMemo(() => query.data?.data ?? [], [query.data]);
-  const waiting = items.filter((entry) => !isDecided(entry));
-  const chosen = filter.kind === DECISIONS_CATEGORY;
-  // Beside the list on a wide screen, the first suggestion stands open
-  // before any pick, as the inbox's first item does; narrow, the list and
-  // the entry take turns, so nothing opens by itself.
-  const first = (chosen ? items : waiting)[0]?.id;
-  const nothingOpen =
-    filter.view === 'todo' && !selectedId && !params.get('item');
-  // onSelect is a new function on every render of the inbox.
-  const selectRef = useRef(onSelect);
-  useEffect(() => {
-    selectRef.current = onSelect;
-  });
-  useEffect(() => {
-    if (!nothingOpen || !first) return;
-    if (!window.matchMedia?.('(min-width: 64rem)').matches) return;
-    selectRef.current(first);
-  }, [nothingOpen, first]);
+  // Only a pick or a deep link loads the record, timeline and mail.
   const list = (
     <DecisionList
       items={items}

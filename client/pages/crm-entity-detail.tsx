@@ -1,11 +1,7 @@
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { FieldIcon } from '../components/crm/field-icons.js';
-import {
-  RecordWhatsAppPanel,
-  type WhatsAppEntity,
-} from '../components/crm/whatsapp/record-tab.js';
+import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
 import { recordTitle } from '../components/crm/lookups.js';
-import { TaskCards } from '../components/crm/task-list.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
 import { toText, useMore } from '../components/crm/api.js';
 import { useState, type ReactElement, type ReactNode } from 'react';
@@ -88,15 +84,12 @@ import { useRecordBreadcrumb } from '../components/crm/record-breadcrumb.js';
 import {
   EvaluateButton,
   EvaluationStatus,
-} from '../components/crm/lead-evaluation.js';
+} from '../components/crm/evaluation-status.js';
 import { useFollowUpRequest } from '../components/crm/follow-up-request.js';
 import { LocationField } from '../components/crm/location-field.js';
 import { MoneyField } from '../components/crm/money-field.js';
-import { ReviewStatus } from '../components/crm/approval-review.js';
-import { PrepStatus } from '../components/crm/task-preparation.js';
-import { Choice, RecordForm } from '../components/crm/form.js';
+import { Choice } from '../components/crm/choice.js';
 import { StageField } from '../components/crm/reasons.js';
-import { ApprovalActions } from '../components/crm/approval-actions.js';
 import {
   AfterSlash,
   ConfirmDialog,
@@ -114,13 +107,44 @@ import {
 } from './crm-detail.js';
 import { UploadZone } from '../components/crm/attachments.js';
 import { useCommentFileList } from '../components/crm/comment-uploads.js';
-import { RecordOutcomeDialog } from '../components/crm/outcome.js';
-import { RecordMailPanel } from '../components/crm/record-mail.js';
 import { emailsOf, useMailSetup } from '../components/crm/mail.js';
 import {
   domainOf,
   type MailTarget,
 } from '../../server/providers/crm/mail-target.js';
+import { deferred } from '../components/crm/deferred.js';
+
+const RecordWhatsAppPanel = deferred(
+  async () =>
+    (await import('../components/crm/whatsapp/record-tab.js'))
+      .RecordWhatsAppPanel,
+);
+const TaskCards = deferred(
+  async () => (await import('../components/crm/task-list.js')).TaskCards,
+);
+const ReviewStatus = deferred(
+  async () =>
+    (await import('../components/crm/approval-review.js')).ReviewStatus,
+);
+const PrepStatus = deferred(
+  async () =>
+    (await import('../components/crm/task-preparation.js')).PrepStatus,
+);
+const RecordForm = deferred(
+  async () => (await import('../components/crm/form.js')).RecordForm,
+);
+const ApprovalActions = deferred(
+  async () =>
+    (await import('../components/crm/approval-actions.js')).ApprovalActions,
+);
+const RecordOutcomeDialog = deferred(
+  async () =>
+    (await import('../components/crm/outcome.js')).RecordOutcomeDialog,
+);
+const RecordMailPanel = deferred(
+  async () =>
+    (await import('../components/crm/record-mail.js')).RecordMailPanel,
+);
 
 // The company a contact or a deal belongs to, in the title line.
 function CompanyCrumb({

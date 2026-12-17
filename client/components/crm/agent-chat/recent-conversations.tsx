@@ -79,11 +79,7 @@ export function RecentConversations(): ReactElement | null {
                     className={`flex min-w-0 items-center gap-1.5 text-xs ${unread ? 'text-foreground' : 'text-muted-foreground'}`}
                   >
                     <span className='min-w-0 flex-1 truncate'>
-                      <LastMessage
-                        id={conversation.id}
-                        at={`${conversation.lastMessageAt}|${conversation.updatedAt}|${conversation.execution?.status ?? ''}`}
-                        agent={agent}
-                      />
+                      <LastMessage conversation={conversation} agent={agent} />
                     </span>
                     {unread ? (
                       <span className='size-2 shrink-0 rounded-full bg-primary'>

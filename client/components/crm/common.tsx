@@ -1,3 +1,4 @@
+import { Markdown } from './record-markdown.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
   isEndOfDay,
@@ -14,7 +15,7 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { useRecordDrawer, useRecordLink } from './record-drawer.js';
-import { Markdown } from './markdown.js';
+
 import { PageBack } from './page-back.js';
 import { type LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '../ui/card.js';

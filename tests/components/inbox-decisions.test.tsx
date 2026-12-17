@@ -45,7 +45,6 @@ vi.mock(
   }),
 );
 vi.mock('../../client/components/crm/lead-evaluation.js', () => ({
-  VerdictBadge: () => null,
   VerdictPanel: ({ entry }: { entry: { id: string } }) => (
     <p>panel {entry.id}</p>
   ),
@@ -190,8 +189,11 @@ async function renderAt(path: string): Promise<void> {
 }
 
 describe("The inbox's AI suggestions", () => {
-  it('opens on its view and opens the first beside the list', async () => {
+  it('loads the suggestion list and opens a record only after selection', async () => {
     await renderAt('/inbox?view=todo');
+    const item = await screen.findByText('周晓');
+    expect(screen.queryByText('panel e1')).toBeNull();
+    await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
     // The CRM's tab over the list, named as the plugin's view (the CRM's
     // locale overrides), open, first, with the one waiting counted.
@@ -239,6 +241,9 @@ describe("The inbox's AI suggestions", () => {
 
   it('switches between its tabs by the address', async () => {
     await renderAt('/inbox?view=todo');
+    const item = await screen.findByText('周晓');
+    expect(screen.queryByText('panel e1')).toBeNull();
+    await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
     await userEvent.click(screen.getByRole('tab', { name: /Notifications/u }));
     await waitFor(() =>
@@ -318,6 +323,9 @@ describe("The inbox's AI suggestions", () => {
   it('shows what the AI suggested without a model to ask, as an external demo does', async () => {
     state.assistant = false;
     await renderAt('/inbox?view=todo');
+    const item = await screen.findByText('周晓');
+    expect(screen.queryByText('panel e1')).toBeNull();
+    await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: /AI suggestions/u }),
@@ -413,6 +421,9 @@ describe('The inbox and the changes suggested in conversations', () => {
   it('lists none of them, waiting or not', async () => {
     state.plans = [plan(), { ...plan('executed'), id: 'p2' }];
     await renderAt('/inbox?view=todo');
+    const item = await screen.findByText('周晓');
+    expect(screen.queryByText('panel e1')).toBeNull();
+    await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
     expect(screen.queryByText('新增展会线索周晓')).toBeNull();
     // Nor are they asked for.

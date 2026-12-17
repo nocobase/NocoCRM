@@ -100,7 +100,9 @@ const { chatFake } = await import('../setup/agent-chat-fake.js');
 
 const { GlobalSearchProvider } =
   await import('../../client/components/crm/global-search.js');
-const { GlobalSearchDialog, SearchHeaderButton, SearchNavButton } =
+const { SearchHeaderButton, SearchNavButton } =
+  await import('../../client/components/crm/search-buttons.js');
+const { GlobalSearchDialog } =
   await import('../../client/components/crm/search-dialog.js');
 
 function Where() {
@@ -121,6 +123,7 @@ function renderSearch(extra?: ReactNode, open = true) {
           <GlobalSearchProvider>
             <SearchHeaderButton />
             <SearchNavButton />
+            <span data-crm-search-host hidden />
             <GlobalSearchDialog />
             {extra}
             <Routes>

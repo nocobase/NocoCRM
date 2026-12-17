@@ -1,5 +1,5 @@
 import { createUuid } from '@nocobase/app-client';
-import { useState, type ReactElement } from 'react';
+import { lazy, Suspense, useState, type ReactElement } from 'react';
 
 import { Button } from '../../../components/ui/button.js';
 import {
@@ -12,7 +12,6 @@ import {
 } from '../../../components/ui/dialog.js';
 import { Field, FieldLabel } from '../../../components/ui/field.js';
 import { ErrorNotice, Loading } from '../../../components/crm/common.js';
-import { MultiChoice } from '../../../components/crm/form.js';
 import {
   localDate,
   toText,
@@ -23,6 +22,11 @@ import {
   useRefresh,
 } from '../../../components/crm/api.js';
 import { DEFAULT_TIME_ZONE } from '../../../../server/providers/crm/zone-time.js';
+
+// Only the editor needs the record form's multi-select.
+const MultiChoice = lazy(async () => ({
+  default: (await import('../../../components/crm/form.js')).MultiChoice,
+}));
 
 // Who may approve: the approver rule (GET/PUT /api/approverRule), the roles
 // and the people an applicant may choose as approver, any one of them
@@ -176,11 +180,13 @@ export function ApproverRuleDialog({
           </DialogDescription>
         </DialogHeader>
         {rule.data ? (
-          <ApproverRuleDialogForm
-            key={rule.data.revision}
-            rule={rule.data}
-            onClose={onClose}
-          />
+          <Suspense fallback={<Loading />}>
+            <ApproverRuleDialogForm
+              key={rule.data.revision}
+              rule={rule.data}
+              onClose={onClose}
+            />
+          </Suspense>
         ) : rule.isLoading ? (
           <Loading />
         ) : (

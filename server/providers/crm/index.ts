@@ -278,8 +278,11 @@ export default class CrmProvider extends ServiceProvider<Application> {
       setDemoMailLanguage(await demoLanguageOf(service));
     }
     // The CRM's AI runs while there is a model to ask on the Agents plugin.
-    this.app.container.resolve(crmToken).aiCheck = () =>
-      aiAvailable(this.app.container);
+    this.app.container.resolve(crmToken).aiCheck = (hasChatModel) =>
+      // A configured work falls back to the first offered chat model.
+      hasChatModel === undefined
+        ? aiAvailable(this.app.container)
+        : Promise.resolve(hasChatModel);
     // The daily look over the open leads for what has not happened
     // (lead-signals.ts): a scheduler task, so administrators see each pass,
     // what it started, and may switch it off on the scheduled tasks page.
