@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { definitions, toText } from '../../../server/providers/crm/schema.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -217,7 +218,7 @@ describe('demo dataset', () => {
     ['taking back the manager role', 'role'],
     ['deleting the records', 'records'],
   ] as const)(
-    'keeps the manifest when %s fails, and the next import takes the rest back first',
+    'keeps the manifest while %s fails, and the next import takes the rest back first',
     async (_what, fault) => {
       const role = roleKey('sales-manager');
       const managers = async () =>
@@ -276,25 +277,40 @@ describe('demo dataset', () => {
         permissionSets.replaceSubjectAssignments.bind(permissionSets);
       const roleSpy = vi.spyOn(permissionSets, 'replaceSubjectAssignments');
       const transactionSpy = vi.spyOn(service.database, 'transaction');
+      const fails =
+        fault === 'role' ? 'Role not taken back' : 'Records not deleted';
+      const arm = () => {
+        if (fault === 'role') roleSpy.mockRejectedValueOnce(new Error(fails));
+        else
+          roleSpy.mockImplementationOnce(async (input) => {
+            await replace(input);
+            transactionSpy.mockRejectedValueOnce(new Error(fails));
+          });
+      };
       try {
         await expect(
           tryImport({
             progress: async (fraction) => {
               if (fraction !== 0.99) return;
-              if (fault === 'role')
-                roleSpy.mockRejectedValueOnce(new Error('Role not taken back'));
-              else
-                roleSpy.mockImplementationOnce(async (input) => {
-                  await replace(input);
-                  transactionSpy.mockRejectedValueOnce(
-                    new Error('Records not deleted'),
-                  );
-                });
+              arm();
               throw new Error('Final checkpoint failed');
             },
           }),
         ).rejects.toThrow('Final checkpoint failed');
-        expect(transactionSpy).toHaveBeenCalled();
+        const first = await marker();
+        expect(first?.failed).toBe(true);
+
+        // Retried while the same step still fails: refused with that step's
+        // error, nothing new written, and the manifest kept again.
+        arm();
+        await expect(
+          tryImport({
+            progress: async (fraction) => {
+              if (fraction === 0.05) throw new Error('Should not import');
+            },
+          }),
+        ).rejects.toThrow(fails);
+        expect(await marker()).toEqual(first);
       } finally {
         roleSpy.mockRestore();
         transactionSpy.mockRestore();
@@ -328,6 +344,174 @@ describe('demo dataset', () => {
     },
     240000,
   );
+
+  it('lets one of two instances retrying a failed import at once take it back and import', async () => {
+    const leads = (ids: string[]) =>
+      database
+        .query()
+        .selectFrom('crmLeads')
+        .select('id')
+        .where('id', 'in', ids)
+        .execute();
+    const readMarker = async () => {
+      const row = await database
+        .query()
+        .selectFrom('crmSettings')
+        .select('value')
+        .where('id', '=', DEMO_MARKER)
+        .executeTakeFirst();
+      return row
+        ? (JSON.parse(toText(row.value)) as {
+            failed?: boolean;
+            importing?: boolean;
+            records: { entity: string; id: string }[];
+          })
+        : undefined;
+    };
+    const { demoAccounts: accounts, demoMailboxes, demoChats } = demoPlugins();
+    const tryImport = (options: DemoImportOptions) =>
+      populateDemo(
+        service,
+        service.authz,
+        actor('admin'),
+        accounts,
+        'en-US',
+        demoMailboxes,
+        demoChats,
+        whatsapp,
+        options,
+      );
+    // A failed import whose records could not be deleted.
+    const permissionSets = service.authz.permissionSets;
+    const replace =
+      permissionSets.replaceSubjectAssignments.bind(permissionSets);
+    const transactionSpy = vi.spyOn(service.database, 'transaction');
+    const roleSpy = vi.spyOn(permissionSets, 'replaceSubjectAssignments');
+    try {
+      await expect(
+        tryImport({
+          progress: async (fraction) => {
+            if (fraction !== 0.99) return;
+            // The records' transaction comes straight after the role.
+            roleSpy.mockImplementationOnce(async (input) => {
+              await replace(input);
+              transactionSpy.mockRejectedValueOnce(
+                new Error('Records not deleted'),
+              );
+            });
+            throw new Error('Final checkpoint failed');
+          },
+        }),
+      ).rejects.toThrow('Final checkpoint failed');
+    } finally {
+      transactionSpy.mockRestore();
+      roleSpy.mockRestore();
+    }
+    const failed = await readMarker();
+    expect(failed?.failed).toBe(true);
+    const leftLeads = failed!.records
+      .filter((r) => r.entity === 'leads')
+      .map((r) => r.id);
+    expect(await leads(leftLeads)).toHaveLength(leftLeads.length);
+
+    // Two instances read the failed manifest before either goes on, as two
+    // servers starting together on one database would.
+    const realQuery = service.database.query.bind(service.database);
+    const bothRead = Promise.withResolvers<void>();
+    let readers = 0;
+    const gate = (builder: object): object =>
+      new Proxy(builder, {
+        get(target, key) {
+          const value: unknown = Reflect.get(target, key);
+          if (typeof value !== 'function') return value;
+          if (key === 'executeTakeFirst')
+            return async () => {
+              const row: unknown = await value.call(target);
+              if (++readers === 2) bothRead.resolve();
+              await bothRead.promise;
+              return row;
+            };
+          return (...args: unknown[]) => {
+            const next: unknown = value.apply(target, args);
+            return next && typeof next === 'object' ? gate(next) : next;
+          };
+        },
+      });
+    const querySpy = vi
+      .spyOn(service.database, 'query')
+      .mockImplementation(() => {
+        const query = realQuery();
+        if (readers >= 2) return query;
+        return new Proxy(query, {
+          get(target, key) {
+            const value: unknown = Reflect.get(target, key);
+            if (key !== 'selectFrom' || typeof value !== 'function')
+              return typeof value === 'function' ? value.bind(target) : value;
+            return (table: string) => {
+              const builder = value.call(target, table) as object;
+              return table === 'crmSettings' && readers < 2
+                ? gate(builder)
+                : builder;
+            };
+          },
+        });
+      });
+    // And the later one's cleanup, should it get that far, finishes only
+    // after the first has begun its import: the order in which a cleanup
+    // removing the marker by its fixed id would remove the new claim.
+    const caller = new AsyncLocalStorage<string>();
+    const firstEntered = Promise.withResolvers<void>();
+    const realTransaction = service.database.transaction.bind(service.database);
+    let firstCleaner: string | undefined;
+    const transactionSpy2 = vi
+      .spyOn(service.database, 'transaction')
+      .mockImplementation(async (...args) => {
+        const name = caller.getStore();
+        firstCleaner ??= name;
+        if (name && name !== firstCleaner) await firstEntered.promise;
+        return realTransaction(...args);
+      });
+    const entered: string[] = [];
+    const attempt = (name: string) =>
+      caller.run(name, () =>
+        tryImport({
+          progress: async (fraction) => {
+            if (fraction !== 0.05) return;
+            entered.push(name);
+            firstEntered.resolve();
+            // The old leads are gone before the new import writes, and the
+            // marker is this import's own claim.
+            expect(await leads(leftLeads)).toEqual([]);
+            const own = await readMarker();
+            expect(own?.importing).toBe(true);
+            expect(own?.failed).toBeFalsy();
+            throw new Error(`${name} stopped`);
+          },
+        }),
+      );
+    let results: PromiseSettledResult<void>[];
+    try {
+      results = await Promise.allSettled([attempt('A'), attempt('B')]);
+    } finally {
+      querySpy.mockRestore();
+      transactionSpy2.mockRestore();
+    }
+    expect(readers).toBeGreaterThanOrEqual(2);
+    // One took the manifest over, took it back and began importing; the
+    // other was refused as beside an import under way and wrote nothing.
+    expect(entered).toHaveLength(1);
+    const reasons = results.map((r) =>
+      r.status === 'rejected'
+        ? ((r.reason as { code?: string; message: string }).code ??
+          (r.reason as Error).message)
+        : 'imported',
+    );
+    expect(reasons.sort()).toEqual(
+      [`${entered[0]} stopped`, 'demoExists'].sort(),
+    );
+    expect(await readMarker()).toBeUndefined();
+    expect(await leads(leftLeads)).toEqual([]);
+  }, 240000);
 
   it('removes the demo media rows when their stored files are already gone', async () => {
     const lost = await whatsapp.storeFile(

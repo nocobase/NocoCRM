@@ -58,6 +58,10 @@ async function buildSampleData(app: Application): Promise<void> {
     : 'en-US';
   const { demoAccounts, demoMailboxes, demoChats, demoInbox } =
     demoServices(app);
+  // Several instances starting on one database: one builds the sample; the
+  // others are refused (demoExists) and import nothing. Their run is left
+  // unrecorded, so a later start finds the sample, or builds it should that
+  // import have failed.
   await populateDemo(
     crm,
     authz,
