@@ -1,4 +1,5 @@
-import { toText } from './api.js';
+import { toText, useCrmText } from './api.js';
+import { listSeparator } from './punctuation.js';
 import { useState, type ReactElement } from 'react';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
 import {
@@ -14,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '#components/ui/select';
-import { useCrmText } from './api.js';
 
 // A multi-select in the same dress as Choice: the trigger lists what is
 // chosen, the popup ticks items on and off and stays open between picks.
@@ -37,7 +37,7 @@ export function MultiChoice({
   // scan (the people who may approve).
   searchable?: boolean;
 }): ReactElement {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const labelOf = (id: string): string =>
     choices.find((c) => c.value === id)?.label ?? id;
   if (searchable)
@@ -67,7 +67,9 @@ export function MultiChoice({
       >
         <SelectValue placeholder={text('choose')}>
           {(picked: string[] | null) =>
-            picked?.length ? picked.map(labelOf).join('、') : text('choose')
+            picked?.length
+              ? picked.map(labelOf).join(listSeparator(language))
+              : text('choose')
           }
         </SelectValue>
       </SelectTrigger>
@@ -107,7 +109,7 @@ function SearchableMultiChoice({
   onOpenChange?: (open: boolean) => void;
   labelOf: (id: string) => string;
 }): ReactElement {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const change = (next: boolean): void => {
@@ -131,7 +133,9 @@ function SearchableMultiChoice({
         <span
           className={`min-w-0 whitespace-normal ${value.length ? '' : 'text-muted-foreground'}`}
         >
-          {value.length ? value.map(labelOf).join('、') : text('choose')}
+          {value.length
+            ? value.map(labelOf).join(listSeparator(language))
+            : text('choose')}
         </span>
         <ChevronsUpDown className='size-4 shrink-0 opacity-50' />
       </PopoverTrigger>

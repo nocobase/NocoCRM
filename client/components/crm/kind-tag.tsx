@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { toText, useCrmText } from './api.js';
 
 // An approval's topic says what kind of thing a row is,
@@ -8,8 +8,8 @@ export function KindTag({ value }: { value: unknown }): ReactElement {
   const { text } = useCrmText();
   const kind = toText(value ?? '');
   return (
-    <Badge variant='muted'>
+    <StatusBadge tone='muted'>
       {text(`options.${kind}`, { defaultValue: kind })}
-    </Badge>
+    </StatusBadge>
   );
 }

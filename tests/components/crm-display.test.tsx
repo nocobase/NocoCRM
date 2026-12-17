@@ -11,6 +11,7 @@ import { InlineDate } from '../../client/components/crm/inline-date.js';
 import { localDay } from '../../client/components/crm/local-day.js';
 import { Value } from '../../client/components/crm/common.js';
 import { fieldEditor } from '../../client/components/crm/field-editor.js';
+import { MultiChoice } from '../../client/components/crm/multi-choice.js';
 
 vi.mock('../../client/components/crm/api.js', async (original) => ({
   ...(await original<typeof import('../../client/components/crm/api.js')>()),
@@ -19,6 +20,24 @@ vi.mock('../../client/components/crm/api.js', async (original) => ({
 }));
 
 describe('CRM display controls', () => {
+  it.each([true, false])(
+    'separates selected names in English with search enabled = %s',
+    (searchable) => {
+      render(
+        <MultiChoice
+          searchable={searchable}
+          label='Approvers'
+          choices={[
+            { value: 'a', label: 'Alex' },
+            { value: 'b', label: 'Sam' },
+          ]}
+          value={['a', 'b']}
+          onChange={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('Alex, Sam')).toBeDefined();
+    },
+  );
   it('preserves a picked close date west of UTC while converting timestamps', () => {
     const field = { key: 'expectedCloseAt', type: 'date' } as const;
     const record = {
