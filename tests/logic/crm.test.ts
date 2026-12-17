@@ -2328,7 +2328,9 @@ describe('CRM API security and domain rules', () => {
     ).toBe(400);
   });
 
-  it("finds a company's signals on the web, keeping only what its search pages back, once", async () => {
+  it("finds a company's signals on the web, keeping only what its search pages back, once", async ({
+    onTestFinished,
+  }) => {
     const company = await service.save(actor('rep'), 'companies', {
       name: 'Signal Co',
       website: 'https://signal.example.cn',
@@ -2393,7 +2395,12 @@ describe('CRM API security and domain rules', () => {
     expect(found.map((f) => [f.type, f.sources.map((p) => p.url)])).toEqual([
       ['funding', ['https://n.example.cn/b']],
     ]);
-    view = await signals.of(actor('other'), companyId).catch(() => view);
+    await expect(
+      signals.of(actor('outsider'), companyId),
+    ).rejects.toMatchObject({
+      code: 'forbidden',
+      status: 403,
+    });
     view = await signals.of(actor('rep'), companyId);
     expect(view.checkedAt).toBeTruthy();
     expect(view.signals.map((s) => s.status)).toEqual(['new']);
@@ -2428,15 +2435,44 @@ describe('CRM API security and domain rules', () => {
     expect((await signals.checkNow(actor('rep'), companyId)).found).toEqual([]);
     expect(web.calls).toEqual([{ search: true }]);
 
-    // Dismissed by its editor; a reader who may not edit cannot decide.
     const signalId = view.signals[0]!.id;
+    const dismiss = (user?: string) =>
+      request(`/signals/${signalId}`, user, 'PATCH', { status: 'dismissed' });
+    expect((await dismiss()).status).toBe(401);
+    // Another rep can read the company but may edit only their own.
+    expect(await signals.of(actor('other'), companyId)).toMatchObject({
+      canEdit: false,
+      signals: [{ id: signalId }],
+    });
+    expect((await dismiss('other')).status).toBe(404);
+
+    // A reader without any company edit grant is denied before row filtering.
+    const sets = authorization.permissionSets;
+    const reader = await sets.create({
+      key: 'signal-reader',
+      grants: [entityGrant('companies', { view: { records: 'allRecords' } })],
+    });
+    const assignment = await sets.assign({
+      permissionSet: reader.key,
+      subject: { type: 'user', id: 'restricted' },
+    });
+    onTestFinished(async () => {
+      await sets.revoke(assignment.id);
+      await sets.delete(reader.key);
+    });
+    expect(await signals.of(actor('restricted'), companyId)).toMatchObject({
+      canEdit: false,
+      signals: [{ id: signalId }],
+    });
+    expect((await dismiss('restricted')).status).toBe(403);
     expect(
-      (
-        await request(`/signals/${signalId}`, 'rep', 'PATCH', {
-          status: 'dismissed',
-        })
-      ).status,
-    ).toBe(200);
+      (await signals.of(actor('rep'), companyId)).signals[0],
+    ).toMatchObject({
+      id: signalId,
+      status: 'new',
+      decidedById: null,
+    });
+    expect((await dismiss('rep')).status).toBe(200);
     expect((await signals.of(actor('rep'), companyId)).signals[0]!.status).toBe(
       'dismissed',
     );
@@ -2456,10 +2492,7 @@ describe('CRM API security and domain rules', () => {
     expect(
       (await signals.of(actor('rep'), companyId)).signals[0],
     ).toMatchObject({ status: 'new', decidedById: null });
-    await request(`/signals/${signalId}`, 'rep', 'PATCH', {
-      status: 'dismissed',
-    });
-    expect((await request(`/signals/${signalId}`)).status).toBe(401);
+    expect((await dismiss('rep')).status).toBe(200);
     expect((await request(`/companies/${companyId}/signals`)).status).toBe(401);
     expect(
       (await request(`/companies/${companyId}/signals`, 'rep')).status,
@@ -12766,16 +12799,9 @@ describe('agents', () => {
         (r) => r.status === 'accepted',
       ),
     ).toBe(true);
-    // An outsider who may read no lead sees none of its runs.
-    const outsider = await agentOverview(
-      service,
-      actor('outsider'),
-      'leads',
-      {},
-    ).catch(() => ({ runs: [] }));
-    expect(
-      (outsider.runs as { id: string }[]).some((r) => r.id === 'agent-run-1'),
-    ).toBe(false);
+    await expect(
+      agentOverview(service, actor('outsider'), 'leads', {}),
+    ).rejects.toMatchObject({ code: 'forbidden', status: 403 });
     // Counted over all of it too: a suggestion of half a year ago still
     // waits, a run queued two days ago and never started lapsed, one
     // revised in a sentence, and a card superseded unseen is no run.
@@ -12859,7 +12885,7 @@ describe('agents', () => {
     const seen = async (who: string) => {
       const overview = await agentOverview(service, actor(who), 'tasks', {
         pageSize: 100,
-      }).catch(() => ({ runs: [] }));
+      });
       return (overview.runs as { id: string }[]).some(
         (run) => run.id === 'agent-prep-1',
       );
