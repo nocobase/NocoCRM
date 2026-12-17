@@ -511,14 +511,21 @@ test(
       expect(colleagues.ok).toBe(grants.includes('crm.leads/view'));
     }
     expect(app.config.revisions?.().store).toBe(expectedRevision);
-    // Without a run's conversation this operation returns 200 but shows
-    // nothing, even to a caller without access to the suggestion.
-    for (const key of ['member', 'otherRepresentative']) {
-      const response = await call(
-        key,
-        'POST',
-        `/api/decisions/${manifest.bindings.values.entryId}/show`,
-      );
+    // No run exists. A colleague may read the lead suggestion, but only
+    // the person doing the task may see its private preparation.
+    const show = (key: string, id: string) =>
+      call(key, 'POST', `/api/decisions/${id}/show`);
+    const leadEntry = manifest.bindings.values.entryId;
+    const taskEntry =
+      manifest.bindings.paths['POST /api/decisions/{entryId}/show'].entryId;
+    expect((await show('member', leadEntry)).status).toBe(403);
+    expect((await show('member', taskEntry)).status).toBe(403);
+    expect((await show('otherRepresentative', taskEntry)).status).toBe(404);
+    for (const response of [
+      await show('representative', taskEntry),
+      await show('otherRepresentative', leadEntry),
+    ]) {
+      expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: { shown: false } });
     }
     expect(manifest.bindings.values.scheduleId).toBeTruthy();
@@ -703,6 +710,21 @@ if (engine)
       expect(sessions).toContain(key);
     expect(report.coverage).toMatchObject({ unused: [], uncovered: [] });
     expect(report.coverage.operations).toBeGreaterThan(0);
+    expect(report.results).toContainEqual(
+      expect.objectContaining({
+        path: '/api/decisions/{entryId}/show',
+        method: 'POST',
+        outcome: 'passed',
+        checks: expect.arrayContaining([
+          expect.objectContaining({ identity: 'anonymous', status: 401 }),
+          expect.objectContaining({
+            identity: 'otherRepresentative',
+            status: 404,
+          }),
+          expect.objectContaining({ identity: 'representative', status: 200 }),
+        ]),
+      }),
+    );
     for (const target of deleteTargets(manifest))
       expect(report.results).toContainEqual(
         expect.objectContaining({ ...target, outcome: 'passed' }),

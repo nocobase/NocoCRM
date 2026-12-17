@@ -14100,6 +14100,27 @@ describe('agents and plans', () => {
         },
       },
     ]);
+    // Without a run, the scoped reader still cannot see another owner's lead.
+    await authorization.permissionSets.create({
+      key: 'own-lead-suggestions',
+      grants: [
+        collectionGrant('crmLeads', {
+          read: { fields: fieldsFor('leads'), recordAccess: ['recordsIOwn'] },
+        }),
+      ],
+    });
+    await authorization.permissionSets.assign({
+      permissionSet: 'own-lead-suggestions',
+      subject: { type: 'user', id: 'restricted' },
+    });
+    expect(
+      (await request('/decisions/watched-entry/show', 'restricted', 'POST'))
+        .status,
+    ).toBe(404);
+    expect(
+      (await request('/decisions/watched-entry/show', 'outsider', 'POST'))
+        .status,
+    ).toBe(403);
     // Once in a conversation, it is not put there again.
     await database
       .query()

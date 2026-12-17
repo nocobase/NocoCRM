@@ -67,6 +67,11 @@ export function bindRelated(
     messageId: fixtureId('message-' + rep),
   };
   paths['POST /api/leads/{leadId}/claim'] = { leadId: scenarioId('pool') };
+  // Showing a card only needs read access. Use a private preparation so
+  // the second representative can read the task but cannot see its card.
+  paths['POST /api/decisions/{entryId}/show'] = {
+    entryId: fixtureId('evaluation-tasks'),
+  };
   paths['/api/tasks/{taskId}/preparations/*'] = {
     entryId: fixtureId('evaluation-tasks'),
   };
