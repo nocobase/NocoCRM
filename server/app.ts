@@ -18,7 +18,10 @@ import {
   SessionProvider,
   sessionHttpMiddleware,
 } from '@nocobase/app-server/session';
-import { healthCheckApiRoutes } from '@nocobase/app-server/router';
+import {
+  defineHttpMiddleware,
+  healthCheckApiRoutes,
+} from '@nocobase/app-server/router';
 import {
   createAppFromRuntime,
   type AppRuntimeContext,
@@ -47,6 +50,19 @@ export function createApp(runtime: AppRuntimeContext): Application {
   app.addServiceProvider(MessageBrokerServiceProvider);
   // Compiles front-end code plugins hold as data, such as approval node pages, against this application's build.
   app.addServiceProvider(RuntimeModulesProvider);
+  // Application change: wrap even early API responses from the demo guard,
+  // which runs before the framework's API middleware.
+  app.addHttpMiddleware(
+    defineHttpMiddleware({
+      name: 'crm/api-nosniff',
+      register(router) {
+        router.use('/api/*', async (context, next) => {
+          await next();
+          context.header('X-Content-Type-Options', 'nosniff');
+        });
+      },
+    }),
+  );
   app.addHttpMiddleware(requestLoggingMiddleware);
   app.addHttpMiddleware(sessionHttpMiddleware);
   app.addHttpMiddleware(i18nHttpMiddleware);
