@@ -115,7 +115,7 @@ export function DealTerms({
   const tone = {
     standard: 'muted',
     approved: 'success',
-    pending: 'info',
+    pending: 'statusInfo',
     rejected: 'warning',
     needed: 'warning',
   } as const;

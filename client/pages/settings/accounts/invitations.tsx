@@ -129,7 +129,9 @@ export function Invitations(): ReactElement | null {
                     {invitation.email}
                   </span>
                   <StatusBadge
-                    tone={invitation.status === 'expired' ? 'warning' : 'info'}
+                    tone={
+                      invitation.status === 'expired' ? 'warning' : 'statusInfo'
+                    }
                   >
                     {text(
                       invitation.status === 'expired'

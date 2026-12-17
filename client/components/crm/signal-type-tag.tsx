@@ -9,10 +9,10 @@ import { useCrmText } from './api.js';
 // timeline's line.
 const TONES: Record<
   string,
-  'success' | 'info' | 'warning' | 'destructive' | 'muted'
+  'success' | 'statusInfo' | 'warning' | 'destructive' | 'muted'
 > = {
   funding: 'success',
-  hiring: 'info',
+  hiring: 'statusInfo',
   leadership: 'warning',
   risk: 'destructive',
   business: 'muted',

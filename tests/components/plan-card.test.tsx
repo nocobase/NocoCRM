@@ -344,6 +344,11 @@ describe('a plan card', () => {
   it('shows a plan being carried out without its buttons', () => {
     renderWith(<PlanCard plan={plan({ status: 'executing' })} />);
     expect(screen.getByText('执行中…')).toBeTruthy();
+    expect(screen.getByText('执行中')).toHaveClass(
+      'text-info',
+      'bg-info/10',
+      'dark:bg-info/20',
+    );
     expect(screen.queryByRole('button', { name: /执行 \d/u })).toBeNull();
     expect(screen.queryByRole('button', { name: '忽略' })).toBeNull();
   });

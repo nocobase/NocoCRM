@@ -9,7 +9,10 @@ import {
 } from '../../client/components/crm/punctuation.js';
 import { InlineDate } from '../../client/components/crm/inline-date.js';
 import { localDay } from '../../client/components/crm/local-day.js';
-import { Value } from '../../client/components/crm/common.js';
+import { Status, Value } from '../../client/components/crm/common.js';
+import { SignalTypeTag } from '../../client/components/crm/signal-type-tag.js';
+import { DealTerms } from '../../client/components/crm/evaluation/deal.js';
+import { StatusBadge } from '../../client/components/status-badge.js';
 import { fieldEditor } from '../../client/components/crm/field-editor.js';
 import { MultiChoice } from '../../client/components/crm/multi-choice.js';
 
@@ -20,6 +23,43 @@ vi.mock('../../client/components/crm/api.js', async (original) => ({
 }));
 
 describe('CRM display controls', () => {
+  it('keeps active record and signal badges blue and informational markers on the primary color', () => {
+    render(
+      <>
+        <Status value='new' />
+        <Status value='working' />
+        <Status value='qualified' />
+        <Status value='planned' />
+        <Status value='negotiation' />
+        <SignalTypeTag type='hiring' />
+        <DealTerms
+          terms={[{ topic: 'discount', term: '10%', status: 'pending' }]}
+        />
+        <StatusBadge tone='info'>Your decision</StatusBadge>
+      </>,
+    );
+    for (const label of [
+      'options.new',
+      'options.working',
+      'options.qualified',
+      'options.planned',
+      'options.negotiation',
+      'signals.types.hiring',
+      'evaluation.deal.termStatus.pending',
+    ]) {
+      expect(screen.getByText(label)).toHaveClass(
+        'text-info',
+        'bg-info/10',
+        'dark:bg-info/20',
+      );
+    }
+    expect(screen.getByText('Your decision')).toHaveClass(
+      'text-primary',
+      'bg-primary/8',
+      'dark:bg-primary/15',
+    );
+  });
+
   it.each([true, false])(
     'separates selected names in English with search enabled = %s',
     (searchable) => {

@@ -34,10 +34,10 @@ type Step = PlanView['steps'][number];
 
 const TONES: Record<
   PlanView['status'],
-  'ai' | 'success' | 'destructive' | 'muted' | 'info'
+  'ai' | 'success' | 'destructive' | 'muted' | 'statusInfo'
 > = {
   pending: 'ai',
-  executing: 'info',
+  executing: 'statusInfo',
   executed: 'success',
   failed: 'destructive',
   stale: 'destructive',
