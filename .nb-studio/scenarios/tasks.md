@@ -30,6 +30,11 @@ function: Tasks
     "expected": "The closed list shows the task as canceled."
   },
   {
+    "key": "tasks.cancellation-notice",
+    "title": "Notify participants when a task is canceled",
+    "expected": "When the owner cancels a task, the other team members on it receive one cancellation notice each. Renaming the canceled task or changing its due date sends no further cancellation or rescheduling notice."
+  },
+  {
     "key": "tasks.reopen",
     "title": "Resume an unfinished task",
     "expected": "The reopened task returns to the active list."

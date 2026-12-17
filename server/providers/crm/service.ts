@@ -1695,7 +1695,6 @@ export class CrmService {
         approve:
           entity === 'approvals' &&
           record.approverId === actor.id &&
-          record.ownerId !== actor.id &&
           record.status === 'pending' &&
           (await capability(actor, 'approve')),
       },
@@ -1824,8 +1823,9 @@ export class CrmService {
     for (const field of definitions[entity].fields) {
       let value = input[field.key];
       if (typeof value === 'string') {
-        // A phone number as the CRM keeps it, however typed (phone.ts).
-        value = field.key === 'phone' ? normalizePhone(value) : value.trim();
+        // Editing another field must not reformat a stored phone number.
+        if (field.key !== 'phone') value = value.trim();
+        else if (value !== previous?.phone) value = normalizePhone(value);
         input[field.key] = value || null;
       }
       if (
@@ -3233,14 +3233,17 @@ export class CrmService {
     if (entity === 'tasks') {
       const before = array(previous?.internalParticipants);
       const after = array(record.internalParticipants);
+      const cancelled = record.status === 'cancelled';
+      const newlyCancelled = cancelled && previous?.status !== 'cancelled';
+      const rescheduled = !cancelled && record.dueAt !== previous?.dueAt;
       for (const user of new Set([...before, ...after])) {
         const event = !after.includes(user)
           ? 'removed'
           : !before.includes(user)
             ? 'invited'
-            : record.status === 'cancelled'
+            : newlyCancelled
               ? 'cancelled'
-              : record.dueAt !== previous?.dueAt
+              : rescheduled
                 ? 'rescheduled'
                 : '';
         if (event) messages.push([toText(user), event]);

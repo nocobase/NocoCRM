@@ -10,6 +10,11 @@ function: Leads
     "expected": "The lead list contains the new lead with the submitted name."
   },
   {
+    "key": "leads.landline",
+    "title": "Save a lead’s Chinese landline number",
+    "expected": "The saved lead shows 057188888888 as 0571-88888888. A 12-digit number starting with 0086 appears in domestic format without the country code."
+  },
+  {
     "key": "leads.filter",
     "title": "Find a lead by phone",
     "expected": "The filtered list shows the matching lead even when the number is formatted differently."
