@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
-import { expect } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 import {
   signIn,
   DEFAULT_ADMIN_CREDENTIALS,
@@ -123,6 +123,15 @@ test('saved roles control direct API access while account basics remain usable',
   const grants = [
     { resource: { type: 'user', id: '*' }, actions: [{ action: 'read' }] },
   ];
+  // The application is shared by this file's tests: both sets go back to
+  // what they were, whatever order the tests run in.
+  for (const key of ['member', 'crm-sales-representative']) {
+    const saved = await sets.get(key);
+    if (!saved) throw new Error(`Permission set ${key} is missing`);
+    onTestFinished(async () => {
+      await sets.update(key, saved);
+    });
+  }
   await sets.update('member', { key: 'member', grants });
   // CRM role options are fixed; use an existing, explicitly managed sales role.
   await sets.update('crm-sales-representative', {

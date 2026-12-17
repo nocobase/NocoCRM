@@ -184,11 +184,11 @@ describe('the reports', () => {
   });
 
   it('says what went wrong when the figures cannot be read', async () => {
-    failure = Response.json({ error: { message: 'Failed' } }, { status: 500 });
+    // A refusal, which the data hooks do not retry: a server error would
+    // wait through their backoff first.
+    failure = Response.json({ error: { message: 'Failed' } }, { status: 403 });
     await renderPage();
-    expect(
-      await screen.findByRole('alert', {}, { timeout: 10_000 }),
-    ).toBeVisible();
+    expect(await screen.findByRole('alert')).toBeVisible();
     expect(
       screen.queryByText(en.text('keyFigures'), { selector: 'h2' }),
     ).toBeNull();
