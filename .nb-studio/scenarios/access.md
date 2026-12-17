@@ -47,6 +47,16 @@ function: Sign-in and page access
     "title": "Open administrative pages with the required access",
     "expected": "The administrator can open General, Users and Roles and permissions. Sales users without administrative grants cannot open these pages. Demo data is available only on a dedicated demo deployment.",
     "permission": true
+  },
+  {
+    "key": "access-phone-back",
+    "title": "Return from a child page on a phone",
+    "expected": "On a phone or a narrow tablet, the header of a child page such as Business guidance shows a back arrow and the page title instead of the brand, and the arrow returns to Agents; top-level pages show the brand alone."
+  },
+  {
+    "key": "access-storage-refused",
+    "title": "Open pages in a browser that refuses session storage",
+    "expected": "With session storage disabled, the lead list and the other pages open and navigate normally instead of staying on Loading page."
   }
 ]
 ```

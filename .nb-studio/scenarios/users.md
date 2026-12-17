@@ -32,7 +32,12 @@ function: Users and roles
   {
     "key": "users.password",
     "title": "Reset a user's password",
-    "expected": "The user can sign in with the replacement password."
+    "expected": "The Reset password dialog closes as soon as the save succeeds, without asking to discard changes, and the user can sign in with the replacement password."
+  },
+  {
+    "key": "users.password-failed",
+    "title": "Keep a replacement password that failed to save",
+    "expected": "While the save runs, Esc leaves the dialog open; after the save fails, closing the dialog asks Discard changes? and Keep editing keeps the typed password."
   },
   {
     "key": "users.sessions",
