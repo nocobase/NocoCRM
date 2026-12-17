@@ -175,8 +175,6 @@ export const crmFrFR: CrmWording = {
     partial: 'Le fournisseur a refusé ces destinataires : {{recipients}}.',
     unknown:
       "Impossible de confirmer l'envoi de l'e-mail. Vérifiez votre boîte mail avant de le renvoyer.",
-    failed:
-      "L'e-mail n'a pas pu être envoyé. Vérifiez le résultat de l'envoi dans votre boîte mail.",
     logFailed:
       "L'e-mail a été envoyé, mais les actions qui devaient suivre n'ont pas pu être effectuées. Actualisez la page et réessayez.",
     noAccount:
@@ -506,10 +504,8 @@ export const crmFrFR: CrmWording = {
     sent: 'E-mail envoyé ; la suggestion est acceptée.',
     openComposer: "Modifier dans l'éditeur d'e-mail",
     addCc: 'Cc',
-    notReady: "Renseignez d'abord un destinataire, l'objet et le message.",
     noMailbox:
       "Connectez une boîte mail pour l'envoyer d'ici ; en attendant, copiez le brouillon.",
-    noIdentity: "Cette boîte mail n'a aucune adresse d'envoi autorisée.",
   },
   approvalQuick: {
     titlePlaceholder: "Objet de l'approbation",
@@ -2966,5 +2962,14 @@ export const crmFrFR: CrmWording = {
       "La fenêtre de réponse de 24 heures est fermée : WhatsApp n'accepte plus que des modèles approuvés.",
     noRecipient: "Ce client n'a pas de numéro auquel WhatsApp puisse écrire.",
     demoAccounts: "Les comptes de démonstration n'ont pas pu être créés.",
+    emailNotReady: "Renseignez d'abord un destinataire, l'objet et le message.",
+    noSendIdentity: "Cette boîte mail n'a aucune adresse d'envoi autorisée.",
+    mailNotSent:
+      "L'e-mail n'a pas pu être envoyé. Vérifiez le résultat de l'envoi dans votre boîte mail.",
+    importTooLarge: 'Le fichier dépasse 5 Mo.',
+    importColumns:
+      'Chaque en-tête de colonne doit être une clé de champ, utilisée une seule fois. Téléchargez le modèle pour les voir.',
+    invalidCsv:
+      "Le fichier est illisible : chaque ligne doit avoir autant de cellules que l'en-tête, et les champs de liste doivent contenir du JSON valide.",
   },
 };

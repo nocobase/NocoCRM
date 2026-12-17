@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '../ui/dialog.js';
 import { useCrmText } from './api.js';
+import { ErrorNotice } from './common.js';
 
 // The CRM's confirmation before a destructive action: a title naming the
 // object, what it means, Cancel and a destructive confirm; it cannot be
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   confirmDisabled = false,
   confirmLabel,
   busyLabel,
+  error,
   onCancel,
   onConfirm,
 }: {
@@ -32,6 +34,8 @@ export function ConfirmDialog({
   // "Confirm" and "Saving" when not given.
   confirmLabel?: string;
   busyLabel?: string;
+  // Why the action was refused; the dialog stays open to try again.
+  error?: unknown;
   onCancel: () => void;
   onConfirm: () => void;
 }): ReactElement {
@@ -48,6 +52,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        <ErrorNotice error={error} />
         <DialogFooter>
           <Button variant='outline' disabled={busy} onClick={onCancel}>
             {text('cancel')}

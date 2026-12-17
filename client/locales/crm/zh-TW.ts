@@ -172,7 +172,6 @@ export const crmZhTW: CrmWording = {
     outcomeSent: '已寄送郵件給 {{to}}：{{subject}}',
     partial: '郵件服務拒收了這些收件者：{{recipients}}。',
     unknown: '無法確認郵件是否已寄出，請先到信箱裡確認，再決定是否重寄。',
-    failed: '郵件沒有寄出，請到信箱查看傳送結果。',
     logFailed: '郵件已寄出，但後續操作沒有完成，請重新整理後重試。',
     noAccount: '連結你的信箱後，這裡會顯示你與這筆記錄的往來郵件。',
     connect: '連結信箱',
@@ -483,9 +482,7 @@ export const crmZhTW: CrmWording = {
     sent: '郵件已寄出，建議已採納。',
     openComposer: '在郵件視窗中編輯',
     addCc: '副本',
-    notReady: '請先填寫收件者、主旨和內文。',
     noMailbox: '連結信箱後可直接在這裡傳送；現在可以先複製草稿。',
-    noIdentity: '這個信箱沒有可用於傳送的地址。',
   },
   approvalQuick: {
     titlePlaceholder: '審批主題',
@@ -2767,5 +2764,12 @@ export const crmZhTW: CrmWording = {
       '24 小時回覆視窗已關閉，WhatsApp 現在只接受審核通過的範本訊息。',
     noRecipient: '這位客戶沒有可以傳送的 WhatsApp 號碼。',
     demoAccounts: '無法建立示範帳號。',
+    emailNotReady: '請先填寫收件者、主旨和內文。',
+    noSendIdentity: '這個信箱沒有可用於傳送的地址。',
+    mailNotSent: '郵件沒有寄出，請到信箱查看傳送結果。',
+    importTooLarge: '檔案超過 5 MB。',
+    importColumns: '表頭須為欄位鍵且不能重複，可下載範本查看。',
+    invalidCsv:
+      '檔案無法讀取：每列的儲存格數須與表頭一致，陣列欄位須為有效的 JSON。',
   },
 };

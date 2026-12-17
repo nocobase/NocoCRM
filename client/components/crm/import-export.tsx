@@ -1,5 +1,5 @@
-import { downloadCsv, parseCsv } from './csv.js';
-import { toText } from './api.js';
+import { downloadCsv } from './csv.js';
+import { IMPORT_MAX_BYTES, readImportCsv } from './import-csv.js';
 import { useState, type ReactElement } from 'react';
 import { Button } from '../ui/button.js';
 import { Input } from '../ui/input.js';
@@ -20,6 +20,8 @@ import {
   TableRow,
 } from '../ui/table.js';
 import {
+  CrmClientError,
+  toText,
   useCrmApi,
   useCrmText,
   useMetadata,
@@ -42,6 +44,9 @@ export function ImportDialog({
   const api = useCrmApi();
   const refresh = useRefresh();
   const [records, setRecords] = useState<Data[]>([]);
+  // The file's own columns, in its order: a row's empty cell is a gap in
+  // its record, so the rows alone cannot say which column a value is under.
+  const [header, setHeader] = useState<string[]>([]);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const fields = meta?.definitions[entity].fields ?? [];
@@ -77,47 +82,15 @@ export function ImportDialog({
             void (async () => {
               setError(undefined);
               setRecords([]);
+              setHeader([]);
               try {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                if (file.size > 5 * 1024 * 1024) throw new Error();
-                const [header = [], ...data] = parseCsv(await file.text());
-                if (
-                  header.some((h) => !columns.includes(h)) ||
-                  new Set(header).size !== header.length ||
-                  data.length > 500 ||
-                  !data.length ||
-                  data.some((r) => r.length !== header.length)
-                )
-                  throw new Error();
-                setRecords(
-                  data.map((values) =>
-                    Object.fromEntries(
-                      header
-                        .map((key, i): [string, unknown] => {
-                          const field = fields.find((f) => f.key === key)!;
-                          const value = values[i];
-                          return [
-                            key,
-                            !value
-                              ? undefined
-                              : field.type === 'number'
-                                ? Number(value)
-                                : field.type === 'boolean'
-                                  ? ['true', '1', 'yes'].includes(
-                                      value.toLowerCase(),
-                                    )
-                                  : ['contacts', 'multi', 'files'].includes(
-                                        field.type,
-                                      )
-                                    ? (JSON.parse(value) as unknown)
-                                    : value,
-                          ];
-                        })
-                        .filter(([, value]) => value !== undefined),
-                    ),
-                  ),
-                );
+                if (file.size > IMPORT_MAX_BYTES)
+                  throw new CrmClientError('importTooLarge');
+                const read = readImportCsv(await file.text(), fields);
+                setHeader(read.header);
+                setRecords(read.records);
               } catch (e) {
                 setError(e);
               }
@@ -133,7 +106,7 @@ export function ImportDialog({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {Object.keys(records[0]).map((key) => (
+                    {header.map((key) => (
                       <TableHead key={key}>
                         {text(`fields.${toText(key)}`)}
                       </TableHead>
@@ -143,13 +116,16 @@ export function ImportDialog({
                 <TableBody>
                   {records.slice(0, 10).map((record) => (
                     <TableRow key={JSON.stringify(record)}>
-                      {Object.entries(record).map(([key, v]) => (
-                        <TableCell key={key}>
-                          {typeof v === 'object'
-                            ? JSON.stringify(v)
-                            : toText(v ?? '')}
-                        </TableCell>
-                      ))}
+                      {header.map((key) => {
+                        const v = record[key];
+                        return (
+                          <TableCell key={key}>
+                            {typeof v === 'object'
+                              ? JSON.stringify(v)
+                              : toText(v ?? '')}
+                          </TableCell>
+                        );
+                      })}
                     </TableRow>
                   ))}
                 </TableBody>

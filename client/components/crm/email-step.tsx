@@ -22,7 +22,13 @@ import {
   SelectValue,
 } from '../ui/select.js';
 import { Spinner } from '../ui/spinner.js';
-import { toText, useCrmApi, useCrmText, type Data } from './api.js';
+import {
+  CrmClientError,
+  toText,
+  useCrmApi,
+  useCrmText,
+  type Data,
+} from './api.js';
 import { useMailSetup } from './mail.js';
 import { ErrorNotice } from './common.js';
 
@@ -215,7 +221,7 @@ export function EmailStep({
   // else it writes first.
   const send = async (all = false): Promise<void> => {
     if (!sender || !ready) {
-      if (all) setError(new Error(toText(text('emailStep.notReady'))));
+      if (all) setError(new CrmClientError('emailNotReady'));
       return;
     }
     setBusy(true);
@@ -226,7 +232,7 @@ export function EmailStep({
       const identity =
         identities.find((i) => i.isPrimary && i.canSend) ??
         identities.find((i) => i.canSend);
-      if (!identity) throw new Error(toText(text('emailStep.noIdentity')));
+      if (!identity) throw new CrmClientError('noSendIdentity');
       const submission = await mail.sendMessage({
         accountId: sender.id,
         identityId: identity.id,
@@ -238,7 +244,7 @@ export function EmailStep({
         idempotencyKey,
       });
       if (['failed', 'cancelled'].includes(submission.status))
-        throw new Error(toText(text('mail.failed')));
+        throw new CrmClientError('mailNotSent');
       // The mail reaches the record's timeline now rather than at the next
       // minute's pass.
       await api('mailTimeline/sync', 'POST', {}).catch(() => undefined);

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Input } from '../ui/input.js';
 import { Textarea } from '../ui/textarea.js';
 import { Choice } from './choice.js';
+import { fieldChoices } from './field-choices.js';
 import { LIGHT_FOCUS } from './focus.js';
 import { RecordMultiPicker, RecordPicker } from './record-picker.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
@@ -229,7 +230,12 @@ export function InlineField({
         setEditing(false);
         return 'reverted';
       }
-      setError(text(`errors.${errorCode(cause).code}`, { defaultValue: '' }));
+      // A reason this field has no words for still says the save failed.
+      setError(
+        text(`errors.${errorCode(cause).code}`, {
+          defaultValue: text('errors.serverError'),
+        }),
+      );
       return false;
     } finally {
       setSaving(false);
@@ -404,25 +410,7 @@ export function InlineField({
           { value: 'true', label: text('yes') },
           { value: 'false', label: text('no') },
         ]
-      : field.relation === 'users'
-        ? (meta?.users ?? [])
-            .filter(
-              (u) =>
-                !u.disabled &&
-                // Only sellers own records; an administrator is not offered.
-                (field.key !== 'ownerId' ||
-                  entity === 'approvals' ||
-                  u.roles.some((r) =>
-                    ['sales-representative', 'sales-manager'].includes(r),
-                  )),
-            )
-            .map((u) => ({ value: u.id, label: u.name }))
-        : (meta?.settings.options[field.key] ?? field.options ?? []).map(
-            (v) => ({
-              value: v,
-              label: text(`options.${toText(v)}`, { defaultValue: v }),
-            }),
-          ));
+      : fieldChoices(entity, field, meta, text));
 
   return (
     <div
@@ -586,7 +574,9 @@ export function InlineField({
             fitHeight(event.target);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            // Enter while an input method composes picks a candidate, not
+            // the value: it is not a save.
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void save(draft);
             }
@@ -662,7 +652,8 @@ export function InlineField({
             if (!open) void save(draftRef.current);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void save(draft);
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+              void save(draft);
             if (event.key === 'Escape') {
               event.stopPropagation();
               setEditing(false);
@@ -687,7 +678,8 @@ export function InlineField({
           disabled={saving}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void save(draft);
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+              void save(draft);
             if (event.key === 'Escape') {
               event.stopPropagation();
               setEditing(false);
