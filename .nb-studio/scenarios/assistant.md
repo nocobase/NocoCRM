@@ -1,0 +1,80 @@
+---
+function: AI assistant
+---
+
+```json
+[
+  {
+    "key": "assistant.setup",
+    "title": "Set up Sales Expert before asking a question",
+    "expected": "The assistant shows a model setup prompt while no chat model is configured."
+  },
+  {
+    "key": "assistant.history",
+    "title": "Resume a conversation without a model",
+    "expected": "The saved messages remain readable with sending unavailable."
+  },
+  {
+    "key": "assistant.chat",
+    "title": "Ask Sales Expert about a record",
+    "expected": "The assistant's answer appears in the conversation for that record."
+  },
+  {
+    "key": "assistant.rename",
+    "title": "Rename a conversation",
+    "expected": "The conversation list shows the new title."
+  },
+  {
+    "key": "assistant.delete",
+    "title": "Remove a conversation",
+    "expected": "The deleted thread disappears from the conversation list."
+  },
+  {
+    "key": "assistant.unshare",
+    "title": "Stop sharing a conversation",
+    "expected": "The removed reader loses access to the thread."
+  },
+  {
+    "key": "assistant.keep",
+    "title": "Save a search answer",
+    "expected": "The answer becomes a conversation that can be reopened."
+  },
+  {
+    "key": "assistant.discard",
+    "title": "Discard a temporary search answer",
+    "expected": "The discarded answer does not appear in conversation history."
+  },
+  {
+    "key": "assistant.plan",
+    "title": "Confirm a proposed record change",
+    "expected": "The approved steps are reflected in the linked records."
+  },
+  {
+    "key": "assistant.revise",
+    "title": "Correct a proposed step",
+    "expected": "The revised plan shows the edited value before execution."
+  },
+  {
+    "key": "assistant.void",
+    "title": "Cancel a proposed change",
+    "expected": "The plan is void and the target record keeps its original values."
+  },
+  {
+    "key": "assistant.stale",
+    "title": "Avoid applying an outdated plan",
+    "expected": "The stale plan leaves the newer record values intact."
+  },
+  {
+    "key": "assistant-conversations-private",
+    "title": "A user's assistant conversations stay private until shared",
+    "expected": "Representative B's conversation list does not show representative A's conversation and opening its address shows not found; after A shares it with B, B can open and read it.",
+    "permission": true
+  },
+  {
+    "key": "assistant-within-permissions",
+    "title": "The assistant cannot change a record its user may not edit",
+    "expected": "When a sales representative asks the assistant to change a colleague's lead, the assistant reports that it is not allowed, and the lead keeps its values.",
+    "permission": true
+  }
+]
+```
