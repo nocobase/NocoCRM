@@ -99,8 +99,13 @@ export function readersOf(): string[] {
   return [...readers];
 }
 
-/** Who may edit a record `owner` owns: the administrator, every manager and its owner. */
-export function editorsOf(owner: string): string[] {
+/**
+ * Who may edit a record `owner` owns: the administrator, every manager and
+ * its owner; an approval only its applicant, while it is a draft or
+ * withdrawn (CrmService.save), whatever the permission sets grant.
+ */
+export function editorsOf(owner: string, entity: Entity): string[] {
+  if (entity === 'approvals') return [owner];
   return [...new Set(['administrator', ...managers, owner])];
 }
 

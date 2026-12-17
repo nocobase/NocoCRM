@@ -24,7 +24,10 @@ import {
   toText,
   type Entity,
 } from '../../providers/crm/schema.js';
-import type { CrmService } from '../../providers/crm/service.js';
+import {
+  deletionChecks,
+  type CrmService,
+} from '../../providers/crm/service.js';
 import {
   COLLECTION_ACTION,
   recordAction,
@@ -51,7 +54,17 @@ interface QualityState {
   disposable: { operation: string; id: string; targetId?: string }[];
   /** Record ids by owner key, then entity. */
   records: Record<string, Partial<Record<Entity, string>>>;
+  /**
+   * A second record of each kind per owner that nothing refers to, so its
+   * deletion is decided by permission alone: a company or opportunity other
+   * records point at cannot be deleted by anyone (CrmService.remove).
+   */
+  spares?: Record<string, Partial<Record<Entity, string>>>;
 }
+
+type Owned = Record<string, Partial<Record<Entity, string>>>;
+const allRecords = (state: QualityState | undefined): Owned[] =>
+  state ? [state.records, state.spares ?? {}] : [];
 
 interface ManifestIdentity {
   id: string;
@@ -105,8 +118,9 @@ export interface QualitySeedResult {
 const username = (key: string) =>
   `quality_${key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
 const emailOf = (name: string) => `${name}@example.test`;
-const marker = (entity: string, owner: string) =>
-  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}`;
+/** The synthetic marker a record's name carries; `kind` tells a spare or a test's copy apart. */
+export const qualityMarker = (entity: string, owner: string, kind = '') =>
+  `QUALITY-${QUALITY_SEED}-${entity.toUpperCase()}-${owner.toUpperCase()}${kind ? `-${kind.toUpperCase()}` : ''}`;
 
 /**
  * Refuses a database that holds business data the generator did not write:
@@ -128,7 +142,8 @@ export async function assertQualityIsolation(
       'Quality test data requires a database without the sample data.',
     );
   for (const entity of QUALITY_ENTITIES) {
-    const own = Object.values(state?.records ?? {})
+    const own = allRecords(state)
+      .flatMap((owned) => Object.values(owned))
       .map((records) => records[entity])
       .filter((id): id is string => Boolean(id));
     let rows = query.selectFrom(definitions[entity].table).select('id');
@@ -153,14 +168,18 @@ async function readState(crm: CrmService): Promise<QualityState | undefined> {
   return value as QualityState;
 }
 
-/** The values a record needs: its marker as name, and every required field. */
-function valuesFor(
+/**
+ * The values a record needs: its marker as name, and every required field,
+ * relations pointing at `created` (the owner's company and opportunity).
+ */
+export function qualityValues(
   entity: Entity,
   owner: string,
   ownerId: string,
   created: Partial<Record<Entity, string>>,
+  kind = '',
 ): Row {
-  const values: Row = { name: marker(entity, owner) };
+  const values: Row = { name: qualityMarker(entity, owner, kind) };
   for (const field of definitions[entity].fields) {
     if (field.key === 'name') continue;
     if (field.key === 'ownerId') values.ownerId = ownerId;
@@ -209,6 +228,7 @@ async function generate(
     identities: {},
     disposable: [],
     records: {},
+    spares: {},
   };
   for (const spec of QUALITY_IDENTITIES)
     state.identities[spec.key] = await createPerson(
@@ -245,22 +265,25 @@ async function generate(
     const ownerId = state.identities[spec.key];
     const actor = crmActor(authz, { id: ownerId, locale: 'en-US' });
     const created: Partial<Record<Entity, string>> = {};
-    for (const entity of QUALITY_ENTITIES) {
-      try {
-        const record = await crm.save(
-          actor,
-          entity,
-          valuesFor(entity, spec.key, ownerId, created),
-        );
-        created[entity] = toText(record.id);
-      } catch (cause) {
-        throw new Error(
-          `Quality test data could not create ${entity} for ${spec.key}.`,
-          { cause },
-        );
+    const spares: Partial<Record<Entity, string>> = {};
+    for (const kind of ['', 'spare'])
+      for (const entity of QUALITY_ENTITIES) {
+        try {
+          const record = await crm.save(
+            actor,
+            entity,
+            qualityValues(entity, spec.key, ownerId, created, kind),
+          );
+          (kind ? spares : created)[entity] = toText(record.id);
+        } catch (cause) {
+          throw new Error(
+            `Quality test data could not create ${kind} ${entity} for ${spec.key}.`,
+            { cause },
+          );
+        }
       }
-    }
     state.records[spec.key] = created;
+    state.spares![spec.key] = spares;
   }
   await crm.database
     .query()
@@ -320,60 +343,77 @@ async function manifestOf(
   }
   const entities: QualityManifest['entities'] = {};
   const protectedRecords: QualityManifest['protected'] = [];
-  for (const [owner, records] of Object.entries(state.records))
-    for (const entity of QUALITY_ENTITIES) {
-      const id = records[entity];
-      if (!id) continue;
-      const table = definitions[entity].table;
-      const param = objectNames[entity].param;
-      (entities[table] ??= []).push({
-        id,
-        ownerKey: owner,
-        ownerId: state.identities[owner],
-        createdById: state.identities[owner],
-        ...(entity !== 'companies' && records.companies
-          ? { companyId: records.companies }
-          : {}),
-        ...(entity === 'approvals' && records.opportunities
-          ? { opportunityId: records.opportunities }
-          : {}),
-      });
-      const markers = [marker(entity, owner)];
-      const read = readersOf();
-      protectedRecords.push(
-        {
-          entity: table,
+  const query = crm.database.query();
+  const referenced = async (entity: Entity, id: string) => {
+    for (const [child, field] of deletionChecks(entity))
+      if (
+        await query
+          .selectFrom(definitions[child].table)
+          .select('id')
+          .where(field, '=', id)
+          .executeTakeFirst()
+      )
+        return true;
+    return false;
+  };
+  for (const [index, owned] of allRecords(state).entries())
+    for (const [owner, records] of Object.entries(owned))
+      for (const entity of QUALITY_ENTITIES) {
+        const id = records[entity];
+        if (!id) continue;
+        const kind = index ? 'spare' : '';
+        const main = state.records[owner] ?? {};
+        const table = definitions[entity].table;
+        const param = objectNames[entity].param;
+        (entities[table] ??= []).push({
           id,
-          markers,
-          read,
-          write: editorsOf(owner),
-          readBack: `/api/${entity}/${id}`,
-          boundary: 'record-action',
-        },
-        {
-          entity: table,
-          id,
-          markers,
-          read,
-          write: deletersOf(owner, entity),
-          boundary: 'record-action',
-          on: [`DELETE /api/${entity}/{${param}}`],
-        },
-        // Anyone who may read a record may comment on it (records.ts).
-        {
-          entity: table,
-          id,
-          markers,
-          read,
-          write: read,
-          boundary: 'record-action',
-          on: [
-            `POST /api/${entity}/{${param}}/comments`,
-            `POST /api/${entity}/{${param}}/comments/attachments`,
-          ],
-        },
-      );
-    }
+          kind: kind || 'main',
+          ownerKey: owner,
+          ownerId: state.identities[owner],
+          createdById: state.identities[owner],
+          ...(entity !== 'companies' && main.companies
+            ? { companyId: main.companies }
+            : {}),
+          ...(entity === 'approvals' && main.opportunities
+            ? { opportunityId: main.opportunities }
+            : {}),
+        });
+        const markers = [qualityMarker(entity, owner, kind)];
+        const read = readersOf();
+        protectedRecords.push(
+          {
+            entity: table,
+            id,
+            markers,
+            read,
+            write: editorsOf(owner, entity),
+            readBack: `/api/${entity}/${id}`,
+            boundary: 'record-action',
+          },
+          {
+            entity: table,
+            id,
+            markers,
+            read,
+            // Nobody deletes a record others point at; its spare carries the boundary.
+            write: (await referenced(entity, id))
+              ? []
+              : deletersOf(owner, entity),
+            boundary: 'record-action',
+            on: [`DELETE /api/${entity}/{${param}}`],
+          },
+          // Anyone who may read a record may comment on it (records.ts).
+          {
+            entity: table,
+            id,
+            markers,
+            read,
+            write: read,
+            boundary: 'record-action',
+            on: [`POST /api/${entity}/{${param}}/comments`],
+          },
+        );
+      }
   const representative = state.records.representative ?? {};
   const values: Record<string, string> = {
     userId: state.identities.representative,
