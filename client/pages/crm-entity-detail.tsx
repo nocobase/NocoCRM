@@ -1,3 +1,4 @@
+import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { FieldIcon } from '../components/crm/field-icons.js';
 import {
   RecordWhatsAppPanel,
@@ -2288,16 +2289,23 @@ function PrimaryStar({
   const refresh = useRefresh();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
   const canStar = Boolean(meta?.permissions.contacts.update);
   const currentPrimary = siblings.find((r) => r.primary && r.id !== contact.id);
   const toggle = async (): Promise<void> => {
     setBusy(true);
+    setError(undefined);
     try {
       await api(`contacts/${toText(contact.id)}`, 'PATCH', {
         primary: !contact.primary,
       });
       await refresh();
       setAsking(false);
+    } catch (cause) {
+      // Demo Mode reports its refusal itself; any other stays in the
+      // dialog, to try again or cancel.
+      if (isDemoReadOnlyError(cause)) setAsking(false);
+      else setError(cause);
     } finally {
       setBusy(false);
     }
@@ -2344,7 +2352,11 @@ function PrimaryStar({
                 : text('setPrimaryDetail', { name: toText(contact.name) })
           }
           busy={busy}
-          onCancel={() => setAsking(false)}
+          error={error}
+          onCancel={() => {
+            setError(undefined);
+            setAsking(false);
+          }}
           onConfirm={() => void toggle()}
         />
       )}

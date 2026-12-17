@@ -175,8 +175,6 @@ export const crmViVN: CrmWording = {
     partial: 'Nhà cung cấp đã từ chối các người nhận sau: {{recipients}}.',
     unknown:
       'Không thể xác nhận email đã được gửi hay chưa. Hãy kiểm tra hộp thư trước khi gửi lại.',
-    failed:
-      'Không thể gửi email. Hãy kiểm tra kết quả gửi trong hộp thư của bạn.',
     logFailed:
       'Email đã được gửi, nhưng các bước tiếp theo chưa thực hiện được. Hãy làm mới và thử lại.',
     noAccount:
@@ -501,10 +499,8 @@ export const crmViVN: CrmWording = {
     sent: 'Đã gửi email; đề xuất đã được chấp nhận.',
     openComposer: 'Sửa trong trình soạn email',
     addCc: 'Cc',
-    notReady: 'Hãy điền người nhận, tiêu đề và nội dung trước.',
     noMailbox:
       'Kết nối hộp thư để gửi ngay tại đây; trước mắt, hãy sao chép bản nháp.',
-    noIdentity: 'Hộp thư này không có địa chỉ nào được phép gửi.',
   },
   approvalQuick: {
     titlePlaceholder: 'Nội dung cần phê duyệt',
@@ -2921,5 +2917,14 @@ export const crmViVN: CrmWording = {
       'Khung trả lời 24 giờ đã đóng: WhatsApp giờ chỉ chấp nhận mẫu tin đã duyệt.',
     noRecipient: 'Khách hàng này không có số để WhatsApp gửi tới.',
     demoAccounts: 'Không thể tạo các tài khoản mẫu.',
+    emailNotReady: 'Hãy điền người nhận, tiêu đề và nội dung trước.',
+    noSendIdentity: 'Hộp thư này không có địa chỉ nào được phép gửi.',
+    mailNotSent:
+      'Không thể gửi email. Hãy kiểm tra kết quả gửi trong hộp thư của bạn.',
+    importTooLarge: 'Tệp vượt quá 5 MB.',
+    importColumns:
+      'Mỗi tiêu đề cột phải là một khóa trường và chỉ dùng một lần. Hãy tải mẫu xuống để xem.',
+    invalidCsv:
+      'Không đọc được tệp: mỗi hàng cần có số ô bằng hàng tiêu đề, và trường danh sách cần JSON hợp lệ.',
   },
 };

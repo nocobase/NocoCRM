@@ -175,8 +175,6 @@ export const crmEsES: CrmWording = {
     partial: 'El proveedor ha rechazado estos destinatarios: {{recipients}}.',
     unknown:
       'No se ha podido confirmar si el correo se ha enviado. Revisa tu buzón antes de volver a enviarlo.',
-    failed:
-      'No se ha podido enviar el correo. Consulta el resultado de la entrega en tu buzón.',
     logFailed:
       'El correo se ha enviado, pero no se ha podido completar lo que debía seguirle. Actualiza la página e inténtalo de nuevo.',
     noAccount:
@@ -504,11 +502,8 @@ export const crmEsES: CrmWording = {
     sent: 'Correo enviado; la sugerencia se ha aceptado.',
     openComposer: 'Editar en el editor de correo',
     addCc: 'CC',
-    notReady: 'Rellena primero un destinatario, el asunto y el mensaje.',
     noMailbox:
       'Conecta un buzón para enviarlo desde aquí; por ahora, copia el borrador.',
-    noIdentity:
-      'Este buzón no tiene ninguna dirección desde la que pueda enviar.',
   },
   approvalQuick: {
     titlePlaceholder: 'Para qué es la aprobación',
@@ -2952,5 +2947,15 @@ export const crmEsES: CrmWording = {
     noRecipient:
       'Este cliente no tiene un número al que WhatsApp pueda enviar.',
     demoAccounts: 'No se han podido crear las cuentas de demostración.',
+    emailNotReady: 'Rellena primero un destinatario, el asunto y el mensaje.',
+    noSendIdentity:
+      'Este buzón no tiene ninguna dirección desde la que pueda enviar.',
+    mailNotSent:
+      'No se ha podido enviar el correo. Consulta el resultado de la entrega en tu buzón.',
+    importTooLarge: 'El archivo supera los 5 MB.',
+    importColumns:
+      'Cada encabezado de columna debe ser una clave de campo y aparecer una sola vez. Descarga la plantilla para verlas.',
+    invalidCsv:
+      'No se puede leer el archivo: cada fila necesita tantas celdas como el encabezado y los campos de lista necesitan JSON válido.',
   },
 };

@@ -20,6 +20,7 @@ import {
 } from './api.js';
 import { ErrorNotice } from './common.js';
 import { ConfirmDialog } from '../../pages/crm-detail.js';
+import { isDemoReadOnlyError } from '#lib/demo-mode';
 
 type Decision = 'submit' | 'withdraw' | 'approve' | 'reject';
 
@@ -74,6 +75,12 @@ export function ApprovalActions({
       setComment('');
       await refresh();
     } catch (e) {
+      // Demo Mode reports its refusal itself: the dialog has nothing to add.
+      if (isDemoReadOnlyError(e)) {
+        setDecision('');
+        setConfirmDelete(false);
+        return;
+      }
       setError(e);
     } finally {
       setBusy(false);
@@ -137,7 +144,10 @@ export function ApprovalActions({
         <Dialog
           open
           onOpenChange={(v) => {
-            if (!v && !busy) setDecision('');
+            if (!v && !busy) {
+              setError(undefined);
+              setDecision('');
+            }
           }}
         >
           <DialogContent showCloseButton={false}>
@@ -173,7 +183,10 @@ export function ApprovalActions({
               <Button
                 variant='outline'
                 disabled={busy}
-                onClick={() => setDecision('')}
+                onClick={() => {
+                  setError(undefined);
+                  setDecision('');
+                }}
               >
                 {text('cancel')}
               </Button>
@@ -206,7 +219,11 @@ export function ApprovalActions({
             canSubmit ? 'deleteApprovalHint' : 'deleteDecidedApprovalHint',
           )}
           busy={busy}
-          onCancel={() => setConfirmDelete(false)}
+          error={error}
+          onCancel={() => {
+            setError(undefined);
+            setConfirmDelete(false);
+          }}
           onConfirm={() =>
             void run(async () => {
               await api(`approvals/${toText(approval.id)}`, 'DELETE');

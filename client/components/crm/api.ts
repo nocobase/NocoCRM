@@ -352,6 +352,14 @@ const camelCode = (reason: string): string =>
   reason
     .toLowerCase()
     .replace(/_([a-z0-9])/gu, (_, letter: string) => letter.toUpperCase());
+// A failure the client itself finds, named by its `errors.<code>` text so
+// ErrorNotice words it rather than folding it into "Something went wrong".
+export class CrmClientError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'CrmClientError';
+  }
+}
 export function errorCode(error: unknown): {
   code: string;
   field?: string;

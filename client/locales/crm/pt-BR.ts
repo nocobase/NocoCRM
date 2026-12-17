@@ -175,8 +175,6 @@ export const crmPtBR: CrmWording = {
     partial: 'O provedor rejeitou estes destinatários: {{recipients}}.',
     unknown:
       'Não foi possível confirmar se o e-mail foi enviado. Verifique sua caixa de e-mail antes de enviar novamente.',
-    failed:
-      'Não foi possível enviar o e-mail. Verifique o resultado da entrega na sua caixa de e-mail.',
     logFailed:
       'O e-mail foi enviado, mas as ações seguintes não puderam ser concluídas. Atualize a página e tente novamente.',
     noAccount:
@@ -503,11 +501,8 @@ export const crmPtBR: CrmWording = {
     sent: 'E-mail enviado; a sugestão foi aceita.',
     openComposer: 'Editar no editor de e-mail',
     addCc: 'Cc',
-    notReady: 'Preencha primeiro um destinatário, o assunto e a mensagem.',
     noMailbox:
       'Conecte uma caixa de e-mail para enviar daqui; por enquanto, copie o rascunho.',
-    noIdentity:
-      'Esta caixa de e-mail não tem um endereço do qual possa enviar.',
   },
   approvalQuick: {
     titlePlaceholder: 'Qual é o objeto da aprovação',
@@ -2933,5 +2928,15 @@ export const crmPtBR: CrmWording = {
     noRecipient:
       'Este cliente não tem um número para o qual o WhatsApp possa enviar.',
     demoAccounts: 'Não foi possível criar as contas de demonstração.',
+    emailNotReady: 'Preencha primeiro um destinatário, o assunto e a mensagem.',
+    noSendIdentity:
+      'Esta caixa de e-mail não tem um endereço do qual possa enviar.',
+    mailNotSent:
+      'Não foi possível enviar o e-mail. Verifique o resultado da entrega na sua caixa de e-mail.',
+    importTooLarge: 'O arquivo excede 5 MB.',
+    importColumns:
+      'Cada cabeçalho de coluna deve ser uma chave de campo, usada uma única vez. Baixe o modelo para vê-las.',
+    invalidCsv:
+      'Não foi possível ler o arquivo: cada linha precisa ter tantas células quanto o cabeçalho, e campos de lista precisam de JSON válido.',
   },
 };

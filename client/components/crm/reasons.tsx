@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu.js';
 import { Choice } from './form.js';
-import { Status } from './common.js';
+import { ErrorNotice, Status } from './common.js';
 import {
   useCrmText,
   useMetadata,
@@ -40,6 +40,7 @@ export function ReasonDialog({
   stage,
   title,
   busy,
+  error,
   onCancel,
   onConfirm,
 }: {
@@ -47,6 +48,8 @@ export function ReasonDialog({
   stage: string;
   title: string;
   busy: boolean;
+  // Why the last confirm was refused, shown in the dialog that stays open.
+  error?: unknown;
   onCancel: () => void;
   onConfirm: (reasons: Data) => void;
 }): ReactElement {
@@ -73,6 +76,7 @@ export function ReasonDialog({
             {text('moveToDetail', { name: title })}
           </DialogDescription>
         </DialogHeader>
+        <ErrorNotice error={error} />
         {/* No defaultOpen on the select: a popup opened while the dialog is
             still animating in anchors to where the trigger was mid-transition. */}
         {fields.map((field) =>
@@ -156,7 +160,9 @@ export function StageField({
   const { data: meta } = useMetadata();
   const [asking, setAsking] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // A refused change: in the reason dialog while it is open, else beside
+  // the status.
+  const [error, setError] = useState<unknown>();
   const options =
     meta?.definitions[entity]?.fields.find((f) => f.key === field)?.options ??
     [];
@@ -191,14 +197,16 @@ export function StageField({
     setBusy(true);
     try {
       await onSave(values);
-      setError('');
+      setError(undefined);
       setAsking(undefined);
     } catch (cause) {
+      // Demo Mode reports its refusal itself; the change is simply not made.
       if (isDemoReadOnlyError(cause)) {
-        setError('');
+        setError(undefined);
+        setAsking(undefined);
         return;
       }
-      setError(text(`errors.${errorCode(cause).code}`, { defaultValue: '' }));
+      setError(cause);
     } finally {
       setBusy(false);
     }
@@ -227,7 +235,13 @@ export function StageField({
           {reasonShown}
         </span>
       ) : null}
-      {error ? <span className='text-xs text-destructive'>{error}</span> : null}
+      {error && !asking ? (
+        <span className='text-xs text-destructive'>
+          {text(`errors.${errorCode(error).code}`, {
+            defaultValue: text('errors.serverError'),
+          })}
+        </span>
+      ) : null}
     </span>
   );
   if (!editable) return <div className='px-2 py-1.5'>{trigger}</div>;
@@ -308,7 +322,11 @@ export function StageField({
           stage={asking}
           title={title}
           busy={busy}
-          onCancel={() => setAsking(undefined)}
+          error={error}
+          onCancel={() => {
+            setError(undefined);
+            setAsking(undefined);
+          }}
           onConfirm={(reasons) => void commit({ [field]: asking, ...reasons })}
         />
       )}

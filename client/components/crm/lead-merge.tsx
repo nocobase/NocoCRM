@@ -64,6 +64,42 @@ interface Proposal {
   ai: boolean;
 }
 
+// The owner goes to another person only for whoever may assign leads;
+// anyone may keep the kept lead's owner or take the lead themselves.
+export function mergeOwnerAllowed(
+  side: CrmRecord,
+  keepId: string,
+  [a, b]: readonly [CrmRecord, CrmRecord],
+  meta: { assign?: boolean; userId?: string } | undefined,
+): boolean {
+  return (
+    Boolean(meta?.assign) ||
+    toText(side.id) === keepId ||
+    side.ownerId === meta?.userId ||
+    side.ownerId === (toText(a.id) === keepId ? a : b).ownerId
+  );
+}
+
+// The lead a field's value is taken from: the reader's pick over the
+// proposal's, an owner the reader may not choose falling back to the kept
+// lead's. The dialog shows it and the merge sends it.
+export function mergePick(
+  key: string,
+  data: { leads: readonly CrmRecord[]; picks: Record<string, string> },
+  keepId: string,
+  choices: Record<string, string>,
+  meta: { assign?: boolean; userId?: string } | undefined,
+): string {
+  const chosen = choices[key] ?? data.picks[key] ?? keepId;
+  if (key !== 'ownerId') return chosen;
+  const [a, b] = data.leads as [CrmRecord, CrmRecord];
+  const side =
+    chosen === toText(a.id) ? a : chosen === toText(b.id) ? b : undefined;
+  return side && !mergeOwnerAllowed(side, keepId, [a, b], meta)
+    ? keepId
+    : chosen;
+}
+
 // The groups the merge compares, as the server has them (MERGE_GROUPS):
 // an address is one choice. The long texts may keep both.
 const GROUPS: readonly (readonly string[])[] = [
@@ -249,21 +285,10 @@ export function MergeDialog({
     const keepId = keepChoice ?? data.keepId;
     const groups = GROUPS.filter((group) => data.groups.includes(group[0]));
     const sameCount = GROUPS.length - groups.length;
-    // The owner goes to another person only for whoever may assign leads;
-    // anyone may keep the kept lead's owner or take the lead themselves.
     const ownerAllowed = (side: Side): boolean =>
-      Boolean(meta?.assign) ||
-      toText(side.id) === keepId ||
-      side.ownerId === meta?.userId ||
-      side.ownerId === (toText(a.id) === keepId ? a : b).ownerId;
-    const pickOf = (group: readonly string[]): string => {
-      const key = group[0];
-      const chosen = pickChoices[key] ?? data.picks[key] ?? keepId;
-      if (key !== 'ownerId') return chosen;
-      const side =
-        chosen === toText(a.id) ? a : chosen === toText(b.id) ? b : undefined;
-      return side && !ownerAllowed(side) ? keepId : chosen;
-    };
+      mergeOwnerAllowed(side, keepId, [a, b], meta);
+    const pickOf = (group: readonly string[]): string =>
+      mergePick(group[0], data, keepId, pickChoices, meta);
     const cell = (side: Side, group: readonly string[]): ReactElement =>
       group.length > 1 ? (
         <div className='space-y-0.5'>
@@ -420,9 +445,11 @@ export function MergeDialog({
     const [a, b] = data.leads as [Side, Side];
     const keepId = keepChoice ?? data.keepId;
     const fromId = keepId === toText(a.id) ? toText(b.id) : toText(a.id);
+    // What the dialog shows as picked, so an owner the reader may not hand
+    // the lead to falls back to the kept lead's, as on screen.
     const picks: Record<string, string> = {};
     for (const key of data.groups) {
-      picks[key] = pickChoices[key] ?? data.picks[key] ?? keepId;
+      picks[key] = mergePick(key, data, keepId, pickChoices, meta);
     }
     setBusy(true);
     setError(undefined);

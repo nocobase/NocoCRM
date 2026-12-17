@@ -174,7 +174,6 @@ export const crmKoKR: CrmWording = {
     partial: '메일 서비스가 다음 수신자를 거부했습니다: {{recipients}}.',
     unknown:
       '이메일 발송 여부를 확인할 수 없습니다. 다시 보내기 전에 메일함을 확인하세요.',
-    failed: '이메일을 보낼 수 없습니다. 메일함에서 발송 결과를 확인하세요.',
     logFailed:
       '이메일은 보냈지만 이후 처리를 완료할 수 없습니다. 새로고침한 후 다시 시도하세요.',
     noAccount:
@@ -495,9 +494,7 @@ export const crmKoKR: CrmWording = {
     sent: '이메일을 보냈습니다. 제안이 수락되었습니다.',
     openComposer: '메일 작성기에서 편집',
     addCc: '참조',
-    notReady: '먼저 받는 사람, 제목, 메시지를 입력하세요.',
     noMailbox: '여기서 보내려면 메일함을 연결하세요. 지금은 초안을 복사하세요.',
-    noIdentity: '이 메일함에는 보낼 수 있는 주소가 없습니다.',
   },
   approvalQuick: {
     titlePlaceholder: '승인 요청 내용',
@@ -2880,5 +2877,14 @@ export const crmKoKR: CrmWording = {
       '24시간 답장 가능 시간이 지났습니다. 이제 WhatsApp은 승인된 템플릿만 허용합니다.',
     noRecipient: '이 고객에게는 WhatsApp으로 보낼 수 있는 번호가 없습니다.',
     demoAccounts: '데모 계정을 만들 수 없습니다.',
+    emailNotReady: '먼저 받는 사람, 제목, 메시지를 입력하세요.',
+    noSendIdentity: '이 메일함에는 보낼 수 있는 주소가 없습니다.',
+    mailNotSent:
+      '이메일을 보낼 수 없습니다. 메일함에서 발송 결과를 확인하세요.',
+    importTooLarge: '파일이 5MB를 초과합니다.',
+    importColumns:
+      '열 머리글은 필드 키여야 하며 한 번만 사용할 수 있습니다. 템플릿을 내려받아 확인하세요.',
+    invalidCsv:
+      '파일을 읽을 수 없습니다. 각 행의 셀 수는 머리글과 같아야 하고, 배열 필드는 올바른 JSON이어야 합니다.',
   },
 };

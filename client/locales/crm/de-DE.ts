@@ -176,8 +176,6 @@ export const crmDeDE: CrmWording = {
     partial: 'Der Anbieter hat diese Empfänger abgelehnt: {{recipients}}.',
     unknown:
       'Ob die E-Mail gesendet wurde, konnte nicht bestätigt werden. Prüfen Sie Ihr Postfach, bevor Sie erneut senden.',
-    failed:
-      'Die E-Mail konnte nicht gesendet werden. Prüfen Sie das Zustellergebnis in Ihrem Postfach.',
     logFailed:
       'Die E-Mail wurde gesendet, aber die nachfolgenden Schritte konnten nicht ausgeführt werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.',
     noAccount:
@@ -508,12 +506,8 @@ export const crmDeDE: CrmWording = {
     sent: 'E-Mail gesendet; der Vorschlag ist angenommen.',
     openComposer: 'Im E-Mail-Editor bearbeiten',
     addCc: 'Cc',
-    notReady:
-      'Füllen Sie zuerst einen Empfänger, den Betreff und die Nachricht aus.',
     noMailbox:
       'Verbinden Sie ein Postfach, um von hier aus zu senden; kopieren Sie den Entwurf vorerst.',
-    noIdentity:
-      'Dieses Postfach hat keine Adresse, von der aus es senden darf.',
   },
   approvalQuick: {
     titlePlaceholder: 'Wofür ist die Genehmigung',
@@ -2980,5 +2974,16 @@ export const crmDeDE: CrmWording = {
       'Das 24-Stunden-Antwortfenster ist geschlossen: WhatsApp akzeptiert jetzt nur genehmigte Vorlagen.',
     noRecipient: 'Dieser Kunde hat keine Nummer, an die WhatsApp senden kann.',
     demoAccounts: 'Die Demokonten konnten nicht erstellt werden.',
+    emailNotReady:
+      'Füllen Sie zuerst einen Empfänger, den Betreff und die Nachricht aus.',
+    noSendIdentity:
+      'Dieses Postfach hat keine Adresse, von der aus es senden darf.',
+    mailNotSent:
+      'Die E-Mail konnte nicht gesendet werden. Prüfen Sie das Zustellergebnis in Ihrem Postfach.',
+    importTooLarge: 'Die Datei ist größer als 5 MB.',
+    importColumns:
+      'Jede Spaltenüberschrift muss ein Feldschlüssel sein und darf nur einmal vorkommen. Laden Sie die Vorlage herunter, um sie zu sehen.',
+    invalidCsv:
+      'Die Datei kann nicht gelesen werden: Jede Zeile braucht so viele Zellen wie die Kopfzeile, und Listenfelder brauchen gültiges JSON.',
   },
 };

@@ -1,3 +1,4 @@
+import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { useDragPan } from '../components/crm/drag-pan.js';
 import { AiStateTag } from '../components/crm/ai-state-tag.js';
 import {
@@ -444,6 +445,8 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       setInvalidating(undefined);
       await refresh();
     } catch (e) {
+      // Demo Mode reports its refusal itself: the reason dialog closes.
+      if (isDemoReadOnlyError(e)) setInvalidating(undefined);
       setError(e);
       await refresh();
     } finally {
@@ -1776,7 +1779,11 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           stage={invalidating.stage}
           title={recordTitle(entity, invalidating.record, lookup)}
           busy={moving}
-          onCancel={() => setInvalidating(undefined)}
+          error={error}
+          onCancel={() => {
+            setError(undefined);
+            setInvalidating(undefined);
+          }}
           onConfirm={(reasons) =>
             void move(invalidating.record, {
               [definition.statusField!]: invalidating.stage,
