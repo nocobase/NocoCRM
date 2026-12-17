@@ -6644,6 +6644,93 @@ describe('CRM opportunity follow-up', () => {
     }
   });
 
+  // A deal and its company share field names: the deal's updates and the
+  // company's findings are picked apart, so one of the same name is
+  // written only where it was ticked.
+  it("writes a deal's fields apart from its company's of the same name", async () => {
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    try {
+      const { company, opportunity } = await deal('同名字段');
+      const run = following({
+        ...advance,
+        stage: null,
+        recommendation: 'continue',
+        approvals: [],
+        updates: [
+          { field: 'description', value: '采购 200 套', reason: '邮件' },
+        ],
+      });
+      await run.evaluator.request(actor('rep'), opportunity.id);
+      await run.evaluator.idle();
+      const card = await latestOpportunityEvaluation(
+        service,
+        actor('rep'),
+        opportunity.id,
+      );
+      // The company's finding of the same name, as a web look-up gives it.
+      await database
+        .query()
+        .updateTable('crmHistory')
+        .set({
+          ai: JSON.stringify({
+            kind: 'evaluation',
+            ...card!.ai,
+            result: {
+              ...card!.ai.result,
+              enrich: [
+                {
+                  field: 'description',
+                  value: '精密零件制造商',
+                  source: null,
+                  current: null,
+                },
+              ],
+            },
+          }),
+        })
+        .where('id', '=', card!.id)
+        .execute();
+      // The company's alone: the deal keeps its description.
+      const written = await run.evaluator.enrich(
+        actor('rep'),
+        opportunity.id,
+        card!.id,
+        [],
+        ['description'],
+      );
+      expect(written.ai.enrichedFields).toEqual(['description']);
+      expect(written.ai.updatedFields).toBeUndefined();
+      expect(
+        (await service.get(actor('rep'), 'companies', company.id)).description,
+      ).toBe('精密零件制造商');
+      expect(
+        (await service.get(actor('rep'), 'opportunities', opportunity.id))
+          .description,
+      ).toBeFalsy();
+      // The deal's alone, with the accept, after the company's were written.
+      const accepted = await run.evaluator.decide(
+        actor('rep'),
+        opportunity.id,
+        card!.id,
+        'accept',
+        ['description'],
+        undefined,
+        undefined,
+        undefined,
+        [],
+      );
+      expect(accepted.ai.updatedFields).toEqual(['description']);
+      expect(
+        (await service.get(actor('rep'), 'opportunities', opportunity.id))
+          .description,
+      ).toBe('采购 200 套');
+    } finally {
+      enabled.mockRestore();
+    }
+  });
+
   // The customer's people with a part in the deal: a role changed, a
   // contact of the company added, a person created; written as ticked.
   it("proposes the customer's people and their parts, and sets the ones kept", async () => {

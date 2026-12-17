@@ -748,6 +748,11 @@ async function previousOf(
   return null;
 }
 
+// The field names a request picked, none when it named none.
+function picks(fields: unknown): ReadonlySet<string> {
+  return new Set(Array.isArray(fields) ? fields.map(toText) : []);
+}
+
 // The deal's fields the updates set, an amount as a number.
 const updateInput = (updates: readonly OpportunityUpdate[]): Row => {
   const input: Row = {};
@@ -1711,6 +1716,8 @@ export class OpportunityEvaluator {
     // The proposed contacts the person kept, by their place in the card's
     // list; absent, all of them.
     contacts?: unknown,
+    // The company's findings to write; absent, `fields` names them too.
+    companyFields?: unknown,
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
     if (decision !== 'accept' && decision !== 'dismiss')
       throw new CrmError('invalidInput', 400, 'decision');
@@ -1726,6 +1733,7 @@ export class OpportunityEvaluator {
           plan,
           approvals,
           contacts,
+          companyFields,
         }),
     );
     // Its outcome recorded, the deal is followed up anew, reading it,
@@ -1761,6 +1769,7 @@ export class OpportunityEvaluator {
       plan?: unknown;
       approvals?: unknown;
       contacts?: unknown;
+      companyFields?: unknown;
     },
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
     const {
@@ -1771,6 +1780,7 @@ export class OpportunityEvaluator {
       plan,
       approvals,
       contacts,
+      companyFields,
     } = input;
     const opportunity = await this.service.get(
       prepared,
@@ -1901,7 +1911,7 @@ export class OpportunityEvaluator {
             query,
             opportunity,
             entry,
-            new Set(Array.isArray(fields) ? fields.map(toText) : []),
+            picks(companyFields === undefined ? fields : companyFields),
           ).catch((error: unknown) => {
             // A company the person may not edit keeps its fields; the
             // accept itself stands.
@@ -1937,10 +1947,13 @@ export class OpportunityEvaluator {
     opportunityId: string,
     entryId: string,
     fields: unknown,
+    // The company's findings to write; absent, `fields` names them too.
+    companyFields?: unknown,
   ): Promise<EvaluationEntry<OpportunityVerdict>> {
-    if (!Array.isArray(fields) || !fields.length)
+    const chosen = picks(fields);
+    const company = companyFields === undefined ? chosen : picks(companyFields);
+    if (!chosen.size && !company.size)
       throw new CrmError('invalidInput', 400, 'fields');
-    const chosen = new Set(fields.map(toText));
     return this.service.mutate(
       { ...actor, via: 'assistant' },
       async (prepared, query: QueryAdapter) => {
@@ -1962,7 +1975,7 @@ export class OpportunityEvaluator {
         const entry = readEntry<OpportunityVerdict>(row);
         // The company's findings, once per card.
         const findings = (entry.ai.result?.enrich ?? []).some((f) =>
-          chosen.has(f.field),
+          company.has(f.field),
         );
         if (findings && entry.ai.enrichedAt)
           throw new CrmError('evaluationDecided', 409);
@@ -1972,7 +1985,7 @@ export class OpportunityEvaluator {
               query,
               opportunity,
               entry,
-              chosen,
+              company,
             )
           : null;
         // The deal's own fields, written ahead of the accept when an
