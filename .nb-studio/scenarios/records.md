@@ -95,6 +95,11 @@ function: Records and ownership
     "title": "Global search shows only records the user may view",
     "expected": "Searching a colleague's company name returns it for a sales representative with full view scope, and returns nothing for a user without a CRM role.",
     "permission": true
+  },
+  {
+    "key": "records.inline-refused",
+    "title": "Edit a field in place when the save is refused",
+    "expected": "A message under the field says the change was not saved, even when the server's reason has no wording of its own."
   }
 ]
 ```
