@@ -43,6 +43,28 @@ const REGION_CLASS_NAMES: Record<ClientRouteRegion, string> = {
   overlay: 'min-h-40',
 };
 
+// Session storage throws where the browser refuses it (storage disabled, a sandboxed iframe), even on reading
+// `window.sessionStorage` itself. The automatic reload needs it to remember that it already happened; without it the
+// route skips that reload, which could otherwise repeat forever, and shows the error with its Retry.
+function forgetRetry(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing was remembered.
+  }
+}
+
+/** Records the route's one automatic reload; false when it already happened or cannot be recorded. */
+function rememberFirstRetry(key: string): boolean {
+  try {
+    if (window.sessionStorage.getItem(key)) return false;
+    window.sessionStorage.setItem(key, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function ClientRoute({ route }: ClientRouteProps): ReactElement {
   const { t } = useTranslation();
   const { authz, componentLoader, presentation } = route;
@@ -80,9 +102,7 @@ export function ClientRoute({ route }: ClientRouteProps): ReactElement {
     componentLoader!().then(
       (module) => {
         if (active) {
-          window.sessionStorage.removeItem(
-            `nb-route-retry:${window.location.pathname}`,
-          );
+          forgetRetry(`nb-route-retry:${window.location.pathname}`);
           loadedRef.current = { loader: componentLoader, attempt };
           setComponentModule(module);
           setLoadError(undefined);
@@ -95,8 +115,7 @@ export function ClientRoute({ route }: ClientRouteProps): ReactElement {
         // answering from the module map. Reload once on the first failure so the browser gets the current module
         // graph instead of requiring the user to refresh manually; a second failure shows the error and its Retry.
         const retryKey = `nb-route-retry:${window.location.pathname}`;
-        if (!window.sessionStorage.getItem(retryKey)) {
-          window.sessionStorage.setItem(retryKey, '1');
+        if (rememberFirstRetry(retryKey)) {
           retryTimer = window.setTimeout(() => window.location.reload(), 150);
           return;
         }

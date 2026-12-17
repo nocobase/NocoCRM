@@ -32,7 +32,12 @@ function: Users and roles
   {
     "key": "users.password",
     "title": "Reset a user's password",
-    "expected": "The user can sign in with the replacement password."
+    "expected": "The Reset password dialog closes as soon as the save succeeds, without asking to discard changes, and the user can sign in with the replacement password."
+  },
+  {
+    "key": "users.password-failed",
+    "title": "Keep a replacement password that failed to save",
+    "expected": "While the save runs, Esc leaves the dialog open; after the save fails, closing the dialog asks Discard changes? and Keep editing keeps the typed password."
   },
   {
     "key": "users.sessions",
@@ -41,9 +46,14 @@ function: Users and roles
   },
   {
     "key": "users.invite",
-    "title": "Invite a teammate",
-    "expected": "The recipient receives a link for the pending invitation.",
+    "title": "Invite a teammate and close the results",
+    "expected": "The Invitations results show each address's outcome, with the invitation link to copy when no email went out; Done returns to the user list without asking to discard changes, and the recipient receives a link for the pending invitation.",
     "requires": ["mail"]
+  },
+  {
+    "key": "users.invite-failed",
+    "title": "Keep the addresses of an invitation that failed to send",
+    "expected": "After the invitation fails, the dialog shows the error with the typed addresses kept, and leaving it asks Discard changes? first."
   },
   {
     "key": "users.resend",

@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { Link, type To } from 'react-router';
 
+import { FORM_SUBMIT_EVENT } from '#components/discard-guard';
 import { RouteDialog } from '#components/route-dialog';
 import {
   Alert,
@@ -404,24 +405,27 @@ export function FormDialog({
         />
       }
     >
-      <FormDialogBody formId={formId} run={run}>
-        {blocked ?? (
-          <>
-            {rootError ? (
-              <Alert variant='destructive'>
-                <AlertCircleIcon />
-                <AlertDescription>{rootError}</AlertDescription>
-              </Alert>
-            ) : null}
-            <fieldset
-              disabled={submitting}
-              className='flex min-w-0 flex-col gap-5'
-            >
-              {children}
-            </fieldset>
-          </>
-        )}
-      </FormDialogBody>
+      {/* What replaces the form (a result such as the invitation links, or why it cannot open) is read-only: the
+          form leaves the page with it, so the dialog's discard question has no edited form left to ask about and
+          Done closes it at once. */}
+      {blocked !== undefined && blocked !== null ? (
+        <div className='flex flex-col gap-4'>{blocked}</div>
+      ) : (
+        <FormDialogBody formId={formId} run={run}>
+          {rootError ? (
+            <Alert variant='destructive'>
+              <AlertCircleIcon />
+              <AlertDescription>{rootError}</AlertDescription>
+            </Alert>
+          ) : null}
+          <fieldset
+            disabled={submitting}
+            className='flex min-w-0 flex-col gap-5'
+          >
+            {children}
+          </fieldset>
+        </FormDialogBody>
+      )}
     </RouteDialog>
   );
 }
@@ -436,6 +440,7 @@ function FormDialogBody({
   readonly children: ReactNode;
 }): ReactElement {
   const { close } = useRouteOverlay();
+  const savingRef = useRef(false);
   return (
     <form
       id={formId}
@@ -443,9 +448,33 @@ function FormDialogBody({
       className='flex flex-col gap-4'
       onSubmit={(event) => {
         event.preventDefault();
-        void run().then((done) => {
-          if (done) void close();
-        });
+        if (savingRef.current) return;
+        savingRef.current = true;
+        // Tells the dialog the save is running, as a FeedbackForm does: Esc, the backdrop and × wait for it, and the
+        // close that follows a successful save does not ask to discard the input it just saved. A failed save ends
+        // first, so leaving afterwards still asks.
+        const form = event.currentTarget;
+        const announce = (phase: 'start' | 'end'): void => {
+          if (!form.isConnected) return;
+          form.dispatchEvent(
+            new CustomEvent(FORM_SUBMIT_EVENT, {
+              bubbles: true,
+              detail: { phase },
+            }),
+          );
+        };
+        announce('start');
+        void run()
+          .then(async (done) => {
+            if (done) await close();
+          })
+          .catch((error: unknown) => {
+            console.error('Failed to close the dialog after saving', error);
+          })
+          .finally(() => {
+            savingRef.current = false;
+            announce('end');
+          });
       }}
     >
       {children}

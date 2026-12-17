@@ -153,7 +153,10 @@ export function Breadcrumbs({
     >
       <BreadcrumbList className='flex-nowrap'>
         {parent ? (
-          <BreadcrumbItem className='shrink-0 md:hidden'>
+          <BreadcrumbItem
+            data-breadcrumb-back=''
+            className='shrink-0 md:hidden'
+          >
             <BreadcrumbLink
               aria-label={t('navigation.backTo', {
                 label: parent.label,

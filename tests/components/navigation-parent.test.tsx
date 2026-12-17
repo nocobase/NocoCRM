@@ -124,6 +124,8 @@ describe('parent navigation', () => {
     const desktop = screen.getByRole('link', { name: 'Completed' });
     const mobile = screen.getByRole('link', { name: 'Back to Completed' });
     expect(mobile).toHaveAttribute('href', desktop.getAttribute('href'));
+    // The header hides its phone brand by this marker, so the arrow and the brand never show together.
+    expect(mobile.closest('[data-breadcrumb-back]')).not.toBeNull();
     expect(mobile).toHaveAttribute(
       'href',
       '/main/orders/completed?q=alpha&page=2&pageSize=20&sort=name&order=desc',

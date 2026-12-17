@@ -230,21 +230,28 @@ export function AppLayout({
               <LayoutHeader className='sticky top-0 z-40 justify-between gap-2'>
                 {/* Application change: on a phone the brand sits closer to
                     the sidebar's toggle, the toggle's own padding being gap
-                    enough. */}
-                <div className='flex min-w-0 items-center gap-1.5 sm:gap-3'>
+                    enough. `group/header-start` lets the brand see whether the
+                    trail offers a way back. */}
+                <div className='group/header-start flex min-w-0 items-center gap-1.5 sm:gap-3'>
                   <AppSidebarToggle />
                   {/* Application change, kept where template 1.0.0-beta.92
-                      dropped the phone header's brand: on a phone the header
-                      shows the brand, a size smaller below sm, and no page
-                      trail, which with the demo entry and the actions beside
-                      it is wider than the screen; the brand draws smaller
-                      still when even it is (app-brand.tsx). */}
-                  <div className='min-w-0 md:hidden'>
+                      dropped the phone header's brand: below md (the
+                      breakpoint the trail and the sidebar use) the header shows
+                      the brand, a size smaller below sm, on a page without a
+                      parent, and the trail's back arrow with the page's title
+                      in its place on a page with one, never both: with the
+                      demo entry and the actions beside them they are wider than
+                      the screen. The brand draws smaller still when even it is
+                      (app-brand.tsx). */}
+                  <div className='min-w-0 md:hidden group-has-[[data-breadcrumb-back]]/header-start:hidden'>
                     <AppBrand small />
                   </div>
-                  <div className='hidden h-5 w-px shrink-0 bg-border sm:block' />
+                  <div className='hidden h-5 w-px shrink-0 bg-border md:block' />
                   {/* The current page's trail: the route tree's, or the one the page declares (`usePageBreadcrumb`). */}
-                  <Breadcrumbs className='hidden sm:block' denied={denied} />
+                  <Breadcrumbs
+                    className='hidden md:block group-has-[[data-breadcrumb-back]]/header-start:block'
+                    denied={denied}
+                  />
                 </div>
                 <HeaderActions />
               </LayoutHeader>

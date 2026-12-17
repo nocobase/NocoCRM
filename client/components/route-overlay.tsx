@@ -57,8 +57,8 @@ export interface RouteOverlayProps {
    * field in it. `dirty` adds what neither shows (a function is read when leaving): `false` or `undefined` never
    * switches off unsaved input the overlay found, and a saved draft does not count as saved. Passing it also counts
    * typing in any other `<form>` inside the overlay. Leaving does not ask during the save itself (while the
-   * `FeedbackForm` is still running its `onSubmit`: navigate or `close()` from it), and still asks while the save
-   * button is disabled, because the input is still there to lose. After a save that failed or was rejected, browser back
+   * `FeedbackForm` is still running its `onSubmit`: navigate or `close()` from it), while Esc, the backdrop and × wait
+   * for that save to settle, and still asks while the save button is disabled, because the input is still there to lose. After a save that failed or was rejected, browser back
    * and a reload still ask.
    */
   readonly dirty?: boolean | (() => boolean);
@@ -242,8 +242,10 @@ function RouteOverlayFrame({
   const isClosing = closingScope === closeScope;
   const pendingRef = useRef<Promise<void> | null>(null);
   const generationRef = useRef(0);
-  // The forms of this panel whose FeedbackForm save is running: until it settles, Esc, the backdrop, × and Cancel
-  // (`close()`) keep the panel open, so a failed save still finds its input. A page needs no `beforeClose` for it.
+  // The forms of this panel whose save is running (a FeedbackForm's, or a form announcing `FORM_SUBMIT_EVENT` itself):
+  // until it settles, Esc, the backdrop and × keep the panel open, so a failed save still finds its input. A page needs
+  // no `beforeClose` for it. `close()` is not held: the save calls it once it succeeded, and a Cancel button that
+  // calls it is disabled while the save runs.
   const savingRef = useRef(new Set<Element>());
   useEffect(() => {
     const submit = (event: Event): void => {
@@ -274,8 +276,6 @@ function RouteOverlayFrame({
 
   const close = useCallback((): Promise<void> => {
     if (closeBlocked) return Promise.resolve();
-    if ([...savingRef.current].some((form) => form.isConnected))
-      return Promise.resolve();
     if (pendingRef.current) return pendingRef.current;
     const requestGeneration = generationRef.current;
     setClosingScope(closeScope);
@@ -310,7 +310,11 @@ function RouteOverlayFrame({
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open)
+            // Esc, the backdrop and ×: the user's own ways out wait for a running save.
+            if (
+              !open &&
+              ![...savingRef.current].some((form) => form.isConnected)
+            )
               void close().catch((error: unknown) => {
                 console.error('Failed to close route overlay', error);
               });
