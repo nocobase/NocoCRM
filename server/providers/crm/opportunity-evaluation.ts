@@ -71,10 +71,8 @@ import { ROLES, matchCompany } from './opportunity-capture.js';
 import { normalizePhone } from './phone.js';
 import {
   CrmError,
-  currencies,
   definitions,
   object,
-  sources,
   stages,
   toText,
   type CrmRecord,
@@ -1023,6 +1021,7 @@ function clip(
   verdict: Parsed,
   opportunity: CrmRecord,
   taskIds: Record<string, string>,
+  options: CrmSettings['options'],
   // Whom the next step may go to, by name, and the tasks' names by
   // reference, for any reference left in text.
   people: {
@@ -1048,17 +1047,18 @@ function clip(
     } else if (update.field === 'expectedCloseAt') {
       if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && Number.isFinite(Date.parse(raw)))
         value = raw;
-    } else if (update.field === 'currency') {
-      const code = raw.toUpperCase();
-      value = currencies.includes(code) ? code : null;
-    } else if (update.field === 'businessType' || update.field === 'source') {
+    } else if (
+      update.field === 'currency' ||
+      update.field === 'businessType' ||
+      update.field === 'source'
+    ) {
+      const option = update.field === 'currency' ? raw.toUpperCase() : raw;
       const allowed =
-        update.field === 'source'
-          ? sources
-          : (definitions.opportunities.fields.find(
-              (f) => f.key === 'businessType',
-            )?.options ?? []);
-      value = allowed.includes(raw) ? raw : null;
+        options[update.field] ??
+        definitions.opportunities.fields.find(
+          (field) => field.key === update.field,
+        )?.options;
+      value = allowed?.includes(option) ? option : null;
     } else value = raw.slice(0, LONG_TEXT_LIMIT) || null;
     const held = opportunity[update.field];
     const current =
@@ -1577,10 +1577,13 @@ export class OpportunityEvaluator {
         });
         return;
       }
-      const result = clip(parsed.data, opportunity, tasks.ids, {
-        owners,
-        names: tasks.names,
-      });
+      const result = clip(
+        parsed.data,
+        opportunity,
+        tasks.ids,
+        settings.options,
+        { owners, names: tasks.names },
+      );
       // The company's particulars this run's look-up found, each with the
       // page that states it; a revision keeps the old card's not yet
       // written, and when they were found.
@@ -1592,6 +1595,7 @@ export class OpportunityEvaluator {
           ? cleanEnrich(
               citedFindings(parsed.data.enrich, research.pages),
               company,
+              settings.options,
             )
           : [];
       const searchedAt = research
@@ -1915,7 +1919,10 @@ export class OpportunityEvaluator {
           ).catch((error: unknown) => {
             // A company the person may not edit keeps its fields; the
             // accept itself stands.
-            if (error instanceof CrmError && error.code === 'notFound')
+            if (
+              error instanceof CrmError &&
+              (error.code === 'notFound' || error.code === 'forbidden')
+            )
               return null;
             throw error;
           })

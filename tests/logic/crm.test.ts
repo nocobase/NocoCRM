@@ -201,6 +201,7 @@ import {
   OpportunityEvaluator,
   checkTerms,
   latestOpportunityEvaluation,
+  opportunityEvaluatorToken,
 } from '../../server/providers/crm/opportunity-evaluation.js';
 import {
   leadSignal,
@@ -658,6 +659,10 @@ beforeAll(async () => {
   >);
   container.instance(authorizationToken, authorization);
   container.instance(crmToken, service);
+  container.instance(
+    opportunityEvaluatorToken,
+    new OpportunityEvaluator(service, container),
+  );
   container.instance(driveManagerToken, {
     use: () => ({
       getStream: (key: string) =>
@@ -4647,6 +4652,25 @@ async function checkLateFollowUp(
   expect(finished.mock.calls).toEqual([[replacementId]]);
 }
 
+// The model fixtures put a retired built-in value first. Keeping it would
+// hide the configured option for the same field.
+function crmWithCustomOptions() {
+  const crm = new CrmService(database, authorization);
+  crm.aiCheck = async () => true;
+  vi.spyOn(crm, 'settings').mockResolvedValue({
+    ...defaultSettings,
+    options: {
+      ...defaultSettings.options,
+      source: ['other', 'webinar'],
+      industry: ['robotics'],
+      employees: ['1-25'],
+      currency: ['USD', 'CHF'],
+      businessType: ['pilot'],
+    },
+  });
+  return crm;
+}
+
 describe('CRM lead evaluation', () => {
   // The model gateway as the evaluator asks it (tests/setup/model-fake.ts):
   // each turn answers `verdict`. `abortable`: kept for the tests that stop
@@ -4692,6 +4716,36 @@ describe('CRM lead evaluation', () => {
     );
   }
 
+  it('keeps only configured options on a lead follow-up card', async () => {
+    const crm = crmWithCustomOptions();
+    const rep = actor('rep');
+    const lead = await crm.save(rep, 'leads', { name: 'Custom lead options' });
+    onTestFinished(() => service.remove(actor('admin'), 'leads', lead.id));
+    const container = new ServiceContainer();
+    fakeModel(container, {
+      ...follow,
+      enrich: [
+        { field: 'industry', value: 'technology', source: 'Message' },
+        { field: 'industry', value: 'robotics', source: 'Message' },
+        { field: 'employees', value: '1-10', source: 'Message' },
+        { field: 'employees', value: '1-25', source: 'Message' },
+        { field: 'source', value: 'website', source: 'Message' },
+        { field: 'source', value: 'webinar', source: 'Message' },
+      ],
+    });
+    const evaluator = new LeadEvaluator(crm, container);
+    await evaluator.request(rep, lead.id);
+    await evaluator.idle();
+    const card = await latestEvaluation(crm, rep, lead.id);
+    expect(
+      card?.ai.result?.enrich.map(({ field, value }) => [field, value]),
+    ).toEqual([
+      ['industry', 'robotics'],
+      ['employees', '1-25'],
+      ['source', 'webinar'],
+    ]);
+  });
+
   // A follow-up suggests the lead's own fields from its material as well as
   // the company's from the web: each cleaned to what the field takes, with
   // where it came from.
@@ -4719,6 +4773,7 @@ describe('CRM lead evaluation', () => {
         { field: 'city', value: '无', source: '无' },
       ],
       { id: 'l1', company: '杭州老板电器', email: null },
+      defaultSettings.options,
     );
     expect(found).toEqual([
       {
@@ -4771,6 +4826,7 @@ describe('CRM lead evaluation', () => {
           { field: 'website', value: 'robam.com', source: '备注' },
         ],
         { id: 'l2' },
+        defaultSettings.options,
       ),
     ).toEqual([
       {
@@ -6520,6 +6576,172 @@ describe('CRM opportunity follow-up', () => {
       enabled.mockRestore();
     }
   });
+
+  async function companyCard(crm: CrmService, name: string, verdict: object) {
+    const { company, contact, opportunity } = await deal(name);
+    onTestFinished(async () => {
+      const admin = actor('admin');
+      await service.remove(admin, 'opportunities', opportunity.id);
+      await service.remove(admin, 'contacts', contact.id);
+      await service.remove(admin, 'companies', company.id);
+    });
+    const container = new ServiceContainer();
+    fakeModel(container, { ...advance, nextStep: null, ...verdict });
+    container.instance(
+      companySignalsToken,
+      new CompanySignals(crm, () =>
+        fakeSearcher(() => ({
+          text: 'Company profile [ref_1]',
+          pages: [{ title: 'Profile', url: 'https://profile.test/about' }],
+        })),
+      ),
+    );
+    const evaluator = new OpportunityEvaluator(crm, container);
+    await evaluator.request(actor('rep'), opportunity.id);
+    await evaluator.idle();
+    const card = await latestOpportunityEvaluation(
+      crm,
+      actor('rep'),
+      opportunity.id,
+    );
+    expect(card?.status).toBe('pending');
+    return { company, opportunity, card: card!, evaluator };
+  }
+
+  it.each(['company', 'field', 'record'])(
+    'accepts a deal without %s write access to the suggested company details',
+    async (access) => {
+      const crm = new CrmService(database, authorization);
+      crm.aiCheck = async () => true;
+      const { company, opportunity, card } = await companyCard(
+        crm,
+        `Restricted ${access}`,
+        {
+          enrich: [{ field: 'industry', value: 'technology', source: 'ref_1' }],
+        },
+      );
+      expect(card.ai.result?.enrich).toMatchObject([
+        { field: 'industry', value: 'technology' },
+      ]);
+      const path = `/opportunities/${opportunity.id}/evaluations/${card.id}`;
+      const body = { decision: 'accept', fields: ['industry'] };
+      const all = { fields: '*', recordAccess: ['allRecords'] } as const;
+      const sets = authorization.permissionSets;
+      const set = await sets.create({
+        key: `deal-without-${access}-write`,
+        grants: [
+          collectionGrant('crmLeads', { read: all }),
+          collectionGrant('crmOpportunities', {
+            read: all,
+            update: { ...all, fields: ['stage'] },
+          }),
+          collectionGrant('crmContacts', { read: all }),
+          collectionGrant('crmCompanies', {
+            read: all,
+            ...(access === 'field' && { update: { ...all, fields: ['name'] } }),
+            ...(access === 'record' && {
+              update: { ...all, recordAccess: ['recordsIOwn'] },
+            }),
+          }),
+        ],
+      });
+      const assignment = await sets.assign({
+        permissionSet: set.key,
+        subject: { type: 'user', id: 'restricted' },
+      });
+      onTestFinished(async () => {
+        await sets.revoke(assignment.id);
+        await sets.delete(set.key);
+      });
+      const direct = await request(`${path}/enrich`, 'restricted', 'POST', {
+        fields: body.fields,
+      });
+      expect(direct.status).toBe(access === 'record' ? 404 : 403);
+      const denied = await request(`${path}/decide`, 'restricted', 'POST', {
+        decision: 'accept',
+        fields: ['industry', 'amount'],
+      });
+      expect(denied.status).toBe(403);
+      const response = await request(
+        `${path}/decide`,
+        'restricted',
+        'POST',
+        body,
+      );
+      expect(response.status).toBe(200);
+      const saved = await latestOpportunityEvaluation(
+        crm,
+        actor('rep'),
+        opportunity.id,
+      );
+      expect(saved?.status).toBe('accepted');
+      expect(saved?.ai.enrichedFields).toBeUndefined();
+      expect(saved?.ai.enrichedAt).toBeUndefined();
+      expect(
+        (await service.get(actor('rep'), 'companies', company.id)).industry,
+      ).toBeNull();
+      const after = await service.get(
+        actor('rep'),
+        'opportunities',
+        opportunity.id,
+      );
+      expect(after.stage).toBe('validation');
+      expect(Number(after.amount)).toBe(50000);
+    },
+  );
+
+  it('keeps only configured options for the deal and its company', async () => {
+    const crm = crmWithCustomOptions();
+    const { company, opportunity, card, evaluator } = await companyCard(
+      crm,
+      'Custom deal options',
+      {
+        updates: [
+          { field: 'currency', value: 'EUR', reason: 'Quote' },
+          { field: 'currency', value: 'chf', reason: 'Quote' },
+          { field: 'source', value: 'website', reason: 'Lead' },
+          { field: 'source', value: 'webinar', reason: 'Lead' },
+          { field: 'businessType', value: 'renewal', reason: 'Quote' },
+          { field: 'businessType', value: 'pilot', reason: 'Quote' },
+        ],
+        enrich: [
+          { field: 'industry', value: 'technology', source: 'ref_1' },
+          { field: 'industry', value: 'robotics', source: 'ref_1' },
+          { field: 'employees', value: '1-10', source: 'ref_1' },
+          { field: 'employees', value: '1-25', source: 'ref_1' },
+        ],
+      },
+    );
+    const updates = {
+      currency: 'CHF',
+      source: 'webinar',
+      businessType: 'pilot',
+    };
+    const findings = { industry: 'robotics', employees: '1-25' };
+    const rep = actor('rep');
+    // If the options changed while the card was pending, a validation error
+    // on the company must still roll back the deal advance.
+    await expect(
+      appContainer
+        .resolve(opportunityEvaluatorToken)
+        .decide(rep, opportunity.id, card.id, 'accept', ['industry']),
+    ).rejects.toMatchObject({ code: 'invalidInput', field: 'industry' });
+    expect((await crm.get(rep, 'opportunities', opportunity.id)).stage).toBe(
+      'qualification',
+    );
+    await evaluator.decide(
+      rep,
+      opportunity.id,
+      card.id,
+      'accept',
+      Object.keys({ ...updates, ...findings }),
+    );
+    expect(await crm.get(rep, 'opportunities', opportunity.id)).toMatchObject(
+      updates,
+    );
+    expect(await crm.get(rep, 'companies', company.id)).toMatchObject(findings);
+  });
+
   // A follow-up fills or corrects the deal's own fields from its material:
   // each checked against what the field takes.
   it("suggests the deal's other fields too, each as the field takes it", async () => {
