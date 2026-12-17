@@ -23,6 +23,11 @@ function: Contacts
     "key": "contacts.delete",
     "title": "Remove an unused contact",
     "expected": "The contact is absent from the directory and the company remains."
+  },
+  {
+    "key": "contacts.opportunity-sort",
+    "title": "Sort a contact's opportunities by name",
+    "expected": "The list contains only opportunities that name this contact, in the selected order across pages."
   }
 ]
 ```

@@ -54,7 +54,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { driveManagerToken } from '@nocobase/app-server/drive';
-import { type DatabaseManager, type FilterAst } from '@nocobase/db';
+import { type DatabaseManager, type FilterAst, type Row } from '@nocobase/db';
 import type { Knex } from 'knex';
 import {
   testDatabaseDialect,
@@ -2032,6 +2032,87 @@ describe('CRM API security and domain rules', () => {
       await conversionPreview(service, actor('rep'), fresh.id),
     ).toMatchObject({ companies: [], contacts: [], opportunities: [] });
   });
+  it('sorts contact opportunities before paging, including display order and ties', async () => {
+    const company = await service.save(actor('rep'), 'companies', {
+      name: 'Contact order',
+    });
+    const person = await service.save(actor('rep'), 'contacts', {
+      name: 'Jordan',
+      companyId: company.id,
+    });
+    for (const name of ['Plan 10', 'Plan 2', 'Excluded', 'Plan 3']) {
+      const deal = await service.save(actor('rep'), 'opportunities', {
+        companyId: company.id,
+        name,
+        contacts:
+          name === 'Excluded' ? [] : [{ contactId: person.id, role: 'other' }],
+      });
+      await database
+        .query()
+        .updateTable('crmOpportunities')
+        .set({
+          createdAt:
+            name === 'Plan 10'
+              ? '2025-01-01T00:00:00Z'
+              : '2025-01-02T00:00:00Z',
+        })
+        .where('id', '=', deal.id)
+        .execute();
+    }
+    const list = (sort: string, page = 1) =>
+      service.list(actor('rep'), 'opportunities', {
+        contactId: person.id,
+        sort,
+        page,
+        pageSize: 1,
+      });
+    expect(await list('name')).toMatchObject({
+      total: 3,
+      data: [{ name: 'Plan 2' }],
+    });
+    expect(await list('-name', 2)).toMatchObject({
+      data: [{ name: 'Plan 3' }],
+    });
+    expect(await list('createdAt')).toMatchObject({
+      data: [{ name: 'Plan 10' }],
+    });
+  });
+
+  it('keeps retired loss and pause reasons on unrelated edits but rejects newly supplied invalid reasons', async () => {
+    const company = await service.save(actor('rep'), 'companies', {
+      name: 'Legacy reasons',
+    });
+    for (const [stage, key] of [
+      ['lost', 'lostReason'],
+      ['paused', 'pauseReason'],
+    ] as const) {
+      const deal = await service.save(actor('rep'), 'opportunities', {
+        companyId: company.id,
+        name: 'Existing',
+      });
+      await database
+        .query()
+        .updateTable('crmOpportunities')
+        .set({ stage, [key]: 'retired' })
+        .where('id', '=', deal.id)
+        .execute();
+      const edit = (changes: Row) =>
+        service.save(actor('rep'), 'opportunities', changes, deal.id);
+      expect(await edit({ name: 'Renamed' })).toMatchObject({
+        stage,
+        [key]: 'retired',
+      });
+      await expect(edit({ [key]: 'unknown' })).rejects.toMatchObject({
+        code: 'invalidInput',
+        field: key,
+      });
+      await expect(edit({ [key]: null })).rejects.toMatchObject({
+        code: 'required',
+        field: key,
+      });
+    }
+  });
+
   it('validates opportunity contacts and preserves customer status after reopening', async () => {
     const company = await service.save(actor('rep'), 'companies', {
       name: 'Deal company',
@@ -12564,6 +12645,52 @@ describe('overview reports', () => {
       open: 1,
     });
     expect(result).not.toHaveProperty('activity');
+  });
+
+  it('counts edited comments but ignores deleted thread placeholders in reports and last exchanges', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Thread activity',
+    });
+    const comments = async () => {
+      const result = await reports(service, actor('manager'), {
+        team: true,
+        timeZone: 'UTC',
+        deals: [],
+        sellers: [{ id: 'rep', name: 'Rep' }],
+      });
+      return (result.activity as { rows: { total: { comments: number } }[] })
+        .rows[0].total.comments;
+    };
+    const before = await comments();
+    const parent = await service.addComment(
+      actor('rep'),
+      'leads',
+      lead.id,
+      'Question',
+    );
+    const reply = await service.addComment(
+      actor('manager'),
+      'leads',
+      lead.id,
+      'Answer',
+      [],
+      parent.id,
+    );
+    const earlier = '2023-01-01T00:00:00.000Z';
+    await database
+      .query()
+      .updateTable('crmHistory')
+      .set({ createdAt: earlier })
+      .where('id', '=', reply.id)
+      .execute();
+    await service.editComment(actor('rep'), toText(parent.id), 'Updated');
+    const last = async () =>
+      (await lastExchanges(database.query(), 'leads')).get(lead.id);
+    expect(await comments()).toBe(before + 1);
+    expect(await last()).toBeGreaterThan(Date.parse(earlier));
+    await service.removeComment(actor('rep'), toText(parent.id));
+    expect(await comments()).toBe(before);
+    expect(await last()).toBe(Date.parse(earlier));
   });
 
   it("counts each seller's completed tasks and comments by week, for the team", async () => {

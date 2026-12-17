@@ -1,4 +1,5 @@
 import type { Row } from '@nocobase/db';
+import { liveActivity } from './exchanges.js';
 import type { Actor } from './authorization.js';
 import { probabilities, stages, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
@@ -312,6 +313,7 @@ async function activity(
     .selectFrom('crmHistory')
     .select(['actorId', 'action', 'createdAt', 'occurredAt'])
     .where('action', 'in', ['comment', 'mail'])
+    .where(liveActivity)
     .where('createdAt', '>=', from)
     .execute();
   const byOwner = groupRecords(tasks, 'ownerId');

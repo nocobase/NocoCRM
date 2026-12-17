@@ -1046,94 +1046,85 @@ export class CrmService {
     // leak its values through the order.
     if (!DATABASE_ORDERS.has(sortField) && !fields.includes(sortField))
       throw new CrmError('invalidInput', 400, 'sort');
-    if (!options.contactId) {
-      const count = await select
-        .clearSelect()
-        .select((eb) => [eb.fn.countAll().as('total')])
-        .executeTakeFirst();
-      const total = Number(count?.total ?? 0);
-      if (!DATABASE_ORDERS.has(sortField) && total <= ORDER_IN_MEMORY_LIMIT) {
-        const keyed = await select
-          .clearSelect()
-          .select(['id', 'createdAt', sortField])
-          .execute();
-        const order = orderKind(entity, sortField);
-        let names: Record<string, string> = {};
-        if (order.kind === 'relation') {
-          const ids = [
-            ...new Set(keyed.map((r) => toText(r[sortField] ?? ''))),
-          ].filter(Boolean);
-          names =
-            order.target === 'users'
-              ? Object.fromEntries(
-                  (await this.users(actor)).map((u) => [
-                    toText(u.id),
-                    toText(u.name ?? ''),
-                  ]),
-                )
-              : (await resolveTitles(this, actor, {}, { [order.target]: ids }))
-                  .titles;
-        }
-        const keys = new Map(
-          keyed.map((r) => [
-            toText(r.id),
-            orderKey(order, decodeRow(r)[sortField], names),
-          ]),
-        );
-        const pageIds = orderRecords(
-          keyed,
-          keys,
-          direction,
-          actor.locale,
-        ).slice((page - 1) * pageSize, page * pageSize);
-        const rows = pageIds.length
-          ? await select.where('id', 'in', pageIds).execute()
-          : [];
-        const byId = new Map(rows.map((r) => [toText(r.id), r]));
-        return {
-          data: pageIds
-            .map((id) => byId.get(id))
-            .filter((r): r is Row => Boolean(r))
-            .map((row) => decodeRow(row) as CrmRecord),
-          total,
-          page,
-          pageSize,
-        };
-      }
-      // On a tie (two tasks starting at the same time), the one
-      // created later comes first; the id only keeps the order stable.
-      let ordered = select.orderBy(sortField, direction);
-      if (sortField !== 'createdAt')
-        ordered = ordered.orderBy('createdAt', 'desc');
-      const records = await ordered
-        .orderBy('id', 'asc')
-        .limit(pageSize)
-        .offset((page - 1) * pageSize)
-        .execute();
-      return {
-        data: records.map((row) => decodeRow(row) as CrmRecord),
-        total,
-        page,
-        pageSize,
-      };
-    }
-    // Related contact membership is JSON; apply its filter before pagination.
-    const all = await select.orderBy('createdAt', 'desc').execute();
-    const filtered = options.contactId
-      ? all.filter(
-          (r) =>
-            // A task has no customer people of its own.
+    // On a tie, the one created later comes first, then a stable id.
+    let ordered = select.orderBy(sortField, direction);
+    if (sortField !== 'createdAt')
+      ordered = ordered.orderBy('createdAt', 'desc');
+    ordered = ordered.orderBy('id', 'asc');
+    // Contact membership is JSON. Keep the matching rows for the same
+    // display ordering and pagination as an unfiltered list.
+    const matching = options.contactId
+      ? (await ordered.execute()).filter(
+          (row) =>
             entity !== 'tasks' &&
-            array(r.contacts).some(
-              (x) => object(x).contactId === options.contactId,
+            array(row.contacts).some(
+              (contact) => object(contact).contactId === options.contactId,
             ),
         )
-      : all;
+      : undefined;
+    const total =
+      matching?.length ??
+      Number(
+        (
+          await select
+            .clearSelect()
+            .select((eb) => [eb.fn.countAll().as('total')])
+            .executeTakeFirst()
+        )?.total ?? 0,
+      );
+    const offset = (page - 1) * pageSize;
+    let records: Row[];
+    if (!DATABASE_ORDERS.has(sortField) && total <= ORDER_IN_MEMORY_LIMIT) {
+      const keyed =
+        matching ??
+        (await select
+          .clearSelect()
+          .select(['id', 'createdAt', sortField])
+          .execute());
+      const order = orderKind(entity, sortField);
+      let names: Record<string, string> = {};
+      if (order.kind === 'relation') {
+        const ids = [
+          ...new Set(keyed.map((r) => toText(r[sortField] ?? ''))),
+        ].filter(Boolean);
+        names =
+          order.target === 'users'
+            ? Object.fromEntries(
+                (await this.users(actor)).map((u) => [
+                  toText(u.id),
+                  toText(u.name ?? ''),
+                ]),
+              )
+            : (await resolveTitles(this, actor, {}, { [order.target]: ids }))
+                .titles;
+      }
+      const keys = new Map(
+        keyed.map((r) => [
+          toText(r.id),
+          orderKey(order, decodeRow(r)[sortField], names),
+        ]),
+      );
+      const pageIds = orderRecords(keyed, keys, direction, actor.locale).slice(
+        offset,
+        offset + pageSize,
+      );
+      const rows =
+        matching ??
+        (pageIds.length
+          ? await select.where('id', 'in', pageIds).execute()
+          : []);
+      const byId = new Map(rows.map((r) => [toText(r.id), r]));
+      records = pageIds
+        .map((id) => byId.get(id))
+        .filter((r): r is Row => Boolean(r));
+    } else {
+      records = matching
+        ? matching.slice(offset, offset + pageSize)
+        : await ordered.limit(pageSize).offset(offset).execute();
+    }
     return {
-      data: filtered
-        .slice((page - 1) * pageSize, page * pageSize)
-        .map((row) => decodeRow(row) as CrmRecord),
-      total: filtered.length,
+      data: records.map((row) => decodeRow(row) as CrmRecord),
+      total,
       page,
       pageSize,
     };
@@ -2058,9 +2049,6 @@ export class CrmService {
         throw new CrmError('required', 400, 'lostReason');
       if (input.stage === 'paused' && !input.pauseReason)
         throw new CrmError('required', 400, 'pauseReason');
-      for (const key of ['lostReason', 'pauseReason'] as const)
-        if (input[key] && !settings.options[key].includes(toText(input[key])))
-          throw new CrmError('invalidInput', 400, key);
       const contacts = array(input.contacts);
       const ids = new Set();
       for (const value of contacts) {
