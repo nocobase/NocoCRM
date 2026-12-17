@@ -114,6 +114,7 @@ export const Workspace = z
     assign: z.boolean(),
     approve: z.boolean(),
     sendWhatsApp: z.boolean(),
+    whatsapp: z.object({ configured: z.boolean() }),
     settingsAccess: z.boolean(),
     assistant: z.boolean().meta({
       description:
@@ -279,7 +280,7 @@ export const ApproverRuleView: z.ZodType<ServiceApproverRuleView> = z
   })
   .meta({ ref: 'CrmApproverRule' });
 export const UpdateApproverRuleInput = z
-  .object({
+  .strictObject({
     ...approverChoice,
     revision: z
       .number()
@@ -451,7 +452,7 @@ const ModelRefSchema = z.object({
 });
 // How a work agent is set up (work-agents.ts): the model it asks and its
 // instructions.
-export const WorkAgentSetupInput = z.object({
+export const WorkAgentSetupInput = z.strictObject({
   model: ModelRefSchema.nullable().meta({
     description: 'The model the work asks; null for the default.',
   }),

@@ -1,4 +1,5 @@
 import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
+import { loggingToken } from '@nocobase/app-server/logging';
 import { randomUUID } from 'node:crypto';
 import CrmProvider from '../../server/providers/crm/index.js';
 import { notificationServiceToken } from '@nocobase/app-plugin-notification/server';
@@ -118,6 +119,9 @@ import {
   releaseLead,
 } from '../../server/providers/crm/lead-pool.js';
 import { crmRoutes } from '../../server/routes/crm.js';
+import { toApiError } from '../../server/routes/errors.js';
+import { RecordSchemas } from '../../server/routes/schemas/records.js';
+import { Workspace } from '../../server/routes/schemas/workspace.js';
 import { whatsappWebhookRoutes } from '../../server/routes/whatsapp.js';
 import {
   QUIET_MS,
@@ -157,6 +161,8 @@ import {
 } from '../../server/providers/crm-agents/placeholder-model.js';
 import { provisionSkills } from '../../server/providers/crm-agents/library.js';
 import {
+  saveWorkAgent,
+  WORK_AGENTS_SETTINGS,
   workAgentNames,
   workAgentSettings,
 } from '../../server/providers/crm-agents/work-agents.js';
@@ -289,6 +295,7 @@ let signals: CompanySignals;
 let whatsapp: WhatsAppService;
 // The plugins' stand-ins the routes resolve, for the demo import's tests.
 let appContainer: ServiceContainer;
+const warn = vi.fn();
 let webhooks: Hono;
 // What the WhatsApp channel's fake fetched: a media file per id.
 const waMedia = new Map<string, string>();
@@ -607,6 +614,9 @@ beforeAll(async () => {
     });
   const container = new ServiceContainer();
   appContainer = container;
+  container.instance(loggingToken, {
+    getLogger: () => ({ warn }),
+  } as unknown as ReturnType<typeof container.resolve<typeof loggingToken>>);
   const required = (): MiddlewareHandler => async (c, next) => {
     const id = c.req.header('x-test-user');
     if (!id) return c.json({ code: 'unauthorized' }, 401);
@@ -958,6 +968,82 @@ describe('CRM API document', () => {
     ).toBe('convertLead');
     // Tasks are neither exported nor imported.
     expect(document.paths?.['/api/tasks/export']).toBeUndefined();
+    const numbers = document.paths?.['/api/whatsapp/numbers'];
+    const number = document.paths?.['/api/whatsapp/numbers/{numberId}'];
+    const send =
+      document.paths?.['/api/whatsapp/conversations/{conversationId}/messages'];
+    expect(numbers?.post?.responses).toHaveProperty('409');
+    expect(number?.put?.responses).toHaveProperty('409');
+    for (const responses of [
+      number?.delete?.responses,
+      send?.post?.responses,
+    ]) {
+      expect(responses).toHaveProperty('400');
+      expect(responses).not.toHaveProperty('409');
+    }
+    const workspace = await (await request('/workspace', 'admin')).json();
+    expect(Workspace.parse(workspace.data).whatsapp).toEqual({
+      configured: false,
+    });
+  });
+
+  it('validates signal and WhatsApp record ids before looking up records', async () => {
+    const id = 'x'.repeat(37);
+    for (const [path, method, body] of [
+      [`/companies/${id}/signals`, 'GET'],
+      [`/companies/${id}/signals/watch`, 'PUT', { watched: true }],
+      [`/companies/${id}/signals/check`, 'POST'],
+      [`/companies/${id}/signals/request`, 'POST'],
+      [`/signals/${id}`, 'PATCH', { status: 'new' }],
+      [`/leads/${id}/whatsappMessages`, 'GET'],
+      [`/contacts/${id}/whatsappMessages`, 'GET'],
+      [`/companies/${id}/whatsappMessages`, 'GET'],
+      [`/opportunities/${id}/whatsappMessages`, 'GET'],
+    ] as const) {
+      const response = await request(path, 'admin', method, body);
+      expect({ path, status: response.status }).toEqual({ path, status: 400 });
+      expect(await response.json()).toMatchObject({
+        error: { reason: 'INVALID_INPUT' },
+      });
+    }
+  });
+
+  it('rejects unknown fields in signal, approver and work agent requests', async () => {
+    for (const [path, method, body] of [
+      ['/companies/id/signals/watch', 'PUT', { watched: true }],
+      ['/signals/id', 'PATCH', { status: 'new' }],
+      [
+        '/approverRule',
+        'PUT',
+        {
+          roles: ['sales-manager'],
+          users: [],
+          revision: 0,
+          requestId: 'extra',
+        },
+      ],
+      ['/aiAgents/leads/setup', 'PUT', { model: null, instructions: null }],
+    ] as const) {
+      const response = await request(path, 'admin', method, {
+        ...body,
+        unknown: true,
+      });
+      expect({ path, status: response.status }).toEqual({ path, status: 400 });
+      expect(await response.json()).toMatchObject({
+        error: { reason: 'INVALID_INPUT' },
+      });
+    }
+  });
+
+  it('rejects malformed request JSON but leaves internal syntax errors to the server', async () => {
+    const bad = await router.request('/signals/id', {
+      method: 'PATCH',
+      headers: { 'x-test-user': 'admin', 'Content-Type': 'application/json' },
+      body: '{',
+    });
+    expect(bad.status).toBe(400);
+    const internal = new SyntaxError('invalid persisted value');
+    expect(toApiError(internal)).toBe(internal);
   });
 });
 
@@ -12496,6 +12582,40 @@ describe('agents', () => {
     }
   });
 
+  it('keeps both work agents when their first settings are saved concurrently', async () => {
+    const query = database.query();
+    const previous = await query
+      .selectFrom('crmSettings')
+      .selectAll()
+      .where('id', '=', WORK_AGENTS_SETTINGS)
+      .executeTakeFirst();
+    const clear = () =>
+      query
+        .deleteFrom('crmSettings')
+        .where('id', '=', WORK_AGENTS_SETTINGS)
+        .execute();
+    onTestFinished(async () => {
+      await clear();
+      if (previous)
+        await query.insertInto('crmSettings').values(previous).execute();
+    });
+    await clear();
+    await Promise.all([
+      saveWorkAgent(database, 'leads', {
+        model: null,
+        instructions: 'Lead guidance',
+      }),
+      saveWorkAgent(database, 'tasks', {
+        model: null,
+        instructions: 'Task guidance',
+      }),
+    ]);
+    expect(await workAgentSettings(database)).toMatchObject({
+      leads: { instructions: 'Lead guidance' },
+      tasks: { instructions: 'Task guidance' },
+    });
+  });
+
   it("sets a work agent's skills from the library for whoever manages the settings, its method skill until changed", async () => {
     const agents = fakeAgents as unknown as Record<string, unknown>;
     agents.skills = {
@@ -12989,6 +13109,37 @@ describe('agents and plans', () => {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+
+  it('warns when a background signal result cannot reach the conversation', async () => {
+    const check = vi.spyOn(signals, 'startCheck').mockResolvedValueOnce({
+      done: Promise.resolve({ found: [] }),
+    });
+    const failure = new Error('delivery failed');
+    const deliver = vi
+      .spyOn(fakeAgents.conversations, 'deliver')
+      .mockRejectedValueOnce(failure);
+    try {
+      const response = await asRun(
+        '/companies/example/signals/request',
+        ['crm.aiWork/request'],
+        'POST',
+      );
+      expect(response.status).toBe(202);
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          {
+            companyId: 'example',
+            conversationId: 'conversation-1',
+            errorType: 'Error',
+          },
+          expect.stringContaining('signal check'),
+        ),
+      );
+    } finally {
+      check.mockRestore();
+      deliver.mockRestore();
+    }
+  });
 
   it('gives a person their own actions and a run only its agent’s within them', async () => {
     const rep = await heldActions(service, 'rep');
@@ -14465,7 +14616,7 @@ describe("The assistant's conversations on the Agents plugin", () => {
     expect([...mine.keys()]).toEqual([id]);
     expect(mine.get(id)).toMatchObject({
       title: 'Context lead',
-      url: `/main/crm/leads/${id}`,
+      url: `/main/leads/${id}`,
     });
     // Someone who may not read it learns nothing of it.
     expect((await within((conn) => leads(conn, 'outsider', [id]))).size).toBe(
@@ -14511,7 +14662,7 @@ describe("The assistant's conversations on the Agents plugin", () => {
     const seen = await within((conn) => cards(conn, 'rep', ['card-1']));
     expect(seen.get('card-1')).toMatchObject({
       title: 'AI follow-up: Card lead',
-      url: `/main/crm/leads/${toText(lead.id)}?focus=card-1`,
+      url: `/main/leads/${toText(lead.id)}?focus=card-1`,
     });
     expect(
       (await within((conn) => cards(conn, 'outsider', ['card-1']))).size,
@@ -14785,8 +14936,8 @@ describe("The assistant's conversations on the Agents plugin", () => {
       .where('id', '=', 'agents-skills-v1')
       .execute();
     const dir = resolve(process.cwd(), 'ai/skills');
-    await provisionSkills(fakeAgents, database, dir);
-    await provisionSkills(fakeAgents, database, dir);
+    await provisionSkills(fakeAgents, database, dir, { warn });
+    await provisionSkills(fakeAgents, database, dir, { warn });
     expect(created).toEqual([
       'opportunity-follow-up',
       'approval-review',
@@ -14826,10 +14977,16 @@ describe("The assistant's conversations on the Agents plugin", () => {
       .execute();
     // A deployment built without the files: nothing to add, but the marker
     // is written.
+    const missing = vi.fn();
     await provisionSkills(
       fakeAgents,
       database,
       resolve(process.cwd(), 'no-such-dir'),
+      { warn: missing },
+    );
+    expect(missing).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: 'lead-follow-up' }),
+      expect.stringContaining('shipped CRM skill'),
     );
     expect(created).toEqual([]);
     // An administrator's deleted skill keeps its id in the marker.
@@ -14846,8 +15003,8 @@ describe("The assistant's conversations on the Agents plugin", () => {
       .execute();
     // The next start finds the files: the four never put there are added.
     const dir = resolve(process.cwd(), 'ai/skills');
-    await provisionSkills(fakeAgents, database, dir);
-    await provisionSkills(fakeAgents, database, dir);
+    await provisionSkills(fakeAgents, database, dir, { warn });
+    await provisionSkills(fakeAgents, database, dir, { warn });
     expect(created).toEqual([
       'opportunity-follow-up',
       'approval-review',
@@ -14979,14 +15136,14 @@ describe("The assistant's conversations on the Agents plugin", () => {
         updatedAt: new Date(),
       })
       .execute();
-    await provisionSkills(fakeAgents, database, dir);
+    await provisionSkills(fakeAgents, database, dir, { warn });
     expect(saved).toEqual(['lead', 'task']);
     expect(library.lead.content).toBe(await shipped('lead-follow-up'));
     expect(library.task.content).toBe(await shipped('task-preparation'));
     expect(library.opp.content).toBe(old('opportunity-follow-up'));
     expect(library.approval.content).toBe(old('our-approvals'));
     // Current now, so the next start saves nothing.
-    await provisionSkills(fakeAgents, database, dir);
+    await provisionSkills(fakeAgents, database, dir, { warn });
     expect(saved).toEqual(['lead', 'task']);
   });
 });
@@ -15466,6 +15623,17 @@ describe('WhatsApp', () => {
     );
     expect(other).toMatchObject({ mode: 'api' });
     const otherId = toText(other?.id);
+    for (const duplicate of [
+      await request('/whatsapp/numbers', 'admin', 'POST', add),
+      await request(`/whatsapp/numbers/${otherId}`, 'admin', 'PUT', {
+        phoneNumberId: NUMBER,
+      }),
+    ]) {
+      expect(duplicate.status).toBe(409);
+      expect(await duplicate.json()).toMatchObject({
+        error: { status: 'ALREADY_EXISTS', reason: 'NUMBER_EXISTS' },
+      });
+    }
     expect(
       (
         await request(`/whatsapp/numbers/${otherId}`, 'admin', 'PUT', {
@@ -15528,6 +15696,15 @@ describe('WhatsApp', () => {
     // A number with conversations stays; one without goes.
     await expect(whatsapp.removeNumber(otherId)).rejects.toMatchObject({
       code: 'numberInUse',
+    });
+    const inUse = await request(
+      `/whatsapp/numbers/${otherId}`,
+      'admin',
+      'DELETE',
+    );
+    expect(inUse.status).toBe(400);
+    expect(await inUse.json()).toMatchObject({
+      error: { status: 'FAILED_PRECONDITION', reason: 'NUMBER_IN_USE' },
     });
     await whatsapp.addNumber({
       phoneNumberId: '5556667778',
@@ -15761,6 +15938,16 @@ describe('WhatsApp', () => {
     expect(row).toMatchObject({
       state: 'unlinked',
       last: { text: 'Do you ship to Brazil?' },
+    });
+    const body = new FormData();
+    body.append('text', 'Yes');
+    const reply = await router.request(
+      `/whatsapp/conversations/${toText(row?.id)}/messages`,
+      { method: 'POST', headers: { 'x-test-user': 'rep' }, body },
+    );
+    expect(reply.status).toBe(400);
+    expect(await reply.json()).toMatchObject({
+      error: { status: 'FAILED_PRECONDITION', reason: 'NO_RECIPIENT' },
     });
     const first = await request(
       '/whatsapp/conversations?view=unlinked&pageSize=1',
@@ -16452,7 +16639,7 @@ describe('WhatsApp', () => {
     const late = await send('rep', { text: 'Hello again' });
     expect(late.status).toBe(400);
     expect(await late.json()).toMatchObject({
-      error: { reason: 'WINDOW_CLOSED' },
+      error: { status: 'FAILED_PRECONDITION', reason: 'WINDOW_CLOSED' },
     });
   });
 
@@ -16705,6 +16892,11 @@ describe('the lead pool', () => {
       await request('/leads?pool=true&pageSize=100&orderBy=-pooledAt', 'rep')
     ).json();
     expect((pool.data as CrmRecord[]).map((r) => r.id)).toContain(lead.id);
+    expect(
+      RecordSchemas.leads
+        .pick({ ownerId: true })
+        .parse(pool.data.find((row: CrmRecord) => row.id === lead.id)),
+    ).toMatchObject({ ownerId: null });
     expect((pool.data as CrmRecord[]).every((r) => !r.ownerId)).toBe(true);
   });
 

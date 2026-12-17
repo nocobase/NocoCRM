@@ -14,8 +14,7 @@ export const reasonOf = (code: string): string =>
   code.replace(/([a-z0-9])([A-Z])/gu, '$1_$2').toUpperCase();
 
 // A conflict with what someone else just did (a lead another person claimed
-// a moment before, lead-pool.ts); every other 409 the services throw is a
-// state the request may not change, a 400 FAILED_PRECONDITION.
+// a moment before, lead-pool.ts).
 const ABORTED = new Set(['conflict', 'alreadyClaimed']);
 
 // The status the CRM's own status stands for.
@@ -29,6 +28,7 @@ function statusOf(error: CrmError): ApiErrorStatus {
     case 404:
       return 'NOT_FOUND';
     case 409:
+      if (error.code === 'numberExists') return 'ALREADY_EXISTS';
       // The assistant cannot take the work now: a dependency is down.
       return error.code === 'assistantUnavailable'
         ? 'UNAVAILABLE'
@@ -75,13 +75,5 @@ export function crmApiError(error: CrmError): ApiError {
 // else is left for the application's handler (a 500 INTERNAL_ERROR).
 export function toApiError(error: unknown): unknown {
   if (error instanceof CrmError) return crmApiError(error);
-  // A body that is not JSON.
-  if (error instanceof SyntaxError)
-    return new ApiError({
-      status: 'INVALID_ARGUMENT',
-      reason: 'INVALID_INPUT',
-      domain: CRM_ERROR_DOMAIN,
-      message: 'The request body is not valid JSON.',
-    });
   return error;
 }

@@ -25,6 +25,12 @@ function: Records and ownership
     "expected": "Readers can open the attached file from the saved comment."
   },
   {
+    "key": "records.edit-attachment",
+    "title": "Attach a file while editing an existing record",
+    "expected": "A user with update access but no create access can reopen the saved record and download the file. A user with neither permission cannot upload a file for the record form.",
+    "permission": true
+  },
+  {
     "key": "records.preview-image",
     "title": "Preview a PNG attached to a record",
     "expected": "The attachment list shows a thumbnail that opens the full image in the preview dialog."

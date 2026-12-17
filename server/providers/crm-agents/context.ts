@@ -77,7 +77,7 @@ export function registerContextKinds(
             resolved.set(id, {
               title: titleOf(entity, row) || id,
               key: null,
-              url: `${basePath}/crm/${entity}/${id}`,
+              url: `${basePath}/${entity}/${id}`,
             });
         }
         return resolved;
@@ -116,7 +116,7 @@ export function registerContextKinds(
           resolved.set(toText(entry.id), {
             title: `${label}: ${titleOf(entity, row) || recordId}`,
             key: null,
-            url: `${basePath}/crm/${entity}/${recordId}?focus=${toText(entry.id)}`,
+            url: `${basePath}/${entity}/${recordId}?focus=${toText(entry.id)}`,
           });
         }
         return resolved;

@@ -15,6 +15,7 @@ import { samePhone } from '../lead-merge.js';
 import { CrmError, toText, type Entity } from '../schema.js';
 import type { CrmService } from '../service.js';
 import { jsonValue } from '../values.js';
+import { upsertCrmSetting } from '../upsert-setting.js';
 import { resolveTitles } from '../titles.js';
 import {
   ChannelError,
@@ -180,30 +181,6 @@ export class WhatsAppService {
     const value = jsonValue(row?.value);
     return value && typeof value === 'object' ? (value as Row) : {};
   }
-  private async store(value: Row): Promise<void> {
-    const now = new Date().toISOString();
-    const query = this.query;
-    const exists = await query
-      .selectFrom('crmSettings')
-      .select('id')
-      .where('id', '=', SETTINGS_ROW)
-      .executeTakeFirst();
-    if (exists)
-      await query
-        .updateTable('crmSettings')
-        .set({ value: JSON.stringify(value), updatedAt: now })
-        .where('id', '=', SETTINGS_ROW)
-        .execute();
-    else
-      await query
-        .insertInto('crmSettings')
-        .values({
-          id: SETTINGS_ROW,
-          value: JSON.stringify(value),
-          updatedAt: now,
-        })
-        .execute();
-  }
   private open(sealed: unknown, field: string): string {
     if (!sealed) return '';
     try {
@@ -301,16 +278,19 @@ export class WhatsAppService {
     return this.connection();
   }
   private async ensureApp(appSecret?: string): Promise<void> {
-    const settings = await this.stored();
-    const next: Row = { ...settings };
-    if (appSecret?.trim())
-      next.appSecret = this.seal(appSecret.trim(), 'appSecret');
-    if (!settings.verifyToken)
-      next.verifyToken = this.seal(
-        randomBytes(24).toString('base64url'),
-        'verifyToken',
-      );
-    await this.store(next);
+    await upsertCrmSetting(this.service.database, SETTINGS_ROW, (current) => {
+      const settings = jsonValue(current);
+      const next: Row =
+        settings && typeof settings === 'object' ? { ...settings } : {};
+      if (appSecret?.trim())
+        next.appSecret = this.seal(appSecret.trim(), 'appSecret');
+      if (!next.verifyToken)
+        next.verifyToken = this.seal(
+          randomBytes(24).toString('base64url'),
+          'verifyToken',
+        );
+      return next;
+    });
   }
   // A number added: its id unique among the company's, its token needed.
   async addNumber(input: NumberInput): Promise<ConnectionView> {
@@ -1480,8 +1460,6 @@ export class WhatsAppService {
       list = list.where('c.numberId', '=', options.numberId);
     if (options.view === 'unlinked')
       list = list.where('w.state', '=', 'unlinked');
-    else if (options.view !== 'all')
-      list = list.where('w.state', 'not in', ['spam', 'dismissed']);
 
     // Mirror mayRead before both count and pagination. A linked contact
     // takes precedence over a lead even when that contact isn't visible.

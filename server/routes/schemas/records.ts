@@ -95,7 +95,7 @@ function recordSchema(entity: Entity) {
   const shape: Record<string, z.ZodType> = {
     id: z.string(),
     name: z.string().optional(),
-    ownerId: z.string().optional(),
+    ownerId: entity === 'leads' ? z.string().nullish() : z.string().optional(),
     createdById: z.string().optional(),
     createdAt: z.string().optional(),
     updatedAt: z.string().optional(),
