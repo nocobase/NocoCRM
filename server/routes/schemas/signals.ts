@@ -76,12 +76,15 @@ export const SignalCheck: z.ZodType<CheckResult> = z
   .object({ found: z.array(Signal) })
   .meta({ ref: 'CrmSignalCheck' });
 
+export const CompanyParams = z.object({ companyId: z.string().min(1).max(36) });
+export const SignalParams = z.object({ signalId: z.string().min(1).max(36) });
+
 export const WatchCompanyInput = z
-  .object({ watched: z.boolean() })
+  .strictObject({ watched: z.boolean() })
   .meta({ ref: 'CrmWatchCompanyInput' });
 
 export const DecideSignalInput = z
-  .object({
+  .strictObject({
     status: z
       .enum(['dismissed', 'new'])
       .describe(

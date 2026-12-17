@@ -118,6 +118,9 @@ import {
   releaseLead,
 } from '../../server/providers/crm/lead-pool.js';
 import { crmRoutes } from '../../server/routes/crm.js';
+import { toApiError } from '../../server/routes/errors.js';
+import { RecordSchemas } from '../../server/routes/schemas/records.js';
+import { Workspace } from '../../server/routes/schemas/workspace.js';
 import { whatsappWebhookRoutes } from '../../server/routes/whatsapp.js';
 import {
   QUIET_MS,
@@ -958,6 +961,82 @@ describe('CRM API document', () => {
     ).toBe('convertLead');
     // Tasks are neither exported nor imported.
     expect(document.paths?.['/api/tasks/export']).toBeUndefined();
+    const numbers = document.paths?.['/api/whatsapp/numbers'];
+    const number = document.paths?.['/api/whatsapp/numbers/{numberId}'];
+    const send =
+      document.paths?.['/api/whatsapp/conversations/{conversationId}/messages'];
+    expect(numbers?.post?.responses).toHaveProperty('409');
+    expect(number?.put?.responses).toHaveProperty('409');
+    for (const responses of [
+      number?.delete?.responses,
+      send?.post?.responses,
+    ]) {
+      expect(responses).toHaveProperty('400');
+      expect(responses).not.toHaveProperty('409');
+    }
+    const workspace = await (await request('/workspace', 'admin')).json();
+    expect(Workspace.parse(workspace.data).whatsapp).toEqual({
+      configured: false,
+    });
+  });
+
+  it('validates signal and WhatsApp record ids before looking up records', async () => {
+    const id = 'x'.repeat(37);
+    for (const [path, method, body] of [
+      [`/companies/${id}/signals`, 'GET'],
+      [`/companies/${id}/signals/watch`, 'PUT', { watched: true }],
+      [`/companies/${id}/signals/check`, 'POST'],
+      [`/companies/${id}/signals/request`, 'POST'],
+      [`/signals/${id}`, 'PATCH', { status: 'new' }],
+      [`/leads/${id}/whatsappMessages`, 'GET'],
+      [`/contacts/${id}/whatsappMessages`, 'GET'],
+      [`/companies/${id}/whatsappMessages`, 'GET'],
+      [`/opportunities/${id}/whatsappMessages`, 'GET'],
+    ] as const) {
+      const response = await request(path, 'admin', method, body);
+      expect(response.status, path).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: { reason: 'INVALID_INPUT' },
+      });
+    }
+  });
+
+  it('rejects unknown fields in signal, approver and work agent requests', async () => {
+    for (const [path, method, body] of [
+      ['/companies/id/signals/watch', 'PUT', { watched: true }],
+      ['/signals/id', 'PATCH', { status: 'new' }],
+      [
+        '/approverRule',
+        'PUT',
+        {
+          roles: ['sales-manager'],
+          users: [],
+          revision: 0,
+          requestId: 'extra',
+        },
+      ],
+      ['/aiAgents/leads/setup', 'PUT', { model: null, instructions: null }],
+    ] as const) {
+      const response = await request(path, 'admin', method, {
+        ...body,
+        unknown: true,
+      });
+      expect(response.status, path).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: { reason: 'INVALID_INPUT' },
+      });
+    }
+  });
+
+  it('rejects malformed request JSON but leaves internal syntax errors to the server', async () => {
+    const bad = await router.request('/signals/id', {
+      method: 'PATCH',
+      headers: { 'x-test-user': 'admin', 'Content-Type': 'application/json' },
+      body: '{',
+    });
+    expect(bad.status).toBe(400);
+    const internal = new SyntaxError('invalid persisted value');
+    expect(toApiError(internal)).toBe(internal);
   });
 });
 
@@ -15466,6 +15545,17 @@ describe('WhatsApp', () => {
     );
     expect(other).toMatchObject({ mode: 'api' });
     const otherId = toText(other?.id);
+    for (const duplicate of [
+      await request('/whatsapp/numbers', 'admin', 'POST', add),
+      await request(`/whatsapp/numbers/${otherId}`, 'admin', 'PUT', {
+        phoneNumberId: NUMBER,
+      }),
+    ]) {
+      expect(duplicate.status).toBe(409);
+      expect(await duplicate.json()).toMatchObject({
+        error: { status: 'ALREADY_EXISTS', reason: 'NUMBER_EXISTS' },
+      });
+    }
     expect(
       (
         await request(`/whatsapp/numbers/${otherId}`, 'admin', 'PUT', {
@@ -15528,6 +15618,15 @@ describe('WhatsApp', () => {
     // A number with conversations stays; one without goes.
     await expect(whatsapp.removeNumber(otherId)).rejects.toMatchObject({
       code: 'numberInUse',
+    });
+    const inUse = await request(
+      `/whatsapp/numbers/${otherId}`,
+      'admin',
+      'DELETE',
+    );
+    expect(inUse.status).toBe(400);
+    expect(await inUse.json()).toMatchObject({
+      error: { status: 'FAILED_PRECONDITION', reason: 'NUMBER_IN_USE' },
     });
     await whatsapp.addNumber({
       phoneNumberId: '5556667778',
@@ -16452,7 +16551,7 @@ describe('WhatsApp', () => {
     const late = await send('rep', { text: 'Hello again' });
     expect(late.status).toBe(400);
     expect(await late.json()).toMatchObject({
-      error: { reason: 'WINDOW_CLOSED' },
+      error: { status: 'FAILED_PRECONDITION', reason: 'WINDOW_CLOSED' },
     });
   });
 
@@ -16705,6 +16804,11 @@ describe('the lead pool', () => {
       await request('/leads?pool=true&pageSize=100&orderBy=-pooledAt', 'rep')
     ).json();
     expect((pool.data as CrmRecord[]).map((r) => r.id)).toContain(lead.id);
+    expect(
+      RecordSchemas.leads.pick({ ownerId: true }).parse(
+        pool.data.find((row: CrmRecord) => row.id === lead.id),
+      ),
+    ).toMatchObject({ ownerId: null });
     expect((pool.data as CrmRecord[]).every((r) => !r.ownerId)).toBe(true);
   });
 

@@ -1114,7 +1114,7 @@ export function registerWorkspaceRoutes(
       summary: 'Upload attachments',
       operationId: 'uploadAttachments',
       description:
-        "One or more files of at most 20 MiB each, as `file` parts. For a record's own attachments the reader must be able to create such records; for a comment's, read the record.",
+        'One or more files of at most 20 MiB each, as `file` parts. Record attachments require create or update access to that kind of record. Comment attachments require read access to the specified record.',
       requestBody: {
         required: true,
         content: {
@@ -1146,7 +1146,16 @@ export function registerWorkspaceRoutes(
       // A comment's files: whoever may read the record may comment on it,
       // and so attach to what they write.
       if (recordId) await service.get(actor, entity, recordId);
-      else await conditions(actor, entity, 'create');
+      else {
+        // The form uploads before saving. The save checks the actual row.
+        try {
+          await conditions(actor, entity, 'create');
+        } catch (error) {
+          if (!(error instanceof CrmError && error.code === 'forbidden'))
+            throw error;
+          await conditions(actor, entity, 'update');
+        }
+      }
       const body = await c.req.parseBody({ all: true });
       const files = Array.isArray(body.file) ? body.file : [body.file];
       if (

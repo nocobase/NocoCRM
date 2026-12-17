@@ -23,6 +23,7 @@ import {
   agentReadOptOut,
 } from './context.js';
 import {
+  CompanyParams,
   CompanyProfile,
   CompanyProfileInput,
   CompanySignals,
@@ -31,6 +32,7 @@ import {
   Signal,
   SignalCheck,
   SignalCheckStarted,
+  SignalParams,
   WatchCompanyInput,
 } from './schemas/signals.js';
 
@@ -129,12 +131,13 @@ export function registerSignalRoutes(
         '404': apiErrorResponse(404),
       },
     }),
+    apiValidator('param', CompanyParams),
     apiValidator('query', CompanySignalsQuery),
     async (c) =>
       c.json({
         data: await signals().of(
           c.get('actor'),
-          c.req.param('companyId'),
+          c.req.valid('param').companyId,
           c.req.valid('query'),
         ),
       }),
@@ -153,12 +156,13 @@ export function registerSignalRoutes(
         '404': apiErrorResponse(404),
       },
     }),
+    apiValidator('param', CompanyParams),
     apiValidator('json', WatchCompanyInput),
     async (c) =>
       c.json({
         data: await signals().watch(
           c.get('actor'),
-          c.req.param('companyId'),
+          c.req.valid('param').companyId,
           c.req.valid('json').watched,
         ),
       }),
@@ -178,11 +182,12 @@ export function registerSignalRoutes(
         '503': apiErrorResponse(503),
       },
     }),
+    apiValidator('param', CompanyParams),
     async (c) =>
       c.json({
         data: await signals().checkNow(
           c.get('actor'),
-          c.req.param('companyId'),
+          c.req.valid('param').companyId,
         ),
       }),
   );
@@ -208,8 +213,9 @@ export function registerSignalRoutes(
         '404': apiErrorResponse(404),
       },
     }),
+    apiValidator('param', CompanyParams),
     async (c) => {
-      const companyId = c.req.param('companyId');
+      const { companyId } = c.req.valid('param');
       const { done } = await signals().startCheck(c.get('actor'), companyId);
       const conversationId = await runConversationOf(app, c.get('auth'));
       const tell = (outcome: Parameters<typeof deliverSignalCheck>[4]) =>
@@ -248,12 +254,13 @@ export function registerSignalRoutes(
         '404': apiErrorResponse(404),
       },
     }),
+    apiValidator('param', SignalParams),
     apiValidator('json', DecideSignalInput),
     async (c) =>
       c.json({
         data: await signals().decide(
           c.get('actor'),
-          c.req.param('signalId'),
+          c.req.valid('param').signalId,
           c.req.valid('json').status,
         ),
       }),

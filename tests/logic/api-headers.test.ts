@@ -10,6 +10,8 @@ import {
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import locales from '../../server/locales/index.js';
 import { crmActor } from '../../server/providers/crm/authorization.js';
+import { entityGrant } from '../../server/providers/crm/resources.js';
+import { randomUUID } from 'node:crypto';
 import { createStandaloneServer } from '../../server/standalone.js';
 
 // CRM seeds import TypeScript server modules using .js specifiers.
@@ -99,6 +101,54 @@ test('only API responses receive nosniff and JSON retains its media type', async
   );
   expect(page.status).toBe(200);
   expect(page.headers.has('x-content-type-options')).toBe(false);
+});
+
+test('record form uploads accept an update grant alone and reject users without a write grant', async ({
+  app,
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const credentials = { email: 'editor@example.test', password: randomUUID() };
+  const created = await admin.fetch('/users', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'http://localhost',
+      'Idempotency-Key': `${Date.now()}.${randomUUID()}`,
+    },
+    body: JSON.stringify({
+      name: 'Editor',
+      ...credentials,
+      roleScopes: { app: [] },
+    }),
+  });
+  expect(created.status).toBe(201);
+  const editor = await signIn(testApp, credentials);
+  const upload = (query = '') => {
+    const body = new FormData();
+    body.append('file', new File(['attachment'], 'note.txt'));
+    return editor.fetch(`/attachments/upload?entity=leads${query}`, {
+      method: 'POST',
+      headers: { origin: 'http://localhost' },
+      body,
+    });
+  };
+  expect((await upload()).status).toBe(403);
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const role = await sets.create({
+    key: 'edit-only',
+    grants: [entityGrant('leads', { edit: { records: 'recordsIOwn' } })],
+  });
+  await sets.assign({
+    permissionSet: role.key,
+    subject: { type: 'user', id: editor.user.id },
+  });
+  const result = await upload();
+  expect(result.status).toBe(201);
+  expect(await result.json()).toMatchObject({
+    data: [{ filename: 'note.txt' }],
+  });
+  expect((await upload('&recordId=private')).status).toBe(403);
 });
 
 test('attachment downloads retain their filename, bytes and a single nosniff header', async ({

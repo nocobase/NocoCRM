@@ -161,10 +161,14 @@ export function registerWhatsAppRoutes(
       summary: 'Add a WhatsApp number',
       operationId: 'addWhatsAppNumber',
       description:
-        "A number of the company's, by Meta's phone number id (unique: 409 with reason NUMBER_EXISTS otherwise), with its access token, sealed on the server, and how it is connected.",
+        "A number of the company's, by Meta's phone number id, with its access token, sealed on the server, and how it is connected.",
       responses: {
         '200': dataResponse(WhatsAppConnection),
         ...apiErrorResponses,
+        '409': apiErrorResponse(
+          409,
+          'Another number has that id (NUMBER_EXISTS).',
+        ),
         '503': apiErrorResponse(503, 'No secrets key is configured.'),
       },
     }),
@@ -188,7 +192,10 @@ export function registerWhatsAppRoutes(
         '200': dataResponse(WhatsAppConnection),
         ...apiErrorResponses,
         '404': apiErrorResponse(404),
-        '409': apiErrorResponse(409, 'Another number has that id.'),
+        '409': apiErrorResponse(
+          409,
+          'Another number has that id (NUMBER_EXISTS).',
+        ),
       },
     }),
     apiValidator('param', NumberParams),
@@ -212,12 +219,15 @@ export function registerWhatsAppRoutes(
       summary: 'Remove a WhatsApp number',
       operationId: 'removeWhatsAppNumber',
       description:
-        "Only while it holds no conversation, its customers' history being the CRM's: 409 with reason NUMBER_IN_USE otherwise.",
+        "Only a number without conversations can be removed. The CRM keeps customers' history.",
       responses: {
         '200': dataResponse(WhatsAppConnection),
         ...apiErrorResponses,
         '404': apiErrorResponse(404),
-        '409': apiErrorResponse(409, 'The number holds conversations.'),
+        '400': apiErrorResponse(
+          400,
+          'The number holds conversations (NUMBER_IN_USE).',
+        ),
       },
     }),
     apiValidator('param', NumberParams),
@@ -410,8 +420,8 @@ export function registerWhatsAppRoutes(
           'The reader may not send WhatsApp messages.',
         ),
         '404': apiErrorResponse(404),
-        '409': apiErrorResponse(
-          409,
+        '400': apiErrorResponse(
+          400,
           'The 24-hour window has closed, or the customer has no number WhatsApp can send to.',
         ),
         '413': apiErrorResponse(413, 'The file is too large.'),
@@ -532,13 +542,14 @@ export function registerWhatsAppRoutes(
           '404': apiErrorResponse(404),
         },
       }),
+      apiValidator('param', z.object({ [param]: z.string().min(1).max(36) })),
       apiValidator('query', RecordMessagesQuery),
       async (c) =>
         c.json({
           data: await whatsapp().recordMessages(
             c.get('actor'),
             entity,
-            c.req.param(param),
+            c.req.valid('param')[param],
             c.req.valid('query'),
           ),
         }),
