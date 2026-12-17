@@ -45,6 +45,11 @@ function: WhatsApp
     "expected": "The lead's timeline shows the linked messages."
   },
   {
+    "key": "whatsapp.convert",
+    "title": "Keep a lead's WhatsApp conversation when converting it into an opportunity",
+    "expected": "The conversation appears on the new opportunity's timeline and on other opportunities that list the contact. It stays off unrelated opportunities at the same company."
+  },
+  {
     "key": "whatsapp.new",
     "title": "Create a lead from an unknown sender",
     "expected": "The conversation links to the newly created lead."

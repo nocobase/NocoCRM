@@ -14,7 +14,6 @@ import { normalizePhone } from '../phone.js';
 import { samePhone } from '../lead-merge.js';
 import { CrmError, toText, type Entity } from '../schema.js';
 import type { CrmService } from '../service.js';
-import { jsonTextLike } from '../json-text.js';
 import { jsonValue } from '../values.js';
 import { resolveTitles } from '../titles.js';
 import {
@@ -1030,10 +1029,12 @@ export class WhatsAppService {
         .executeTakeFirst();
       if (!person) return [];
       const targets: Target[] = [{ entity: 'contacts', id }];
-      if (person.companyId)
-        targets.push({ entity: 'companies', id: toText(person.companyId) });
-      for (const deal of await this.dealsOf(query, id))
-        targets.push({ entity: 'opportunities', id: deal });
+      if (person.companyId) {
+        const companyId = toText(person.companyId);
+        targets.push({ entity: 'companies', id: companyId });
+        for (const deal of await this.dealsOf(query, companyId, id))
+          targets.push({ entity: 'opportunities', id: deal });
+      }
       return targets;
     }
     if (contact.leadId) {
@@ -1047,22 +1048,17 @@ export class WhatsAppService {
     return [];
   }
 
-  // The deals whose people include this contact.
+  // A deal can only name contacts at its company. Read those candidates on
+  // the caller's transaction so a deal just created by conversion is visible.
   private async dealsOf(
     query: QueryAdapter,
+    companyId: string,
     contactId: string,
   ): Promise<string[]> {
     const deals = await query
       .selectFrom('crmOpportunities')
       .select(['id', 'contacts'])
-      .where(
-        await jsonTextLike(
-          this.service.database.connection(),
-          'crmOpportunities',
-          'contacts',
-          [`%${contactId}%`],
-        ),
-      )
+      .where('companyId', '=', companyId)
       .execute();
     return deals
       .filter((deal) => {

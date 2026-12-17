@@ -14919,6 +14919,68 @@ describe('WhatsApp', () => {
     ).toHaveLength(1);
   });
 
+  it('carries the WhatsApp conversation to the new deal and only deals naming the converted contact', async () => {
+    const rep = actor('rep');
+    const lead = await service.save(rep, 'leads', {
+      name: 'Alex Rivera',
+      company: 'Rivera Tools',
+      phone: '+44 7700 900328',
+    });
+    await deliver(
+      delivery({ waId: '447700900328' }, [
+        text('wamid.convert-deal', 'Can we start a pilot?'),
+      ]),
+    );
+    await whatsapp.process();
+    const conversation = (
+      await service.historyOf(rep, 'leads', lead.id)
+    ).data.find((event) => event.action === 'whatsapp')?.changes;
+    expect(conversation).toMatchObject({ inbound: 1 });
+
+    const company = await service.save(rep, 'companies', {
+      name: lead.company,
+    });
+    const contact = await service.save(rep, 'contacts', {
+      name: lead.name,
+      companyId: company.id,
+    });
+    const existing = await service.save(rep, 'opportunities', {
+      name: 'Renewal',
+      companyId: company.id,
+      contacts: [{ contactId: contact.id, role: 'other' }],
+    });
+    const other = await service.save(rep, 'contacts', {
+      name: 'Jamie Rivera',
+      companyId: company.id,
+    });
+    const unrelated = await service.save(rep, 'opportunities', {
+      name: 'Other department',
+      companyId: company.id,
+      contacts: [{ contactId: other.id, role: 'other' }],
+    });
+    const response = await request(`/leads/${lead.id}/convert`, 'rep', 'POST', {
+      companyId: company.id,
+      contactId: contact.id,
+      createOpportunity: true,
+      followUp: false,
+    });
+    expect(response.status).toBe(200);
+    const { data } = (await response.json()) as { data: CrmRecord };
+    const timeline = async (id: string) => {
+      const history = await request(`/opportunities/${id}/history`, 'rep');
+      expect(history.status).toBe(200);
+      const page = (await history.json()) as { data: Row[] };
+      return page.data
+        .filter((event) => event.action === 'whatsapp')
+        .map((event) => event.changes);
+    };
+    expect(await timeline(unrelated.id)).toEqual([]);
+    expect(await timeline(existing.id)).toEqual([conversation]);
+    expect(await timeline(toText(data.convertedOpportunityId))).toEqual([
+      conversation,
+    ]);
+  });
+
   it("keeps coexistence's echoes and history as the conversation's, counting only the customer's live messages as awaiting a reply", async () => {
     const waId = '4930555000111';
     const coexistence = (name: string, inner: Record<string, unknown>) => ({
