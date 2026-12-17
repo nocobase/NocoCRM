@@ -2040,6 +2040,13 @@ describe('CRM API security and domain rules', () => {
       name: 'Jordan',
       companyId: company.id,
     });
+    const deals: string[] = [];
+    onTestFinished(async () => {
+      for (const id of deals)
+        await service.remove(actor('admin'), 'opportunities', id);
+      await service.remove(actor('admin'), 'contacts', person.id);
+      await service.remove(actor('admin'), 'companies', company.id);
+    });
     for (const name of ['Plan 10', 'Plan 2', 'Excluded', 'Plan 3']) {
       const deal = await service.save(actor('rep'), 'opportunities', {
         companyId: company.id,
@@ -2047,6 +2054,7 @@ describe('CRM API security and domain rules', () => {
         contacts:
           name === 'Excluded' ? [] : [{ contactId: person.id, role: 'other' }],
       });
+      deals.push(deal.id);
       await database
         .query()
         .updateTable('crmOpportunities')
@@ -2082,6 +2090,12 @@ describe('CRM API security and domain rules', () => {
     const company = await service.save(actor('rep'), 'companies', {
       name: 'Legacy reasons',
     });
+    const deals: string[] = [];
+    onTestFinished(async () => {
+      for (const id of deals)
+        await service.remove(actor('admin'), 'opportunities', id);
+      await service.remove(actor('admin'), 'companies', company.id);
+    });
     for (const [stage, key] of [
       ['lost', 'lostReason'],
       ['paused', 'pauseReason'],
@@ -2090,6 +2104,7 @@ describe('CRM API security and domain rules', () => {
         companyId: company.id,
         name: 'Existing',
       });
+      deals.push(deal.id);
       await database
         .query()
         .updateTable('crmOpportunities')
@@ -12651,6 +12666,7 @@ describe('overview reports', () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Thread activity',
     });
+    onTestFinished(() => service.remove(actor('admin'), 'leads', lead.id));
     const comments = async () => {
       const result = await reports(service, actor('manager'), {
         team: true,
