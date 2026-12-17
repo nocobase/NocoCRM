@@ -346,19 +346,13 @@ export async function populateDemo(
   if (claimed && abandoned(claimed)) {
     // An import cut off: what its claim recorded goes first, as a removal
     // would take it, so the new one does not write a second dataset.
-    const recorded = parseManifest(claimed.value);
-    if (recorded) {
-      if (mailboxes)
-        for (const { userId, accountId } of recorded.mailAccounts ?? [])
-          await mailboxes.remove(userId, accountId).catch(() => undefined);
-      if (chats && recorded.chats?.length)
-        await chats.remove(recorded.chats).catch(() => undefined);
-      await deleteRecords(service, recorded);
-    }
-    await query
-      .deleteFrom('crmSettings')
-      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-      .execute();
+    await cleanupDemoArtifacts(
+      service,
+      parseManifest(claimed.value),
+      mailboxes,
+      chats,
+      whatsapp,
+    );
   }
   try {
     await query
@@ -392,13 +386,15 @@ export async function populateDemo(
       ),
     );
   } catch (error) {
-    if (claim.manifest) await deleteRecords(service, claim.manifest);
     if (claim.settings)
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
-    await query
-      .deleteFrom('crmSettings')
-      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-      .execute();
+    await cleanupDemoArtifacts(
+      service,
+      claim.manifest,
+      mailboxes,
+      chats,
+      whatsapp,
+    );
     throw error;
   } finally {
     importPercent = undefined;
@@ -473,6 +469,7 @@ async function populate(
   await populateNotifications(context, projects);
   await progress(95);
   await populateChats(context, projects, chats);
+  await progress(99);
   // The manifest makes the import repeat-safe and records exactly which rows
   // it created, so removal can find them again.
   await query
@@ -552,28 +549,6 @@ async function prepareDemo(
   const importerManager = !(
     await authz.permissionSets.listAssignments(managerSet)
   ).some((a) => a.subject.type === 'user' && a.subject.id === actor.id);
-  if (importerManager)
-    await authz.permissionSets.replaceSubjectAssignments({
-      subject: { type: 'user', id: actor.id },
-      managedPermissionSets: [managerSet],
-      permissionSets: [managerSet],
-    });
-  reached(5);
-  const actorFor = (id: string): Actor => ({
-    id,
-    locale: language,
-    scope: authz.for({
-      principal: { type: 'user', id },
-      subjects: [{ type: 'authenticated', id: '*' }],
-    }),
-  });
-  const owner = actorFor(actor.id);
-  const managerActor = actorFor(userIds.manager);
-  const sellerActors = [
-    actorFor(userIds.firstSeller),
-    actorFor(userIds.secondSeller),
-  ];
-
   // The settings the dataset is written for, before anything is dated by
   // the business time zone.
   const before = await service.settings();
@@ -612,18 +587,39 @@ async function prepareDemo(
     createdAt: started,
     businessDate: calendarDay,
     ownerId: actor.id,
-    ...(importerManager ? { importerManager } : {}),
     ...(settingsSet.length ? { settings: settingsSet } : {}),
     ...(adopted.businessGuidance ? { guidance: adopted.businessGuidance } : {}),
     records: [],
   };
   claim.manifest = manifest;
+  if (importerManager) {
+    await authz.permissionSets.replaceSubjectAssignments({
+      subject: { type: 'user', id: actor.id },
+      managedPermissionSets: [managerSet],
+      permissionSets: [managerSet],
+    });
+    manifest.importerManager = true;
+  }
+  const actorFor = (id: string): Actor => ({
+    id,
+    locale: language,
+    scope: authz.for({
+      principal: { type: 'user', id },
+      subjects: [{ type: 'authenticated', id: '*' }],
+    }),
+  });
+  const owner = actorFor(actor.id);
+  const managerActor = actorFor(userIds.manager);
+  const sellerActors = [
+    actorFor(userIds.firstSeller),
+    actorFor(userIds.secondSeller),
+  ];
+
   // Each step's progress, with what the import has written so far kept in
   // its claim, so an import cut off (the server stopped mid-way) can be
   // taken back by the next (populateDemo).
   const progress = async (percent: number): Promise<void> => {
     reached(percent);
-    await options.progress?.(percent / 100);
     await query
       .updateTable('crmSettings')
       .set({
@@ -632,7 +628,9 @@ async function prepareDemo(
       })
       .where('id', '=', DEMO_MARKER)
       .execute();
+    await options.progress?.(percent / 100);
   };
+  await progress(5);
   const track = (entity: string, record: Row): Row => {
     if (!manifest.records.some((r) => r.id === record.id))
       manifest.records.push({
@@ -3378,10 +3376,50 @@ async function populateChats(
   }
 }
 
+// A dedicated Demo Mode clear removes all business rows, including visitor additions.
+// Its importer stays outside that dataset, so undo only the role this import granted.
+export async function restoreDemoImporter(service: CrmService, value: unknown) {
+  const manifest = parseManifest(value);
+  if (!manifest?.importerManager || !manifest.ownerId) return;
+  await service.authz.permissionSets.replaceSubjectAssignments({
+    subject: { type: 'user', id: manifest.ownerId },
+    managedPermissionSets: [roleKey('sales-manager')],
+    permissionSets: [],
+  });
+}
+
+// A failed or abandoned sample import shares its database with real records.
+// Only the manifest's own artifacts can be taken back here.
+export async function cleanupDemoArtifacts(
+  service: CrmService,
+  manifest: Manifest | undefined,
+  mailboxes?: DemoMailboxes,
+  chats?: DemoChats,
+  whatsapp?: WhatsAppService,
+) {
+  setDemoMailLanguage(undefined);
+  if (manifest) {
+    await restoreDemoImporter(service, manifest);
+    if (mailboxes)
+      for (const { userId, accountId } of manifest.mailAccounts ?? [])
+        await mailboxes.remove(userId, accountId).catch(() => undefined);
+    if (chats && manifest.chats?.length)
+      await chats.remove(manifest.chats).catch(() => undefined);
+    await deleteRecords(service, manifest);
+    if (manifest.whatsapp?.fileIds?.length)
+      await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+  }
+  await service.database
+    .query()
+    .deleteFrom('crmSettings')
+    .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
+    .execute();
+}
+
 // Deletes the rows a manifest records, with their history and queued
 // messages, in dependency order: a failed import's own, and in the tests,
 // a finished one's.
-export async function deleteRecords(
+async function deleteRecords(
   service: CrmService,
   manifest: Manifest,
 ): Promise<void> {

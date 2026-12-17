@@ -27,7 +27,7 @@ export interface SweepPass {
 }
 
 // Every file id a record or a comment uses.
-async function usedFiles(service: CrmService): Promise<Set<string>> {
+export async function usedFiles(service: CrmService): Promise<Set<string>> {
   const query = service.database.query();
   const used = new Set<string>();
   for (const definition of Object.values(definitions)) {

@@ -1,3 +1,5 @@
+import { driveManagerToken } from '@nocobase/app-server/drive';
+import { usedFiles } from '../file-sweep.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { servedLocale } from '../served-locale.js';
 import { loggingToken } from '@nocobase/app-server/logging';
@@ -1348,6 +1350,33 @@ export class WhatsAppService {
       });
     const { record } = await repository.uploadOne({ file });
     return toText(record.id);
+  }
+
+  // Only after the demo messages have been removed and the transaction committed.
+  // A file reused in a comment, attachment or another message must survive.
+  async removeDemoFiles(ids: readonly string[]): Promise<void> {
+    if (!ids.length) return;
+    const used = await usedFiles(this.service);
+    const files = await this.query
+      .selectFrom('crmFiles')
+      .select(['id', 'disk', 'key'])
+      .where('id', 'in', [...ids])
+      .execute();
+    for (const file of files) {
+      if (used.has(toText(file.id))) continue;
+      await this.container
+        .resolve(driveManagerToken)
+        .use(toText(file.disk))
+        .delete(toText(file.key));
+      await this.query
+        .deleteFrom('crmFileUploads')
+        .where('id', '=', file.id)
+        .execute();
+      await this.query
+        .deleteFrom('crmFiles')
+        .where('id', '=', file.id)
+        .execute();
+    }
   }
 
   // ---- Follow-ups --------------------------------------------------------

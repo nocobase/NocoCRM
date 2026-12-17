@@ -72,7 +72,10 @@ import {
 } from '@nocobase/service-provider';
 import { mailServiceToken } from '@nocobase/app-plugin-mail/server';
 import { inAppNotificationStoreToken } from '@nocobase/app-plugin-notification-in-app/server';
-import { DEMO_MAIL_SECRET } from '../../server/providers/crm/demo-mail.js';
+import {
+  DEMO_MAIL_SECRET,
+  demoMailLanguage,
+} from '../../server/providers/crm/demo-mail.js';
 import {
   MailTimeline,
   mailTimelineToken,
@@ -232,7 +235,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import type { WebSearcher } from '../../server/providers/crm/web-research.js';
 import {
   DEMO_MARKER,
-  deleteRecords,
+  cleanupDemoArtifacts,
   demoAccounts,
   demoAccountsIn,
   populateDemo,
@@ -455,6 +458,7 @@ const fakeMail = {
   },
 } as unknown as ServiceResolver;
 let timeline: MailTimeline;
+const deletedMedia = vi.fn(async (_key: string) => undefined);
 const demoMail: {
   connected: {
     userId: string;
@@ -677,6 +681,7 @@ beforeAll(async () => {
   );
   container.instance(driveManagerToken, {
     use: () => ({
+      delete: deletedMedia,
       getStream: (key: string) =>
         Promise.resolve(Readable.from(Buffer.from(key))),
     }),
@@ -8577,21 +8582,13 @@ const readDemoManifest = async (): Promise<Manifest> => {
 const discardDemo = async (): Promise<void> => {
   const manifest = await readDemoManifest();
   const { demoMailboxes, demoChats } = demoPlugins();
-  for (const { userId, accountId } of manifest.mailAccounts ?? [])
-    await demoMailboxes?.remove(userId, accountId);
-  if (manifest.chats?.length) await demoChats?.remove(manifest.chats);
-  await deleteRecords(service, manifest);
-  await database
-    .query()
-    .deleteFrom('crmSettings')
-    .where('id', 'in', [DEMO_MARKER, 'demo-mail'])
-    .execute();
-  if (manifest.importerManager)
-    await service.authz.permissionSets.replaceSubjectAssignments({
-      subject: { type: 'user', id: manifest.ownerId },
-      managedPermissionSets: [roleKey('sales-manager')],
-      permissionSets: [],
-    });
+  await cleanupDemoArtifacts(
+    service,
+    manifest,
+    demoMailboxes,
+    demoChats,
+    whatsapp,
+  );
 };
 
 describe('demo dataset', () => {
@@ -9280,6 +9277,22 @@ describe('demo dataset', () => {
         Date.parse(toText(steps[0]?.createdAt)),
     ).toBe(true);
     await discardDemo();
+    expect(demoMailLanguage()).toBeUndefined();
+    for (const m of waMedia)
+      expect(deletedMedia).toHaveBeenCalledWith(`wa/${toText(m.mediaFileId)}`);
+    expect(
+      await database
+        .query()
+        .selectFrom('crmFiles')
+        .select('id')
+        .where(
+          'id',
+          'in',
+          waMedia.map((m) => toText(m.mediaFileId)),
+        )
+        .execute(),
+    ).toEqual([]);
+
     // Those about records gone leave the inbox; the other stays.
     await demoPlugins().demoInbox?.removeOrphans();
     expect(deletedNotices).toEqual([
@@ -9290,6 +9303,109 @@ describe('demo dataset', () => {
     for (const [entity, total] of Object.entries(before))
       expect([entity, await count(entity)]).toEqual([entity, total]);
   }, 120000);
+
+  it('undoes a failed import after connecting mailboxes, uploading media and creating chats', async () => {
+    const role = roleKey('sales-manager');
+    const managers = async () =>
+      (await service.authz.permissionSets.listAssignments(role)).filter(
+        (a) => a.subject.type === 'user' && a.subject.id === 'admin',
+      );
+    expect(await managers()).toEqual([]);
+    const files = async () =>
+      (await database.query().selectFrom('crmFiles').select('id').execute())
+        .map((f) => toText(f.id))
+        .sort();
+    const before = await files();
+    const connected: string[] = [];
+    const removed: string[] = [];
+    const chats: string[] = [];
+    const remove = vi.fn(async (_ids: readonly string[]) => undefined);
+    await expect(
+      populateDemo(
+        service,
+        service.authz,
+        actor('admin'),
+        demoPlugins().demoAccounts,
+        'en-US',
+        {
+          async connect(userId) {
+            connected.push(userId);
+            return userId;
+          },
+          async remove(_userId, id) {
+            removed.push(id);
+          },
+        },
+        {
+          async create() {
+            const id = randomUUID();
+            chats.push(id);
+            return id;
+          },
+          remove,
+        },
+        whatsapp,
+        {
+          progress: async (fraction) => {
+            if (fraction === 0.99) throw new Error('Final checkpoint failed');
+          },
+        },
+      ),
+    ).rejects.toThrow('Final checkpoint failed');
+    expect(connected.length).toBeGreaterThan(0);
+    expect(removed).toEqual(connected);
+    expect(chats.length).toBeGreaterThan(0);
+    expect(remove).toHaveBeenCalledWith(chats);
+    expect(demoMailLanguage()).toBeUndefined();
+    expect(await files()).toEqual(before);
+    expect(await managers()).toEqual([]);
+    expect(
+      await database
+        .query()
+        .selectFrom('crmSettings')
+        .select('id')
+        .where('id', 'in', [DEMO_MARKER, 'demo-mail'])
+        .execute(),
+    ).toEqual([]);
+  }, 120000);
+
+  it('preserves an existing manager and cleans a demo upload even without a message', async () => {
+    const role = roleKey('sales-manager');
+    const subject = { type: 'user' as const, id: 'manager' };
+    const assigned = async () =>
+      (await service.authz.permissionSets.listAssignments(role)).some(
+        (a) => a.subject.type === 'user' && a.subject.id === subject.id,
+      );
+    expect(await assigned()).toBe(true);
+    const id = await whatsapp.storeFile(
+      new File(['sample'], 'orphan.txt', { type: 'text/plain' }),
+    );
+    await cleanupDemoArtifacts(
+      service,
+      {
+        version: 8,
+        label: 'Interrupted',
+        createdAt: new Date().toISOString(),
+        businessDate: '2026-10-01',
+        ownerId: subject.id,
+        records: [],
+        whatsapp: { numberIds: [], customerIds: [], fileIds: [id] },
+      },
+      undefined,
+      undefined,
+      whatsapp,
+    );
+    expect(deletedMedia).toHaveBeenCalledWith(`wa/${id}`);
+    expect(
+      await database
+        .query()
+        .selectFrom('crmFiles')
+        .select('id')
+        .where('id', '=', id)
+        .executeTakeFirst(),
+    ).toBeUndefined();
+    expect(await assigned()).toBe(true);
+  });
 
   it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {
     // A demo account someone disabled, and someone's real account that
@@ -15399,6 +15515,10 @@ describe('the attachment cleanup', () => {
     const drive = { [pick]: () => disk } as unknown as Parameters<
       typeof sweepFiles
     >[1];
+    // Demo cleanup must also keep a file now used outside the dataset.
+    await whatsapp.removeDemoFiles(['sweep-used', 'sweep-comment']);
+    expect(deletedMedia).not.toHaveBeenCalledWith('sweep-used.txt');
+    expect(deletedMedia).not.toHaveBeenCalledWith('sweep-comment.txt');
     // Found unused, kept for now.
     const first = await sweepFiles(service, drive, at);
     expect(first.deleted).toBe(0);

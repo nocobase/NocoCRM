@@ -64,6 +64,11 @@ function: Tasks
     "title": "A task's AI preparation is shown only to the people doing the task",
     "expected": "The task's owner and participants see its AI preparation; another user who can open the task sees the task without the preparation.",
     "permission": true
+  },
+  {
+    "key": "tasks.prepare-rerun",
+    "title": "Ask the assistant to prepare the same task again while preparation is running",
+    "expected": "Only the latest preparation is available to accept. The conversation shows no completion or failure message for the superseded preparation."
   }
 ]
 ```

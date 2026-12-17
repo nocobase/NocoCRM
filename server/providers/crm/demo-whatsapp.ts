@@ -21,6 +21,8 @@ export interface DemoWhatsAppManifest {
   // The one number of a demo imported before there were two.
   numberId?: string;
   customerIds: string[];
+  // Includes an upload even when inserting its message fails.
+  fileIds?: string[];
 }
 
 // The demo's numbers: the sales line at home, and the line abroad. Their
@@ -522,6 +524,7 @@ export async function populateDemoWhatsApp(
   const manifest: DemoWhatsAppManifest = {
     numberIds: demoNumbers.map(() => randomUUID()),
     customerIds: [],
+    fileIds: [],
   };
   record(manifest);
   for (const [index, numberId] of manifest.numberIds.entries()) {
@@ -649,6 +652,7 @@ async function populateConversation(
     times,
     conversationId,
     numberId,
+    manifest,
   );
   // A line a day on the records the customer reaches, as the webhook
   // writes them.
@@ -671,6 +675,7 @@ async function populateMessages(
   times: string[],
   conversationId: string,
   numberId: string,
+  manifest: DemoWhatsAppManifest,
 ) {
   const content = text.conversations[index];
   for (const [i, [direction]] of messages.entries()) {
@@ -692,6 +697,7 @@ async function populateMessages(
           ),
         )
       : null;
+    if (fileId) manifest.fileIds?.push(fileId);
     await query
       .insertInto('crmWaMessages')
       .values({
@@ -742,6 +748,16 @@ export async function removeDemoWhatsApp(
     ...(manifest.numberId ? [manifest.numberId] : []),
   ];
   if (!numberIds.length) return;
+  // Older manifests only recorded the numbers. Capture the files before deleting their messages.
+  if (!manifest.fileIds) {
+    const rows = await query
+      .selectFrom('crmWaMessages')
+      .select('mediaFileId')
+      .where('numberId', 'in', numberIds)
+      .where('mediaFileId', 'is not', null)
+      .execute();
+    manifest.fileIds = rows.map((row) => toText(row.mediaFileId));
+  }
   await query
     .deleteFrom('crmWaMessages')
     .where('numberId', 'in', numberIds)
