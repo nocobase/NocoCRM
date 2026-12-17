@@ -44,8 +44,12 @@ export function SuggestionCard({
   const client = useQueryClient();
   const path = `${entity}/${encodeURIComponent(recordId)}`;
   const detail = useCrmQuery<Detail>(path);
+  // Read again while the AI works on it, as on the record's timeline, so a
+  // card asked for or redone here shows once written.
   const latest = useCrmQuery<AnyEntry | null>(
     LATEST[entity](encodeURIComponent(recordId)),
+    true,
+    { refetchInterval: (data) => (data?.status === 'running' ? 4000 : false) },
   );
   // The card shown, and those it became when the person had it redone here.
   const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set([entryId]));
@@ -76,10 +80,13 @@ export function SuggestionCard({
   const revised = (next: { id: string }) => {
     setIds(new Set([...ids, next.id]));
   };
+  // Each card drawn afresh: a redone one starts from its own result, not
+  // what was ticked or typed on the one it replaces.
   return (
     <div className='flex flex-col gap-1.5' data-ai-card>
       {entity === 'leads' || entity === 'opportunities' ? (
         <VerdictPanel
+          key={current.id}
           entity={entity}
           entry={current as unknown as EvaluationEntry}
           recordId={recordId}
@@ -94,12 +101,14 @@ export function SuggestionCard({
           <div className='px-1 text-sm'>{link}</div>
           {entity === 'tasks' ? (
             <PrepPanel
+              key={current.id}
               entry={current as unknown as PrepEntry}
               task={record}
               onChanged={refresh}
             />
           ) : (
             <ReviewPanel
+              key={current.id}
               entry={current as unknown as ReviewEntry}
               approvalId={recordId}
               approvalName={name}

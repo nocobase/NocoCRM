@@ -517,27 +517,38 @@ export function VerdictPanel({
   const [confirmingApprovals, setConfirmingApprovals] = useState(false);
   // What the person wants changed on the card, for the AI to redo it.
   const [instruction, setInstruction] = useState('');
-  // The web findings ticked, all to start with: written on their own with
+  // The web findings and a deal's proposed updates the person unticked;
+  // the rest are ticked. Kept as what was left out, so a card drawn while
+  // the AI still works ticks everything once its result arrives. Apart,
+  // as a deal and its company share field names (a description, a
+  // currency, a source). The findings are written on their own with
   // "Write picked", or with the accept (a lead's into the lead, a deal's
-  // into its company). A deal's proposed updates likewise, written with the
-  // accept.
-  const [picked, setPicked] = useState<ReadonlySet<string>>(
-    () =>
-      new Set(
-        [
-          ...(entry.ai.result && isDeal(entry.ai.result)
-            ? entry.ai.result.updates
-            : []),
-          ...(entry.ai.result?.enrich ?? []),
-        ].map((f) => f.field),
-      ),
+  // into its company); a deal's updates with the accept.
+  const [findingsOff, setFindingsOff] = useState<ReadonlySet<string>>(
+    () => new Set(),
   );
+  const [updatesOff, setUpdatesOff] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const pickedFindings = (entry.ai.result?.enrich ?? [])
+    .map((f) => f.field)
+    .filter((field) => !findingsOff.has(field));
+  const pickedUpdates = (
+    entry.ai.result && isDeal(entry.ai.result) ? entry.ai.result.updates : []
+  )
+    .map((f) => f.field)
+    .filter((field) => !updatesOff.has(field));
   // What the accept still writes: the findings unless already written on
-  // their own, and a deal's updates in any case.
-  const found = new Set((entry.ai.result?.enrich ?? []).map((f) => f.field));
-  const unwritten = [...picked].filter(
-    (field) => !(entry.ai.enrichedAt && found.has(field)),
-  );
+  // their own, and a deal's updates in any case (the server skips those
+  // written before the send).
+  const unwrittenFindings = entry.ai.enrichedAt ? [] : pickedFindings;
+  const unwrittenCount = unwrittenFindings.length + pickedUpdates.length;
+  // The request's fields: a lead's findings; a deal's updates, with its
+  // company's findings apart.
+  const picks =
+    entity === 'leads'
+      ? { fields: unwrittenFindings }
+      : { fields: pickedUpdates, companyFields: unwrittenFindings };
   const base = `${entity}/${recordId}`;
   // An email as the next step is changed and sent on the card (EmailStep),
   // which accepts it once sent; without a mailbox to send from, the draft is
@@ -593,7 +604,7 @@ export function VerdictPanel({
         decision,
         ...(decision === 'accept'
           ? {
-              fields: unwritten,
+              ...picks,
               task: existing
                 ? { mode: overdue ? 'report' : 'reschedule', ...plan }
                 : plan,
@@ -629,22 +640,27 @@ export function VerdictPanel({
   // provider refuses keeps them; the accept that follows the send leaves
   // them be. The card then shows them written.
   const writeTicked = async (): Promise<void> => {
-    if (!unwritten.length) return;
-    await api(`${base}/evaluations/${entry.id}/enrich`, 'POST', {
-      fields: unwritten,
-    });
+    if (!unwrittenCount) return;
+    await api(`${base}/evaluations/${entry.id}/enrich`, 'POST', picks);
     await onChanged();
   };
   // A conversion writes them first: the lead is read-only once converted,
   // and the company it becomes takes the corrected particulars.
   const convert = (): Promise<void> =>
     act('accept', async () => {
-      if (unwritten.length)
-        await api(`${base}/evaluations/${entry.id}/enrich`, 'POST', {
-          fields: unwritten,
-        });
+      if (unwrittenCount)
+        await api(`${base}/evaluations/${entry.id}/enrich`, 'POST', picks);
       setConverting(true);
     });
+  // The whole card accepted: an email to send goes from its draft, as it
+  // stands, the ticked fields written first, and accepts the card once
+  // sent; a lead to convert opens the conversion; otherwise the accept.
+  const acceptAll = (): Promise<void> =>
+    verdict && emailsNext(verdict) && canMail
+      ? (emailSendRef.current?.(true) ?? Promise.resolve())
+      : verdict?.recommendation === 'convert'
+        ? convert()
+        : decide('accept');
   // Redoes the card as asked: the AI writes a new one, which replaces this.
   const revise = (): Promise<void> =>
     act('revise', async () => {
@@ -710,12 +726,12 @@ export function VerdictPanel({
       : 0;
   const willDo: string[] = verdict
     ? [
-        unwritten.length > 0 &&
+        unwrittenCount > 0 &&
           text(
             entity === 'leads'
               ? 'evaluation.will.write'
               : 'evaluation.will.writeCompany',
-            { count: unwritten.length },
+            { count: unwrittenCount },
           ),
         emailsNext(verdict) &&
           (canMail
@@ -925,8 +941,8 @@ export function VerdictPanel({
           updates={verdict.updates}
           currency={toText(followedRecord?.record.currency) || undefined}
           editable={editable && entry.status === 'pending'}
-          picked={picked}
-          onPick={setPicked}
+          off={updatesOff}
+          onToggle={setUpdatesOff}
         />
       )}
       {/* The terms on the table and where each stands, so what is still to
@@ -981,8 +997,8 @@ export function VerdictPanel({
             (entry.status === 'pending' || entry.status === 'accepted')
           }
           onChanged={onChanged}
-          picked={picked}
-          onPick={setPicked}
+          off={findingsOff}
+          onToggle={setFindingsOff}
         />
       )}
       {/* The web look-up behind it, folded: what it found and the pages. */}
@@ -1084,15 +1100,11 @@ export function VerdictPanel({
                           (reporting && !toText(plan.outcome).trim())
                         }
                         onClick={() =>
-                          // An email to send goes from its draft, as it
-                          // stands, the ticked fields written first.
-                          emailsNext(verdict) && canMail
-                            ? void emailSendRef.current?.(true)
-                            : verdict.recommendation === 'convert'
-                              ? void convert()
-                              : submitting.length
-                                ? setConfirmingApprovals(true)
-                                : void decide('accept')
+                          // Approvals to submit are confirmed first, before
+                          // any email goes or anything is written.
+                          submitting.length
+                            ? setConfirmingApprovals(true)
+                            : void acceptAll()
                         }
                       />
                     }
@@ -1179,7 +1191,7 @@ export function VerdictPanel({
               className='bg-primary text-primary-foreground hover:bg-primary/90'
               disabled={busy === 'accept'}
               onClick={() =>
-                void decide('accept').then(() => setConfirmingApprovals(false))
+                void acceptAll().then(() => setConfirmingApprovals(false))
               }
             >
               {busy === 'accept' && <Spinner />}
@@ -1826,8 +1838,8 @@ function Findings({
   recordId,
   editable,
   onChanged,
-  picked,
-  onPick,
+  off,
+  onToggle,
 }: {
   entry: EvaluationEntry;
   // A lead's findings fill the lead; a deal's fill its company.
@@ -1835,9 +1847,10 @@ function Findings({
   recordId: string;
   editable: boolean;
   onChanged: () => Promise<unknown>;
-  // Kept by the card, whose "accept all" writes them too.
-  picked: ReadonlySet<string>;
-  onPick: (next: ReadonlySet<string>) => void;
+  // The findings unticked, kept by the card, whose "accept all" writes the
+  // rest too.
+  off: ReadonlySet<string>;
+  onToggle: (next: ReadonlySet<string>) => void;
 }): ReactElement | null {
   const { data: meta } = useMetadata();
   const { text, language } = useCrmText();
@@ -1846,10 +1859,8 @@ function Findings({
   const findings = result?.enrich ?? [];
   // The object the findings are written into.
   const target = entity === 'leads' ? 'leads' : 'companies';
-  // The ticked findings (a deal's card ticks its updates in the same set).
-  const chosen = findings
-    .filter((f) => picked.has(f.field))
-    .map((f) => f.field);
+  // The ticked findings.
+  const chosen = findings.filter((f) => !off.has(f.field)).map((f) => f.field);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   if (!meta) return null;
@@ -1915,9 +1926,11 @@ function Findings({
               api(
                 `${entity}/${recordId}/evaluations/${entry.id}/enrich`,
                 'POST',
-                {
-                  fields: chosen,
-                },
+                // A deal's findings go to its company, apart from the
+                // deal's own fields of the same names.
+                entity === 'leads'
+                  ? { fields: chosen }
+                  : { fields: [], companyFields: chosen },
               )
                 .then(() => onChanged())
                 .catch(setError)
@@ -1948,14 +1961,14 @@ function Findings({
               checked={
                 done
                   ? Boolean(entry.ai.enrichedFields?.includes(finding.field))
-                  : editable && picked.has(finding.field)
+                  : editable && !off.has(finding.field)
               }
               disabled={Boolean(done) || !editable || busy}
               onCheckedChange={(on) => {
-                const next = new Set(picked);
-                if (on) next.add(finding.field);
-                else next.delete(finding.field);
-                onPick(next);
+                const next = new Set(off);
+                if (on) next.delete(finding.field);
+                else next.add(finding.field);
+                onToggle(next);
               }}
             />
             <span className='text-muted-foreground'>
@@ -2641,16 +2654,17 @@ function DealUpdates({
   updates,
   currency,
   editable,
-  picked,
-  onPick,
+  off,
+  onToggle,
 }: {
   entry: EvaluationEntry;
   updates: DealVerdict['updates'];
   // The deal's currency, which an amount is in.
   currency?: string;
   editable: boolean;
-  picked: ReadonlySet<string>;
-  onPick: (picked: ReadonlySet<string>) => void;
+  // The updates unticked; the rest are written with the accept.
+  off: ReadonlySet<string>;
+  onToggle: (off: ReadonlySet<string>) => void;
 }): ReactElement | null {
   const { data: meta } = useMetadata();
   const { text, language } = useCrmText();
@@ -2688,12 +2702,12 @@ function DealUpdates({
           {editable ? (
             <Checkbox
               className='mt-0.5'
-              checked={picked.has(update.field)}
+              checked={!off.has(update.field)}
               onCheckedChange={(value) => {
-                const next = new Set(picked);
-                if (value) next.add(update.field);
-                else next.delete(update.field);
-                onPick(next);
+                const next = new Set(off);
+                if (value) next.delete(update.field);
+                else next.add(update.field);
+                onToggle(next);
               }}
             />
           ) : written.has(update.field) ? (
