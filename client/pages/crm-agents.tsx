@@ -29,7 +29,7 @@ import {
   Metric,
   RecordLink,
 } from '../components/crm/common.js';
-import { VerdictBadge } from '../components/crm/lead-evaluation.js';
+import { VerdictBadge } from '../components/crm/verdict-badge.js';
 import { ENTITY_ICONS } from '../components/crm/entity-icons.js';
 import { useRunningAgents } from '../components/crm/waiting-count.js';
 import {
