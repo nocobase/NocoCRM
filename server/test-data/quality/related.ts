@@ -18,6 +18,18 @@ const dates = { createdAt: timestamp, updatedAt: timestamp };
 const json = JSON.stringify;
 const label = (key: string) => qualityMarker(key, 'representative');
 
+export const reviewResult = {
+  recommendation: 'approve',
+  asked: 'Discount',
+  reasons: [],
+  together: null,
+  precedents: 'None',
+  risks: [],
+  missing: [],
+  conditions: null,
+  comment: 'Within limits',
+};
+
 export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
   const main = state.records.representative;
   const rep = state.identities.representative;
@@ -95,17 +107,7 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
       risks: [],
       agenda: [],
     },
-    approvals: {
-      recommendation: 'approve',
-      asked: 'Discount',
-      reasons: [],
-      together: null,
-      precedents: 'None',
-      risks: [],
-      missing: [],
-      conditions: null,
-      comment: 'Within limits',
-    },
+    approvals: reviewResult,
   };
   for (const entity of Object.keys(results) as (keyof typeof results)[]) {
     const key = 'evaluation-' + entity;

@@ -115,6 +115,15 @@ export function bindScan(
       identityId: serviceId,
       permissions: { grants: [] },
     },
+    'GET /api/auth/api-key/get': { id: id('personal') },
+    // Body IDs are not record targets. The signed-in control uses the
+    // least privileged identity. Keep both keys separate from admin deletion.
+    'POST /api/auth/api-key/update': {
+      keyId: id('key-update'),
+      userId: state.identities.member,
+      name: 'Updated test key',
+    },
+    'POST /api/auth/api-key/delete': { keyId: id('key-delete') },
     '/api/apiKeys/{keyId}*': { keyId: id('personal') },
     '/api/apiKeys/members/{keyId}': { keyId: id('member-key') },
     '/api/apiKeys/scopeRecords': {
@@ -245,7 +254,6 @@ export function bindScan(
       subjectKind: 'conversation',
       subjectId: values.conversationId,
     },
-    '/api/mail/settings/*': { accountId: null },
     'POST /api/mail/messages/send': {
       to: [{ address: 'quality@example.test' }],
     },

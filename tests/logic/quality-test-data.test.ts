@@ -214,6 +214,13 @@ function deleteTargets(manifest: QualityManifest) {
   });
 }
 
+const matches = (pattern: string, op: { path: string; key: string }) =>
+  [op.key, op.path].some((key) =>
+    pattern.endsWith('*')
+      ? key.startsWith(pattern.slice(0, -1))
+      : key === pattern,
+  );
+
 function checkManifestOperations(
   manifest: QualityManifest,
   document: ApiDocument,
@@ -225,12 +232,6 @@ function checkManifestOperations(
       action: operation['x-cli']?.action,
     })),
   );
-  const matches = (pattern: string, op: (typeof operations)[number]) =>
-    [op.key, op.path].some((key) =>
-      pattern.endsWith('*')
-        ? key.startsWith(pattern.slice(0, -1))
-        : key === pattern,
-    );
   for (const op of operations) {
     if (
       op.action &&
@@ -465,6 +466,24 @@ test(
           ).toContain(contactId);
       }
     }
+    const apiKeys = await query
+      .selectFrom('apikey')
+      .select(['key', 'enabled'])
+      .execute();
+    expect(apiKeys).toHaveLength(5);
+    expect(
+      apiKeys.every(
+        (row) => !row.enabled && !serialized.includes(String(row.key)),
+      ),
+    ).toBe(true);
+    const invitations = await query
+      .selectFrom('userInvitations')
+      .select('tokenHash')
+      .execute();
+    expect(invitations).toHaveLength(4);
+    expect(
+      invitations.every((row) => !serialized.includes(String(row.tokenHash))),
+    ).toBe(true);
     const again = await seedQualityData(app, password);
     expect(again.reused).toBe(true);
     expect(again.manifest).toEqual(manifest);
@@ -526,6 +545,26 @@ test(
       expect(colleagues.ok).toBe(grants.includes('crm.leads/view'));
     }
     expect(app.config.revisions?.().store).toBe(expectedRevision);
+    // The scanner recognizes IDs in paths and read queries. Check foreign
+    // IDs in write bodies directly with a real, signed-in nonowner.
+    for (const action of ['update', 'delete']) {
+      const path = '/api/auth/api-key/' + action;
+      const { keyId } = manifest.bindings.paths['POST ' + path];
+      const payload =
+        action === 'update' ? { keyId, name: 'Other key' } : { keyId };
+      expect((await call('representative', 'POST', path, payload)).status).toBe(
+        404,
+      );
+      expect(
+        (
+          await call(
+            'member',
+            'GET',
+            '/api/auth/api-key/get?id=' + String(keyId),
+          )
+        ).status,
+      ).toBe(200);
+    }
     // No run exists. A colleague may read the lead suggestion, but only
     // the person doing the task may see its private preparation.
     const show = (key: string, id: string) =>
@@ -789,11 +828,7 @@ if (engine)
         r.outcome === 'unverified' &&
         !manifest.conditions.some((condition) =>
           condition.on.some((pattern) =>
-            [r.path, r.method + ' ' + r.path].some((key) =>
-              pattern.endsWith('*')
-                ? key.startsWith(pattern.slice(0, -1))
-                : key === pattern,
-            ),
+            matches(pattern, { path: r.path, key: r.method + ' ' + r.path }),
           ),
         ),
     );

@@ -5,7 +5,8 @@ import { encodeKeyPermissions } from '@nocobase/app-plugin-api-keys/shared/scope
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { DatabaseConnection, Row } from '@nocobase/db';
 import { fixtureId as id, timestamp, qualityMarker } from './fixtures.js';
-import type { Related } from './related.js';
+import { reviewResult, type Related } from './related.js';
+import { EVALUATION } from '../../providers/crm/ai-entries.js';
 import type { QualityState } from './seed.js';
 
 export const serviceId = id('key-owner');
@@ -39,7 +40,7 @@ export const invitationToken = (purpose: string) => ({
 
 // Keep the scan's editable settings separate from installed agents, skills,
 // permission sets and live accounts. No runner credential or model is issued.
-export function scanRecords(state: QualityState) {
+export function scanRecords(state: QualityState, password?: string) {
   const { representative: rep, administrator: admin } = state.identities;
   const rows: Related[] = [];
   function add(table: string, key: string, fields: Row) {
@@ -50,6 +51,21 @@ export function scanRecords(state: QualityState) {
     });
     return id(key);
   }
+  add('crmHistory', 'review-dismiss', {
+    entity: 'approvals',
+    recordId: id(qualityMarker('approvals', 'representative', 'withdraw')),
+    actorId: state.identities.manager,
+    action: 'ai',
+    source: 'ai',
+    aiStatus: 'pending',
+    createdAt: timestamp,
+    changes: '{}',
+    ai: JSON.stringify({
+      kind: EVALUATION,
+      startedAt: timestamp,
+      result: { ...reviewResult, summary: sampleText('review-dismiss') },
+    }),
+  });
   const file = {
     disk: 'local',
     filename: 'quality.txt',
@@ -216,6 +232,45 @@ export function scanRecords(state: QualityState) {
       status: 'pending',
     });
   }
+  // Produce verifier material only for insertion, never for the manifest.
+  for (const [key, referenceId] of [
+    ['personal', rep],
+    ['key-delete', state.identities.member],
+    ['key-update', state.identities.member],
+    ['member-key', state.identities.member],
+    ['system', serviceId],
+  ]) {
+    add('apikey', key, {
+      name: sampleText(key),
+      referenceId,
+      configId: 'default',
+      enabled: false,
+      ...(password ? { key: randomBytes(32).toString('base64url') } : {}),
+      permissions: encodeKeyPermissions({ grants: [] }),
+      ...dates,
+    });
+  }
+  // Accepting or resending invalidates the link. Use separate invitations.
+  for (const purpose of ['accept', 'lookup', 'resend', 'revoke']) {
+    const token =
+      password &&
+      createHmac('sha256', password)
+        .update(invitationToken(purpose).hmac)
+        .digest('hex');
+    add('userInvitations', 'invitation-' + purpose, {
+      email: 'quality-' + purpose + '@example.test',
+      ...(token
+        ? { tokenHash: createHash('sha256').update(token).digest('hex') }
+        : {}),
+      roleScopes: {},
+      data: {},
+      summary: [],
+      status: 'pending',
+      invitedById: admin,
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      ...dates,
+    });
+  }
   return rows;
 }
 
@@ -268,25 +323,8 @@ export async function insertScanRecords(
     subject: { type: 'user', id: serviceId },
     permissionSet,
   });
-  for (const [key, referenceId] of [
-    ['personal', state.identities.representative],
-    ['member-key', state.identities.member],
-    ['system', serviceId],
-  ]) {
-    await query
-      .insertInto('apikey')
-      .values({
-        id: id(key),
-        name: 'Quality ' + key,
-        referenceId,
-        configId: 'default',
-        enabled: false,
-        key: randomBytes(32).toString('base64url'),
-        permissions: encodeKeyPermissions({ grants: [] }),
-        ...dates,
-      })
-      .execute();
-  }
+  for (const { table, row } of scanRecords(state, password))
+    await query.insertInto(table).values(row).execute();
   await query
     .insertInto('apiKeySystemKeys')
     .values({
@@ -297,28 +335,4 @@ export async function insertScanRecords(
       ...dates,
     })
     .execute();
-
-  for (const { table, row } of scanRecords(state))
-    await query.insertInto(table).values(row).execute();
-  // Accepting or resending invalidates the link. Never put tokens or hashes in the manifest.
-  for (const purpose of ['accept', 'lookup', 'resend', 'revoke']) {
-    const token = createHmac('sha256', password)
-      .update(invitationToken(purpose).hmac)
-      .digest('hex');
-    await query
-      .insertInto('userInvitations')
-      .values({
-        id: id('invitation-' + purpose),
-        email: 'quality-' + purpose + '@example.test',
-        tokenHash: createHash('sha256').update(token).digest('hex'),
-        roleScopes: {},
-        data: {},
-        summary: [],
-        status: 'pending',
-        invitedById: state.identities.administrator,
-        expiresAt: '2099-01-01T00:00:00.000Z',
-        ...dates,
-      })
-      .execute();
-  }
 }

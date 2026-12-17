@@ -38,14 +38,9 @@ export const scanConditions = [
     errors: [{ status: 401 }],
   },
   {
-    on: [
-      'GET /api/auth/api-key/get',
-      'POST /api/auth/api-key/create',
-      'POST /api/auth/api-key/delete',
-      'POST /api/auth/api-key/update',
-    ],
+    on: ['POST /api/auth/api-key/create'],
     reason:
-      'Better Auth key management requires a session-specific key. The isolated keys are disabled and managed through the application key routes.',
+      'This Better Auth endpoint issues a live key with the caller’s permissions. The scan uses disabled keys and does not mint an unrestricted credential.',
     errors: [{ status: 403 }],
   },
   {
@@ -215,12 +210,6 @@ export const scanConditions = [
     reason:
       'These standard writes require a fresh Idempotency-Key header. The scanner sends no submission key and a static key cannot be shared across callers.',
     errors: [{ status: 400, message: 'Idempotency-Key' }],
-  },
-  {
-    on: ['POST /api/approvals/{approvalId}/reviews/{entryId}/decide'],
-    reason:
-      'Approving the pending request settles its review before the scanner submits the separate review decision.',
-    errors: [{ status: 400, reason: 'EVALUATION_DECIDED' }],
   },
   {
     on: [

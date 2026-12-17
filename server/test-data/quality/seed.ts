@@ -231,6 +231,8 @@ export async function assertQualityIsolation(
     'agChatAttachments',
     'agConversationLinks',
     'agRunners',
+    'apikey',
+    'userInvitations',
   ]) {
     const ids = [...linked, ...scan]
       .filter((r) => r.table === table)

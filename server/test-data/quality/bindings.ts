@@ -84,6 +84,13 @@ export function bindRelated(
       approvalId: scenarioId(action.startsWith('review') ? 'approve' : action),
       entryId: fixtureId('evaluation-approvals'),
     };
+  // Approving an application also closes its review. Dismiss a separate
+  // suggestion before its applicant withdraws the application.
+  paths['POST /api/approvals/{approvalId}/reviews/{entryId}/decide'] = {
+    approvalId: scenarioId('withdraw'),
+    entryId: fixtureId('review-dismiss'),
+    decision: 'dismiss',
+  };
   for (const entity of QUALITY_ENTITIES) {
     const param = objectNames[entity].param;
     const spare = state.spares?.[rep]?.[entity];
@@ -168,6 +175,8 @@ export function bindRelated(
         protect(admin, [], '/api/mail/management/accounts', 'record-action', [
           'GET /api/mail/management/*',
           'GET /api/mail/settings/accounts*',
+          'GET /api/mail/settings/submissions',
+          'GET /api/mail/settings/syncRuns',
         ]);
         break;
       case 'mailMessages':
@@ -184,6 +193,22 @@ export function bindRelated(
           ['GET /api/mail/management/*'],
         );
         break;
+      case 'apikey': {
+        if (
+          row.referenceId === state.identities[rep] ||
+          row.referenceId === state.identities.member
+        ) {
+          const owner =
+            row.referenceId === state.identities[rep] ? repOnly : ['member'];
+          protect(owner, owner, '/api/apiKeys');
+          protect(admin, admin, '/api/apiKeys/members', 'record-action', [
+            '/api/apiKeys/members*',
+          ]);
+        } else {
+          protect(admin, admin, '/api/systemApiKeys', 'record-action');
+        }
+        break;
+      }
       case 'crmFiles':
         protect(repOnly, [], `/api/attachments/${id}/content`);
         break;
