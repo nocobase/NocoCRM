@@ -394,9 +394,20 @@ export function jsonIn(content: unknown): unknown {
       ? content
       : toText((content as { content?: unknown } | null)?.content ?? '');
   const fenced = /```(?:json)?\s*([\s\S]*?)```/u.exec(text)?.[1];
+  const objectStart = text.indexOf('{');
+  const objectEnd = text.lastIndexOf('}');
+  const arrayStart = text.indexOf('[');
+  const arrayEnd = text.lastIndexOf(']');
+  // Prefer a surrounding list to the object inside it. A citation before
+  // an object or a list field inside it is not the answer.
   const candidates = [
+    text.trim(),
     fenced,
-    text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1),
+    arrayStart >= 0 &&
+    (objectStart < 0 || (arrayStart < objectStart && arrayEnd > objectEnd))
+      ? text.slice(arrayStart, arrayEnd + 1)
+      : undefined,
+    objectStart >= 0 ? text.slice(objectStart, objectEnd + 1) : undefined,
   ];
   for (const candidate of candidates) {
     if (!candidate?.trim()) continue;

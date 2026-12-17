@@ -747,6 +747,11 @@ export class CompanySignals {
         false,
       );
       read = readSignals({ ...reshaped, pages: answer.pages }, today, keys);
+      if (read.unreadable)
+        throw new WebSearchError(
+          'The company signal report was still unreadable after reformatting.',
+          true,
+        );
     }
     const found: SignalView[] = [];
     for (const signal of read.signals)

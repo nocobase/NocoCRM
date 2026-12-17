@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { jsonIn } from '../../server/providers/crm/ai-model.js';
 import {
   dayBefore,
   eventKey,
@@ -7,6 +8,7 @@ import {
   signalJsonQuestion,
   signalQuestion,
 } from '../../server/providers/crm/signal-reading.js';
+import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { WebSearchResult } from '@nocobase/app-plugin-agents/shared/web-search';
 import {
@@ -132,6 +134,38 @@ describe('reading company signals', () => {
       'Acme appointed a new CTO',
     ]);
     expect(result.dropped.map((d) => d.reason)).toEqual(['known', 'known']);
+  });
+
+  it('keeps the entire event list with or without surrounding prose', () => {
+    const events = [
+      { type: 'funding', title: 'Series B', date: TODAY, refs: [1] },
+      { type: 'leadership', title: 'New CTO', date: TODAY, refs: [2] },
+    ];
+    const list = JSON.stringify(events);
+    for (const text of [
+      `  ${list}\n`,
+      `News: ${list} End.`,
+      `News: ${JSON.stringify({ events })} End.`,
+    ]) {
+      const result = readSignals(answer([], text), TODAY, new Set());
+      expect(result.signals.map((event) => event.title)).toEqual([
+        'Series B',
+        'New CTO',
+      ]);
+    }
+    expect(readSignals(answer([], '[]'), TODAY, new Set())).toMatchObject({
+      unreadable: false,
+      signals: [],
+    });
+  });
+
+  it('distinguishes a single-item list from a citation before an object', () => {
+    expect(jsonIn('News: [{"title":"New CTO"}]')).toEqual([
+      { title: 'New CTO' },
+    ]);
+    expect(jsonIn('Source [1]: {"title":"New CTO"}')).toEqual({
+      title: 'New CTO',
+    });
   });
 
   it('reports an answer without JSON as unreadable', () => {
@@ -421,6 +455,48 @@ describe("the search through the Agents plugin's native web search", () => {
     // Not the turns behind it: no tool call or result in the prompt.
     expect(last?.prompt.some((message) => message.role === 'tool')).toBe(false);
   });
+
+  it.each(['search', 'summary'])(
+    'finishes without forcing reasoning off after a 400 during the %s',
+    async (refusal) => {
+      const model = new MockLanguageModelV4({
+        doGenerate: (options) => {
+          const summary = !options.tools?.length;
+          if (options.reasoning === 'none' && (refusal === 'search' || summary))
+            return Promise.reject(
+              new APICallError({
+                message: 'Unsupported reasoning setting',
+                url: 'https://model.example',
+                requestBodyValues: {},
+                statusCode: 400,
+              }),
+            );
+          if (summary) return Promise.resolve(answering('Acme raised funds.'));
+          const searched = options.prompt.some((part) => part.role === 'tool');
+          return Promise.resolve(searched ? answering('') : searching('Acme'));
+        },
+      });
+      const { searcher: search, calls } = searcher(model, {
+        results: [
+          {
+            query: 'Acme',
+            status: 'success',
+            findings: 'Acme raised funds.',
+            sources: [{ title: 'Acme raises', url: 'https://n.example/a' }],
+          },
+        ],
+      });
+      const result = await searchWeb(search, 'Look up Acme');
+      expect(result.text).toBe('Acme raised funds.');
+      expect(result.usage).toEqual({ inputTokens: 30, outputTokens: 12 });
+      expect(calls).toEqual([['Acme']]);
+      expect(model.doGenerateCalls.map((call) => call.reasoning)).toEqual(
+        refusal === 'search'
+          ? ['none', undefined, undefined, undefined]
+          : ['none', 'none', 'none', undefined],
+      );
+    },
+  );
 
   it('asks without the search when not searching', async () => {
     const model = new MockLanguageModelV4({

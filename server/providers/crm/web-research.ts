@@ -203,14 +203,15 @@ export async function searchWeb(
   // forced first search while it thinks. One that refuses to answer
   // without its reasoning is asked again with it, the first search left
   // to it.
-  const ask = (quiet: boolean) =>
+  let quiet = true;
+  const generate = (question: string, searchTools?: ToolSet) =>
     generateText({
       model,
       ...(options.system ? { system: options.system } : {}),
-      prompt,
-      ...(tools
+      prompt: question,
+      ...(searchTools
         ? {
-            tools,
+            tools: searchTools,
             stopWhen: stepCountIs(SEARCHES + 1),
             // Search first, then answer once the searches are spent: the
             // last turn is offered no tool at all, since a provider without
@@ -229,17 +230,24 @@ export async function searchWeb(
       maxRetries: 1,
       abortSignal: signal,
     });
-  let result: { text: string; inputTokens: number; outputTokens: number };
-  try {
-    const answer = await ask(true).catch((error: unknown) => {
+  // Remember a refusal for the rest of this question, including the
+  // tool-free summary. Retry only the call that was refused.
+  const ask = (question: string, searchTools?: ToolSet) =>
+    generate(question, searchTools).catch((error: unknown) => {
       if (
+        quiet &&
         !signal.aborted &&
         APICallError.isInstance(error) &&
         error.statusCode === 400
-      )
-        return ask(false);
+      ) {
+        quiet = false;
+        return generate(question, searchTools);
+      }
       throw error;
     });
+  let result: { text: string; inputTokens: number; outputTokens: number };
+  try {
+    const answer = await ask(prompt, tools);
     if (fatal) throw fatal;
     result = {
       text: answer.text,
@@ -251,15 +259,9 @@ export async function searchWeb(
     // is asked once more, the findings given as text, without tools or the
     // turns behind it.
     if (tools && !answer.text.trim() && searched.length) {
-      const final = await generateText({
-        model,
-        ...(options.system ? { system: options.system } : {}),
-        prompt: `${prompt}\n\nThe web searches you ran found:\n\n${searched.join('\n\n')}\n\nAnswer now from these results alone, citing their pages as [ref_n]. Do not search again.`,
-        reasoning: 'none',
-        maxOutputTokens: 8_000,
-        maxRetries: 1,
-        abortSignal: signal,
-      });
+      const final = await ask(
+        `${prompt}\n\nThe web searches you ran found:\n\n${searched.join('\n\n')}\n\nAnswer now from these results alone, citing their pages as [ref_n]. Do not search again.`,
+      );
       result = {
         text: final.text,
         inputTokens: result.inputTokens + (final.totalUsage.inputTokens ?? 0),
