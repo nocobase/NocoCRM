@@ -10,6 +10,7 @@ import { type Row } from '@nocobase/db';
 import { lastExchanges } from '../../../server/providers/crm/exchanges.js';
 import {
   actor,
+  addUser,
   authorization,
   collectionGrant,
   database,
@@ -22,14 +23,18 @@ startCrmServer();
 
 describe('CRM API security and domain rules', () => {
   it('computes statistics with real money, dates, status history, pagination and contact links', async () => {
-    const company = await service.save(actor('rep'), 'companies', {
+    // A seller of the test's own: the overview's figures below are over
+    // everything the seller holds.
+    const seller = 'statistics-rep';
+    await addUser(seller);
+    const company = await service.save(actor(seller), 'companies', {
       name: 'Statistics company',
     });
-    const contact = await service.save(actor('rep'), 'contacts', {
+    const contact = await service.save(actor(seller), 'contacts', {
       name: 'Statistics contact',
       companyId: company.id,
     });
-    const opportunity = await service.save(actor('rep'), 'opportunities', {
+    const opportunity = await service.save(actor(seller), 'opportunities', {
       name: 'Statistics opportunity',
       companyId: company.id,
       amount: 1000,
@@ -41,7 +46,7 @@ describe('CRM API security and domain rules', () => {
       companyId: company.id,
       opportunityId: opportunity.id,
       dueAt: new Date(Date.now() + 86400000).toISOString(),
-      internalParticipants: ['rep'],
+      internalParticipants: [seller],
     });
     // "The ones I take part in" finds it as the column stores it; a
     // colleague who does not take part does not.
@@ -52,29 +57,29 @@ describe('CRM API security and domain rules', () => {
           pageSize: 500,
         })
       ).data.map((r) => r.id);
-    expect(await taking('rep')).toContain(planned.id);
+    expect(await taking(seller)).toContain(planned.id);
     expect(await taking('manager')).not.toContain(planned.id);
     expect(
       (
-        await service.list(actor('rep'), 'tasks', {
-          involvedId: 'rep',
+        await service.list(actor(seller), 'tasks', {
+          involvedId: seller,
           pageSize: 500,
         })
       ).data.map((r) => r.id),
     ).toContain(planned.id);
     expect(
       (
-        await service.list(actor('rep'), 'opportunities', {
+        await service.list(actor(seller), 'opportunities', {
           contactId: contact.id,
         })
       ).data.map((r) => r.id),
     ).toContain(opportunity.id);
     // The workspace counts risks with the list pages' rules and lists the
     // reader's own planned tasks.
-    const board = await dashboard(service, actor('rep'), {});
-    const team = await dashboard(service, actor('rep'), { scope: 'team' });
+    const board = await dashboard(service, actor(seller), {});
+    const team = await dashboard(service, actor(seller), { scope: 'team' });
     expect(team.sellers).toEqual(board.sellers);
-    expect((team.sellers as Row[]).find((s) => s.id === 'rep')).toMatchObject({
+    expect((team.sellers as Row[]).find((s) => s.id === seller)).toMatchObject({
       pipeline: (board.business as Row).pipeline,
       staleLeads: (board.attention as Row).staleLeads,
       staleCompanies: (board.attention as Row).staleCompanies,
@@ -95,9 +100,9 @@ describe('CRM API security and domain rules', () => {
       converted: number;
       conversionRate: number | null;
     }[]) {
-      const { data: fromSource } = await service.list(actor('rep'), 'leads', {
+      const { data: fromSource } = await service.list(actor(seller), 'leads', {
         source: row.source,
-        ownerId: 'rep',
+        ownerId: seller,
         pageSize: 500,
       });
       const eligible = fromSource.filter((r) => r.status !== 'invalid').length;
@@ -105,7 +110,7 @@ describe('CRM API security and domain rules', () => {
         eligible ? row.converted / eligible : null,
       );
     }
-    const stats = await statistics(service, actor('rep'), 'opportunities', {
+    const stats = await statistics(service, actor(seller), 'opportunities', {
       search: 'Statistics opportunity',
     });
     expect(stats.metrics).toMatchObject({
@@ -129,21 +134,21 @@ describe('CRM API security and domain rules', () => {
       .set({ createdAt: new Date(Date.now() - 60 * 86400000).toISOString() })
       .where('id', '=', opportunity.id)
       .execute();
-    const stalled = await statistics(service, actor('rep'), 'opportunities', {
+    const stalled = await statistics(service, actor(seller), 'opportunities', {
       search: 'Statistics opportunity',
     });
     expect(stalled.metrics).toMatchObject({ stale: 1 });
     expect(stalled.members?.stale).toEqual([opportunity.id]);
     expect(
-      (await dashboard(service, actor('rep'), {})).attention,
+      (await dashboard(service, actor(seller), {})).attention,
     ).toMatchObject({ staleOpportunities: 1 });
     await service.save(
-      actor('rep'),
+      actor(seller),
       'opportunities',
       { stage: 'won' },
       opportunity.id,
     );
-    const companies = await statistics(service, actor('rep'), 'companies', {
+    const companies = await statistics(service, actor(seller), 'companies', {
       search: 'Statistics company',
     });
     expect(companies.metrics).toMatchObject({
@@ -151,19 +156,19 @@ describe('CRM API security and domain rules', () => {
       churnedThisMonth: 0,
     });
     await service.save(
-      actor('rep'),
+      actor(seller),
       'companies',
       { status: 'churned', churnReason: 'price' },
       company.id,
     );
     expect(
       (
-        await statistics(service, actor('rep'), 'companies', {
+        await statistics(service, actor(seller), 'companies', {
           search: 'Statistics company',
         })
       ).metrics,
     ).toMatchObject({ customers: 0, churnedThisMonth: 1 });
-    const contacts = await statistics(service, actor('rep'), 'contacts', {
+    const contacts = await statistics(service, actor(seller), 'contacts', {
       companyId: company.id,
     });
     expect(contacts.metrics).toMatchObject({
@@ -173,10 +178,10 @@ describe('CRM API security and domain rules', () => {
     expect(contacts.members).toMatchObject({ inactiveContacts: [] });
     // Pages of one: two leads give two pages, each a different lead.
     for (const name of ['Statistics page lead 1', 'Statistics page lead 2'])
-      await service.save(actor('rep'), 'leads', { name, source: 'website' });
+      await service.save(actor(seller), 'leads', { name, source: 'website' });
     const page = { search: 'Statistics page lead', pageSize: 1 };
-    const first = await service.list(actor('rep'), 'leads', page);
-    const second = await service.list(actor('rep'), 'leads', {
+    const first = await service.list(actor(seller), 'leads', page);
+    const second = await service.list(actor(seller), 'leads', {
       ...page,
       page: 2,
     });

@@ -122,18 +122,12 @@ describe('WhatsApp', () => {
     // The credentials are never returned, only that they are set.
     const view = await request('/whatsapp/connection', 'admin');
     expect(view.status).toBe(200);
-    const { data } = (await view.json()) as { data: Row };
-    expect(data).toMatchObject({
-      configured: true,
-      hasAppSecret: true,
-      numbers: [
-        {
-          phoneNumberId: NUMBER,
-          mode: 'coexistence',
-          hasAccessToken: true,
-        },
-      ],
-    });
+    const { data } = (await view.json()) as { data: Row & { numbers: Row[] } };
+    expect(data).toMatchObject({ configured: true, hasAppSecret: true });
+    // Its own number, whatever the tests of numbers added beside it.
+    expect(
+      data.numbers.find((number) => number.phoneNumberId === NUMBER),
+    ).toMatchObject({ mode: 'coexistence', hasAccessToken: true });
     expect(JSON.stringify(data)).not.toContain('app-secret');
     expect(JSON.stringify(data)).not.toContain('"token"');
     expect((await request('/whatsapp/connection', 'rep')).status).toBe(403);
@@ -390,7 +384,7 @@ describe('WhatsApp', () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Stretch Lee',
       company: 'Stretch Co',
-      phone: '+44 7700 900789',
+      phone: '+44 7700 900790',
       source: 'website',
     });
     const now = Date.now();
@@ -407,7 +401,7 @@ describe('WhatsApp', () => {
           .orderBy('occurredAt')
           .execute()
       ).map((row) => JSON.parse(toText(row.changes)) as Row);
-    const from = { waId: '447700900789', name: 'Stretch' };
+    const from = { waId: '447700900790', name: 'Stretch' };
     await deliver(
       delivery(from, [
         text('wamid.st-1', 'First', daysAgo(10)),

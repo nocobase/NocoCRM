@@ -925,6 +925,22 @@ describe('CRM API security and domain rules', () => {
 });
 
 describe('CRM skills', () => {
+  // Puts both sales sets back as they were once the test ends, with their
+  // grants in the same order, for the tests after it.
+  const keepSalesSets = async (
+    onTestFinished: (fn: () => Promise<void>) => void,
+  ): Promise<void> => {
+    const sets = await Promise.all(
+      ['sales-representative', 'sales-manager'].map(
+        async (role) =>
+          (await authorization.permissionSets.get(roleKey(role)))!,
+      ),
+    );
+    onTestFinished(async () => {
+      for (const set of sets)
+        await authorization.permissionSets.update(set.key, set);
+    });
+  };
   it('snapshots the current WhatsApp reply permission for a sales representative', async () => {
     const role = (await authorization.permissionSets.get(
       roleKey('sales-representative'),
@@ -948,7 +964,10 @@ describe('CRM skills', () => {
     }
   });
 
-  it('gives existing sales roles the waiting-on-me page once', async () => {
+  it('gives existing sales roles the waiting-on-me page once', async ({
+    onTestFinished,
+  }) => {
+    await keepSalesSets(onTestFinished);
     for (const role of ['sales-representative', 'sales-manager']) {
       const set = (await authorization.permissionSets.get(roleKey(role)))!;
       await authorization.permissionSets.update(set.key, {
@@ -983,7 +1002,10 @@ describe('CRM skills', () => {
       ).toBe(true);
   });
 
-  it('gives existing sales roles mail once, and drops the removed notification page', async () => {
+  it('gives existing sales roles mail once, and drops the removed notification page', async ({
+    onTestFinished,
+  }) => {
+    await keepSalesSets(onTestFinished);
     for (const role of ['sales-representative', 'sales-manager']) {
       const set = (await authorization.permissionSets.get(roleKey(role)))!;
       await authorization.permissionSets.update(set.key, {

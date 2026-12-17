@@ -766,6 +766,23 @@ async function tearDown(): Promise<void> {
   await testDatabase?.destroy();
   if (folder) await rm(folder, { recursive: true, force: true });
 }
+// A user of the test's own with a CRM role, for a test that reads figures
+// over everything a seller holds and so must not meet the records the
+// other tests gave the shared users.
+export async function addUser(
+  id: string,
+  role = 'sales-representative',
+): Promise<void> {
+  await database
+    .query()
+    .insertInto('user')
+    .values({ id, name: id, username: id, email: `${id}@example.test` })
+    .execute();
+  await authorization.permissionSets.assign({
+    permissionSet: roleKey(role),
+    subject: { type: 'user', id },
+  });
+}
 // Starts the CRM for the test file that calls it: its own database, users,
 // permission sets and routes, closed when the file's tests end. Each file
 // gets a fresh database, so no file depends on what another wrote.
