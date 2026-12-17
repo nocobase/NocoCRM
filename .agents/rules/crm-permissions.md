@@ -19,3 +19,12 @@ access. The user form applies `defaultValue` only to creation, retains an explic
 empty array, and never restores roles on a profile edit. The user list displays
 saved assignments. `authorization-assignment-safety.test.ts` rejects all wildcard
 initialization grants and verifies roleless sign-in and denied business APIs.
+
+`registerCrmResources` protects the sales role keys with the Authorization
+plugin's `assignableTo: ['user']`. Administrators can still edit titles and
+grants, delete or recreate a role, and add or remove individual members.
+The plugin locks the keys against renaming. It checks subject types on both
+assignment and replacement, but treats a user ID as a literal. Keep the
+`authorizationAssignPermissionSet` route override on upgrade until the plugin
+also rejects `user:*` for these roles. The Users endpoints already require
+an account. Leave existing assignments intact.

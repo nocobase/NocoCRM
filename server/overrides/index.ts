@@ -3,9 +3,11 @@ import type { Application } from '@nocobase/app-server/application';
 import type { AppApiRouteContribution } from '@nocobase/app-server/router';
 
 import agentsListConversations from './@nocobase/app-plugin-agents/routes/conversations/get.js';
+import authorizationAssignPermissionSet from './@nocobase/app-plugin-authorization/routes/permission-sets/assign-permission-set.js';
 
 const apiRouteOverrides: readonly AppApiRouteContribution<Application>[] = [
   agentsListConversations,
+  authorizationAssignPermissionSet,
 ];
 
 export default apiRouteOverrides;

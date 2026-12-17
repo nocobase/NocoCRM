@@ -86,6 +86,12 @@ function: Users and roles
     "permission": true
   },
   {
+    "key": "users-sales-role-audience",
+    "title": "Prevent a sales role from being assigned to everyone",
+    "expected": "An administrator attempting to assign a sales role to all signed-in users receives an error. The role's member list stays unchanged.",
+    "permission": true
+  },
+  {
     "key": "users-role-assignment",
     "title": "An administrator gives a user a sales role",
     "expected": "The administrator gives a user without a CRM role the Sales representative role; after signing in again the user sees the lead list and can create a lead; a sales manager does not see the Users page.",
