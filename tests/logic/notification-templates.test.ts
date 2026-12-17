@@ -1,9 +1,7 @@
 // @vitest-environment node
 
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { register } from 'tsx/esm/api';
 import { describe, expect, it } from 'vitest';
 import { I18nRuntime } from '@nocobase/i18n';
 import { ServiceContainer } from '@nocobase/service-provider';
@@ -11,7 +9,6 @@ import {
   NotificationTemplateRegistry,
   notificationTemplateRegistryToken,
 } from '@nocobase/app-plugin-notification/server';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
@@ -25,17 +22,13 @@ import {
   crmNotificationTemplateIds,
   registerCrmNotificationTemplates,
 } from '../../server/providers/crm/notification-templates.js';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 // The CRM's notifications as notification kinds
 // (server/providers/crm/notification-templates.ts), which CrmProvider's
 // deliver sends with notify(): each requires the in-app channel, renders a
 // send's data and its synthetic preview through one builder, and only an
 // administrator may read the directory.
-
-// Application change: the CRM's seeds import its TypeScript server code
-// (see tests/logic/authorization-assignment-safety.test.ts).
-register();
 
 const languages = Object.keys(notificationLocales);
 
@@ -217,18 +210,14 @@ describe('the CRM notification templates', () => {
   });
 });
 
-const test = createAppTest({
-  createServer: createStandaloneServer,
+const test = createStandaloneAppTest({
   config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
     spa: {
       indexPath: fileURLToPath(new URL('../../index.html', import.meta.url)),
     },
     auth: { secret: 'notification-template-test-secret-at-least-32-chars' },
-    // The CRM's in-app Channel, and a developer's SMTP_PASSWORD
-    // (.env.local) made complete with a local sender that is never used
-    // here (as tests/logic/authorization-assignment-safety.test.ts).
+    // The CRM's in-app Channel, and a local sender of its own that is never
+    // used here.
     notification: {
       channels: {
         inbox: { type: 'in-app' },

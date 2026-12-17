@@ -1,28 +1,16 @@
 // @vitest-environment node
 
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
-import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
-import { createAppTest } from '@nocobase/app-testing/server';
 import { demoServices } from '../../server/routes/demo-services.js';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 // The demo's conversations with the assistant on a deployment without a chat
 // model, where the Agents plugin opens none: the import still writes them,
 // under the placeholder model, so they are listed and can be read.
 
-// The CRM's seeds import its TypeScript server code with `.js` specifiers,
-// which Node resolves only through a TypeScript loader.
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
+const test = createStandaloneAppTest({
   config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
     // No key: no model service is provisioned, so no chat model.
     ai: {
       llmServices: {
@@ -31,20 +19,6 @@ const test = createAppTest({
           enabledModels: [{ value: 'deepseek-flash' }],
           enabled: true,
           options: { apiKey: '' },
-        },
-      },
-    },
-    // A developer's SMTP_PASSWORD (.env.local) makes the system mailer's
-    // channel, which then needs its provider; a local one never used here.
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
         },
       },
     },

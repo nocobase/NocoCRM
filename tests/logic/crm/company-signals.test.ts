@@ -572,6 +572,15 @@ describe('CRM API security and domain rules', () => {
         { index: 1, title, url: `https://n.example.cn/${type}`, site: 'News' },
       ],
     });
+    // The Auto follow-up page's figures before these checks, so the ones
+    // they add are counted exactly.
+    const weekOf = async () =>
+      (
+        (await (await request('/aiAgents/signals', 'rep')).json()).data as {
+          week: Record<string, number>;
+        }
+      ).week;
+    const weekBefore = await weekOf();
     web.answers.push(answer('hiring', 'Acting Co hires 200.'));
     await signals.checkNow(actor('rep'), companyId);
     web.answers.push(answer('leadership', 'Acting Co names a CIO.'));
@@ -624,10 +633,10 @@ describe('CRM API security and domain rules', () => {
       runs: { recordId: string; status: string; summary: string | null }[];
     };
     expect(overview.triggers).toEqual(['daily']);
-    expect(overview.week.runs).toBeGreaterThanOrEqual(4);
-    expect(overview.week.accepted).toBeGreaterThanOrEqual(3);
+    expect((await weekOf()).runs).toBe(weekBefore.runs + 4);
+    expect((await weekOf()).accepted).toBe(weekBefore.accepted + 3);
     // Hiring is only told: two of the three are worth acting on.
-    expect(overview.week.pending).toBeGreaterThanOrEqual(2);
+    expect((await weekOf()).pending).toBe(weekBefore.pending + 2);
     const mine = overview.runs.filter((r) => r.recordId === companyId);
     expect(mine.map((r) => r.status)).toEqual(['found', 'found', 'found']);
     expect(mine[0]!.summary).toBe('Acting Co raises a Series C.');

@@ -1,15 +1,12 @@
 // @vitest-environment node
 
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
-import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 // The Database Explorer behind the System category's card
 // (client/pages/settings/database-explorer/), against the running
@@ -18,36 +15,8 @@ import { createStandaloneServer } from '../../server/standalone.js';
 // shows. The template tests the page against a signed-in browser client;
 // the CRM has no such harness, so this reads the endpoints the page reads.
 
-// The CRM's seeds import its TypeScript server code with `.js` specifiers,
-// which Node resolves only through a TypeScript loader.
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: {
-      secret: 'test-auth-secret-at-least-32-characters',
-      trustedOrigins: ['http://localhost'],
-    },
-    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
-    // A developer's SMTP_PASSWORD (.env.local) makes the system mailer's
-    // channel, which then needs its provider; a local one never used here.
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
+const test = createStandaloneAppTest({
+  config: { users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS } },
 });
 
 test('lets an administrator browse the connections and tables, and refuses a person without the grant', async ({

@@ -574,6 +574,10 @@ describe('agents', () => {
           createdAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
         })
         .execute();
+    // What the runs before this test left, so the counts below are exact.
+    const start = (await agentOverview(service, actor('rep'), 'leads', {
+      pageSize: 100,
+    })) as Record<string, Record<string, number>>;
     await entry('agent-run-1', 'accepted', { trigger: 'silent' });
     await entry('agent-run-2', 'dismissed', {});
     const overview = await agentOverview(service, actor('rep'), 'leads', {});
@@ -590,7 +594,7 @@ describe('agents', () => {
       trigger: 'asked',
       status: 'dismissed',
     });
-    expect((overview.week as { runs: number }).runs).toBeGreaterThanOrEqual(2);
+    expect((overview.week as { runs: number }).runs).toBe(start.week.runs + 2);
     const filtered = await agentOverview(service, actor('rep'), 'leads', {
       status: 'accepted',
     });
@@ -624,7 +628,8 @@ describe('agents', () => {
       ),
     ).toMatchObject({ status: 'failed', trigger: 'asked' });
     expect(figures.month.running).toBe(0);
-    expect(figures.month.failed).toBeGreaterThanOrEqual(1);
+    // The lapsed run is the one failure added.
+    expect(figures.month.failed).toBe(start.month.failed + 1);
     // Filtered and paged by the database.
     const listed = async (filter: { trigger?: string; status?: string }) =>
       (

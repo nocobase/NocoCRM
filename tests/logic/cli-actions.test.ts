@@ -3,11 +3,8 @@
 // answers it: the Agents plugin's one action gate is the CRM's
 // (server/providers/crm-agents/gate.ts), which holds the template's
 // `user/read` rule beside the CRM's own actions.
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
-import { register } from 'tsx/esm/api';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   signIn,
   DEFAULT_ADMIN_CREDENTIALS,
@@ -17,33 +14,9 @@ import {
   findApiRoutesMissingAgentAccess,
   findUndeclaredApiRoutes,
 } from '@nocobase/app-server/router';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-register();
-const test = createAppTest({
-  scope: 'test',
-  createServer: createStandaloneServer,
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
-    // A developer's SMTP_PASSWORD (.env.local) makes the system mailer's
-    // channel, which then needs its provider; a local one never used here
-    // (as tests/logic/member-role.test.ts).
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
-});
+const test = createStandaloneAppTest();
 
 const USER_SCOPE_COMMANDS = [
   'user:scope:candidates',

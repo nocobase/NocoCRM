@@ -1,53 +1,17 @@
 // @vitest-environment node
 
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
-import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { PermissionSetSubjectNotAllowedError } from '@nocobase/authorization/permission-sets';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-// Application change: the harness installs the application through Node,
-// and the CRM's seeds import its TypeScript server code with `.js`
-// specifiers (database/main/seeds/202610040001_crm_sales_permission_sets.ts),
-// which Node resolves only through a TypeScript loader, as `pnpm dev` runs.
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: {
-      secret: 'test-auth-secret-at-least-32-characters',
-      trustedOrigins: ['http://localhost'],
-    },
-    users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
-    // Application change: a developer's SMTP_PASSWORD (.env.local) makes the
-    // system mailer's channel, which then needs its provider; a local one
-    // that is never used here.
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          // Complete without SMTP_PASSWORD (CI has none): the server
-          // refuses an email channel without its password.
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
+const test = createStandaloneAppTest({
+  config: { users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS } },
 });
 
 test('initialization does not silently grant business roles to every signed-in user', async ({

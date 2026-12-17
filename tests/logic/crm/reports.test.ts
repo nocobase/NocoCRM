@@ -509,6 +509,26 @@ describe('overview reports', () => {
   });
 
   it("counts each seller's completed tasks and comments by week, for the team", async () => {
+    type Activity = {
+      weeks: string[];
+      rows: {
+        id: string;
+        weeks: { tasks: number; comments: number }[];
+        total: { tasks: number; comments: number };
+      }[];
+    };
+    const activityOf = async () =>
+      (
+        await reports(service, actor('manager'), {
+          team: true,
+          timeZone: 'Asia/Shanghai',
+          deals: [],
+          sellers: [{ id: 'rep', name: 'Rep' }],
+        })
+      ).activity as Activity;
+    // What the tests before left, so the task and comment added below are
+    // counted exactly.
+    const before = (await activityOf()).rows[0];
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Activity lead',
       company: 'Activity Co',
@@ -520,25 +540,12 @@ describe('overview reports', () => {
       leadId: lead.id,
       status: 'completed',
     });
-    const result = await reports(service, actor('manager'), {
-      team: true,
-      timeZone: 'Asia/Shanghai',
-      deals: [],
-      sellers: [{ id: 'rep', name: 'Rep' }],
-    });
-    const activity = result.activity as {
-      weeks: string[];
-      rows: {
-        id: string;
-        weeks: { tasks: number; comments: number }[];
-        total: { tasks: number; comments: number };
-      }[];
-    };
+    const activity = await activityOf();
     expect(activity.weeks).toHaveLength(4);
     const rep = activity.rows[0];
     expect(rep.id).toBe('rep');
-    expect(rep.weeks.at(-1)?.tasks).toBeGreaterThanOrEqual(1);
-    expect(rep.weeks.at(-1)?.comments).toBeGreaterThanOrEqual(1);
-    expect(rep.total.comments).toBeGreaterThanOrEqual(1);
+    expect(rep.weeks.at(-1)?.tasks).toBe(before.weeks.at(-1)!.tasks + 1);
+    expect(rep.weeks.at(-1)?.comments).toBe(before.weeks.at(-1)!.comments + 1);
+    expect(rep.total.comments).toBe(before.total.comments + 1);
   });
 });
