@@ -4536,6 +4536,59 @@ describe('CRM lead capture', () => {
   });
 });
 
+// Retire the card during the model call, after runEntry checked its status.
+async function checkLateFollowUp(
+  Evaluator: typeof LeadEvaluator | typeof OpportunityEvaluator,
+  recordId: string,
+  verdict: unknown,
+  outcome: 'success' | 'failure',
+  action: 'rerun' | 'release',
+) {
+  const crm = new CrmService(database, authorization);
+  vi.spyOn(crm, 'assistantEnabled').mockResolvedValue(true);
+  const finished = vi.fn(async (_id: string) => undefined);
+  crm.aiFinished = finished;
+  const container = new ServiceContainer();
+  const evaluator = new Evaluator(crm, container);
+  evaluator.useJobs(async () => undefined);
+  const owner = actor('rep');
+  const signal = new AbortController().signal;
+  const card = (id: string) =>
+    database
+      .query()
+      .selectFrom('crmHistory')
+      .select(['aiStatus', 'ai'])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+  const old = await evaluator.request(owner, recordId);
+  let replacementId: string | undefined;
+  const reply = vi
+    .fn()
+    .mockResolvedValue(verdict)
+    .mockImplementationOnce(async () => {
+      if (action === 'release') {
+        await releaseLead(crm, owner, recordId, 'Wrong market');
+      } else {
+        replacementId = (await evaluator.request(owner, recordId))!.id;
+      }
+      if (outcome === 'failure') throw new Error('Model failed');
+      return verdict;
+    });
+  fakeModel(container, reply);
+  await evaluator.runEntry(old!.id, 'en-US', signal);
+  const retired = await card(old!.id);
+  expect(retired.aiStatus).toBe('superseded');
+  expect(finished).not.toHaveBeenCalled();
+  if (action === 'release') {
+    expect(JSON.parse(toText(retired.ai))).toMatchObject({ pooled: true });
+    return;
+  }
+  expect(replacementId).toBeDefined();
+  await evaluator.runEntry(replacementId!, 'en-US', signal);
+  expect((await card(replacementId!)).aiStatus).toBe('pending');
+  expect(finished.mock.calls).toEqual([[replacementId]]);
+}
+
 describe('CRM lead evaluation', () => {
   // The model gateway as the evaluator asks it (tests/setup/model-fake.ts):
   // each turn answers `verdict`. `abortable`: kept for the tests that stop
@@ -4560,6 +4613,25 @@ describe('CRM lead evaluation', () => {
     questions: ['有几个厂区要上线？'],
     enrich: [],
   };
+
+  for (const action of ['rerun', 'release'] as const) {
+    it.each(['success', 'failure'] as const)(
+      `ignores a late lead follow-up %s after ${action}`,
+      async (outcome) => {
+        const lead = await service.save(actor('rep'), 'leads', {
+          name: `Late lead ${action} ${outcome}`,
+          source: 'website',
+        });
+        await checkLateFollowUp(
+          LeadEvaluator,
+          lead.id,
+          follow,
+          outcome,
+          action,
+        );
+      },
+    );
+  }
 
   // A follow-up suggests the lead's own fields from its material as well as
   // the company's from the web: each cleaned to what the field takes, with
@@ -5923,6 +5995,20 @@ describe('CRM opportunity follow-up', () => {
     ],
     changes: [],
   };
+
+  it.each(['success', 'failure'] as const)(
+    'ignores a late opportunity follow-up %s after rerun',
+    async (outcome) => {
+      const { opportunity } = await deal(`Late deal ${outcome}`);
+      await checkLateFollowUp(
+        OpportunityEvaluator,
+        opportunity.id,
+        advance,
+        outcome,
+        'rerun',
+      );
+    },
+  );
 
   it('follows a deal up as its owner and applies an accepted advance', async () => {
     const enabled = vi

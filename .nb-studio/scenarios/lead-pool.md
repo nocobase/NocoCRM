@@ -10,6 +10,11 @@ function: Lead pool
     "expected": "The new lead has no owner and counts toward the pool."
   },
   {
+    "key": "lead-pool.release-during-followup",
+    "title": "Return a lead to the pool during an AI follow-up",
+    "expected": "The withdrawn card still says the lead returned to the pool. The conversation that requested the follow-up shows no success or failure message for it."
+  },
+  {
     "key": "lead-pool.recall",
     "title": "Recover a stalled lead automatically",
     "expected": "The warned owner's stalled lead returns to the pool when recall is enabled."
