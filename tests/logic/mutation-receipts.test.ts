@@ -1,8 +1,18 @@
 import path from 'node:path';
-import { describeMigration } from '@nocobase/app-testing/server';
+import { InMemoryCollectionMetadataStore } from '@nocobase/db';
+import {
+  describeMigration,
+  testDatabaseDialect,
+} from '@nocobase/app-testing/server';
 import { expect } from 'vitest';
 
 describeMigration('202611020002_create_mutation_receipts', {
+  // Keep the real schema, rollback snapshots and metadata diagnostics. The
+  // metadata catalog itself never needs to survive a SQLite restart here.
+  metadataStore:
+    testDatabaseDialect() === 'sqlite'
+      ? () => new InMemoryCollectionMetadataStore()
+      : undefined,
   sources: [
     {
       packageName: 'operation-receipts-test',

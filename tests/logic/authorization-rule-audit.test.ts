@@ -1,3 +1,4 @@
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { register } from 'tsx/esm/api';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -71,6 +72,7 @@ it('audits forwarded settings writes and records a default-access receipt only o
       },
     }).create,
     config: {
+      ...ephemeralDatabase,
       app: { publicOrigin: 'http://localhost' },
       audit: { enabled: true, transports: { capture: { driver: 'memory' } } },
       auth: { secret: 'test-auth-secret-at-least-32-characters' },

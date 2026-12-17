@@ -1,3 +1,4 @@
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect } from 'vitest';
 import { createAppTest } from '@nocobase/app-testing/server';
 import {
@@ -17,6 +18,7 @@ register();
 const test = createAppTest({
   createServer: createStandaloneServer,
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
     // Application change: a developer's SMTP_PASSWORD (.env.local) makes the

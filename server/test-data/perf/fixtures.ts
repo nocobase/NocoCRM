@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Row } from '@nocobase/db';
 import { definitions, type Entity } from '../../providers/crm/schema.js';
+import { volumes } from './volumes.js';
 
 export const seed = 1367;
 export const timestamp = '2026-12-17T10:00:00.000Z';
@@ -48,14 +49,6 @@ export interface Series {
   row: (index: number) => Row;
 }
 
-export const volumes = {
-  companies: 2000,
-  contacts: 6000,
-  leads: 10000,
-  opportunities: 6000,
-  tasks: 20000,
-  approvals: 400,
-};
 const contact = (i: number) => i % volumes.contacts;
 const company = (i: number) => id('companies', contact(i) % volumes.companies);
 const deal = (i: number) => id('opportunities', i % volumes.opportunities);

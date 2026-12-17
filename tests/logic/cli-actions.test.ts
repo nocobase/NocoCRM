@@ -3,6 +3,7 @@
 // answers it: the Agents plugin's one action gate is the CRM's
 // (server/providers/crm-agents/gate.ts), which holds the template's
 // `user/read` rule beside the CRM's own actions.
+import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import { register } from 'tsx/esm/api';
@@ -23,6 +24,7 @@ const test = createAppTest({
   scope: 'test',
   createServer: createStandaloneServer,
   config: {
+    ...ephemeralDatabase,
     app: { publicOrigin: 'http://localhost' },
     auth: { secret: 'test-auth-secret-at-least-32-characters' },
     // A developer's SMTP_PASSWORD (.env.local) makes the system mailer's
