@@ -9,6 +9,11 @@
 import { createApproval, relatedTables, testUserFactory } from '../shared.js';
 import { createHash } from 'node:crypto';
 import type { Application } from '@nocobase/app-server/application';
+import { apiDocsToken } from '@nocobase/app-server/router';
+import {
+  agentsToken,
+  AGENTS_VIEW_ACTION,
+} from '@nocobase/app-plugin-agents/server/tokens';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { createCrmUserRoleScope } from '../../providers/crm/user-roles.js';
 import { encodeRow } from '../../providers/crm/values.js';
@@ -31,7 +36,6 @@ import {
   COLLECTION_ACTION,
   recordAction,
 } from '../../providers/crm-agents/actions.js';
-import { heldActions } from '../../providers/crm-agents/gate.js';
 import { objectNames } from '../../routes/schemas/records.js';
 import {
   deletersOf,
@@ -53,7 +57,6 @@ import {
 } from './fixtures.js';
 import { relatedRows } from './related.js';
 import {
-  adminGrants,
   declarations,
   conditions as operationConditions,
 } from './declarations.js';
@@ -398,17 +401,88 @@ async function populate(
   return state;
 }
 
+async function documentedActions(app: Application) {
+  const document = await app.container.resolve(apiDocsToken).getDocument();
+  const actions = new Set<string>();
+  for (const item of Object.values(document.paths ?? {}))
+    for (const operation of Object.values(item ?? {})) {
+      const action = (operation as { 'x-cli'?: { action?: unknown } } | null)?.[
+        'x-cli'
+      ]?.action;
+      if (typeof action === 'string') actions.add(action);
+    }
+  return actions;
+}
+
 /** The business actions a person holds, `.related` where a record scope limits it. */
 async function grantsOf(
   app: Application,
   crm: CrmService,
   userId: string,
+  documented: ReadonlySet<string>,
 ): Promise<string[]> {
   const actor = crmActor(app.container.resolve(authorizationToken), {
     id: userId,
   });
+  const roles = await createCrmUserRoleScope(crm.authz).get(
+    userId,
+    crm.database.connection(),
+  );
+  const gate = await app.container.resolve(agentsToken).gate.allowed({
+    kind: 'user',
+    userId,
+    displayName: userId,
+  });
+  // Keep CRM capabilities without CLI commands (e.g. delete). Check each
+  // documented action once, before applying record scopes to either source.
+  const actions = new Set<string>();
+  const candidates = new Set(documented);
+  for (const key of gate) if (key.startsWith('crm.')) candidates.add(key);
+  // The scan also uses declarations for routes without a CLI action.
+  // Their administration labels can group several permissions (e.g.
+  // creating and deleting users). A sign-in-only action like colleagues
+  // stays in the gate's grants. Its declaration names the extra route check.
+  for (const { action } of declarations) {
+    if (!action || documented.has(action)) continue;
+    if (action.startsWith('page:')) candidates.add(action);
+    else if (
+      roles.includes('root') &&
+      (action.startsWith('settings:') || action === 'user/manage')
+    )
+      actions.add(action);
+  }
+  for (const action of candidates) {
+    // The Config plugin omits the settings type in its CLI actions, but
+    // its routes check the settings item even for callers outside Agents.
+    const resourceAction = action.startsWith('config.application/')
+      ? `settings:${action}`
+      : action;
+    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(resourceAction);
+    if (typed) {
+      if (
+        await actor.scope.can({
+          resource: { type: typed[1], id: typed[2] },
+          action: typed[3],
+        })
+      )
+        actions.add(action);
+    } else if (gate.has(action)) {
+      // The gate adds roster access even for callers outside the app.
+      if (action === AGENTS_VIEW_ACTION && !roles.length) continue;
+      actions.add(action);
+    }
+  }
+  // Human-only operations are declared separately from agent commands.
+  if (
+    !documented.has('crm.sales/sendWhatsApp') &&
+    (await capability(actor, 'sendWhatsApp'))
+  )
+    actions.add('crm.sales/sendWhatsApp');
+  if (!documented.has('crm.workspace/use') && actions.has('crm.search/view'))
+    actions.add('crm.workspace/use');
+
   const grants: string[] = [];
-  for (const action of [...(await heldActions(crm, userId))].sort()) {
+  for (const action of actions) {
     const verb = action.split('/')[1] as keyof typeof COLLECTION_ACTION;
     const entity = QUALITY_ENTITIES.find(
       (e) => recordAction(e, verb) === action,
@@ -420,26 +494,7 @@ async function grantsOf(
     const access = await conditions(actor, entity, COLLECTION_ACTION[verb]);
     grants.push(access.scope === true ? action : `${action}.related`);
   }
-  // Sending WhatsApp messages is a human capability outside the agent gate.
-  if (await capability(actor, 'sendWhatsApp'))
-    grants.push('crm.sales/sendWhatsApp');
-  if (grants.includes('crm.search/view')) grants.push('crm.workspace/use');
-  for (const page of ['mail.workspace', 'crm-whatsapp']) {
-    if (
-      await actor.scope.can({
-        resource: { type: 'page', id: page },
-        action: 'access',
-      })
-    )
-      grants.push(`page:${page}/access`);
-  }
-  // System settings belong to the root identity on this permission ladder.
-  const roles = await createCrmUserRoleScope(crm.authz).get(
-    userId,
-    crm.database.connection(),
-  );
-  if (roles.includes('root')) grants.push(...adminGrants);
-  return grants;
+  return grants.sort();
 }
 
 async function manifestOf(
@@ -447,6 +502,7 @@ async function manifestOf(
   crm: CrmService,
   state: QualityState,
 ): Promise<QualityManifest> {
+  const documented = await documentedActions(app);
   const identities: ManifestIdentity[] = [];
   for (const spec of QUALITY_IDENTITIES) {
     const name = username(spec.key);
@@ -458,7 +514,7 @@ async function manifestOf(
       source: 'generated',
       purpose: spec.purpose,
       signIn: { email: emailOf(name) },
-      grants: await grantsOf(app, crm, state.identities[spec.key]),
+      grants: await grantsOf(app, crm, state.identities[spec.key], documented),
     });
   }
   const entities: QualityManifest['entities'] = {};

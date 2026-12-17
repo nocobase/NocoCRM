@@ -1,6 +1,8 @@
-// Operations without an x-cli.action. Put specific exceptions before a
-// broader plugin prefix. These describe access, they never grant it.
+// Operations without a business action (including sign-in alone). Put specific
+// exceptions before a broader plugin prefix. These describe access, never grant it.
 export const declarations = [
+  // The caller gate includes colleagues for everyone, but CrmService.users checks lead access.
+  { on: ['GET /api/colleagues'], action: 'crm.leads/view' },
   { on: ['GET /api/whatsapp/numbers'], action: 'page:crm-whatsapp/access' },
   { on: ['DELETE /api/leads/{leadId}'], action: 'crm.leads/delete' },
   { on: ['GET /api/leads/export'], action: 'crm.sales/export' },
@@ -308,29 +310,6 @@ export const declarations = [
     reason: 'CLI and runner downloads any signed-in person may fetch',
   },
   { on: ['/api/agents*'], action: 'settings:agents/manage' },
-];
-export const adminGrants = [
-  'settings:crm/manage',
-  'user/manage',
-  'settings:authorization.permission-sets/manage',
-  'settings:authorization.permission-sets/read',
-  'settings:apiKeys/manage',
-  'settings:notification/manage',
-  'settings:scheduler.schedules/read',
-  'settings:scheduler.schedules/manage',
-  'page:database-explorer/access',
-  'settings:file-storage/manage',
-  'settings:foundation.plugins/read',
-  'settings:demo-mode/manage',
-  'settings:authentication.settings/read',
-  'settings:agents/manage',
-  'config.application/read',
-  'config.application/update',
-  'mail:mail.management/view',
-  'mail:mail.management/process',
-  'settings:mail.admin/read',
-  'settings:mail.admin/manage',
-  'agents.agents/view',
 ];
 export const conditions = [
   {

@@ -153,8 +153,12 @@ export function bindRelated(
         break;
       }
       case 'mailAccounts':
-        protect(repOnly, repOnly, '/api/mail/accounts', 'personal', [
-          '/api/mail/accounts*',
+        protect(repOnly, repOnly, '/api/mail/accounts');
+        // Personal mail stays private. Team mail and Mail settings expose
+        // account details through their own administrator permissions.
+        protect(admin, [], '/api/mail/management/accounts', 'record-action', [
+          'GET /api/mail/management/*',
+          'GET /api/mail/settings/accounts*',
         ]);
         break;
       case 'mailMessages':
@@ -162,14 +166,17 @@ export function bindRelated(
           repOnly,
           repOnly,
           `/api/mail/accounts/${values.accountId}/messages/${id}`,
-          'personal',
-          ['/api/mail/accounts*'],
+        );
+        protect(
+          admin,
+          [],
+          `/api/mail/management/accounts/${values.accountId}/messages/${id}`,
+          'record-action',
+          ['GET /api/mail/management/*'],
         );
         break;
       case 'crmWaNumbers':
-        protect(readers, [], '/api/whatsapp/numbers', 'record-action', [
-          '/api/whatsapp/numbers*',
-        ]);
+        protect(readers, [], '/api/whatsapp/numbers', 'record-action');
         break;
       case 'crmWaConversations':
         protect(
