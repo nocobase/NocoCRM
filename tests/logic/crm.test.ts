@@ -5054,7 +5054,11 @@ describe('CRM lead capture', () => {
 
 // Retire the card during the model call, after runEntry checked its status.
 async function checkLateFollowUp(
-  Evaluator: typeof LeadEvaluator | typeof OpportunityEvaluator,
+  Evaluator:
+    | typeof LeadEvaluator
+    | typeof OpportunityEvaluator
+    | typeof TaskPreparer
+    | typeof ApprovalReviewer,
   recordId: string,
   verdict: unknown,
   outcome: 'success' | 'failure',
@@ -7997,23 +8001,44 @@ describe('CRM opportunity follow-up', () => {
       enabled.mockRestore();
     }
   });
+  const review = {
+    recommendation: 'conditional',
+    summary: '值得争取，但 8 折太宽。',
+    asked: '一期 42 万打 8 折，比 9 折上限多让 4.2 万。',
+    reasons: ['对手低 20%（A1）'],
+    together: null,
+    precedents: '没有先例。',
+    risks: ['回款'],
+    missing: [],
+    conditions: '最多 85 折',
+    comment: '同意 85 折，请按此和客户谈。',
+  };
+  it.each(['success', 'failure'] as const)(
+    'ignores a late review %s after rerun',
+    async (outcome) => {
+      const { opportunity } = await deal('Review rerun');
+      const approval = await service.save(actor('rep'), 'approvals', {
+        name: 'Discount',
+        opportunityId: opportunity.id,
+        topic: 'discount',
+        approverId: 'manager',
+      });
+      await service.approvalAction(actor('rep'), approval.id, 'submit');
+      await checkLateFollowUp(
+        ApprovalReviewer,
+        approval.id,
+        review,
+        outcome,
+        'rerun',
+      );
+    },
+  );
+
   it('reviews a submitted approval for its approver, who decides on the review', async () => {
     const enabled = vi
       .spyOn(service, 'assistantEnabled')
       .mockResolvedValue(true);
     try {
-      const review = {
-        recommendation: 'conditional',
-        summary: '值得争取，但 8 折太宽。',
-        asked: '一期 42 万打 8 折，比 9 折上限多让 4.2 万。',
-        reasons: ['对手低 20%（A1）'],
-        together: null,
-        precedents: '没有先例。',
-        risks: ['回款'],
-        missing: [],
-        conditions: '最多 85 折',
-        comment: '同意 85 折，请按此和客户谈。',
-      };
       const container = new ServiceContainer();
       const { prompts } = fakeModel(container, review);
       const reviewer = new ApprovalReviewer(service, container);
@@ -14403,21 +14428,44 @@ describe('agents and plans', () => {
 });
 
 describe('task preparation', () => {
+  const preparation = {
+    summary: 'Agree the date of the pilot.',
+    brief: 'They asked for a quote last week and liked it.',
+    people: [{ name: 'Lin Yue', note: 'Decision maker, cares about cost' }],
+    company: 'Opened a plant in Suzhou (https://example.com/news)',
+    questions: ['Who signs the order?'],
+    bring: ['The quote'],
+    risks: ['A competitor is cheaper'],
+    agenda: ['Recap the quote', 'Agree the pilot date'],
+  };
+  it.each(['success', 'failure'] as const)(
+    'ignores a late preparation %s after rerun',
+    async (outcome) => {
+      const company = await service.save(actor('rep'), 'companies', {
+        name: 'Preparation rerun',
+        ownerId: 'rep',
+      });
+      const task = await service.save(actor('rep'), 'tasks', {
+        name: 'Pilot call',
+        companyId: company.id,
+        ownerId: 'rep',
+        dueAt: new Date(Date.now() + 3600000).toISOString(),
+      });
+      await checkLateFollowUp(
+        TaskPreparer,
+        task.id,
+        preparation,
+        outcome,
+        'rerun',
+      );
+    },
+  );
+
   it("prepares a task for the people doing it alone, who write it into the task's description", async () => {
     const enabled = vi
       .spyOn(service, 'assistantEnabled')
       .mockResolvedValue(true);
     try {
-      const preparation = {
-        summary: 'Agree the date of the pilot.',
-        brief: 'They asked for a quote last week and liked it.',
-        people: [{ name: 'Lin Yue', note: 'Decision maker, cares about cost' }],
-        company: 'Opened a plant in Suzhou (https://example.com/news)',
-        questions: ['Who signs the order?'],
-        bring: ['The quote'],
-        risks: ['A competitor is cheaper'],
-        agenda: ['Recap the quote', 'Agree the pilot date'],
-      };
       const container = new ServiceContainer();
       const { prompts } = fakeModel(container, preparation);
       const preparer = new TaskPreparer(service, container);

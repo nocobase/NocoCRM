@@ -1,20 +1,14 @@
-import { loggingToken } from '@nocobase/app-server/logging';
+import { askCapture, captureInput, requireCapture } from './ai-capture.js';
 import type { Row } from '@nocobase/db';
 import type { ServiceResolver } from '@nocobase/service-provider';
 import { z } from 'zod';
-import {
-  jsonIn,
-  modelFailure,
-  openSession,
-  readWorkSkills,
-} from './ai-model.js';
+import { jsonIn } from './ai-model.js';
 import {
   captureFields,
   captureLabels,
   captureRequest,
   todayIn,
 } from './form-capture.js';
-import { settingsGuidance } from './guidance.js';
 import { normalizePhone } from './phone.js';
 import { findDuplicates, type FoundDuplicate } from './lead-merge.js';
 import { capability, conditions, type Actor } from './authorization.js';
@@ -34,7 +28,6 @@ import {
   toText,
 } from './schema.js';
 import type { CrmService } from './service.js';
-import { captureOn } from './agents.js';
 
 // "New lead" with the AI: a salesperson pastes what they have (an email, a
 // chat, notes from a trade fair) and the CRM assistant turns it into one
@@ -273,19 +266,11 @@ export async function captureLeads(
   timeZone: string,
 ): Promise<{ leads: CapturedLead[]; reply?: string }> {
   await conditions(actor, 'leads', 'create');
-  const input = object(body);
-  const pasted = toText(input.text ?? '').trim();
-  if (!pasted) throw new CrmError('required', 400, 'text');
-  if (pasted.length > LONG_TEXT_LIMIT)
-    throw new CrmError('invalidInput', 400, 'text');
-  // An adjustment: the user's instruction and the leads as they stand.
-  const instruction = toText(input.instruction ?? '').trim();
-  if (instruction.length > TEXT_LIMIT * 4)
-    throw new CrmError('invalidInput', 400, 'instruction');
+  const { input, pasted, instruction, adjusting } = captureInput(body);
   const current = currentLeads(input.leads);
   if (instruction && !current.length)
     throw new CrmError('required', 400, 'leads');
-  const adjusting = Boolean(instruction);
+
   // The CRM's AI language, which the reply is written in.
   const settings = await service.settings();
   const language = settings.aiLanguage;
@@ -324,47 +309,28 @@ export async function captureLeads(
     ref,
     values: owners.length ? { ...values, ownerId: ownerName(ownerId) } : values,
   }));
-  if (!(await service.assistantEnabled()))
-    throw new CrmError('assistantUnavailable', 409);
-  if (!(await captureOn(service, 'leads')))
-    throw new CrmError('captureOff', 409);
-  const session = await openSession(container, {
+  await requireCapture(service, 'leads');
+  const answer = await askCapture(
+    container,
+    settings,
     timeZone,
-    guidance: settingsGuidance(settings),
-    // The form capture's model and instructions, and the skills chosen
-    // for it (its method skill, form-capture, by default).
-    work: 'capture',
-    method: await readWorkSkills(container, 'capture'),
-  });
-  if (!session) throw new CrmError('assistantUnavailable', 409);
-  const logger = container.resolve(loggingToken).getLogger('crm-lead-capture');
-  let answer: z.infer<typeof answerShape> | null;
-  try {
-    answer = await session.askJson(
-      captureRequest({
-        task: adjusting ? ADJUST_TASK : TASK,
-        language,
-        context: {
-          fields,
-          ...(owners.length
-            ? { records: { users: owners.map((o) => o.name) } }
-            : {}),
-          ...(adjusting ? { form } : {}),
-          today: todayIn(timeZone),
-        },
-        material: pasted,
-        ...(adjusting ? { instruction } : {}),
-      }),
-      answerShape,
-      AbortSignal.timeout(120_000),
-    );
-  } catch (error) {
-    throw modelFailure(error, 'captureFailed');
-  }
-  if (!answer) {
-    logger.warn('lead capture returned no usable leads');
-    throw new CrmError('captureFailed', 502);
-  }
+    'lead',
+    answerShape,
+    captureRequest({
+      task: adjusting ? ADJUST_TASK : TASK,
+      language,
+      context: {
+        fields,
+        ...(owners.length
+          ? { records: { users: owners.map((o) => o.name) } }
+          : {}),
+        ...(adjusting ? { form } : {}),
+        today: todayIn(timeZone),
+      },
+      material: pasted,
+      ...(adjusting ? { instruction } : {}),
+    }),
+  );
 
   const byRef = new Map(current.map((lead) => [toText(lead.ref), lead]));
   const leads: CapturedLead[] = [];

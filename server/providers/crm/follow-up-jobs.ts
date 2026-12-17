@@ -77,6 +77,7 @@ export async function markStarted(
       ),
     })
     .where('id', '=', entryId)
+    .where('aiStatus', '=', 'running')
     .execute();
 }
 
