@@ -574,3 +574,21 @@ overrides:
   better-sqlite3: 13.0.3
   # Agents beta.26 pins the AI SDK release set; Ollama must use the same utilities.
   'ollama-ai-provider-v2>@ai-sdk/provider-utils': 5.0.54
+  # The deployment installs production dependencies again without the source lockfile.
+  'officeparser>pdfjs-dist': 6.2.108
+  'tar@7': 8.0.2
+  'undici@7': 7.30.1
+  'ws@8': 8.23.0
+  'source-map-js@1': 1.2.2
+  'dompurify@3': 3.5.0
+  '@modelcontextprotocol/sdk@1': 1.32.0
+  'systeminformation@5': 5.33.16
+  # Keep the deployment on the same tar 8 callers as the versioned patches below.
+  '@nocobase/app-cli-distribution>@nocobase/app-cli-client': 0.1.0-beta.32
+  '@nocobase/backup': 0.1.0-beta.1
+
+# Remove these adapters when the upstream CLI and backup packages support tar 8.
+patchedDependencies:
+  '@nocobase/app-cli-client@0.1.0-beta.32': patches/@nocobase__app-cli-client@0.1.0-beta.32.patch
+  '@nocobase/app-cli@1.0.0-beta.48': patches/@nocobase__app-cli@1.0.0-beta.48.patch
+  '@nocobase/backup@0.1.0-beta.1': patches/@nocobase__backup@0.1.0-beta.1.patch
