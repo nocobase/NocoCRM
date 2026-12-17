@@ -8,14 +8,8 @@ import {
   useNoteHistoryEntry,
 } from '../components/crm/page-history.js';
 import { MoneyField } from '../components/crm/money-field.js';
-import { RecordWhatsAppPanel } from '../components/crm/whatsapp/record-tab.js';
-import {
-  PrepFeedEntry,
-  PrepPanel,
-  type PrepEntry,
-} from '../components/crm/task-preparation.js';
+import { type PrepEntry } from '../components/crm/task-preparation.js';
 import { fieldLabelKey, linkOf, toText } from '../components/crm/api.js';
-import { TaskCards } from '../components/crm/task-list.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
 import { MentionTextarea } from '../components/crm/mention-textarea.js';
 import {
@@ -150,14 +144,11 @@ import {
   Status,
   Value,
 } from '../components/crm/common.js';
-import { RecordForm } from '../components/crm/form.js';
 import {
   EvaluateButton,
   EvaluationStatus,
   EvaluationFeedEntry,
-  VerdictPanel,
-  type EvaluationEntry,
-} from '../components/crm/lead-evaluation.js';
+} from '../components/crm/evaluation-status.js';
 import {
   ClaimButton,
   PoolTag,
@@ -192,9 +183,6 @@ import { InlineField } from '../components/crm/inline.js';
 import { useAnnounceRecord } from '../components/crm/current-record.js';
 import { ConfirmDialog } from '../components/crm/confirm-dialog.js';
 import { useRecordBreadcrumb } from '../components/crm/record-breadcrumb.js';
-import { ConvertDialog } from '../components/crm/conversion.js';
-import { LeadDuplicates } from '../components/crm/lead-merge.js';
-import { RecordMailPanel } from '../components/crm/record-mail.js';
 import { useColleaguesMail } from '../components/crm/colleagues-mail.js';
 import {
   emailsOf,
@@ -202,12 +190,51 @@ import {
   useRecordMessages,
 } from '../components/crm/mail.js';
 import type { MailTarget } from '../../server/providers/crm/mail-target.js';
-import {
-  ReviewFeedEntry,
-  ReviewPanel,
-  type ReviewEntry,
-} from '../components/crm/approval-review.js';
+import { type ReviewEntry } from '../components/crm/approval-review.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
+import { deferred } from '../components/crm/deferred.js';
+
+import type { EvaluationEntry } from '../components/crm/lead-evaluation.js';
+const VerdictPanel = deferred(
+  async () =>
+    (await import('../components/crm/lead-evaluation.js')).VerdictPanel,
+);
+const RecordWhatsAppPanel = deferred(
+  async () =>
+    (await import('../components/crm/whatsapp/record-tab.js'))
+      .RecordWhatsAppPanel,
+);
+const PrepFeedEntry = deferred(
+  async () =>
+    (await import('../components/crm/task-preparation.js')).PrepFeedEntry,
+);
+const PrepPanel = deferred(
+  async () => (await import('../components/crm/task-preparation.js')).PrepPanel,
+);
+const TaskCards = deferred(
+  async () => (await import('../components/crm/task-list.js')).TaskCards,
+);
+const RecordForm = deferred(
+  async () => (await import('../components/crm/form.js')).RecordForm,
+);
+const ConvertDialog = deferred(
+  async () => (await import('../components/crm/conversion.js')).ConvertDialog,
+);
+const LeadDuplicates = deferred(
+  async () => (await import('../components/crm/lead-merge.js')).LeadDuplicates,
+);
+const RecordMailPanel = deferred(
+  async () =>
+    (await import('../components/crm/record-mail.js')).RecordMailPanel,
+);
+const ReviewFeedEntry = deferred(
+  async () =>
+    (await import('../components/crm/approval-review.js')).ReviewFeedEntry,
+);
+const ReviewPanel = deferred(
+  async () =>
+    (await import('../components/crm/approval-review.js')).ReviewPanel,
+);
 
 const drawerEntities: Entity[] = [
   'leads',

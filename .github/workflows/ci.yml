@@ -47,8 +47,7 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          # The seed provider checks the database name before writing, even
-          # when the test harness gives each case a separate schema.
+          # The fixture isolates schemas, but quality data also requires a dedicated test database.
           POSTGRES_DB: test_nococrm
           POSTGRES_PASSWORD: postgres
         ports:

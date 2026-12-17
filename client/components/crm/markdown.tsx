@@ -2,8 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ReactElement } from 'react';
 import { SafeImage } from '../safe-image.js';
-import { keepLineBreaks } from './line-breaks.js';
-import { MENTION_CLASS } from './mentions.js';
+import { keepLineBreaks, MENTION_CLASS } from './line-breaks.js';
 
 // Markdown rendered with the application's typography: the assistant's
 // replies and Markdown attachments. HTML inside the text is escaped rather

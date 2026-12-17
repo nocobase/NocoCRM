@@ -33,6 +33,16 @@ function: CSV imports
     "key": "imports.rollback",
     "title": "Reject a partially invalid import",
     "expected": "No row from the failed file appears in the list."
+  },
+  {
+    "key": "imports.preview-gaps",
+    "title": "Preview a spreadsheet whose rows leave some cells empty",
+    "expected": "Each value in the preview sits under its own column heading and the empty cells stay blank."
+  },
+  {
+    "key": "imports.bad-file",
+    "title": "Try to import a file the import cannot take",
+    "expected": "The dialog says what is wrong, such as an unknown column, too many rows or unreadable cells, and no preview or record appears."
   }
 ]
 ```

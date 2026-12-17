@@ -267,10 +267,6 @@ const wording = {
       'Whether the email was sent could not be confirmed. Check your mailbox before sending again.',
       '无法确认邮件是否已发出，请先到邮箱里确认，再决定是否重发。',
     ],
-    failed: [
-      'The email could not be sent. Check the delivery result in your mailbox.',
-      '邮件没有发出，请到邮箱查看发送结果。',
-    ],
     logFailed: [
       'The email was sent, but what was to follow it could not be done. Refresh and try again.',
       '邮件已发出，但后续操作没有完成，请刷新后重试。',
@@ -782,18 +778,9 @@ const wording = {
     openComposer: ['Edit in the mail composer', '在邮件窗口中编辑'],
     // Beside the recipients: the copy line, drawn once asked for.
     addCc: ['Cc', '抄送'],
-    // "Accept all" with the draft not ready to go.
-    notReady: [
-      'Fill in a recipient, the subject and the message first.',
-      '请先填写收件人、主题和正文。',
-    ],
     noMailbox: [
       'Connect a mailbox to send it from here; for now, copy the draft.',
       '连接邮箱后可直接在这里发送；现在可以先复制草稿。',
-    ],
-    noIdentity: [
-      'This mailbox has no address it may send from.',
-      '这个邮箱没有可用于发送的地址。',
     ],
   },
   // A new approval's quick dialog, laid out as a new task's.
@@ -3675,6 +3662,30 @@ const wording = {
     demoAccounts: [
       'The demo accounts could not be created.',
       '无法创建演示账号。',
+    ],
+    // An email step's send (email-step.tsx): the draft not ready to go,
+    // a mailbox with no address it may send from, the provider refusing it.
+    emailNotReady: [
+      'Fill in a recipient, the subject and the message first.',
+      '请先填写收件人、主题和正文。',
+    ],
+    noSendIdentity: [
+      'This mailbox has no address it may send from.',
+      '这个邮箱没有可用于发送的地址。',
+    ],
+    mailNotSent: [
+      'The email could not be sent. Check the delivery result in your mailbox.',
+      '邮件没有发出，请到邮箱查看发送结果。',
+    ],
+    // A CSV file the import cannot take (import-export.tsx).
+    importTooLarge: ['The file exceeds 5 MB.', '文件超过 5 MB。'],
+    importColumns: [
+      'Each column header must be a field key, used once. Download the template to see them.',
+      '表头须为字段键且不能重复，可下载模板查看。',
+    ],
+    invalidCsv: [
+      "The file can't be read: each row needs as many cells as the header, and array fields need valid JSON.",
+      '文件无法读取：每行的单元格数须与表头一致，数组字段须为有效的 JSON。',
     ],
   },
 } as const;

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useToaster } from '@nocobase/app-client';
+import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { focusSignal, takeSignalFocus } from './signal-focus.js';
 import { ChevronRight, ExternalLink, Sparkles, Star } from 'lucide-react';
 import { Spinner } from '../ui/spinner.js';
@@ -19,6 +21,7 @@ import {
 import { InfoGroup, InfoRow } from '../../pages/crm-detail.js';
 import { ErrorNotice, Loading } from './common.js';
 import {
+  errorCode,
   localDate,
   toText,
   useCrmApi,
@@ -638,12 +641,25 @@ export function WatchButton({
   const path = `companies/${companyId}/signals`;
   const { data } = useLatest(companyId);
   const [busy, setBusy] = useState(false);
+  const toaster = useToaster();
   if (!data?.canEdit) return null;
   const toggle = async (): Promise<void> => {
     setBusy(true);
     try {
       await api(`${path}/watch`, 'PUT', { watched: !data.watched });
       await refreshSignals();
+    } catch (cause) {
+      // The button keeps its state; a toast says why it did not change.
+      // Demo Mode reports its own refusal.
+      if (!isDemoReadOnlyError(cause))
+        toaster.show({
+          type: 'error',
+          title: toText(
+            text(`errors.${errorCode(cause).code}`, {
+              defaultValue: text('errors.serverError'),
+            }),
+          ),
+        });
     } finally {
       setBusy(false);
     }

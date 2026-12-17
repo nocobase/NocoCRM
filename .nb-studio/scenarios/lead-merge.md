@@ -29,6 +29,12 @@ function: Duplicate leads
     "title": "A representative merges duplicate leads only when they may edit them",
     "expected": "A sales representative merges two duplicate leads they own into one; when the duplicate belongs to a colleague, merging is not offered or is refused and both leads stay; a sales manager can merge them.",
     "permission": true
+  },
+  {
+    "key": "lead-merge.owner-scope",
+    "title": "A user who may edit every lead but not assign leads merges a colleague's duplicate",
+    "expected": "With a permission set that lets a sales representative edit all leads but does not grant Assign, the representative merges their lead with a colleague's duplicate, cannot pick the colleague as owner, and the kept lead shows its own owner afterwards; a sales manager, who may edit all leads and assign them, can pick the colleague and the kept lead shows the colleague as owner.",
+    "permission": true
   }
 ]
 ```

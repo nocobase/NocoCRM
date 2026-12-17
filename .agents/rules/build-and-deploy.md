@@ -6,6 +6,10 @@ Read this before changing the build, packing a deployment archive, setting `CDN_
 
 Keep `types: ["node"]` in the client `tsconfig.json`. Shared contracts from database and lifecycle packages resolve to their TypeScript sources in a workspace and require Node.js declarations during typechecking. Declare that requirement explicitly instead of relying on unrelated plugin imports to load the declarations; type-only imports still disappear from the browser bundle.
 
+## CRM locale bundles
+
+Keep the build-only `crm-locale-split` plugin in `vite.config.ts` when upgrading the template. The source dictionary stores translations in pairs. Load it with Vite's module runner only when a CRM locale is requested and emit just the requested language. Keep the plugin translations grouped by requested language. Leave authentication separate because its English error strings are imported at startup. The isolated asset URL tests also use the config, in a project without the CRM source tree.
+
 ## CDN assets at build time
 
 `CDN_BASE_URL` sets Vite's `base` only during a production build: `CDN_BASE_URL=https://cdn.example.com/my-app/v1/ pnpm build`. Use a full HTTPS URL ending in `/`; unset, empty or whitespace-only values keep the default `./`. `pnpm build` reads it from the process environment, then `.env.local`, then `.env`; development ignores it and continues using `APP_BASE_PATH`. It is a build parameter, absent from `config variables` and `dist/variables.json`, with no `config.yml` setting. Changing it requires rebuilding.

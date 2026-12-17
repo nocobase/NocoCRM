@@ -1,6 +1,10 @@
 import { useSyncServerLocale } from '@nocobase/app-plugin-i18n/client';
 import {
   Fragment,
+  lazy,
+  Suspense,
+  useState,
+  type ComponentProps,
   useMemo,
   type CSSProperties,
   type ReactElement,
@@ -43,13 +47,14 @@ import {
 } from '../components/crm/waiting-count.js';
 import { useCrmText } from '../components/crm/api.js';
 import { useMailUnreadCount } from '../components/crm/mail-unread.js';
-import { AssistantDock } from '../components/crm/assistant-dock.js';
-import { AgentPanel } from '../components/crm/agent-chat/panel.js';
+import { useChatPanel } from '@nocobase/app-plugin-agents/client/chat';
+import { useGlobalSearch } from '../components/crm/global-search-state.js';
+import { hideAssistantDock } from '../components/crm/dock-visibility.js';
+import { useIsMobile } from '#hooks/use-mobile';
 import {
-  GlobalSearchDialog,
   SearchHeaderButton,
   SearchNavButton,
-} from '../components/crm/search-dialog.js';
+} from '../components/crm/search-buttons.js';
 import { AppBrand } from './components/app-brand.js';
 import { HeaderActions } from './components/header-actions.js';
 import { AppSidebarFooter } from './components/sidebar-footer.js';
@@ -132,32 +137,6 @@ export function AppLayout({
   // Application change: the template's brand tint and watermark on the
   // overview alone; the record pages keep a plain ground.
   const brandSurface = pathname === '/';
-  // Application change: the count beside the inbox in the menu and in the
-  // tab's title.
-  const inbox = useInboxCount();
-  // And beside Approvals, those waiting on the reader's decision.
-  const toDecide = useApprovalsToDecide();
-  // And beside Tasks, the reader's due by the end of today, overdue too.
-  const tasksDue = useTasksDue();
-  // And beside Auto follow-up, the four agents' runs under way, as a live
-  // badge.
-  const running = useRunningAgents();
-  const { text: crmText } = useCrmText();
-  const runningCount = Object.values(running).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
-  const runningBadges: Record<string, NavigationBadge> =
-    runningCount > 0
-      ? {
-          'crm-agents': {
-            count: runningCount,
-            live: true as const,
-            hint: crmText('agents.runningHint', { count: runningCount }),
-          },
-        }
-      : {};
-  const unreadMail = useMailUnreadCount();
   // A page within the theme's maximum content width unless its route spans the whole column (`layout: 'fullWidth'`).
   const fullWidth = useMemo(
     () =>
@@ -206,24 +185,21 @@ export function AppLayout({
               {/* Application change: in the business menu, Search under the
                   overview in the collapsed sidebar, which opens the global
                   search's dialog (search-dialog.tsx), and the CRM's counts. */}
-              <NavigationMenu
-                items={menuItems}
-                label={navigationLabel}
-                selectedKey={selectedKey}
-                sections
-                after={inSettings ? undefined : { home: <SearchNavButton /> }}
-                badges={
-                  inSettings
-                    ? undefined
-                    : {
-                        inbox,
-                        'crm-tasks': tasksDue,
-                        'crm-approvals': toDecide,
-                        ...runningBadges,
-                        'crm-mail': unreadMail,
-                      }
-                }
-              />
+              {inSettings ? (
+                <NavigationMenu
+                  items={menuItems}
+                  label={navigationLabel}
+                  selectedKey={selectedKey}
+                  sections
+                />
+              ) : (
+                <BusinessMenu
+                  items={menuItems}
+                  label={navigationLabel}
+                  selectedKey={selectedKey}
+                  sections
+                />
+              )}
             </AppSidebar>
             {/* Application change: crm-page-main lets the assistant panel push header and page aside (styles.css). */}
             <div className='crm-page-main flex min-w-0 flex-1 flex-col'>
@@ -257,7 +233,7 @@ export function AppLayout({
               </LayoutHeader>
               {/* Application change: the global search's dialog, which ⌘K or
                   the menu's Search opens (search-dialog.tsx). */}
-              <GlobalSearchDialog />
+              <SearchHost />
               {/* The content row: the page, and beside it the asides plugins register (such as the Agent panel),
             which take the width they need while the page narrows. */}
               <div className='relative flex min-h-0 flex-1'>
@@ -294,14 +270,14 @@ export function AppLayout({
                   </div>
                   {/* Application change: the assistant's entry, floating over
                       the bottom of this column (assistant-dock.tsx). */}
-                  <AssistantDock />
+                  <DockHost pathname={pathname} />
                 </main>
                 <AppAsideOutlet />
                 {/* Application change: the assistant's panel, inside the
                     Agents plugin's chat state that wraps this layout, where
                     the header button and the dock read it too
                     (agent-chat/panel.tsx). */}
-                <AgentPanel />
+                <PanelHost />
               </div>
             </div>
             {hasPersonalSettings && <PersonalSettingsDialog />}
@@ -320,4 +296,99 @@ function RememberSettingsReturn({
   // The layout's own answer for this location, so a page the application owns under a disabled surface is remembered.
   useRememberSettingsReturn(() => inSettings);
   return null;
+}
+
+// Application change: settings have a separate menu. Mount polling and
+// realtime subscriptions only for the menu that renders their badges.
+function BusinessMenu(
+  props: ComponentProps<typeof NavigationMenu>,
+): ReactElement {
+  // Application change: the count beside the inbox in the menu and in the
+  // tab's title.
+  const inbox = useInboxCount();
+  // And beside Approvals, those waiting on the reader's decision.
+  const toDecide = useApprovalsToDecide();
+  // And beside Tasks, the reader's due by the end of today, overdue too.
+  const tasksDue = useTasksDue();
+  // And beside Auto follow-up, the four agents' runs under way, as a live
+  // badge.
+  const running = useRunningAgents();
+  const { text: crmText } = useCrmText();
+  const runningCount = Object.values(running).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+  const runningBadges: Record<string, NavigationBadge> =
+    runningCount > 0
+      ? {
+          'crm-agents': {
+            count: runningCount,
+            live: true as const,
+            hint: crmText('agents.runningHint', { count: runningCount }),
+          },
+        }
+      : {};
+  const unreadMail = useMailUnreadCount();
+
+  return (
+    <NavigationMenu
+      {...props}
+      after={{ home: <SearchNavButton /> }}
+      badges={{
+        inbox,
+        'crm-tasks': tasksDue,
+        'crm-approvals': toDecide,
+        ...runningBadges,
+        'crm-mail': unreadMail,
+      }}
+    />
+  );
+}
+
+const AgentPanel = lazy(async () => ({
+  default: (await import('../components/crm/agent-chat/panel.js')).AgentPanel,
+}));
+const SearchDialog = lazy(async () => ({
+  default: (await import('../components/crm/search-dialog.js'))
+    .GlobalSearchDialog,
+}));
+const AssistantDock = lazy(async () => ({
+  default: (await import('../components/crm/assistant-dock.js')).AssistantDock,
+}));
+
+function PanelHost() {
+  const { open } = useChatPanel();
+  return open ? (
+    <Suspense fallback={null}>
+      <AgentPanel />
+    </Suspense>
+  ) : null;
+}
+
+function SearchHost() {
+  const search = useGlobalSearch();
+  const [loaded, setLoaded] = useState(false);
+  if (search?.open && !loaded) setLoaded(true);
+  // Keep the shortcut target before the first open, and the dialog after
+  // that for focus restoration and its exit animation.
+  return (
+    <>
+      <span data-crm-search-host hidden />
+      {loaded && (
+        <Suspense fallback={null}>
+          <SearchDialog />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+function DockHost({ pathname }: { pathname: string }) {
+  const mobile = useIsMobile();
+  if (mobile || hideAssistantDock(pathname)) return null;
+  return (
+    <Suspense fallback={null}>
+      <AssistantDock />
+    </Suspense>
+  );
 }

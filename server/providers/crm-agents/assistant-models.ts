@@ -11,7 +11,7 @@ import { chatModels } from './work-agents.js';
 // when none picked is offered any more, every model is, so a conversation
 // always has one.
 
-const ASSISTANT_MODELS = 'ai-assistant-models';
+export const ASSISTANT_MODELS = 'ai-assistant-models';
 
 // A model as the Agents plugin names it in a conversation's configuration.
 export const modelKeyOf = (model: {
@@ -36,8 +36,10 @@ export async function assistantModelSetting(
     .where('id', '=', ASSISTANT_MODELS)
     .executeTakeFirst()
     .catch(() => undefined);
-  const raw: unknown =
-    typeof row?.value === 'string' ? JSON.parse(row.value) : row?.value;
+  return parseAssistantSetting(row?.value);
+}
+export function parseAssistantSetting(input: unknown): AssistantModelSetting {
+  const raw: unknown = typeof input === 'string' ? JSON.parse(input) : input;
   const value = (raw ?? {}) as Partial<AssistantModelSetting>;
   return {
     models: Array.isArray(value.models)
@@ -59,6 +61,12 @@ export async function assistantModels(
   const setting = database
     ? await assistantModelSetting(database)
     : { models: [], defaultModel: null };
+  return offeredModels(offered, setting);
+}
+export function offeredModels(
+  offered: string[],
+  setting: AssistantModelSetting,
+): string[] {
   const picked = offered.filter((key) => setting.models.includes(key));
   const models = picked.length ? picked : offered;
   const first =

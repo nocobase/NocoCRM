@@ -38,14 +38,21 @@ export async function lastExchanges(
   const link = TASK_LINK[entity];
   const tasks = await query
     .selectFrom('crmTasks')
-    .select([link, 'completedAt'])
+    .select((eb) => [link, eb.fn.max('completedAt').as('completedAt')])
+    .groupBy(link)
     .where('status', '=', 'completed')
     .where(link, 'is not', null)
     .execute();
   for (const task of tasks) latest(last, task[link], task.completedAt);
   const entries = await query
     .selectFrom('crmHistory')
-    .select(['recordId', 'action', 'createdAt', 'occurredAt'])
+    .select((eb) => [
+      'recordId',
+      'action',
+      eb.fn.max('createdAt').as('createdAt'),
+      eb.fn.max('occurredAt').as('occurredAt'),
+    ])
+    .groupBy(['recordId', 'action'])
     .where('entity', '=', entity)
     .where('action', 'in', ['comment', 'mail', 'whatsapp'])
     .execute();
@@ -69,6 +76,7 @@ export async function upcomingTasks(
   const rows = await query
     .selectFrom('crmTasks')
     .select([link])
+    .distinct()
     .where('status', '=', 'open')
     .where(link, 'is not', null)
     .where('dueAt', '>=', now.toISOString())

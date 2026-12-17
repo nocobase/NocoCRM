@@ -175,8 +175,6 @@ export const crmIdID: CrmWording = {
     partial: 'Penyedia menolak penerima berikut: {{recipients}}.',
     unknown:
       'Tidak dapat dipastikan apakah email terkirim. Periksa kotak surat Anda sebelum mengirim ulang.',
-    failed:
-      'Email tidak dapat dikirim. Periksa hasil pengiriman di kotak surat Anda.',
     logFailed:
       'Email terkirim, tetapi langkah lanjutannya tidak dapat diselesaikan. Muat ulang dan coba lagi.',
     noAccount:
@@ -502,11 +500,8 @@ export const crmIdID: CrmWording = {
     sent: 'Email terkirim; saran diterima.',
     openComposer: 'Edit di penyusun email',
     addCc: 'Cc',
-    notReady: 'Isi penerima, subjek, dan pesan terlebih dahulu.',
     noMailbox:
       'Hubungkan kotak surat untuk mengirim dari sini; untuk saat ini, salin drafnya.',
-    noIdentity:
-      'Kotak surat ini tidak memiliki alamat yang dapat digunakan untuk mengirim.',
   },
   approvalQuick: {
     titlePlaceholder: 'Untuk apa persetujuan ini',
@@ -2942,5 +2937,15 @@ export const crmIdID: CrmWording = {
     noRecipient:
       'Pelanggan ini tidak memiliki nomor yang dapat dikirimi WhatsApp.',
     demoAccounts: 'Akun demo tidak dapat dibuat.',
+    emailNotReady: 'Isi penerima, subjek, dan pesan terlebih dahulu.',
+    noSendIdentity:
+      'Kotak surat ini tidak memiliki alamat yang dapat digunakan untuk mengirim.',
+    mailNotSent:
+      'Email tidak dapat dikirim. Periksa hasil pengiriman di kotak surat Anda.',
+    importTooLarge: 'Ukuran file melebihi 5 MB.',
+    importColumns:
+      'Setiap judul kolom harus berupa kunci bidang dan hanya dipakai sekali. Unduh templat untuk melihatnya.',
+    invalidCsv:
+      'File tidak dapat dibaca: setiap baris harus memiliki jumlah sel yang sama dengan judul, dan bidang daftar harus berisi JSON yang valid.',
   },
 };

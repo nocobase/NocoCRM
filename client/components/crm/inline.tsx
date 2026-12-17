@@ -9,16 +9,12 @@ import { LengthHint } from './length-hint.js';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Input } from '../ui/input.js';
 import { Textarea } from '../ui/textarea.js';
-import { Choice, MultiChoice } from './form.js';
+import { Choice } from './choice.js';
+import { fieldChoices } from './field-choices.js';
 import { LIGHT_FOCUS } from './focus.js';
-import { DatePicker } from '../date-picker.js';
-import { format } from 'date-fns';
-import { dateLocale } from './date-locale.js';
 import { RecordMultiPicker, RecordPicker } from './record-picker.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import { Value } from './common.js';
-import { DateTimeInput } from './datetime-input.js';
-import { TaskTimeField } from './task-time-field.js';
 import { FoldingText, LongTextField } from './long-text-field.js';
 import {
   arrayValues,
@@ -33,6 +29,20 @@ import {
   type Entity,
   type Field,
 } from './api.js';
+import { deferred } from './deferred.js';
+
+const MultiChoice = deferred(
+  async () => (await import('./form.js')).MultiChoice,
+);
+const InlineDate = deferred(
+  async () => (await import('./inline-date.js')).InlineDate,
+);
+const DateTimeInput = deferred(
+  async () => (await import('./datetime-input.js')).DateTimeInput,
+);
+const TaskTimeField = deferred(
+  async () => (await import('./task-time-field.js')).TaskTimeField,
+);
 
 // Values that live in a popup list save the moment one is picked; typed values
 // save when the field loses focus, which is what "click elsewhere" means here.
@@ -220,7 +230,12 @@ export function InlineField({
         setEditing(false);
         return 'reverted';
       }
-      setError(text(`errors.${errorCode(cause).code}`, { defaultValue: '' }));
+      // A reason this field has no words for still says the save failed.
+      setError(
+        text(`errors.${errorCode(cause).code}`, {
+          defaultValue: text('errors.serverError'),
+        }),
+      );
       return false;
     } finally {
       setSaving(false);
@@ -395,25 +410,7 @@ export function InlineField({
           { value: 'true', label: text('yes') },
           { value: 'false', label: text('no') },
         ]
-      : field.relation === 'users'
-        ? (meta?.users ?? [])
-            .filter(
-              (u) =>
-                !u.disabled &&
-                // Only sellers own records; an administrator is not offered.
-                (field.key !== 'ownerId' ||
-                  entity === 'approvals' ||
-                  u.roles.some((r) =>
-                    ['sales-representative', 'sales-manager'].includes(r),
-                  )),
-            )
-            .map((u) => ({ value: u.id, label: u.name }))
-        : (meta?.settings.options[field.key] ?? field.options ?? []).map(
-            (v) => ({
-              value: v,
-              label: text(`options.${toText(v)}`, { defaultValue: v }),
-            }),
-          ));
+      : fieldChoices(entity, field, meta, text));
 
   return (
     <div
@@ -577,7 +574,9 @@ export function InlineField({
             fitHeight(event.target);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            // Enter while an input method composes picks a candidate, not
+            // the value: it is not a save.
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
               event.preventDefault();
               void save(draft);
             }
@@ -607,16 +606,16 @@ export function InlineField({
         // date are (DatePicker), not a native date input; saved when the
         // calendar closes, the latest pick read from the ref, since the pick
         // and the close come in one event.
-        <DatePicker
+        <InlineDate
           defaultOpen
           aria-label={label}
           className='w-full'
           disabled={saving}
           value={localDay(draft)}
-          locale={dateLocale(language)}
+          language={language}
           placeholder={toText(text('taskTime.pickDate'))}
-          onChange={(picked) => {
-            draftRef.current = picked ? format(picked, 'yyyy-MM-dd') : '';
+          onPick={(day) => {
+            draftRef.current = day;
             setDraft(draftRef.current);
           }}
           // A date the record may leave empty is cleared under the calendar,
@@ -653,7 +652,8 @@ export function InlineField({
             if (!open) void save(draftRef.current);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void save(draft);
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+              void save(draft);
             if (event.key === 'Escape') {
               event.stopPropagation();
               setEditing(false);
@@ -678,7 +678,8 @@ export function InlineField({
           disabled={saving}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void save(draft);
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+              void save(draft);
             if (event.key === 'Escape') {
               event.stopPropagation();
               setEditing(false);

@@ -151,21 +151,9 @@ export function useCrmApi() {
 // columns, the lists on a record's tabs.
 export const PAGE_SIZE = 20;
 
-// The signed-in user's id, read from the authentication plugin's client
-// through the shared query cache so it is one request for the whole page
-// and available above the plugin's own React provider (the assistant
-// panel mounts there). This application registers no Refine identity
-// resolver, so Refine's useGetIdentity never resolves here.
+// Better Auth already resolves the session for the shell. Subscribe to the
+// same store above and below its provider, including on account switches.
 export function useSessionUserId(): string | undefined {
-  return useSessionUser()?.id;
-}
-
-// The signed-in user's id as the authentication client holds it: Better Auth's
-// session store, which it updates itself on sign-in and sign-out, so a
-// component mounted above the sign-in page (the assistant's provider) sees
-// the change without a reload, where the cached query above is refetched only
-// when something asks for it again.
-export function useLiveSessionUserId(): string | undefined {
   const client = useService(authenticationClientToken) as AuthClient;
   return useSyncExternalStore(
     (listener) => client.useSession.subscribe(listener),
@@ -173,15 +161,12 @@ export function useLiveSessionUserId(): string | undefined {
   );
 }
 
-// The signed-in user (id and display name), from the same query.
 export function useSessionUser(): { id: string; name?: string } | undefined {
   const client = useService(authenticationClientToken) as AuthClient;
-  const { data } = useQuery({
-    queryKey: ['crm', 'session'],
-    queryFn: async () => (await client.getSession()).data ?? null,
-    staleTime: 5000,
-  });
-  const user = data?.user;
+  const user = useSyncExternalStore(
+    (listener) => client.useSession.subscribe(listener),
+    () => client.useSession.get().data?.user,
+  );
   if (!user?.id) return undefined;
   const name = typeof user.name === 'string' ? user.name.trim() : '';
   return { id: user.id, ...(name ? { name } : {}) };
@@ -206,7 +191,7 @@ export function useCrmQuery<T>(
   return useQuery({
     queryKey: [...scopeKey, path],
     queryFn: () => api<{ data: T }>(path).then((r) => r.data),
-    enabled,
+    enabled: enabled && scopeKey[1] !== 'anonymous',
     staleTime: 15000,
     refetchInterval: interval ? (query) => interval(query.state.data) : false,
     // A 4xx answer (missing, forbidden, invalid) will not change on a retry;
@@ -232,7 +217,7 @@ export function useRecord(entity: Entity | undefined, id: unknown) {
       api<ListData>(
         `${toText(entity)}?ids=${encodeURIComponent(key)}&pageSize=1`,
       ),
-    enabled: Boolean(entity && key),
+    enabled: scopeKey[1] !== 'anonymous' && Boolean(entity && key),
     staleTime: 20000,
     select: (result) => ({
       record: result.data[0],
@@ -352,6 +337,14 @@ const camelCode = (reason: string): string =>
   reason
     .toLowerCase()
     .replace(/_([a-z0-9])/gu, (_, letter: string) => letter.toUpperCase());
+// A failure the client itself finds, named by its `errors.<code>` text so
+// ErrorNotice words it rather than folding it into "Something went wrong".
+export class CrmClientError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'CrmClientError';
+  }
+}
 export function errorCode(error: unknown): {
   code: string;
   field?: string;

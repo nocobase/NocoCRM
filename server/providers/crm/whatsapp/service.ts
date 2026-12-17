@@ -1474,24 +1474,50 @@ export class WhatsAppService {
         'w.leadId as leadId',
         'w.contactId as contactId',
       ])
-      .orderBy('c.lastMessageAt', 'desc');
+      .orderBy('c.lastMessageAt', 'desc')
+      .orderBy('c.id', 'asc');
     if (options.numberId)
       list = list.where('c.numberId', '=', options.numberId);
-    let rows = await list.execute();
-    // Those set aside (not a customer, spam) show in All alone.
     if (options.view === 'unlinked')
-      rows = rows.filter((row) => row.state === 'unlinked');
-    else
-      rows = rows.filter(
-        (row) =>
-          options.view === 'all' ||
-          (row.state !== 'spam' && row.state !== 'dismissed'),
-      );
-    const readable: Row[] = [];
-    for (const row of rows)
-      if (await this.mayRead(actor, row)) readable.push(row);
+      list = list.where('w.state', '=', 'unlinked');
+    else if (options.view !== 'all')
+      list = list.where('w.state', 'not in', ['spam', 'dismissed']);
+
+    // Mirror mayRead before both count and pagination. A linked contact
+    // takes precedence over a lead even when that contact isn't visible.
+    const [contacts, leads, hasPage] = await Promise.all([
+      this.service.readableIds(actor, 'contacts').catch(() => null),
+      this.service.readableIds(actor, 'leads').catch(() => null),
+      this.hasPage(actor),
+    ]);
+    list = list.where((eb) =>
+      eb.or([
+        ...(hasPage ? [eb('w.state', '!=', 'linked')] : []),
+        eb.and([
+          eb('w.state', '=', 'linked'),
+          eb.or([
+            ...(contacts ? [eb('w.contactId', 'in', contacts(eb))] : []),
+            ...(leads
+              ? [
+                  eb.and([
+                    eb('w.contactId', 'is', null),
+                    eb('w.leadId', 'in', leads(eb)),
+                  ]),
+                ]
+              : []),
+          ]),
+        ]),
+      ]),
+    );
     const start = (options.page - 1) * options.pageSize;
-    const page = readable.slice(start, start + options.pageSize);
+    const [count, page] = await Promise.all([
+      list
+        .clearSelect()
+        .clearOrderBy()
+        .select((eb) => [eb.fn.countAll().as('total')])
+        .executeTakeFirst(),
+      list.limit(options.pageSize).offset(start).execute(),
+    ]);
     const last = await this.lastMessages(page.map((row) => toText(row.id)));
     const numbers = await this.numberLabels();
     return {
@@ -1501,7 +1527,7 @@ export class WhatsAppService {
         number: numbers.get(toText(row.numberId)) ?? null,
         last: last.get(toText(row.id)) ?? null,
       })),
-      total: readable.length,
+      total: Number(count?.total ?? 0),
     };
   }
 
@@ -1528,28 +1554,43 @@ export class WhatsAppService {
 
   private async lastMessages(ids: string[]): Promise<Map<string, Row>> {
     const map = new Map<string, Row>();
-    for (const id of ids) {
-      const row = await this.query
-        .selectFrom('crmWaMessages')
-        .select([
-          'type',
-          'text',
-          'caption',
-          'direction',
-          'occurredAt',
-          'revokedAt',
-        ])
-        .where('conversationId', '=', id)
-        .orderBy('occurredAt', 'desc')
-        .executeTakeFirst();
+    if (!ids.length) return map;
+    const rows = await this.query
+      .selectFrom('crmWaConversations as c')
+      .innerJoin('crmWaMessages as m', (join) =>
+        join.on((eb) =>
+          eb(
+            'm.id',
+            '=',
+            eb
+              .selectFrom('crmWaMessages as latest')
+              .select('latest.id')
+              .whereRef('latest.conversationId', '=', 'c.id')
+              .orderBy('latest.occurredAt', 'desc')
+              .orderBy('latest.id', 'desc')
+              .limit(1),
+          ),
+        ),
+      )
+      .select([
+        'm.conversationId',
+        'm.type',
+        'm.text',
+        'm.caption',
+        'm.direction',
+        'm.occurredAt',
+        'm.revokedAt',
+      ])
+      .where('c.id', 'in', ids)
+      .execute();
+    for (const { conversationId, ...row } of rows) {
       // One the team deleted on the app reads as deleted, its words gone.
-      if (row)
-        map.set(
-          id,
-          row.revokedAt
-            ? { ...row, type: 'revoked', text: null, caption: null }
-            : row,
-        );
+      map.set(
+        toText(conversationId),
+        row.revokedAt
+          ? { ...row, type: 'revoked', text: null, caption: null }
+          : row,
+      );
     }
     return map;
   }

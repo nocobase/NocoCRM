@@ -1187,6 +1187,66 @@ describe('CRM decision and detail queries', () => {
 });
 
 describe('CRM API security and domain rules', () => {
+  it('counts recent completions and legacy tasks dated only by their due date', async () => {
+    const count = async () => {
+      const board = await dashboard(service, actor('rep'), {});
+      return Number((board.business as Row).completedThisMonth);
+    };
+    const initial = await count();
+    const task = await service.save(actor('rep'), 'tasks', {
+      name: 'Recent contact',
+      status: 'completed',
+    });
+    const old = new Date(Date.now() - 60 * 86400000);
+    const change = (completedAt: Date | null, dueAt: Date) =>
+      database
+        .query()
+        .updateTable('crmTasks')
+        .set({ completedAt, dueAt })
+        .where('id', '=', task.id)
+        .execute();
+    try {
+      await change(new Date(), old);
+      expect(await count()).toBe(initial + 1);
+      await change(null, new Date());
+      expect(await count()).toBe(initial + 1);
+      await change(old, old);
+      expect(await count()).toBe(initial);
+    } finally {
+      await database
+        .query()
+        .deleteFrom('crmTasks')
+        .where('id', '=', task.id)
+        .execute();
+    }
+  });
+
+  it('serves the workspace without model choices when the stored selection is malformed', async () => {
+    const id = 'ai-assistant-models';
+    await database
+      .query()
+      .insertInto('crmSettings')
+      .values({
+        id,
+        value: '{',
+        updatedAt: new Date(),
+      })
+      .execute();
+    try {
+      const response = await request('/workspace', 'admin');
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        data: { assistantModels: [] },
+      });
+    } finally {
+      await database
+        .query()
+        .deleteFrom('crmSettings')
+        .where('id', '=', id)
+        .execute();
+    }
+  });
+
   it('rejects anonymous and unpermitted requests and serves permitted users', async () => {
     expect((await request('/leads')).status).toBe(401);
     expect((await request('/leads', 'outsider')).status).toBe(403);
@@ -2820,6 +2880,38 @@ describe('CRM API security and domain rules', () => {
     ).toContain(companyId);
   });
 
+  it('reflects edited and additional permission sets in the approver directory', async () => {
+    const sets = authorization.permissionSets;
+    const manager = (await sets.get(roleKey('sales-manager')))!;
+    const listed = async () =>
+      (await service.users(actor('rep'))).find((u) => u.id === 'manager')
+        ?.canApprove;
+    const extra = await sets.create({
+      key: 'additional-reviewer',
+      grants: [salesGrant('approve')],
+    });
+    try {
+      await sets.update(manager.key, {
+        ...manager,
+        grants: manager.grants.filter((g) => g.resource.id !== 'crm.sales'),
+      });
+      expect(await listed()).toBe(false);
+      const grant = await sets.assign({
+        subject: { type: 'user', id: 'manager' },
+        permissionSet: extra.key,
+      });
+      try {
+        expect(await listed()).toBe(true);
+      } finally {
+        await sets.revoke(grant.id);
+      }
+      expect(await listed()).toBe(false);
+    } finally {
+      await sets.update(manager.key, manager);
+      await sets.delete(extra.key);
+    }
+  });
+
   it('lets an administrator set who may approve, offering and accepting only whom it names', async () => {
     const approverIds = async () =>
       (await service.users(actor('rep')))
@@ -3790,6 +3882,15 @@ describe('CRM API security and domain rules', () => {
     // The workspace counts risks with the list pages' rules and lists the
     // reader's own planned tasks.
     const board = await dashboard(service, actor('rep'), {});
+    const team = await dashboard(service, actor('rep'), { scope: 'team' });
+    expect(team.sellers).toEqual(board.sellers);
+    expect((team.sellers as Row[]).find((s) => s.id === 'rep')).toMatchObject({
+      pipeline: (board.business as Row).pipeline,
+      staleLeads: (board.attention as Row).staleLeads,
+      staleCompanies: (board.attention as Row).staleCompanies,
+      staleOpportunities: (board.attention as Row).staleOpportunities,
+      uncontacted: (board.attention as Row).uncontacted,
+    });
     expect(board.attention).toMatchObject({ overdueOpportunities: 0 });
     expect(board.business).toMatchObject({ pipeline: { CNY: 1000 } });
     expect((board.today as { total: number }).total).toBe(0);
@@ -15610,7 +15711,15 @@ describe('WhatsApp', () => {
     expect(list.status).toBe(200);
     const { data } = (await list.json()) as { data: Row[] };
     const row = data.find((r) => r.name === 'Stranger');
-    expect(row).toMatchObject({ state: 'unlinked' });
+    expect(row).toMatchObject({
+      state: 'unlinked',
+      last: { text: 'Do you ship to Brazil?' },
+    });
+    const first = await request(
+      '/whatsapp/conversations?view=unlinked&pageSize=1',
+      'rep',
+    );
+    expect(await first.json()).toMatchObject({ data: [data[0]] });
     // Nobody is told; it waits under Unlinked.
     expect(
       (await outbox('manager', 'whatsappNew')).some(
