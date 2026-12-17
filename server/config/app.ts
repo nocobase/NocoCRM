@@ -11,10 +11,11 @@ import {
   resolveAppNameFromBasePath,
 } from '@nocobase/app-server/support';
 
-// Application change: the quality test dataset's switch and password
+// Application change: isolated test dataset settings
 // (server/test-data/), which the template does not have.
 interface CrmAppConfig extends AppIdentityConfig {
   testData?: 'quality' | 'perf';
+  testDataIsolated?: boolean;
   testDataPassword?: string;
 }
 
@@ -31,12 +32,16 @@ const app: AppConfigFactory<CrmAppConfig> = defineAppConfig({
     }),
     APP_TEST_DATA: envString('testData', {
       description:
-        'Build the quality test dataset at startup in an isolated test instance.',
+        'Build the quality or perf dataset at startup in an isolated test instance.',
+      required: false,
+    }),
+    APP_TEST_DATA_ISOLATED: envBoolean('testDataIsolated', {
+      description:
+        'Confirm this disposable instance is isolated for performance fixtures.',
       required: false,
     }),
     QUALITY_SEED_PASSWORD: envString('testDataPassword', {
-      description:
-        'Private password for the generated quality test identities.',
+      description: 'Private password for the generated test identities.',
       required: false,
       secret: true,
     }),

@@ -620,6 +620,6 @@ it('refuses to start the dataset outside an isolated instance', async () => {
       start({ 'database.connections.main': database }),
     ).rejects.toThrow(/local test database/);
   await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
-    /no performance test data/,
+    /APP_TEST_DATA_ISOLATED/,
   );
 });
