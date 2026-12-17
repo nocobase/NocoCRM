@@ -2582,6 +2582,38 @@ describe('CRM API security and domain rules', () => {
     ).toContain(companyId);
   });
 
+  it('reflects edited and additional permission sets in the approver directory', async () => {
+    const sets = authorization.permissionSets;
+    const manager = (await sets.get(roleKey('sales-manager')))!;
+    const listed = async () =>
+      (await service.users(actor('rep'))).find((u) => u.id === 'manager')
+        ?.canApprove;
+    const extra = await sets.create({
+      key: 'additional-reviewer',
+      grants: [salesGrant('approve')],
+    });
+    try {
+      await sets.update(manager.key, {
+        ...manager,
+        grants: manager.grants.filter((g) => g.resource.id !== 'crm.sales'),
+      });
+      expect(await listed()).toBe(false);
+      const grant = await sets.assign({
+        subject: { type: 'user', id: 'manager' },
+        permissionSet: extra.key,
+      });
+      try {
+        expect(await listed()).toBe(true);
+      } finally {
+        await sets.revoke(grant.id);
+      }
+      expect(await listed()).toBe(false);
+    } finally {
+      await sets.update(manager.key, manager);
+      await sets.delete(extra.key);
+    }
+  });
+
   it('lets an administrator set who may approve, offering and accepting only whom it names', async () => {
     const approverIds = async () =>
       (await service.users(actor('rep')))

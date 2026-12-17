@@ -693,6 +693,42 @@ export async function capability(
     ? actor.capabilities[`${toText(id)}.${toText(action)}`] === true
     : actor.scope.can({ resource: { type: 'crm', id }, action });
 }
+// The crm resource uses grantBacked(). Expand approved composite actions
+// through the live registry, including custom sets and wildcard grants.
+// This directory lookup never authorizes the actual approval transition.
+export async function approvalCapabilitySets(
+  authz: AppAuthorization,
+): Promise<Set<string>> {
+  const grantsApproval = ({ resource, actions }: PermissionGrant) =>
+    resource.type === 'crm' &&
+    (resource.id === 'sales' || resource.id === '*') &&
+    actions.some((a) => a.action === 'approve');
+  const sets = await authz.permissionSets.list();
+  return new Set(
+    sets
+      .filter(
+        (set) =>
+          authz.permissionSets.protection(set.key)?.unrestricted ||
+          set.grants.some(
+            (grant) =>
+              grantsApproval(grant) ||
+              (grant.resource.type === 'composite' &&
+                grant.actions.some(
+                  (action) =>
+                    !authz.compositeResources.validateGrant({
+                      resource: grant.resource,
+                      ...action,
+                    }) &&
+                    authz.compositeResources
+                      .getAction(grant.resource.id, action.action)
+                      ?.grants.some(grantsApproval),
+                )),
+          ),
+      )
+      .map((set) => set.key),
+  );
+}
+
 export async function requireCapability(
   actor: Actor,
   action: string,

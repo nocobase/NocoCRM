@@ -23,7 +23,7 @@ import { BACKGROUND_INSTRUCTIONS } from './background.js';
 // report.
 
 // Where their settings are kept, in `crmSettings`.
-const WORK_AGENTS_SETTINGS = 'ai-work-agents';
+export const WORK_AGENTS_SETTINGS = 'ai-work-agents';
 
 const WORKS = [
   'leads',
@@ -260,6 +260,13 @@ export async function workAgentRun(
     ? (await workAgentSettings(database))[work]
     : undefined;
   const models = await chatModels(agents);
+  return resolveRun(work, setting, models);
+}
+function resolveRun(
+  work: Work,
+  setting: WorkAgentSetting | undefined,
+  models: Awaited<ReturnType<typeof chatModels>>,
+) {
   const chosen = setting?.model;
   const offered =
     chosen &&
@@ -295,6 +302,13 @@ export async function workSkills(
   const setting = database
     ? (await workAgentSettings(database))[work]
     : undefined;
+  return resolveSkills(work, setting, all);
+}
+function resolveSkills(
+  work: Work,
+  setting: WorkAgentSetting | undefined,
+  all: readonly Skill[],
+) {
   const defaults = all
     .filter((skill) => skill.slug === WORK_AGENTS[work].skill)
     .map((skill) => skill.id);
@@ -323,7 +337,17 @@ interface WorkAgentName {
 export async function workAgentNames(
   agents: Agents | null,
   database: DatabaseManager,
+  snapshot?: {
+    settingsValue: unknown;
+    models: Awaited<ReturnType<typeof chatModels>>;
+  },
 ): Promise<Partial<Record<Work, WorkAgentName>>> {
+  const settings = snapshot
+    ? storedOf(snapshot.settingsValue).works
+    : await workAgentSettings(database);
+  const models =
+    snapshot?.models ??
+    (agents ? await chatModels(agents).catch(() => []) : []);
   const names: Partial<Record<Work, WorkAgentName>> = {};
   const library = agents
     ? await Promise.resolve()
@@ -331,12 +355,8 @@ export async function workAgentNames(
         .catch(() => [])
     : [];
   for (const work of WORKS) {
-    const run = agents
-      ? await workAgentRun(agents, database, work).catch(() => null)
-      : null;
-    const chosen = agents
-      ? await workSkills(agents, database, work, library).catch(() => null)
-      : null;
+    const run = resolveRun(work, settings[work], models);
+    const chosen = agents ? resolveSkills(work, settings[work], library) : null;
     // Unless others were chosen, its method skill, by name alone (no id)
     // where the library lacks it: the run reads the shipped file then
     // (ai-model.ts, readWorkSkills).

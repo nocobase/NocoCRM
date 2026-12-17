@@ -69,6 +69,7 @@ import type {
   DatabaseAuthorizationConditions,
 } from '@nocobase/app-plugin-authorization/server';
 import {
+  approvalCapabilitySets,
   assertFields,
   capability,
   compileFilter,
@@ -309,11 +310,14 @@ export class CrmService {
       .select('value')
       .where('id', '=', 'business')
       .executeTakeFirst();
+    return this.businessSettings(row?.value);
+  }
+  businessSettings(value: unknown): CrmSettings {
     // Option lists live in code (schema.ts), not in the stored settings: a
     // stored value from before that decision is ignored rather than merged.
     // object() rejects a missing row (no settings saved yet); the defaults
     // then stand alone.
-    const parsed = jsonValue(row?.value);
+    const parsed = jsonValue(value);
     const stored = (
       parsed && typeof parsed === 'object' && !Array.isArray(parsed)
         ? parsed
@@ -341,9 +345,10 @@ export class CrmService {
   // plugin (ai-model.ts `aiAvailable`), set by CrmProvider. The pages show
   // the AI's entries, and the follow-ups, reviews and captures run, only
   // then. Without it (the tests) there is no AI.
-  aiCheck: () => Promise<boolean> = () => Promise.resolve(false);
-  async assistantEnabled(): Promise<boolean> {
-    return this.aiCheck().catch(() => false);
+  aiCheck: (hasChatModel?: boolean) => Promise<boolean> = () =>
+    Promise.resolve(false);
+  async assistantEnabled(hasChatModel?: boolean): Promise<boolean> {
+    return this.aiCheck(hasChatModel).catch(() => false);
   }
   // What each person may read, as their last workspace load found it
   // (server/routes/workspace.ts): the Agents plugin resolves the records a
@@ -496,31 +501,45 @@ export class CrmService {
   async users(actor: Actor): Promise<Row[]> {
     if (actor.users) return actor.users;
     await conditions(actor, 'leads', 'read');
-    const users = await listUsers(this.database);
-    const assignments = await this.authz.permissionSets.listAssignments();
-    const disabled = new Set(
-      (
-        await this.database
-          .query()
-          .selectFrom('user')
-          .select('id')
-          .where('disabledAt', 'is not', null)
-          .execute()
-      ).map((row) => toText(row.id)),
-    );
+    const [users, assignments, canApprove, inactive] = await Promise.all([
+      listUsers(this.database),
+      this.authz.permissionSets.listAssignments(),
+      approvalCapabilitySets(this.authz),
+      this.database
+        .query()
+        .selectFrom('user')
+        .select('id')
+        .where('disabledAt', 'is not', null)
+        .execute(),
+    ]);
+    const disabled = new Set(inactive.map((row) => toText(row.id)));
+    const capable = new Set<string>();
+    const assignedRoles = new Map<string, Set<string>>();
+    let everyone = false;
+    for (const { subject, permissionSet } of assignments) {
+      if (
+        subject.type === 'authenticated' &&
+        subject.id === '*' &&
+        canApprove.has(permissionSet)
+      )
+        everyone = true;
+      if (subject.type !== 'user') continue;
+      if (canApprove.has(permissionSet)) capable.add(subject.id);
+      const role = roleOf(permissionSet);
+      if (!role) continue;
+      const held = assignedRoles.get(subject.id) ?? new Set<string>();
+      held.add(role);
+      assignedRoles.set(subject.id, held);
+    }
     const listed = users.map((user) => {
-      // In the roles' own order, whatever order the sets were assigned in.
-      const held = new Set(
-        assignments
-          .filter((a) => a.subject.type === 'user' && a.subject.id === user.id)
-          .map((a) => roleOf(a.permissionSet)),
-      );
+      if (everyone) capable.add(user.id);
+      const held = assignedRoles.get(user.id);
       return {
         id: user.id,
         name: user.name,
         username: user.username ?? null,
         email: user.email,
-        roles: roles.filter((role) => held.has(role)),
+        roles: roles.filter((role) => held?.has(role)),
         // Disabled at the company, on the Users page: such a user cannot
         // sign in, and is not offered as an owner or approver either.
         disabled: disabled.has(toText(user.id)),
@@ -530,10 +549,6 @@ export class CrmService {
     // process; the sales managers until an administrator sets it), active
     // and holding the approve capability. Administrators hold it for the
     // system's sake, but are offered only when the rule names them.
-    const capable = new Set<string>();
-    for (const user of listed)
-      if (await capability(crmActor(this.authz, { id: user.id }), 'approve'))
-        capable.add(toText(user.id));
     const approvers = await this.approvers(listed, capable);
     const result = listed.map((user) => ({
       ...user,
