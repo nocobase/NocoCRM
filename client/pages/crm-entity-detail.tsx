@@ -3,7 +3,7 @@ import { FieldIcon } from '../components/crm/field-icons.js';
 import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
 import { recordTitle } from '../components/crm/lookups.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
-import { toText, useMore } from '../components/crm/api.js';
+import { MoreVersion, toText, useMore } from '../components/crm/api.js';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -176,6 +176,7 @@ export default function EntityDetail({
     data: detail,
     error: loadError,
     isLoading,
+    dataUpdatedAt: detailReadAt,
   } = useCrmQuery<Detail>(`${toText(entity)}/${toText(id)}`);
   const commentFiles = useCommentFileList(entity, id);
   const { data: meta } = useMetadata();
@@ -214,6 +215,7 @@ export default function EntityDetail({
           data: rows(detail.related[name]) as CrmRecord[],
           total:
             detail.relatedTotals?.[name] ?? rows(detail.related[name]).length,
+          version: detailReadAt,
         }
       : undefined;
   const moreTasks = useMore(
@@ -1125,20 +1127,23 @@ export default function EntityDetail({
     // deal's description, as a lead's original message).
     intro?: ReactNode,
   ): ReactElement => (
-    <DetailColumns
-      entity={entity}
-      heading={heading}
-      actions={actions.buttons}
-      status={aiStatus}
-      tabBar={tabBar}
-      notice={<ErrorNotice error={error ?? loadError} />}
-      intro={intro}
-      more={moreMenu}
-      left={left}
-      right={tabContent}
-    >
-      {overlays}
-    </DetailColumns>
+    // The lists under it start afresh each time the record is read again.
+    <MoreVersion.Provider value={detailReadAt}>
+      <DetailColumns
+        entity={entity}
+        heading={heading}
+        actions={actions.buttons}
+        status={aiStatus}
+        tabBar={tabBar}
+        notice={<ErrorNotice error={error ?? loadError} />}
+        intro={intro}
+        more={moreMenu}
+        left={left}
+        right={tabContent}
+      >
+        {overlays}
+      </DetailColumns>
+    </MoreVersion.Provider>
   );
 
   if (entity === 'tasks')

@@ -54,9 +54,13 @@ export function SearchAnswer({
   });
   const name = useAssistantName();
   // Done without a word written (failed, stopped, or nothing said), or the
-  // conversation could not be read: said so, rather than waiting on.
-  const ended = !running && Boolean(conversation?.execution?.outcome);
-  const unread = replies.length ? null : detail.error;
+  // question itself refused once the conversation was made (its message
+  // failed to send): said so, rather than waiting on. The conversation or
+  // its messages that cannot be read say why.
+  const refused = messages.pending.some((item) => item.status === 'failed');
+  const ended =
+    refused || (!running && Boolean(conversation?.execution?.outcome));
+  const unread = replies.length ? null : (detail.error ?? messages.error);
   return (
     <div className='flex max-h-[min(70svh,40rem)] flex-col'>
       <div className='flex items-start gap-2 border-b border-border px-4 py-3'>

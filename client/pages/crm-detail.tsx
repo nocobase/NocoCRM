@@ -107,6 +107,7 @@ import {
 import {
   useCrmApi,
   useCrmQuery,
+  MoreVersion,
   useMore,
   useCrmText,
   useMetadata,
@@ -407,6 +408,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
     data: detail,
     error: loadError,
     isLoading,
+    dataUpdatedAt: detailReadAt,
   } = useCrmQuery<Detail>(`leads/${toText(id)}`);
   const commentFiles = useCommentFileList('leads', id);
   const { data: meta } = useMetadata();
@@ -434,6 +436,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
           data: rows(detail.related.tasks) as CrmRecord[],
           total:
             detail.relatedTotals?.tasks ?? rows(detail.related.tasks).length,
+          version: detailReadAt,
         }
       : undefined,
   );
@@ -713,350 +716,353 @@ function LeadDetail({ id }: { id: string }): ReactElement {
     />
   );
   return (
-    <DetailColumns
-      entity='leads'
-      heading={heading}
-      actions={leadActions}
-      more={leadMore}
-      status={leadStatus}
-      tabBar={tabBar}
-      notice={<ErrorNotice error={error ?? loadError} />}
-      // What the lead wrote first, under the heading with no heading of its
-      // own, its first words the field's name, as a task's description
-      // leads its page.
-      // Its inline editor keeps 8px of its own on each side for the hover
-      // fill; pulled out by them, the text lines up with the heading.
-      // Empty, it offers itself to whoever may write it, and is left out
-      // for anyone else.
-      intro={
-        editable || toText(record.message).trim() ? (
-          <div className='-mx-2 min-w-0 text-sm'>
-            <Copyable>
-              <InlineField
-                entity='leads'
-                record={record}
-                field={field('message')}
-                editable={editable}
-                lookup={names}
-                label={text(fieldLabelKey('leads', 'message'))}
-                placeholder={toText(text('messagePlaceholder'))}
-                // Five lines unfolding in place on a click, opening with
-                // the field's name.
-                longText='fold'
-                named
-              />
-            </Copyable>
-          </div>
-        ) : undefined
-      }
-      left={
-        <>
-          {/* Open leads that repeat this one, each to merge. */}
-          <LeadDuplicates
-            lead={record}
-            onMerged={(keptId) => {
-              // This lead merged away: on to the one kept, before the
-              // refresh refetches a lead that no longer exists.
-              if (keptId !== toText(id)) {
-                if (drawer?.inDrawer) drawer.close();
-                else void navigate(`/leads/${keptId}`);
-              }
-              void refresh();
-            }}
-          />
-          <div className='grid gap-3'>
-            {/* Who has the lead and where it stands head the next group. */}
-            <InfoGroup title={text('leadGroups.general')}>
-              <InfoRow field='ownerId' label={text('fields.ownerId')}>
-                {/* Nobody's (the header says it is in the pool): whoever may
+    // The lists under it start afresh each time the lead is read again.
+    <MoreVersion.Provider value={detailReadAt}>
+      <DetailColumns
+        entity='leads'
+        heading={heading}
+        actions={leadActions}
+        more={leadMore}
+        status={leadStatus}
+        tabBar={tabBar}
+        notice={<ErrorNotice error={error ?? loadError} />}
+        // What the lead wrote first, under the heading with no heading of its
+        // own, its first words the field's name, as a task's description
+        // leads its page.
+        // Its inline editor keeps 8px of its own on each side for the hover
+        // fill; pulled out by them, the text lines up with the heading.
+        // Empty, it offers itself to whoever may write it, and is left out
+        // for anyone else.
+        intro={
+          editable || toText(record.message).trim() ? (
+            <div className='-mx-2 min-w-0 text-sm'>
+              <Copyable>
+                <InlineField
+                  entity='leads'
+                  record={record}
+                  field={field('message')}
+                  editable={editable}
+                  lookup={names}
+                  label={text(fieldLabelKey('leads', 'message'))}
+                  placeholder={toText(text('messagePlaceholder'))}
+                  // Five lines unfolding in place on a click, opening with
+                  // the field's name.
+                  longText='fold'
+                  named
+                />
+              </Copyable>
+            </div>
+          ) : undefined
+        }
+        left={
+          <>
+            {/* Open leads that repeat this one, each to merge. */}
+            <LeadDuplicates
+              lead={record}
+              onMerged={(keptId) => {
+                // This lead merged away: on to the one kept, before the
+                // refresh refetches a lead that no longer exists.
+                if (keptId !== toText(id)) {
+                  if (drawer?.inDrawer) drawer.close();
+                  else void navigate(`/leads/${keptId}`);
+                }
+                void refresh();
+              }}
+            />
+            <div className='grid gap-3'>
+              {/* Who has the lead and where it stands head the next group. */}
+              <InfoGroup title={text('leadGroups.general')}>
+                <InfoRow field='ownerId' label={text('fields.ownerId')}>
+                  {/* Nobody's (the header says it is in the pool): whoever may
                     assign records chooses the owner, as any empty field
                     asks for its value; anyone else reads "Unassigned". */}
-                {pooled && !(editable && meta.assign) ? (
-                  // In the row's padding and type, as a value read only is.
-                  <span className='block px-2 py-1.5 text-sm text-muted-foreground'>
-                    {text('pool.unassigned')}
-                  </span>
-                ) : meta.assign && (releasable || pooled) ? (
-                  // Someone who may assign records picks "Unassigned" to
-                  // give an open lead back to the pool: through the same
-                  // dialog as "Release to pool", which asks why and tells
-                  // its owner, not a quiet edit. A pooled lead's empty
-                  // owner reads the same.
-                  <InlineField
-                    entity='leads'
+                  {pooled && !(editable && meta.assign) ? (
+                    // In the row's padding and type, as a value read only is.
+                    <span className='block px-2 py-1.5 text-sm text-muted-foreground'>
+                      {text('pool.unassigned')}
+                    </span>
+                  ) : meta.assign && (releasable || pooled) ? (
+                    // Someone who may assign records picks "Unassigned" to
+                    // give an open lead back to the pool: through the same
+                    // dialog as "Release to pool", which asks why and tells
+                    // its owner, not a quiet edit. A pooled lead's empty
+                    // owner reads the same.
+                    <InlineField
+                      entity='leads'
+                      record={record}
+                      field={{ ...field('ownerId'), required: false }}
+                      editable={editable}
+                      lookup={names}
+                      label={text('fields.ownerId')}
+                      hint
+                      emptyLabel={toText(text('pool.unassigned'))}
+                      onSave={async (value) => {
+                        if (value == null) setReleasing(true);
+                        else await patch({ ownerId: value });
+                      }}
+                    />
+                  ) : (
+                    inline('ownerId')
+                  )}
+                </InfoRow>
+                <InfoRow field='status' label={text('fields.status')}>
+                  <LeadStatusField
                     record={record}
-                    field={{ ...field('ownerId'), required: false }}
                     editable={editable}
-                    lookup={names}
-                    label={text('fields.ownerId')}
-                    hint
-                    emptyLabel={toText(text('pool.unassigned'))}
-                    onSave={async (value) => {
-                      if (value == null) setReleasing(true);
-                      else await patch({ ownerId: value });
-                    }}
+                    statuses={(field('status').options ?? []).map((value) => ({
+                      value,
+                      label: text(`options.${toText(value)}`, {
+                        defaultValue: value,
+                      }),
+                    }))}
+                    reasons={(
+                      meta.settings.options.invalidReason ??
+                      field('invalidReason').options ??
+                      []
+                    ).map((value) => ({
+                      value,
+                      label: text(`options.${toText(value)}`, {
+                        defaultValue: value,
+                      }),
+                    }))}
+                    onSave={patch}
                   />
-                ) : (
-                  inline('ownerId')
-                )}
-              </InfoRow>
-              <InfoRow field='status' label={text('fields.status')}>
-                <LeadStatusField
-                  record={record}
-                  editable={editable}
-                  statuses={(field('status').options ?? []).map((value) => ({
-                    value,
-                    label: text(`options.${toText(value)}`, {
-                      defaultValue: value,
-                    }),
-                  }))}
-                  reasons={(
-                    meta.settings.options.invalidReason ??
-                    field('invalidReason').options ??
-                    []
-                  ).map((value) => ({
-                    value,
-                    label: text(`options.${toText(value)}`, {
-                      defaultValue: value,
-                    }),
-                  }))}
-                  onSave={patch}
-                />
-              </InfoRow>
-              {converted && (
-                <>
-                  {(
-                    [
-                      ['companies', 'convertedCompanyId'],
-                      ['contacts', 'convertedContactId'],
-                      ['opportunities', 'convertedOpportunityId'],
-                    ] as const
-                  ).map(([e, key]) => (
-                    <InfoRow
-                      key={key}
-                      field={key}
-                      label={text(`fields.${key}`)}
-                    >
-                      {/* An empty one is shown rather than dropped: "no
+                </InfoRow>
+                {converted && (
+                  <>
+                    {(
+                      [
+                        ['companies', 'convertedCompanyId'],
+                        ['contacts', 'convertedContactId'],
+                        ['opportunities', 'convertedOpportunityId'],
+                      ] as const
+                    ).map(([e, key]) => (
+                      <InfoRow
+                        key={key}
+                        field={key}
+                        label={text(`fields.${key}`)}
+                      >
+                        {/* An empty one is shown rather than dropped: "no
                               opportunity" is itself worth seeing. */}
-                      <div className='px-2 py-1.5'>
-                        {record[key] ? (
-                          <RecordLink
-                            lines='all'
-                            entity={e}
-                            record={{
-                              id: toText(record[key]),
-                              name:
-                                names[toText(record[key])] ??
-                                text(`entities.${e}`),
-                            }}
-                          />
-                        ) : (
-                          <span
-                            data-placeholder
-                            className='text-muted-foreground'
-                          >
-                            —
-                          </span>
-                        )}
-                      </div>
-                    </InfoRow>
-                  ))}
-                </>
-              )}
-              {leadGroups[0][1].map(fieldRow)}
-              <RecordTimes record={record} />
-            </InfoGroup>
-            {leadGroups.slice(1).map(([group, keys]) => (
-              <InfoGroup key={group} title={text(`leadGroups.${group}`)}>
-                {keys.map(fieldRow)}
-              </InfoGroup>
-            ))}
-          </div>
-        </>
-      }
-      right={
-        <div>
-          {tab === 'tasks' ? (
-            <div className='space-y-3'>
-              {/* A converted lead rejects a new task server-side, so it
-                  offers none. */}
-              <TabHeading
-                scope={text('tabScope.tasks', {
-                  entity: text('entity.leads'),
-                })}
-              >
-                {!converted && Boolean(meta.permissions.tasks.create) && (
-                  <Button
-                    variant='contrast'
-                    onClick={() =>
-                      setForm({
-                        entity: 'tasks',
-                        initial: { leadId: id },
-                        // The lead's name, so its chip names it.
-                        titles: { ...names, [id]: contextName ?? '' },
-                      })
-                    }
-                  >
-                    <Plus />
-                    {text('newTask')}
-                  </Button>
+                        <div className='px-2 py-1.5'>
+                          {record[key] ? (
+                            <RecordLink
+                              lines='all'
+                              entity={e}
+                              record={{
+                                id: toText(record[key]),
+                                name:
+                                  names[toText(record[key])] ??
+                                  text(`entities.${e}`),
+                              }}
+                            />
+                          ) : (
+                            <span
+                              data-placeholder
+                              className='text-muted-foreground'
+                            >
+                              —
+                            </span>
+                          )}
+                        </div>
+                      </InfoRow>
+                    ))}
+                  </>
                 )}
-              </TabHeading>
-              {/* Drawn as the task list draws them. */}
-              <TaskCards
-                rows={tasks}
-                titles={{ ...names, ...moreTasks.titles }}
-                hasMore={moreTasks.hasMore}
-                loading={moreTasks.loading}
-                onLoad={() => void moreTasks.loadMore()}
-                failed={moreTasks.failed}
-                emptyText={text('noTasks')}
-                recordId={id}
-              />
+                {leadGroups[0][1].map(fieldRow)}
+                <RecordTimes record={record} />
+              </InfoGroup>
+              {leadGroups.slice(1).map(([group, keys]) => (
+                <InfoGroup key={group} title={text(`leadGroups.${group}`)}>
+                  {keys.map(fieldRow)}
+                </InfoGroup>
+              ))}
             </div>
-          ) : tab === 'mail' ? (
-            <RecordMailPanel
-              target={{ addresses: emailsOf([record]) }}
-              focus={mailFocus}
-              record={{ entity: 'leads', id: toText(record.id) }}
-            />
-          ) : tab === 'whatsapp' ? (
-            <RecordWhatsAppPanel entity='leads' id={toText(record.id)} />
-          ) : tab === 'attachments' ? (
-            <RecordAttachments
-              entity='leads'
-              record={record}
-              tasks={tasks}
-              editable={editable}
-              onError={setError}
-              uploader={
-                editable ? (
-                  <UploadZone
-                    entity='leads'
-                    record={record}
-                    busy={uploading}
-                    setBusy={setUploading}
-                    onError={setError}
-                  />
-                ) : undefined
-              }
-            />
-          ) : (
-            <HistoryFeed
-              entity='leads'
-              id={id}
-              record={record}
-              initial={{
-                data: detail.history,
-                total: detail.historyTotal ?? detail.history.length,
-              }}
-              names={names}
-              statusKey='status'
-              editable={editable && record.status !== 'converted'}
-              recordName={contextName}
-              focusId={focus?.id}
-              focusAt={focus?.at}
-              onOpenMail={
-                mailSetup.can
-                  ? (sourceKey) => {
-                      setMailFocus(sourceKey);
-                      setTab('mail');
-                    }
-                  : undefined
-              }
-              onOpenWhatsApp={
-                meta?.whatsapp?.configured
-                  ? () => setTab('whatsapp')
-                  : undefined
-              }
-            />
-          )}
-        </div>
-      }
-    >
-      {form && <RecordForm {...form} onClose={() => setForm(undefined)} />}
-      {releasing && (
-        <ReleaseDialog
-          leadId={toText(id)}
-          name={toText(contextName)}
-          onClose={() => setReleasing(false)}
-        />
-      )}
-      {convert && (
-        <ConvertDialog lead={record} onClose={() => setConvert(false)} />
-      )}
-      {confirmDelete && (
-        <Dialog
-          open
-          onOpenChange={(v) => {
-            if (!v && !busy) setConfirmDelete(false);
-          }}
-        >
-          <DialogContent showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>
-                {text('deleteRecordTitle', {
-                  entity: text('entity.leads'),
-                  name: `${toText(record.name)}${record.company ? ` / ${toText(record.company)}` : ''}`,
-                })}
-              </DialogTitle>
-              {/* Not the shared hint: it tells the reader to unlink related
-                  records first, which is no longer how leads behave. */}
-              <DialogDescription>{text('deleteLeadHint')}</DialogDescription>
-              {cascadedTasks.length > 0 && (
-                <p className='text-sm text-destructive'>
-                  {text('deleteLeadTasks', {
-                    count: cascadedTasks.length,
+          </>
+        }
+        right={
+          <div>
+            {tab === 'tasks' ? (
+              <div className='space-y-3'>
+                {/* A converted lead rejects a new task server-side, so it
+                  offers none. */}
+                <TabHeading
+                  scope={text('tabScope.tasks', {
+                    entity: text('entity.leads'),
                   })}
-                </p>
-              )}
-              {keptTasks.length > 0 && (
-                <p className='text-sm text-muted-foreground'>
-                  {text('deleteLeadKeptTasks', {
-                    count: keptTasks.length,
-                  })}
-                </p>
-              )}
-            </DialogHeader>
-            <ErrorNotice error={error} />
-            <DialogFooter>
-              <Button
-                variant='outline'
-                disabled={busy}
-                onClick={() => setConfirmDelete(false)}
-              >
-                {text('cancel')}
-              </Button>
-              <Button
-                variant='destructive'
-                disabled={busy}
-                onClick={() => {
-                  void (async () => {
-                    setBusy(true);
-                    setError(undefined);
-                    try {
-                      await api(`leads/${toText(id)}`, 'DELETE');
-                      // Leave first: refreshing while still on the page
-                      // refetches the record that no longer exists.
-                      if (drawer?.inDrawer) drawer.close();
-                      else void navigate('/leads');
-                      void refresh();
-                    } catch (e) {
-                      setError(e);
-                    } finally {
-                      setBusy(false);
-                    }
-                  })();
+                >
+                  {!converted && Boolean(meta.permissions.tasks.create) && (
+                    <Button
+                      variant='contrast'
+                      onClick={() =>
+                        setForm({
+                          entity: 'tasks',
+                          initial: { leadId: id },
+                          // The lead's name, so its chip names it.
+                          titles: { ...names, [id]: contextName ?? '' },
+                        })
+                      }
+                    >
+                      <Plus />
+                      {text('newTask')}
+                    </Button>
+                  )}
+                </TabHeading>
+                {/* Drawn as the task list draws them. */}
+                <TaskCards
+                  rows={tasks}
+                  titles={{ ...names, ...moreTasks.titles }}
+                  hasMore={moreTasks.hasMore}
+                  loading={moreTasks.loading}
+                  onLoad={() => void moreTasks.loadMore()}
+                  failed={moreTasks.failed}
+                  emptyText={text('noTasks')}
+                  recordId={id}
+                />
+              </div>
+            ) : tab === 'mail' ? (
+              <RecordMailPanel
+                target={{ addresses: emailsOf([record]) }}
+                focus={mailFocus}
+                record={{ entity: 'leads', id: toText(record.id) }}
+              />
+            ) : tab === 'whatsapp' ? (
+              <RecordWhatsAppPanel entity='leads' id={toText(record.id)} />
+            ) : tab === 'attachments' ? (
+              <RecordAttachments
+                entity='leads'
+                record={record}
+                tasks={tasks}
+                editable={editable}
+                onError={setError}
+                uploader={
+                  editable ? (
+                    <UploadZone
+                      entity='leads'
+                      record={record}
+                      busy={uploading}
+                      setBusy={setUploading}
+                      onError={setError}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : (
+              <HistoryFeed
+                entity='leads'
+                id={id}
+                record={record}
+                initial={{
+                  data: detail.history,
+                  total: detail.historyTotal ?? detail.history.length,
                 }}
-              >
-                {busy ? text('saving') : text('confirm')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-    </DetailColumns>
+                names={names}
+                statusKey='status'
+                editable={editable && record.status !== 'converted'}
+                recordName={contextName}
+                focusId={focus?.id}
+                focusAt={focus?.at}
+                onOpenMail={
+                  mailSetup.can
+                    ? (sourceKey) => {
+                        setMailFocus(sourceKey);
+                        setTab('mail');
+                      }
+                    : undefined
+                }
+                onOpenWhatsApp={
+                  meta?.whatsapp?.configured
+                    ? () => setTab('whatsapp')
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        }
+      >
+        {form && <RecordForm {...form} onClose={() => setForm(undefined)} />}
+        {releasing && (
+          <ReleaseDialog
+            leadId={toText(id)}
+            name={toText(contextName)}
+            onClose={() => setReleasing(false)}
+          />
+        )}
+        {convert && (
+          <ConvertDialog lead={record} onClose={() => setConvert(false)} />
+        )}
+        {confirmDelete && (
+          <Dialog
+            open
+            onOpenChange={(v) => {
+              if (!v && !busy) setConfirmDelete(false);
+            }}
+          >
+            <DialogContent showCloseButton={false}>
+              <DialogHeader>
+                <DialogTitle>
+                  {text('deleteRecordTitle', {
+                    entity: text('entity.leads'),
+                    name: `${toText(record.name)}${record.company ? ` / ${toText(record.company)}` : ''}`,
+                  })}
+                </DialogTitle>
+                {/* Not the shared hint: it tells the reader to unlink related
+                  records first, which is no longer how leads behave. */}
+                <DialogDescription>{text('deleteLeadHint')}</DialogDescription>
+                {cascadedTasks.length > 0 && (
+                  <p className='text-sm text-destructive'>
+                    {text('deleteLeadTasks', {
+                      count: cascadedTasks.length,
+                    })}
+                  </p>
+                )}
+                {keptTasks.length > 0 && (
+                  <p className='text-sm text-muted-foreground'>
+                    {text('deleteLeadKeptTasks', {
+                      count: keptTasks.length,
+                    })}
+                  </p>
+                )}
+              </DialogHeader>
+              <ErrorNotice error={error} />
+              <DialogFooter>
+                <Button
+                  variant='outline'
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  {text('cancel')}
+                </Button>
+                <Button
+                  variant='destructive'
+                  disabled={busy}
+                  onClick={() => {
+                    void (async () => {
+                      setBusy(true);
+                      setError(undefined);
+                      try {
+                        await api(`leads/${toText(id)}`, 'DELETE');
+                        // Leave first: refreshing while still on the page
+                        // refetches the record that no longer exists.
+                        if (drawer?.inDrawer) drawer.close();
+                        else void navigate('/leads');
+                        void refresh();
+                      } catch (e) {
+                        setError(e);
+                      } finally {
+                        setBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  {busy ? text('saving') : text('confirm')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </DetailColumns>
+    </MoreVersion.Provider>
   );
 }
 

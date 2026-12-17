@@ -105,11 +105,13 @@ function Location() {
   return <output data-testid='location'>{location.search}</output>;
 }
 
-function renderList(path: string): void {
-  const client = new QueryClient({
+function renderList(
+  path: string,
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
-  render(
+  }),
+): () => void {
+  const { unmount } = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -126,6 +128,7 @@ function renderList(path: string): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return unmount;
 }
 
 // The list's own reads, by the query they sent.
@@ -245,6 +248,34 @@ describe('a CRM list’s filters', () => {
       true,
     );
   });
+
+  it.each([
+    ['the list', '/contacts', 'contacts'],
+    ['the board', '/leads', 'leads'],
+  ])(
+    'shows %s as loading, not what an earlier visit left, while a card’s members are on their way',
+    async (_, path, entity) => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const unmount = renderList(path, client);
+      expect(await screen.findAllByText('Ana Souza')).not.toHaveLength(0);
+      unmount();
+      state.api.mockImplementation((asked: string) =>
+        asked.startsWith(`${entity}/statistics`)
+          ? new Promise(() => undefined)
+          : Promise.resolve({
+              data: [contact],
+              meta: { total: 1, page: 1, pageSize: 20, titles: {}, names: {} },
+            }),
+      );
+      renderList(`${path}?metric=inactiveContacts`, client);
+      await waitFor(() =>
+        expect(state.api).toHaveBeenCalledWith(`${entity}/statistics?`),
+      );
+      expect(screen.queryByText('Ana Souza')).toBeNull();
+    },
+  );
 
   it('reads only its columns on the board, not the list beside them', async () => {
     renderList('/leads');

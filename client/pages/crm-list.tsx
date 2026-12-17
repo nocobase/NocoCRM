@@ -1012,7 +1012,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       )}
       {/* Retry a list or month that failed, or clear filters that leave
           nothing; the task list and the board's columns offer their own. */}
-      {feedbackQuery && (
+      {feedbackQuery && !metricPending && (
         <ListFeedbackActions
           state={feedbackQuery.state}
           onClear={clearFilters}
@@ -1112,7 +1112,11 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
             slashOpens
           />
           {/* How many records the conditions leave. */}
-          {narrowed && view === 'list' && entity !== 'tasks' && query.data ? (
+          {narrowed &&
+          view === 'list' &&
+          entity !== 'tasks' &&
+          !metricPending &&
+          query.data ? (
             <span className='text-sm text-muted-foreground tabular-nums'>
               {text('matchCount', { count: query.data.meta.total })}
             </span>
@@ -1125,10 +1129,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     >
       {/* Shown in the reason dialog while it is open, not twice. */}
       {invalidating ? null : <ErrorNotice error={error} />}
-      {entity === 'tasks' && view === 'list' && metricPending ? (
-        // The task list too waits for the card's members (metricPending);
-        // the list's own query, never read for tasks, reads as loading.
-        <CrmListFeedback state={listState} />
+      {metricPending ? (
+        // Every view waits for the card's members (metricPending) as
+        // loading: what an earlier visit left in the cache is unfiltered.
+        <CrmListFeedback state='loading' />
       ) : entity === 'tasks' && view === 'list' ? (
         // Tasks read as a to-do list, not a table; the records they concern
         // open in a drawer over it.

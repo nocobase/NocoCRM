@@ -105,6 +105,8 @@ export function OpportunityCaptureDialog({
   // Counts the company matches asked for (onChange): only the latest is
   // taken.
   const matchRef = useRef(0);
+  // The form's values as they stand now, for an answer that arrives later.
+  const inputRef = useRef<Data>({});
   const definitions = meta?.definitions.opportunities.fields ?? [];
   // The form's labels, for AI organise to name its fields by; the company
   // it names by name, as the form's company field.
@@ -169,6 +171,7 @@ export function OpportunityCaptureDialog({
     matchRef.current += 1;
     setDeal(next);
     setInput(merged);
+    inputRef.current = merged;
     setRevision((n) => n + 1);
   };
 
@@ -230,12 +233,15 @@ export function OpportunityCaptureDialog({
   // A person the text named is looked for among the new company's contacts
   // (or becomes new there); a contact picked by hand belongs to the old one.
   // Only the answer for the company picked last is taken, and it replaces
-  // only the contacts: what was edited while it was asked for stays.
+  // only the contacts, and only while they stand as they were sent: contacts
+  // added or changed while it was asked for are the person's, and stay.
   const onChange = (next: Data): void => {
     const company = toText(next.companyId ?? '');
     if (deal && company !== toText(input.companyId ?? '')) {
       setInput(next);
+      inputRef.current = next;
       const asked = ++matchRef.current;
+      const sent = JSON.stringify(rowsOf(next.contacts));
       const people = rowsOf(next.contacts).flatMap((row): Data[] => {
         if (row.person) return [row];
         const named = deal.people.find(
@@ -264,7 +270,11 @@ export function OpportunityCaptureDialog({
                 }
               : current,
           );
-          setInput((current) => ({ ...current, contacts: data.contacts }));
+          const now = inputRef.current;
+          if (JSON.stringify(rowsOf(now.contacts)) !== sent) return;
+          const matched = { ...now, contacts: data.contacts };
+          inputRef.current = matched;
+          setInput(matched);
           setRevision((n) => n + 1);
         })
         .catch((e: unknown) => {
@@ -273,6 +283,7 @@ export function OpportunityCaptureDialog({
       return;
     }
     setInput(next);
+    inputRef.current = next;
   };
 
   // The contacts created for the new people, by the company and the person

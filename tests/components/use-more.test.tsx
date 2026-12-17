@@ -15,7 +15,8 @@ vi.mock('@nocobase/app-client', async (importOriginal) => ({
   useService: () => ({ request: state.request }),
 }));
 
-const { useMore } = await import('../../client/components/crm/api.js');
+const { MoreVersion, useMore } =
+  await import('../../client/components/crm/api.js');
 const { AutoLoadMore } =
   await import('../../client/components/crm/auto-load.js');
 
@@ -59,6 +60,42 @@ describe('a list that grows a page at a time', () => {
     first = { data: [row('z'), row('a')], total: 4 };
     rerender();
     expect(result.current.records.map((r) => r.id)).toEqual(['z', 'a']);
+  });
+
+  it('starts afresh when the record is read again with the same first page', async () => {
+    state.request.mockResolvedValueOnce(page(['b'], 2));
+    // The query keeps the same array when the first page did not change.
+    const data = [row('a')];
+    let first = { data, total: 2, version: 1 };
+    const { result, rerender } = renderHook(() =>
+      useMore('tasks?leadId=l1', first),
+    );
+    await act(() => result.current.loadMore());
+    expect(result.current.records.map((r) => r.id)).toEqual(['a', 'b']);
+    // 'b' was deleted: read again, the same first page, one record left.
+    first = { data, total: 1, version: 2 };
+    rerender();
+    expect(result.current.records.map((r) => r.id)).toEqual(['a']);
+    expect(result.current.hasMore).toBe(false);
+  });
+
+  it('takes the reading from the record page around it', async () => {
+    state.request.mockResolvedValueOnce(page(['b'], 2));
+    const data = [row('a')];
+    let readAt = 1;
+    const { result, rerender } = renderHook(
+      () => useMore('leads/l1/history', { data, total: 2 }),
+      {
+        wrapper: ({ children }) => (
+          <MoreVersion.Provider value={readAt}>{children}</MoreVersion.Provider>
+        ),
+      },
+    );
+    await act(() => result.current.loadMore());
+    expect(result.current.records).toHaveLength(2);
+    readAt = 2;
+    rerender();
+    expect(result.current.records.map((r) => r.id)).toEqual(['a']);
   });
 
   it('drops a page that arrives after the list started afresh', async () => {

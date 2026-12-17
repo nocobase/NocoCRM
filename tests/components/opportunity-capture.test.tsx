@@ -146,6 +146,40 @@ describe('new opportunity with the AI', () => {
     );
   });
 
+  it('keeps a contact added by hand while the new company was matched, and creates the opportunity with it', async () => {
+    const user = userEvent.setup();
+    renderCapture();
+    await user.click(
+      screen.getByRole('button', { name: 'leadCapture.organise' }),
+    );
+    await screen.findByTestId('form');
+    act(() => state.form?.onChange({ ...form(), companyId: 'a2' }));
+    // Picked by hand before the match came back.
+    act(() =>
+      state.form?.onChange({
+        ...form(),
+        contacts: [{ contactId: 'k9', role: 'buyer' }],
+      }),
+    );
+    // The match finds nobody: it must not empty the contacts.
+    await act(async () => {
+      answer('a2', []);
+      await Promise.resolve();
+    });
+    expect(form()).toMatchObject({
+      companyId: 'a2',
+      contacts: [{ contactId: 'k9', role: 'buyer' }],
+    });
+    await user.click(
+      screen.getByRole('button', { name: 'dealCapture.create' }),
+    );
+    await waitFor(() =>
+      expect(
+        state.requests.find((r) => r.path.startsWith('opportunities?'))?.input,
+      ).toMatchObject({ contacts: [{ contactId: 'k9', role: 'buyer' }] }),
+    );
+  });
+
   it('creates a new contact once when creating again after a refusal', async () => {
     const user = userEvent.setup();
     state.refuse = 1;

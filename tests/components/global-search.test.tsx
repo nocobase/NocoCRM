@@ -339,6 +339,42 @@ describe('the global search', () => {
     expect(screen.queryByText(english('globalSearch.answering'))).toBeNull();
   });
 
+  it('says the AI gave no answer when the question was refused after the conversation was made', async () => {
+    const user = userEvent.setup();
+    chatFake.messages = [];
+    chatFake.pending = [{ clientId: 'm1', content: 'orbit', status: 'failed' }];
+    renderSearch();
+    pressShortcut();
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('combobox'), 'orbit');
+    await user.click(
+      await within(dialog).findByText(
+        english('globalSearch.askAbout', { text: 'orbit' }),
+      ),
+    );
+    expect(
+      await screen.findByText(english('globalSearch.noAnswer')),
+    ).toBeTruthy();
+    expect(screen.queryByText(english('globalSearch.answering'))).toBeNull();
+  });
+
+  it('shows why when the answer cannot be read', async () => {
+    const user = userEvent.setup();
+    chatFake.messages = [];
+    chatFake.messagesError = new Error('offline');
+    renderSearch();
+    pressShortcut();
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('combobox'), 'orbit');
+    await user.click(
+      await within(dialog).findByText(
+        english('globalSearch.askAbout', { text: 'orbit' }),
+      ),
+    );
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText(english('globalSearch.answering'))).toBeNull();
+  });
+
   it('offers the AI disabled with the reason while the chat cannot start, and not at all with the assistant off', async () => {
     const user = userEvent.setup();
     // A demo site takes no question.
