@@ -43,6 +43,7 @@ import {
   importDemo,
   readDemoManifest,
 } from '../../helpers/crm-demo.js';
+import { demoCounts } from '../../helpers/demo-counts.js';
 
 startCrmServer();
 
@@ -143,12 +144,24 @@ describe('demo dataset', () => {
       `新线索超过 ${String(settingsBefore.uncontactedDays)} 天未首次联系`,
     );
     // The team's twenty-four companies and the importer's three projects'
-    // (SF Express is a lead alone).
-    expect(await count('companies')).toBe(before.companies + 28);
-    expect(await count('opportunities')).toBe(before.opportunities + 64);
-    // With the lead pool's six (POOL_ROUND in demo.ts).
-    expect(await count('leads')).toBe(before.leads + 46);
-    expect(await count('approvals')).toBe(before.approvals + 7);
+    // (SF Express is a lead alone), the lead pool's six among the leads
+    // (POOL_ROUND in demo.ts): as many of each as the content says, the
+    // count the Demo Mode browser tests expect of a reset
+    // (tests/helpers/demo-counts.ts).
+    const expected = demoCounts('zh-CN');
+    expect(await count('companies')).toBe(
+      before.companies + expected.crmCompanies,
+    );
+    expect(await count('contacts')).toBe(
+      before.contacts + expected.crmContacts,
+    );
+    expect(await count('opportunities')).toBe(
+      before.opportunities + expected.crmOpportunities,
+    );
+    expect(await count('leads')).toBe(before.leads + expected.crmLeads);
+    expect(await count('approvals')).toBe(
+      before.approvals + expected.crmApprovals,
+    );
     // The administrator importing it sells too: they own something of every
     // kind, so signing in as them shows work of their own.
     const ownedByImporter = async (entity: Entity) =>
