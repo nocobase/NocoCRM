@@ -55,6 +55,11 @@ function: AI assistant
     "expected": "The conversation still has only one plan awaiting confirmation for that change."
   },
   {
+    "key": "assistant.plan-simultaneous",
+    "title": "Request the same change simultaneously in two tabs of one conversation",
+    "expected": "Both requests return the same plan, and the conversation shows just one card awaiting confirmation."
+  },
+  {
     "key": "assistant.plan-expired",
     "title": "Request the same change after the original plan expires",
     "expected": "A new plan is available for confirmation in the same conversation."
@@ -83,6 +88,16 @@ function: AI assistant
     "key": "assistant.stale",
     "title": "Avoid applying an outdated plan",
     "expected": "The stale plan leaves the newer record values intact."
+  },
+  {
+    "key": "assistant.plan-late-stale",
+    "title": "Keep the current decision when an earlier attempt reports an outdated record",
+    "expected": "The card keeps its current status and the conversation receives no outdated-plan notice from the earlier attempt."
+  },
+  {
+    "key": "assistant.plan-late-failure",
+    "title": "Keep the current decision when an earlier attempt fails",
+    "expected": "The card keeps its current status and the conversation receives no failure notice from the earlier attempt."
   },
   {
     "key": "assistant-conversations-private",

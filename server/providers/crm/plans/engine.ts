@@ -4,7 +4,8 @@ import {
   type ServiceToken,
 } from '@nocobase/service-provider';
 import type { MailService } from '@nocobase/app-plugin-mail/server';
-import type { QueryAdapter, Row } from '@nocobase/db';
+import type { DatabaseConnection, QueryAdapter, Row } from '@nocobase/db';
+import type { Knex } from 'knex';
 import { readEntry } from '../ai-entries.js';
 import type { Actor, ActorOrigin } from '../authorization.js';
 import { convertLead } from '../conversion.js';
@@ -230,11 +231,19 @@ export class CrmPlans {
     // The same plan proposed again in its conversation (a model repeating
     // its command) is the one already waiting, not a second card.
     const same = await this.waitingTwin(actor, input, source);
-    if (same) return same;
+    if (same) return (await this.named(actor, [same]))[0];
     const checks = await this.rehearse(actor, input.steps);
-    const now = new Date();
-    const id = randomUUID();
-    await this.service.database.transaction(async ({ query }) => {
+    const database = this.service.database;
+    const planId = await database.transaction(async (connection) => {
+      const { query } = connection;
+      if (source.conversationId) {
+        // Another request may have published the plan during rehearsal.
+        await this.lockProposer(connection, actor.id);
+        const twin = await this.waitingTwin(actor, input, source, query);
+        if (twin) return twin.id;
+      }
+      const now = new Date();
+      const id = randomUUID();
       await query
         .insertInto('crmPlans')
         .values({
@@ -276,8 +285,26 @@ export class CrmPlans {
           .execute();
       }
       await this.supersede(query, actor, id, input.steps, now);
+      return id;
     });
-    return this.get(actor, id);
+    return this.get(actor, planId);
+  }
+
+  // Even the first proposal needs a row to lock. Hold the proposer's row
+  // through commit so the next lookup sees the plan and all of its steps.
+  private async lockProposer(connection: DatabaseConnection, userId: string) {
+    const client = await connection.client<Knex>();
+    if (connection.dialect === 'sqlite') {
+      // SQLite has one writer. Reserve it before reading, without changing data.
+      await client.raw('update crm_plans set id = id where 1 = 0');
+      return;
+    }
+    const proposer = await client<{ id: string }>('user')
+      .select('id')
+      .where('id', userId)
+      .forUpdate()
+      .first();
+    if (!proposer) throw new CrmError('notFound', 404);
   }
 
   // The person's other waiting plans that a new one conflicts with, marked
@@ -328,10 +355,10 @@ export class CrmPlans {
     actor: Actor,
     input: PlanInput,
     source: PlanSource,
+    query = this.service.database.query(),
   ): Promise<PlanView | null> {
     if (!source.conversationId) return null;
-    const rows = await this.service.database
-      .query()
+    const rows = await query
       .selectFrom('crmPlans')
       .select(['id'])
       .where('proposerUserId', '=', actor.id)
@@ -344,7 +371,7 @@ export class CrmPlans {
       input.steps.map((step) => [step.op, step.ref ?? null, step.params]),
     );
     for (const row of rows) {
-      const plan = await this.load(toText(row.id), actor);
+      const plan = await this.load(toText(row.id), query);
       if (plan.status !== 'pending') continue;
       if (
         JSON.stringify(
@@ -561,7 +588,7 @@ export class CrmPlans {
       }
       return this.close(actor, plan, 'failed', failureOf(error));
     }
-    const executed = await this.load(id, actor);
+    const executed = await this.get(actor, id);
     await this.tell({ plan: executed, decision: 'executed' });
     return executed;
   }
@@ -677,7 +704,7 @@ export class CrmPlans {
     failure: Row | null,
   ): Promise<PlanView> {
     const now = new Date().toISOString();
-    let update = this.service.database
+    const result = await this.service.database
       .query()
       .updateTable('crmPlans')
       .set({
@@ -687,16 +714,13 @@ export class CrmPlans {
         failure: failure ? JSON.stringify(failure) : null,
         updatedAt: now,
       })
-      .where('id', '=', plan.id);
-    // Execution already claimed the plan before closing it as stale or failed.
-    if (status === 'voided')
-      update = update
-        .where('status', '=', 'pending')
-        .where('revision', '=', plan.revision);
-    const result = await update.execute();
-    if (status === 'voided' && Number(result.updatedCount ?? 0) !== 1)
+      .where('id', '=', plan.id)
+      .where('status', '=', status === 'voided' ? 'pending' : 'executing')
+      .where('revision', '=', plan.revision)
+      .execute();
+    if (Number(result.updatedCount ?? 0) !== 1)
       throw new CrmError('conflict', 409);
-    const closed = await this.load(plan.id, actor);
+    const closed = await this.get(actor, plan.id);
     await this.tell({ plan: closed, decision: status });
     return closed;
   }
@@ -732,9 +756,11 @@ export class CrmPlans {
     return null;
   }
 
-  // The plan as stored; with the reader, the names its steps refer to.
-  private async load(id: string, actor?: Actor): Promise<PlanView> {
-    const query = this.service.database.query();
+  // Read the plan and its steps together on the caller's connection.
+  private async load(
+    id: string,
+    query = this.service.database.query(),
+  ): Promise<PlanView> {
     const plan = await query
       .selectFrom('crmPlans')
       .selectAll()
@@ -747,7 +773,7 @@ export class CrmPlans {
       .where('planId', '=', id)
       .orderBy('position', 'asc')
       .execute();
-    const view: PlanView = {
+    return {
       id: toText(plan.id),
       title: toText(plan.title),
       summary: plan.summary == null ? null : toText(plan.summary),
@@ -782,7 +808,6 @@ export class CrmPlans {
       })),
       titles: {},
     };
-    return actor ? (await this.named(actor, [view]))[0] : view;
   }
 
   // The plans with the titles of the records their steps' values name
