@@ -8,7 +8,7 @@ Keep `types: ["node"]` in the client `tsconfig.json`. Shared contracts from data
 
 ## CRM locale bundles
 
-Keep the build-only `crm-locale-split` plugin in `vite.config.ts` when upgrading the template. The source dictionary stores translations in pairs. Load it with Vite's module runner only when a CRM locale is requested and emit just the requested language. The isolated asset URL tests also use the config, in a project without the CRM source tree.
+Keep the build-only `crm-locale-split` plugin in `vite.config.ts` when upgrading the template. The source dictionary stores translations in pairs. Load it with Vite's module runner only when a CRM locale is requested and emit just the requested language. Keep the plugin translations grouped by requested language. Leave authentication separate because its English error strings are imported at startup. The isolated asset URL tests also use the config, in a project without the CRM source tree.
 
 ## CDN assets at build time
 

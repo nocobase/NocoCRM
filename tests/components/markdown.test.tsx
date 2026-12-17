@@ -3,6 +3,34 @@ import { describe, it, expect } from 'vitest';
 import { Markdown } from '../../client/components/crm/markdown.js';
 import { keepLineBreaks } from '../../client/components/crm/line-breaks.js';
 
+import { Markdown as RecordMarkdown } from '../../client/components/crm/record-markdown.js';
+
+describe('record previews', () => {
+  it('renders a labeled plain description immediately and keeps paragraph breaks', () => {
+    const { container } = render(
+      <RecordMarkdown compact>
+        {'**Description:** First line\n\nNext paragraph'}
+      </RecordMarkdown>,
+    );
+    expect(container.querySelector('strong')).toHaveTextContent('Description:');
+    expect(container.querySelectorAll('p')).toHaveLength(2);
+    expect(container).toHaveTextContent('Next paragraph');
+  });
+
+  it('loads the full renderer for links and keeps external images as links', async () => {
+    const { container } = render(
+      <RecordMarkdown compact>
+        {'![chart](https://example.org/chart.png)'}
+      </RecordMarkdown>,
+    );
+    expect(await screen.findByRole('link')).toHaveAttribute(
+      'href',
+      'https://example.org/chart.png',
+    );
+    expect(container.querySelector('img')).toBeNull();
+  });
+});
+
 describe('Markdown', () => {
   it('renders GFM structure', () => {
     render(

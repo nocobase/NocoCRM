@@ -193,7 +193,9 @@ describe('demo write feedback', () => {
       </>,
     );
     await userEvent.dblClick(screen.getByRole('button', { name: 'Tags' }));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tags' }));
+    await userEvent.click(
+      await screen.findByRole('combobox', { name: 'Tags' }),
+    );
     await userEvent.click(await screen.findByRole('option', { name: 'Other' }));
     await userEvent.click(screen.getByRole('button', { name: 'Outside' }));
     await waitFor(() =>

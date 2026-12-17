@@ -31,9 +31,11 @@ vi.mock('@nocobase/app-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@nocobase/app-client')>()),
   useToaster: () => ({ show: vi.fn() }),
 }));
+vi.mock('../../client/components/crm/mail-composer.js', () => ({
+  useMailComposer: () => ({ compose: state.compose, composer: null }),
+}));
 vi.mock('../../client/components/crm/mail.js', () => ({
   useMailSetup: () => ({ senders: state.senders }),
-  useMailComposer: () => ({ compose: state.compose, composer: null }),
 }));
 vi.mock('../../client/components/crm/common.js', () => ({
   ErrorNotice: ({ error }: { error?: unknown }) =>

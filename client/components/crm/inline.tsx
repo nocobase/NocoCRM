@@ -9,16 +9,11 @@ import { LengthHint } from './length-hint.js';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Input } from '../ui/input.js';
 import { Textarea } from '../ui/textarea.js';
-import { Choice, MultiChoice } from './form.js';
+import { Choice } from './choice.js';
 import { LIGHT_FOCUS } from './focus.js';
-import { DatePicker } from '../date-picker.js';
-import { format } from 'date-fns';
-import { dateLocale } from './date-locale.js';
 import { RecordMultiPicker, RecordPicker } from './record-picker.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import { Value } from './common.js';
-import { DateTimeInput } from './datetime-input.js';
-import { TaskTimeField } from './task-time-field.js';
 import { FoldingText, LongTextField } from './long-text-field.js';
 import {
   arrayValues,
@@ -33,6 +28,20 @@ import {
   type Entity,
   type Field,
 } from './api.js';
+import { deferred } from './deferred.js';
+
+const MultiChoice = deferred(
+  async () => (await import('./form.js')).MultiChoice,
+);
+const InlineDate = deferred(
+  async () => (await import('./inline-date.js')).InlineDate,
+);
+const DateTimeInput = deferred(
+  async () => (await import('./datetime-input.js')).DateTimeInput,
+);
+const TaskTimeField = deferred(
+  async () => (await import('./task-time-field.js')).TaskTimeField,
+);
 
 // Values that live in a popup list save the moment one is picked; typed values
 // save when the field loses focus, which is what "click elsewhere" means here.
@@ -607,16 +616,16 @@ export function InlineField({
         // date are (DatePicker), not a native date input; saved when the
         // calendar closes, the latest pick read from the ref, since the pick
         // and the close come in one event.
-        <DatePicker
+        <InlineDate
           defaultOpen
           aria-label={label}
           className='w-full'
           disabled={saving}
           value={localDay(draft)}
-          locale={dateLocale(language)}
+          language={language}
           placeholder={toText(text('taskTime.pickDate'))}
-          onChange={(picked) => {
-            draftRef.current = picked ? format(picked, 'yyyy-MM-dd') : '';
+          onPick={(day) => {
+            draftRef.current = day;
             setDraft(draftRef.current);
           }}
           // A date the record may leave empty is cleared under the calendar,

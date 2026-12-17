@@ -226,7 +226,7 @@ describe('the task a follow-up card creates', () => {
       />,
     );
     await userEvent.dblClick(screen.getByRole('button', { name: '时间' }));
-    const start = screen.getByRole('textbox', { name: '时间' });
+    const start = await screen.findByRole('textbox', { name: '时间' });
     expect(start).not.toHaveAttribute('type', 'datetime-local');
     expect((start as HTMLInputElement).value).toMatch(
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,

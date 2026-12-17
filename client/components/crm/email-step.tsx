@@ -1,3 +1,4 @@
+import { useMailComposer } from './mail-composer.js';
 import {
   plainTextToMailHtml,
   useMailClient,
@@ -22,7 +23,7 @@ import {
 } from '../ui/select.js';
 import { Spinner } from '../ui/spinner.js';
 import { toText, useCrmApi, useCrmText, type Data } from './api.js';
-import { useMailComposer, useMailSetup } from './mail.js';
+import { useMailSetup } from './mail.js';
 import { ErrorNotice } from './common.js';
 
 // An AI follow-up whose next step is an email (lead-evaluation.tsx): the

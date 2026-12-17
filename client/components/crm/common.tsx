@@ -1,4 +1,4 @@
-import { markdownLine } from './line-breaks.js';
+import { Markdown } from './record-markdown.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
   isEndOfDay,
@@ -7,8 +7,6 @@ import {
 import { toText } from './api.js';
 import { CountryLabel, SubdivisionLabel } from './geography.js';
 import {
-  lazy,
-  Suspense,
   useEffect,
   useRef,
   useState,
@@ -513,11 +511,6 @@ export function Value({
   );
 }
 
-// Keep the Markdown parser out of pages that use only the frame or links.
-const Markdown = lazy(async () => ({
-  default: (await import('./markdown.js')).Markdown,
-}));
-
 // A long text (a description, a message, a comment) is Markdown, rendered as
 // the chat's replies are (single line breaks kept, HTML escaped, images
 // only from this origin), and shows its first four lines and offers the
@@ -581,9 +574,7 @@ export function LongText({ value }: { value: string }): ReactElement {
             </span>
           </button>
         ) : null}
-        <Suspense fallback={markdownLine(value)}>
-          <Markdown compact>{value}</Markdown>
-        </Suspense>
+        <Markdown compact>{value}</Markdown>
       </div>
     </div>
   );

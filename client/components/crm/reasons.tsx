@@ -22,7 +22,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu.js';
-import { Choice } from './form.js';
+import { Choice } from './choice.js';
 import { Status } from './common.js';
 import {
   useCrmText,

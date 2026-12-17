@@ -45,6 +45,24 @@ export default createAppViteConfig(async (environment) => {
         name: 'crm-locale-split',
         apply: 'build',
         enforce: 'pre',
+        // The shell asks all registered plugins for the same locale together.
+        // Group by language without merging unrelated routes into the entry.
+        outputOptions(options) {
+          if (options.inlineDynamicImports || options.manualChunks) return;
+          return {
+            ...options,
+            onlyExplicitManualChunks: true,
+            manualChunks(id) {
+              const locale =
+                /\/node_modules\/@nocobase\/app-plugin-[^/]+\/(?:client\/|shared\/)?locales\/(?:[^/]+\.)?([a-z]{2}-[A-Z]{2})\.ts$/.exec(
+                  id,
+                );
+              // Authentication imports its English errors synchronously.
+              if (locale && !id.includes('/app-plugin-authentication/'))
+                return `plugins-${locale[1]}`;
+            },
+          };
+        },
         resolveId(source, importer) {
           if (source !== './crm/index.js' || !importer) return;
           if (importer.endsWith('/client/locales/en-US.ts'))

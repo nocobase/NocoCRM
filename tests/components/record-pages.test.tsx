@@ -365,9 +365,9 @@ describe('the approval page', () => {
     };
   });
 
-  it('gives the approver the decision and the marker, created and updated among its details', () => {
+  it('gives the approver the decision and the marker, created and updated among its details', async () => {
     renderPage();
-    expect(screen.getByRole('button', { name: /通过/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /通过/ })).toBeTruthy();
     expect(screen.getByText('待我审批')).toBeTruthy();
     // When it was created and last changed close its details; the rest of
     // its times are the timeline's.
@@ -381,14 +381,16 @@ describe('the approval page', () => {
   // The AI's review (approval-review.tsx) replaced the chat briefing: its
   // status under the buttons, and asking for it while the approval waits,
   // one button whether it is the first review or another.
-  it('offers the AI review to the approver while it waits', () => {
+  it('offers the AI review to the approver while it waits', async () => {
     renderPage();
-    expect(screen.getAllByRole('button', { name: /辅助审批/ })).toHaveLength(1);
+    expect(
+      await screen.findAllByRole('button', { name: /辅助审批/ }),
+    ).toHaveLength(1);
   });
 
   // Once reviewed, one chip as a lead's suggestion reads: the
   // recommendation, where it stands, then asking again, the approver's.
-  it('reads the latest review on one chip that ends in asking again', () => {
+  it('reads the latest review on one chip that ends in asking again', async () => {
     state.review = {
       id: 'review-1',
       status: 'pending',
@@ -399,7 +401,7 @@ describe('the approval page', () => {
     // The chip names it; what it recommends and where it stands are in
     // its name and on hover.
     expect(
-      screen.getByRole('button', { name: /建议有条件批准 · 待处理/ }),
+      await screen.findByRole('button', { name: /建议有条件批准 · 待处理/ }),
     ).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: '重新运行 AI 辅助审批' }),
@@ -407,7 +409,9 @@ describe('the approval page', () => {
     // The chip in place of the first review's button, under the same name.
     expect(screen.queryByRole('button', { name: 'AI 辅助审批' })).toBeNull();
     expect(
-      screen.getByRole('button', { name: /^AI 辅助审批 · 建议有条件批准/ }),
+      await screen.findByRole('button', {
+        name: /^AI 辅助审批 · 建议有条件批准/,
+      }),
     ).toBeTruthy();
     cleanup();
     state.userId = 'someone';

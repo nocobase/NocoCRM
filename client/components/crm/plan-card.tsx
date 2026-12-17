@@ -22,7 +22,7 @@ import {
 } from './api.js';
 import { ErrorNotice, RecordLink, Value } from './common.js';
 import { InlineField } from './inline.js';
-import { Markdown } from './markdown.js';
+import { Markdown } from './record-markdown.js';
 import { usePlanDecision, type PlanView } from './plans.js';
 
 // A plan an agent proposed, as its decision card: what it changes, step by step, and the one choice it asks

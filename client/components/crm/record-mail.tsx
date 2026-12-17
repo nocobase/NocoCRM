@@ -1,3 +1,4 @@
+import { useMailComposer } from './mail-composer.js';
 import {
   mailErrorMessage,
   useMailClient,
@@ -33,7 +34,6 @@ import {
 import {
   uniqueMessages,
   useMailSent,
-  useMailComposer,
   useMailSetup,
   useRecordMessages,
 } from './mail.js';
