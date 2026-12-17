@@ -5,15 +5,8 @@ import { loggingToken } from '@nocobase/app-server/logging';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
 import { ServiceProvider } from '@nocobase/service-provider';
 
-/**
- * The quality test dataset, built at startup when an isolated test instance
- * sets `APP_TEST_DATA=quality` (`app.testData`), as a NocoBase Studio quality
- * test does before testing permissions, performance and the interface. An
- * ordinary start leaves the setting unset and this does nothing. Before
- * writing anything it checks that the instance is isolated, failing startup
- * when it is not; the generator then refuses a database with business data
- * of its own (quality/seed.ts). The CRM has no performance dataset yet.
- */
+// Both datasets require an isolated server, even when running a production
+// build. Keep all generation out of normal and sample startup.
 export default class TestDataProvider extends ServiceProvider<Application> {
   name = 'crm-test-data';
 
@@ -21,8 +14,10 @@ export default class TestDataProvider extends ServiceProvider<Application> {
     const { config } = this.app;
     const kind = config.get<'quality' | 'perf'>('app.testData');
     if (kind === undefined) return;
-    if (kind === 'perf')
-      throw new Error('This application has no performance test data yet.');
+    if (kind === 'perf' && config.get('app.testDataIsolated') !== true)
+      throw new Error(
+        'Performance test data requires APP_TEST_DATA_ISOLATED=true.',
+      );
 
     const origin = URL.parse(config.get<string>('app.publicOrigin') ?? '');
     if (
@@ -62,23 +57,60 @@ export default class TestDataProvider extends ServiceProvider<Application> {
       filename?: string;
       host?: string;
     }>('database.connections.main');
-    const testName =
-      /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i;
+    const testName = (name: string) =>
+      /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i.test(
+        name,
+      ) ||
+      (kind === 'perf' && /^perf(?:ormance)?(?:[_-][a-z0-9_-]+)?$/i.test(name));
     const sqliteFile = path.parse(db?.database || db?.filename || '');
     const localTest =
       config.get<string>('database.default') === 'main' &&
       db &&
       (db.dialect === 'sqlite'
         ? ['.sqlite', '.db'].includes(sqliteFile.ext) &&
-          testName.test(sqliteFile.name)
+          testName(sqliteFile.name)
         : ['postgres', 'mysql'].includes(db.dialect) &&
           ['127.0.0.1', '::1', 'localhost'].includes(db.host ?? '') &&
-          testName.test(db.database ?? ''));
+          testName(db.database ?? ''));
     if (!localTest)
       throw new Error(
-        'Test data requires a dedicated local test database (quality or quality.sqlite).',
+        `Test data requires a dedicated local test database (${kind} or ${kind}.sqlite).`,
       );
 
+    if (kind === 'perf') {
+      if (
+        !['127.0.0.1', '::1', 'localhost'].includes(
+          config.get<string>('server.host') ?? '',
+        )
+      )
+        throw new Error('Performance test data requires a loopback listener.');
+      if (config.get('drive.disks.local.location') !== this.app.paths.storage())
+        throw new Error(
+          'Performance test data requires storage on the application local disk.',
+        );
+      const { seedPerformanceData } = await import('./perf/seed.js');
+      const { manifest, parameters, ...summary } = await seedPerformanceData(
+        this.app,
+        password,
+      );
+      const manifestFile = this.app.paths.storage('performance/manifest.json');
+      const paramsFile = this.app.paths.storage('performance/params.json');
+      await mkdir(path.dirname(manifestFile), { recursive: true });
+      await writeFile(paramsFile, JSON.stringify(parameters, null, 2) + '\n', {
+        mode: 0o600,
+      });
+      await writeFile(manifestFile, JSON.stringify(manifest) + '\n', {
+        mode: 0o600,
+      });
+      this.app.container
+        .resolve(loggingToken)
+        .getLogger('app')
+        .info(
+          { ...summary, manifestFile, paramsFile },
+          'Loaded performance test data',
+        );
+      return;
+    }
     const { seedQualityData } = await import('./quality/seed.js');
     const { manifest, ...summary } = await seedQualityData(this.app, password);
     const file = this.app.paths.storage('quality/manifest.json');
