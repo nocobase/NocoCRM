@@ -1,43 +1,41 @@
+import {
+  AiWorker,
+  askWorker,
+  researchCompany,
+  recentResearch,
+} from './ai-worker.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import {
   createServiceToken,
-  type ServiceResolver,
   type ServiceToken,
 } from '@nocobase/service-provider';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   daysWithin,
-  jsonIn,
   openSession,
   readWorkSkills,
-  RUN_TURN_MS,
   runFailure,
 } from './ai-model.js';
 import { guidanceCompany, settingsGuidance } from './guidance.js';
 import type { Actor } from './authorization.js';
 import { compileFilter, conditions, crmActor } from './authorization.js';
-import { contactTime, isEndOfDay } from './zone-time.js';
+import { contactTime, isEndOfDay, dayIn } from './zone-time.js';
 import { mergePlanDescription, planDescription } from './plan.js';
 import { followUpLead } from './feedback.js';
 import { mailOf, mailboxOwnersOf } from './mail-context.js';
 import { whatsappOf, whatsappSection } from './whatsapp/service.js';
 import { JobInterruptedError } from '@nocobase/jobs';
-import { companySignalsToken } from './company-signals.js';
 import {
   citedFindings,
-  keptResearch,
   lookUpTarget,
   researchDue,
   researchHistory,
   researchQuestion,
-  RESEARCH_FRESH_MS,
   type LeadResearch,
   type ResearchMiss,
 } from './lead-research.js';
-import { WebSearchError } from './web-research.js';
-import { markStarted, within, type FollowUpPayload } from './follow-up-jobs.js';
+import { markStarted } from './follow-up-jobs.js';
 import { LONG_TEXT_LIMIT, TEXT_LIMIT } from './limits.js';
 import {
   CrmError,
@@ -1016,23 +1014,7 @@ const TASK_RULES = taskRules(
   'When the outcomes of completed tasks, the comments or the mail have already made clear the need, budget, decision maker and timing, the verdict should be convert; do not plan more discovery tasks. When several exchanges have brought no progress, consider nurturing.',
 );
 
-// A verdict as the model wrote it, with the values that must be strings
-// made so: a model asked for "value": "50000" sometimes writes the number,
-// and the whole verdict would be refused for it (Qwen, 2026-10-02).
-export function stringValues(reply: unknown): unknown {
-  if (!reply || typeof reply !== 'object') return reply;
-  const out: Row = { ...(reply as Row) };
-  for (const key of ['updates', 'enrich'])
-    if (Array.isArray(out[key]))
-      out[key] = (out[key] as unknown[]).map((item) =>
-        item &&
-        typeof item === 'object' &&
-        typeof (item as Row).value === 'number'
-          ? { ...(item as Row), value: String((item as Row).value) }
-          : item,
-      );
-  return out;
-}
+export { stringValues } from './ai-worker.js';
 
 // How the verdict must come back. Some models write the skill's own output
 // layout (its section 5, Markdown for a person) instead of the structure
@@ -1063,19 +1045,8 @@ export { contactTime } from './zone-time.js';
 export const leadEvaluatorToken: ServiceToken<LeadEvaluator> =
   createServiceToken<LeadEvaluator>('crm.leadEvaluator');
 
-export class LeadEvaluator {
-  private queue: Promise<void> = Promise.resolve();
-  private dispatch?: (payload: FollowUpPayload) => Promise<void>;
-
-  constructor(
-    private readonly service: CrmService,
-    private readonly container: ServiceResolver,
-  ) {}
-
-  // Whether evaluations can run: there is a model to ask (ai-model.ts).
-  async available(): Promise<boolean> {
-    return this.service.assistantEnabled();
-  }
+export class LeadEvaluator extends AiWorker<Verdict> {
+  protected readonly entity = 'leads';
 
   // Records the evaluation as running and queues it. `by` is who asked (the
   // person who created the lead, or asked again); the run reads as the
@@ -1101,205 +1072,16 @@ export class LeadEvaluator {
       !['converted', 'invalid'].includes(toText(lead.status))
     )
       throw new CrmError('leadPooled', 409);
-    const id = randomUUID();
-    const now = Date.now();
-    const createdAt = new Date(now).toISOString();
-    let revision: { entryId: string; instruction: string } | undefined;
-    if (revise) {
-      const instruction = toText(revise.instruction).trim();
-      if (!instruction || instruction.length > 1000)
-        throw new CrmError('invalidInput', 400, 'instruction');
-      const row = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', toText(revise.entryId))
-        .where('entity', '=', 'leads')
-        .where('recordId', '=', leadId)
-        .where('action', '=', 'ai')
-        .executeTakeFirst();
-      if (!row) throw new CrmError('notFound', 404);
-      if (readEntry(row).status !== 'pending')
-        throw new CrmError('evaluationDecided', 409);
-      revision = { entryId: toText(row.id), instruction };
-      // The person's instruction, just before the card it brings.
-      await this.service.database
-        .query()
-        .insertInto('crmHistory')
-        .values({
-          id: randomUUID(),
-          entity: 'leads',
-          recordId: leadId,
-          actorId: by.id,
-          action: 'aiRevise',
-          source: null,
-          changes: JSON.stringify({ text: instruction, entryId: row.id }),
-          createdAt: new Date(now - 1).toISOString(),
-        })
-        .execute();
-    }
-    // A newer evaluation replaces one still waiting on a decision, so the
-    // lead waits on one verdict at a time.
-    await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: 'superseded' })
-      .where('entity', '=', 'leads')
-      .where('recordId', '=', leadId)
-      .where('action', '=', 'ai')
-      .where('aiStatus', 'in', ['pending', 'running'])
-      .execute();
-    await this.service.database
-      .query()
-      .insertInto('crmHistory')
-      .values({
-        id,
-        entity: 'leads',
-        recordId: leadId,
-        actorId: by.id,
-        action: 'ai',
-        source: 'ai',
-        aiStatus: 'running',
-        ai: JSON.stringify({
-          kind: EVALUATION,
-          ...(revision
-            ? {
-                revises: revision.entryId,
-                instruction: revision.instruction,
-                instructedById: by.id,
-              }
-            : {}),
-          ...(trigger ? { trigger } : {}),
-        }),
-        changes: JSON.stringify({}),
-        createdAt,
-      })
-      .execute();
-    const owner = toText(lead.ownerId || by.id);
-    // In the language of whoever asked when that is the owner, else in the
-    // language the owner last used.
-    const language = owner === by.id ? by.locale : undefined;
-    await this.enqueue(id, leadId, owner, language);
-    return {
-      id,
-      recordId: leadId,
-      status: 'running',
-      createdAt,
-      ai: {
-        kind: EVALUATION,
-        ...(revision
-          ? {
-              revises: revision.entryId,
-              instruction: revision.instruction,
-              instructedById: by.id,
-            }
-          : {}),
-        ...(trigger ? { trigger } : {}),
-      },
-    };
-  }
-
-  // Waits for everything queued in this process so far (tests, which run
-  // without the jobs service).
-  async idle(): Promise<void> {
-    await this.queue;
-  }
-
-  // Where follow-ups go once the application's jobs service runs them
-  // (follow-up-jobs.ts, set by CrmProvider); without it, as in tests, they
-  // queue in this process one at a time.
-  useJobs(dispatch: (payload: FollowUpPayload) => Promise<void>): void {
-    this.dispatch = dispatch;
-  }
-
-  private async enqueue(
-    id: string,
-    leadId: string,
-    owner: string,
-    language: string | undefined,
-  ): Promise<void> {
-    if (this.dispatch)
-      try {
-        await this.dispatch({
-          entity: 'leads',
-          entryId: id,
-          language: language ?? null,
-        });
-        return;
-      } catch {
-        // The jobs service is not taking tasks (starting or stopping): run
-        // it here rather than leave the card running with nothing behind it.
-      }
-    this.queue = this.queue.then(() =>
-      this.run(id, leadId, owner, language).catch(() => undefined),
+    return this.start(
+      by,
+      leadId,
+      toText(lead.ownerId || by.id),
+      revise,
+      trigger,
     );
   }
 
-  // A follow-up task's run (follow-up-jobs.ts): the card, still running,
-  // filled as the lead's owner now; nothing when it is no longer running
-  // (decided, superseded, or already done by a task run before), so a
-  // replayed task does no harm.
-  async runEntry(
-    entryId: string,
-    language: string | null,
-    signal: AbortSignal,
-  ): Promise<void> {
-    const row = await this.service.database
-      .query()
-      .selectFrom('crmHistory')
-      .selectAll()
-      .where('id', '=', entryId)
-      .where('entity', '=', 'leads')
-      .executeTakeFirst();
-    if (!row || toText(row.aiStatus) !== 'running') return;
-    const lead = await this.service.database
-      .query()
-      .selectFrom('crmLeads')
-      .select('ownerId')
-      .where('id', '=', toText(row.recordId))
-      .executeTakeFirst();
-    if (!lead) {
-      await this.finish(entryId, 'failed', {
-        ...readEntry(row).ai,
-        error: 'notFound',
-      });
-      return;
-    }
-    // Gone to the lead pool since it was asked for (lead-pool.ts).
-    if (!lead.ownerId) {
-      await this.finish(entryId, 'superseded', {
-        ...readEntry(row).ai,
-        pooled: true,
-      });
-      return;
-    }
-    await this.run(
-      entryId,
-      toText(row.recordId),
-      toText(lead.ownerId || row.actorId),
-      language ?? undefined,
-      signal,
-    );
-  }
-
-  private async finish(
-    id: string,
-    status: EvaluationEntry['status'],
-    ai: EvaluationEntry['ai'],
-  ): Promise<void> {
-    const { updatedCount } = await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: status, ai: JSON.stringify(ai) })
-      .where('id', '=', id)
-      .where('aiStatus', '=', 'running')
-      .execute();
-    if (!updatedCount) return;
-    // A conversation that asked for it hears what it came to.
-    await this.service.aiFinished?.(id).catch(() => undefined);
-  }
-
-  private async run(
+  protected async run(
     id: string,
     leadId: string,
     ownerId: string,
@@ -1331,22 +1113,10 @@ export class LeadEvaluator {
       const actor = crmActor(this.service.authz, { id: ownerId, locale });
       const lead = await this.service.get(actor, 'leads', leadId);
       // A revision: the card it redoes, and what the person asked.
-      const own = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', id)
-        .executeTakeFirst();
-      asked = own ? readEntry(own).ai : undefined;
-      const revised = asked?.revises
-        ? await this.service.database
-            .query()
-            .selectFrom('crmHistory')
-            .selectAll()
-            .where('id', '=', asked.revises)
-            .executeTakeFirst()
+      asked = (await this.entry(id))?.ai;
+      const before = asked?.revises
+        ? await this.entry(asked.revises)
         : undefined;
-      const before = revised ? readEntry(revised) : undefined;
       const revision =
         asked?.instruction && before?.ai.result
           ? {
@@ -1380,49 +1150,20 @@ export class LeadEvaluator {
           now: Date.now(),
         })
       ) {
-        const signals = this.container.has(companySignalsToken)
-          ? this.container.resolve(companySignalsToken)
-          : null;
-        const today = new Intl.DateTimeFormat('en-CA', {
-          timeZone: settings.timeZone,
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        }).format(new Date());
-        try {
-          const answer = await signals?.lookUp(
-            researchQuestion(lead, target, {
-              language: aiLanguageOf(writeIn),
-              today,
-              seller: guidanceCompany(settingsGuidance(settings)),
-            }),
-          );
-          if (answer?.text.trim()) research = keptResearch(answer, new Date());
-          else researchMiss = answer ? 'failed' : 'unavailable';
-        } catch (error) {
-          if (signal?.aborted) throw error;
-          // The follow-up goes on without it, the card saying so.
-          logger.warn(
-            {
-              error:
-                error instanceof WebSearchError ? error.message : String(error),
-            },
-            'lead research failed',
-          );
-          researchMiss = 'failed';
-        }
+        ({ research, researchMiss } = await researchCompany(
+          this.container,
+          'leads',
+          researchQuestion(lead, target, {
+            language: aiLanguageOf(writeIn),
+            today: dayIn(new Date(), settings.timeZone),
+            seller: guidanceCompany(settingsGuidance(settings)),
+          }),
+          (error) => logger.warn({ error }, 'lead research failed'),
+          signal,
+        ));
       }
-      const lookUp = research
-        ? { ...research, fresh: true }
-        : history.latest &&
-            Date.now() - Date.parse(history.latest.at) <= RESEARCH_FRESH_MS
-          ? { ...history.latest, fresh: false }
-          : null;
+      const lookUp = recentResearch(research, history.latest);
       // The verdict: the JSON object the prompt spells out, in the reply.
-      const ask = (content: string) =>
-        session.ask(content, within(RUN_TURN_MS, signal));
-      const read = (text: string) =>
-        verdictShape.safeParse(stringValues(jsonIn(text)));
       const tasks = await tasksOf(
         this.service,
         actor,
@@ -1432,56 +1173,50 @@ export class LeadEvaluator {
       );
       const previous = await previousOf(this.service, leadId, id);
       const owners = await ownerChoices(this.service, actor);
-      let parsed = read(
-        await ask(
-          prompt(
-            skill,
-            lead,
-            await related(this.service, actor, lead),
-            writeIn,
-            await commentsOf(this.service, actor, 'leads', toText(lead.id)),
-            tasks.rows,
-            previous,
-            revision,
-            settings.currency,
-            Object.keys(owners),
-            settings.nurtureReviewDays,
-            await mailOf(
-              this.container,
-              ownerId,
-              { addresses: lead.email ? [toText(lead.email)] : [] },
-              settings.timeZone,
-              {
-                signal,
-                // And whoever else exchanged mail with the lead's person.
-                readers: await mailboxOwnersOf(
-                  this.service.database,
-                  'leads',
-                  toText(lead.id),
-                ),
-              },
-            ),
-            toText(
-              (await this.service.users(actor)).find(
-                (u) => toText(u.id) === ownerId,
-              )?.name ?? '',
-            ) || null,
-            await whatsappOf(this.container, this.service.database.query(), {
-              entity: 'leads',
-              id: toText(lead.id),
-            }),
-            lookUp,
+      const parsed = await askWorker(
+        session,
+        verdictShape,
+        prompt(
+          skill,
+          lead,
+          await related(this.service, actor, lead),
+          writeIn,
+          await commentsOf(this.service, actor, 'leads', toText(lead.id)),
+          tasks.rows,
+          previous,
+          revision,
+          settings.currency,
+          Object.keys(owners),
+          settings.nurtureReviewDays,
+          await mailOf(
+            this.container,
+            ownerId,
+            { addresses: lead.email ? [toText(lead.email)] : [] },
+            settings.timeZone,
+            {
+              signal,
+              // And whoever else exchanged mail with the lead's person.
+              readers: await mailboxOwnersOf(
+                this.service.database,
+                'leads',
+                toText(lead.id),
+              ),
+            },
           ),
+          toText(
+            (await this.service.users(actor)).find(
+              (u) => toText(u.id) === ownerId,
+            )?.name ?? '',
+          ) || null,
+          await whatsappOf(this.container, this.service.database.query(), {
+            entity: 'leads',
+            id: toText(lead.id),
+          }),
+          lookUp,
         ),
+        `The previous reply was not in the required format. Keeping the same verdict, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
+        signal,
       );
-      // A reply in another shape gets one more chance, in the same
-      // conversation, before the evaluation is given up.
-      if (!parsed.success)
-        parsed = read(
-          await ask(
-            `The previous reply was not in the required format. Keeping the same verdict, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
-          ),
-        );
       if (!parsed.success) {
         logger.warn(
           { issues: parsed.error.issues.slice(0, 5) },
@@ -2012,48 +1747,64 @@ export function cleanEnrich(
       toText(lead.state ?? ''),
     city: toText(byField.get('city')?.value ?? lead.city ?? ''),
   };
+  const longText = (raw: string) => raw.slice(0, LONG_TEXT_LIMIT);
+  const cleaners = new Map<string, (raw: string) => string | undefined>([
+    [
+      'website',
+      (raw) =>
+        /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/iu.test(raw)
+          ? raw.slice(0, TEXT_LIMIT)
+          : undefined,
+    ],
+    [
+      'industry',
+      (raw) =>
+        (options.industry ?? industries).includes(raw) ? raw : undefined,
+    ],
+    [
+      'employees',
+      (raw) =>
+        (options.employees ?? employeeRanges).includes(raw) ? raw : undefined,
+    ],
+    [
+      'country',
+      (raw) => (isCountry(raw.toUpperCase()) ? raw.toUpperCase() : undefined),
+    ],
+    [
+      'state',
+      (raw) =>
+        country && isSubdivision(country, raw)
+          ? raw
+          : country
+            ? subdivisionCode(country, raw)
+            : undefined,
+    ],
+    [
+      'address',
+      (raw) => streetAddress(raw, region).slice(0, TEXT_LIMIT) || undefined,
+    ],
+    ['phone', (raw) => normalizePhone(raw).slice(0, TEXT_LIMIT) || undefined],
+    [
+      'email',
+      (raw) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)
+          ? raw.toLowerCase().slice(0, TEXT_LIMIT)
+          : undefined,
+    ],
+    [
+      'source',
+      (raw) => ((options.source ?? sources).includes(raw) ? raw : undefined),
+    ],
+    ['companyDescription', longText],
+    ['description', longText],
+  ]);
   for (const item of found) {
     const raw = toText(item.value).trim();
     // A model's word for nothing found ("无", "unknown") is no value.
     if (!raw || NOTHING.test(raw) || out.some((o) => o.field === item.field))
       continue;
-    let value: string | undefined;
-    if (item.field === 'website')
-      value = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/iu.test(raw)
-        ? raw.slice(0, TEXT_LIMIT)
-        : undefined;
-    else if (item.field === 'industry')
-      value = (options.industry ?? industries).includes(raw) ? raw : undefined;
-    else if (item.field === 'employees')
-      value = (options.employees ?? employeeRanges).includes(raw)
-        ? raw
-        : undefined;
-    else if (item.field === 'country')
-      value = isCountry(raw.toUpperCase()) ? raw.toUpperCase() : undefined;
-    else if (item.field === 'state')
-      value =
-        country && isSubdivision(country, raw)
-          ? raw
-          : country
-            ? subdivisionCode(country, raw)
-            : undefined;
-    else if (item.field === 'address')
-      value = streetAddress(raw, region).slice(0, TEXT_LIMIT) || undefined;
-    else if (item.field === 'phone')
-      value = normalizePhone(raw).slice(0, TEXT_LIMIT) || undefined;
-    else if (item.field === 'email')
-      value = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)
-        ? raw.toLowerCase().slice(0, TEXT_LIMIT)
-        : undefined;
-    else if (item.field === 'source')
-      value = (options.source ?? sources).includes(raw) ? raw : undefined;
-    else
-      value = raw.slice(
-        0,
-        item.field === 'companyDescription' || item.field === 'description'
-          ? LONG_TEXT_LIMIT
-          : TEXT_LIMIT,
-      );
+    const clean = cleaners.get(item.field);
+    const value = clean ? clean(raw) : raw.slice(0, TEXT_LIMIT);
     if (!value) continue;
     const current = toText(lead[item.field] ?? '');
     if (current === value) continue;
@@ -2099,6 +1850,31 @@ export function carried(
 }
 
 // The verdict within the CRM's lengths.
+export function clipNextStep(
+  step:
+    | {
+        type: string;
+        subject: string;
+        inDays: number;
+        task?: string | null;
+        owner?: string | null;
+      }
+    | null
+    | undefined,
+  line: (value: string) => string,
+  taskIds: Record<string, string>,
+  owners?: Record<string, string>,
+): Verdict['nextStep'] {
+  if (!step) return null;
+  return {
+    type: step.type,
+    subject: line(step.subject),
+    inDays: step.inDays,
+    taskId: step.task ? (taskIds[step.task.trim()] ?? null) : null,
+    ownerId: step.owner ? (owners?.[step.owner.trim()] ?? null) : null,
+  };
+}
+
 function clip(
   verdict: Omit<Verdict, 'enrich' | 'nextStep'> & {
     nextStep:
@@ -2135,41 +1911,10 @@ function clip(
     brief: verdict.brief ? prose(verdict.brief) : null,
     reasons: verdict.reasons.slice(0, 3).map(line),
     edition: verdict.edition ? line(verdict.edition) : null,
-    nextStep: verdict.nextStep
-      ? {
-          type: verdict.nextStep.type,
-          subject: line(verdict.nextStep.subject),
-          inDays: verdict.nextStep.inDays,
-          // The open task it carries on, by id; an unknown reference
-          // plans a new one.
-          taskId: verdict.nextStep.task
-            ? (taskIds[verdict.nextStep.task.trim()] ?? null)
-            : null,
-          // Its owner when the AI named one of those it may go to.
-          ownerId: verdict.nextStep.owner
-            ? (people.owners?.[verdict.nextStep.owner.trim()] ?? null)
-            : null,
-        }
-      : null,
+    nextStep: clipNextStep(verdict.nextStep, line, taskIds, people.owners),
     prep: (verdict.prep ?? []).slice(0, 3).map(line),
     questions: verdict.questions.slice(0, 3).map(line),
-    opportunity: verdict.opportunity
-      ? {
-          name: verdict.opportunity.name.trim().slice(0, TEXT_LIMIT),
-          amount:
-            typeof verdict.opportunity.amount === 'number' &&
-            verdict.opportunity.amount >= 0
-              ? verdict.opportunity.amount
-              : null,
-          currency: currencies.includes(
-            toText(verdict.opportunity.currency ?? '')
-              .trim()
-              .toUpperCase(),
-          )
-            ? toText(verdict.opportunity.currency).trim().toUpperCase()
-            : null,
-        }
-      : null,
+    opportunity: clipOpportunity(verdict.opportunity, currencies),
     reviewInDays: verdict.reviewInDays ?? null,
     changes: (verdict.changes ?? []).slice(0, 3).map(line),
     email:
@@ -2179,5 +1924,21 @@ function clip(
             body: verdict.email.body.trim().slice(0, 3000),
           }
         : null,
+  };
+}
+
+function clipOpportunity(
+  deal: Verdict['opportunity'],
+  currencies: readonly string[],
+) {
+  if (!deal) return null;
+  const currency = toText(deal.currency ?? '')
+    .trim()
+    .toUpperCase();
+  return {
+    name: deal.name.trim().slice(0, TEXT_LIMIT),
+    amount:
+      typeof deal.amount === 'number' && deal.amount >= 0 ? deal.amount : null,
+    currency: currencies.includes(currency) ? currency : null,
   };
 }

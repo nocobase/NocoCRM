@@ -21,6 +21,8 @@ export interface DemoWhatsAppManifest {
   // The one number of a demo imported before there were two.
   numberId?: string;
   customerIds: string[];
+  // Includes an upload even when inserting its message fails.
+  fileIds?: string[];
 }
 
 // The demo's numbers: the sales line at home, and the line abroad. Their
@@ -501,18 +503,20 @@ export const demoWhatsAppSchedule: {
   },
 ];
 
+interface WhatsAppInput {
+  text: DemoContent['whatsapp'];
+  at: (day: number, hour: number, minute: number) => string;
+  contacts: Row[][];
+  leads: Row[];
+  hworldPeople: Row[];
+  gacPeople: Row[];
+  newHopePeople: Row[];
+}
+
 export async function populateDemoWhatsApp(
   query: QueryAdapter,
   whatsapp: WhatsAppService,
-  input: {
-    text: DemoContent['whatsapp'];
-    at: (day: number, hour: number, minute: number) => string;
-    contacts: Row[][];
-    leads: Row[];
-    hworldPeople: Row[];
-    gacPeople: Row[];
-    newHopePeople: Row[];
-  },
+  input: WhatsAppInput,
   // Called with what removal deletes before any of it is written.
   record: (manifest: DemoWhatsAppManifest) => void,
 ): Promise<void> {
@@ -520,6 +524,7 @@ export async function populateDemoWhatsApp(
   const manifest: DemoWhatsAppManifest = {
     numberIds: demoNumbers.map(() => randomUUID()),
     customerIds: [],
+    fileIds: [],
   };
   record(manifest);
   for (const [index, numberId] of manifest.numberIds.entries()) {
@@ -543,132 +548,183 @@ export async function populateDemoWhatsApp(
       })
       .execute();
   }
-  for (const [
-    index,
-    { number, customer, messages, media },
-  ] of demoWhatsAppSchedule.entries()) {
-    const numberId = manifest.numberIds[number];
-    const content = input.text.conversations[index];
-    const linked: Row | undefined =
-      'contact' in customer
-        ? input.contacts[customer.contact[0]][customer.contact[1]]
-        : 'lead' in customer
-          ? input.leads[customer.lead]
-          : 'hworld' in customer
-            ? input.hworldPeople[customer.hworld]
-            : 'gac' in customer
-              ? input.gacPeople[customer.gac]
-              : 'newHope' in customer
-                ? input.newHopePeople[customer.newHope]
-                : undefined;
-    const phoneOf = linked
-      ? linked.phone
-        ? `+86 ${toText(linked.phone)}`
-        : undefined
-      : 'phone' in customer
-        ? customer.phone
-        : undefined;
-    const phone = phoneOf ? normalizePhone(phoneOf) : null;
-    const times = messages.map(([, day, hour, minute]) =>
-      input.at(day, hour, minute),
+  for (const [index, schedule] of demoWhatsAppSchedule.entries())
+    await populateConversation(
+      query,
+      whatsapp,
+      input,
+      manifest,
+      now,
+      index,
+      schedule,
     );
-    const id = randomUUID();
-    manifest.customerIds.push(id);
+}
+
+function customerOf(input: WhatsAppInput, customer: Customer) {
+  const linked: Row | undefined =
+    'contact' in customer
+      ? input.contacts[customer.contact[0]][customer.contact[1]]
+      : 'lead' in customer
+        ? input.leads[customer.lead]
+        : 'hworld' in customer
+          ? input.hworldPeople[customer.hworld]
+          : 'gac' in customer
+            ? input.gacPeople[customer.gac]
+            : 'newHope' in customer
+              ? input.newHopePeople[customer.newHope]
+              : undefined;
+  const phoneOf = linked
+    ? linked.phone
+      ? `+86 ${toText(linked.phone)}`
+      : undefined
+    : 'phone' in customer
+      ? customer.phone
+      : undefined;
+  const phone = phoneOf ? normalizePhone(phoneOf) : null;
+
+  return { linked, phone };
+}
+
+type Schedule = (typeof demoWhatsAppSchedule)[number];
+
+async function populateConversation(
+  query: QueryAdapter,
+  whatsapp: WhatsAppService,
+  input: WhatsAppInput,
+  manifest: DemoWhatsAppManifest,
+  now: string,
+  index: number,
+  schedule: Schedule,
+) {
+  const { number, customer, messages } = schedule;
+  const numberId = manifest.numberIds[number];
+  const content = input.text.conversations[index];
+
+  const { linked, phone } = customerOf(input, customer);
+  const times = messages.map(([, day, hour, minute]) =>
+    input.at(day, hour, minute),
+  );
+  const id = randomUUID();
+  manifest.customerIds.push(id);
+  await query
+    .insertInto('crmWaContacts')
+    .values({
+      id,
+      waId: phone ? phone.replace(/\D/g, '') : null,
+      phone,
+      username: content.username ?? null,
+      profileName: linked ? toText(linked.name) : (content.profileName ?? null),
+      leadId: 'lead' in customer ? toText(linked?.id) : null,
+      contactId: linked && !('lead' in customer) ? toText(linked.id) : null,
+      matchedBy: linked ? 'phone' : null,
+      state: 'state' in customer ? customer.state : 'linked',
+      marketingConsent: 'unknown',
+      firstSeenAt: times[0],
+      createdAt: times[0],
+      updatedAt: now,
+    })
+    .execute();
+  const conversationId = randomUUID();
+  const inbound = messages
+    .map(([direction], i) => (direction === 'in' ? times[i] : ''))
+    .filter(Boolean);
+  await query
+    .insertInto('crmWaConversations')
+    .values({
+      id: conversationId,
+      numberId,
+      waContactId: id,
+      lastInboundAt: inbound.at(-1) ?? null,
+      lastMessageAt: times.at(-1),
+      lastDirection: messages.at(-1)?.[0],
+      unreadCount: awaitingReply(messages),
+      createdAt: times[0],
+      updatedAt: now,
+    })
+    .execute();
+
+  await populateMessages(
+    query,
+    whatsapp,
+    input.text,
+    index,
+    schedule,
+    times,
+    conversationId,
+    numberId,
+    manifest,
+  );
+  // A line a day on the records the customer reaches, as the webhook
+  // writes them.
+  if (linked)
+    await whatsapp.rewriteTimeline(query, {
+      id,
+      state: 'linked',
+      profileName: toText(linked.name),
+      leadId: 'lead' in customer ? toText(linked.id) : null,
+      contactId: 'lead' in customer ? null : toText(linked.id),
+    });
+}
+
+async function populateMessages(
+  query: QueryAdapter,
+  whatsapp: WhatsAppService,
+  text: WhatsAppInput['text'],
+  index: number,
+  { messages, media }: Schedule,
+  times: string[],
+  conversationId: string,
+  numberId: string,
+  manifest: DemoWhatsAppManifest,
+) {
+  const content = text.conversations[index];
+  for (const [i, [direction]] of messages.entries()) {
+    // A picture or a file, stored with the CRM's files as a downloaded
+    // one is, its text the caption.
+    const file = media?.[i] ? text.files[media[i]] : undefined;
+    const type = file
+      ? file.mimeType.startsWith('image/')
+        ? 'image'
+        : 'document'
+      : 'text';
+    const fileId = file
+      ? await whatsapp.storeFile(
+          new File(
+            [Buffer.from(file.base64, 'base64')],
+            file.filename ??
+              `whatsapp-image.${file.mimeType === 'image/png' ? 'png' : 'jpg'}`,
+            { type: file.mimeType },
+          ),
+        )
+      : null;
+    if (fileId) manifest.fileIds?.push(fileId);
     await query
-      .insertInto('crmWaContacts')
+      .insertInto('crmWaMessages')
       .values({
-        id,
-        waId: phone ? phone.replace(/\D/g, '') : null,
-        phone,
-        username: content.username ?? null,
-        profileName: linked
-          ? toText(linked.name)
-          : (content.profileName ?? null),
-        leadId: 'lead' in customer ? toText(linked?.id) : null,
-        contactId: linked && !('lead' in customer) ? toText(linked.id) : null,
-        matchedBy: linked ? 'phone' : null,
-        state: 'state' in customer ? customer.state : 'linked',
-        marketingConsent: 'unknown',
-        firstSeenAt: times[0],
-        createdAt: times[0],
-        updatedAt: now,
-      })
-      .execute();
-    const conversationId = randomUUID();
-    const inbound = messages
-      .map(([direction], i) => (direction === 'in' ? times[i] : ''))
-      .filter(Boolean);
-    await query
-      .insertInto('crmWaConversations')
-      .values({
-        id: conversationId,
+        id: randomUUID(),
+        waMessageId: `demo-${randomUUID()}`,
+        conversationId,
         numberId,
-        waContactId: id,
-        lastInboundAt: inbound.at(-1) ?? null,
-        lastMessageAt: times.at(-1),
-        lastDirection: messages.at(-1)?.[0],
-        unreadCount: awaitingReply(messages),
-        createdAt: times[0],
-        updatedAt: now,
+        direction,
+        // The team's replies as made in the WhatsApp Business app on the
+        // number's phone: the CRM receives and does not send yet.
+        origin: direction === 'in' ? 'customer' : 'businessApp',
+        type,
+        ...(file
+          ? {
+              caption: content.messages[i],
+              mediaId: `demo-${randomUUID()}`,
+              mediaMime: file.mimeType,
+              mediaFilename: file.filename,
+              mediaStatus: 'stored',
+              mediaFileId: fileId,
+            }
+          : { text: content.messages[i] }),
+        mediaAttempts: 0,
+        occurredAt: times[i],
+        createdAt: times[i],
       })
       .execute();
-    for (const [i, [direction]] of messages.entries()) {
-      // A picture or a file, stored with the CRM's files as a downloaded
-      // one is, its text the caption.
-      const file = media?.[i] ? input.text.files[media[i]] : undefined;
-      const type = file
-        ? file.mimeType.startsWith('image/')
-          ? 'image'
-          : 'document'
-        : 'text';
-      const fileId = file
-        ? await whatsapp.storeFile(
-            new File(
-              [Buffer.from(file.base64, 'base64')],
-              file.filename ??
-                `whatsapp-image.${file.mimeType === 'image/png' ? 'png' : 'jpg'}`,
-              { type: file.mimeType },
-            ),
-          )
-        : null;
-      await query
-        .insertInto('crmWaMessages')
-        .values({
-          id: randomUUID(),
-          waMessageId: `demo-${randomUUID()}`,
-          conversationId,
-          numberId,
-          direction,
-          // The team's replies as made in the WhatsApp Business app on the
-          // number's phone: the CRM receives and does not send yet.
-          origin: direction === 'in' ? 'customer' : 'businessApp',
-          type,
-          ...(file
-            ? {
-                caption: content.messages[i],
-                mediaId: `demo-${randomUUID()}`,
-                mediaMime: file.mimeType,
-                mediaFilename: file.filename,
-                mediaStatus: 'stored',
-                mediaFileId: fileId,
-              }
-            : { text: content.messages[i] }),
-          mediaAttempts: 0,
-          occurredAt: times[i],
-          createdAt: times[i],
-        })
-        .execute();
-    }
-    // A line a day on the records the customer reaches, as the webhook
-    // writes them.
-    if (linked)
-      await whatsapp.rewriteTimeline(query, {
-        id,
-        state: 'linked',
-        profileName: toText(linked.name),
-        leadId: 'lead' in customer ? toText(linked.id) : null,
-        contactId: 'lead' in customer ? null : toText(linked.id),
-      });
   }
 }
 
@@ -692,6 +748,16 @@ export async function removeDemoWhatsApp(
     ...(manifest.numberId ? [manifest.numberId] : []),
   ];
   if (!numberIds.length) return;
+  // Older manifests only recorded the numbers. Capture the files before deleting their messages.
+  if (!manifest.fileIds) {
+    const rows = await query
+      .selectFrom('crmWaMessages')
+      .select('mediaFileId')
+      .where('numberId', 'in', numberIds)
+      .where('mediaFileId', 'is not', null)
+      .execute();
+    manifest.fileIds = rows.map((row) => toText(row.mediaFileId));
+  }
   await query
     .deleteFrom('crmWaMessages')
     .where('numberId', 'in', numberIds)

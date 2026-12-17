@@ -11,6 +11,7 @@ import {
   demoAccountsIn,
   demoPassword,
   populateDemo,
+  restoreDemoImporter,
   DEMO_MARKER,
 } from './demo.js';
 import { DEMO_MAIL_ROW, setDemoMailLanguage } from './demo-mail.js';
@@ -95,6 +96,12 @@ export async function clearDemoBusiness(app: Application): Promise<void> {
   const crm = app.container.resolve(crmToken);
   const query = crm.database.query();
   const { demoChats, demoInbox } = demoServices(app);
+  const marker = await query
+    .selectFrom('crmSettings')
+    .select('value')
+    .where('id', '=', DEMO_MARKER)
+    .executeTakeFirst();
+  if (marker) await restoreDemoImporter(crm, marker.value);
   if (app.container.has(mailServiceToken)) {
     const mail = app.container.resolve(mailServiceToken);
     const accounts = await query

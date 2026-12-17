@@ -35,12 +35,7 @@ export function contactTime(
     next.setUTCHours(next.getUTCHours() + 1);
     return next;
   }
-  const day = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(now.getTime() + inDays * 86_400_000));
+  const day = dayIn(new Date(now.getTime() + inDays * 86_400_000), timeZone);
   const local = Date.parse(`${day}T10:00:00.000Z`);
   return new Date(local - zoneOffsetMinutes(timeZone, new Date(local)) * 60000);
 }
@@ -59,12 +54,17 @@ export function isEndOfDay(at: Date, timeZone: string): boolean {
 }
 
 export function endOfDay(at: Date, timeZone: string): Date {
-  const day = new Intl.DateTimeFormat('en-CA', {
+  const day = dayIn(at, timeZone);
+  const local = Date.parse(`${day}T23:59:59.999Z`);
+  return new Date(local - zoneOffsetMinutes(timeZone, new Date(local)) * 60000);
+}
+
+// The day an instant falls on in the CRM's time zone (YYYY-MM-DD).
+export function dayIn(at: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(at);
-  const local = Date.parse(`${day}T23:59:59.999Z`);
-  return new Date(local - zoneOffsetMinutes(timeZone, new Date(local)) * 60000);
 }

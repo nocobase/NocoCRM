@@ -1,3 +1,4 @@
+import { dayIn } from './zone-time.js';
 import {
   aiLanguageOf,
   type AiLanguage,
@@ -158,16 +159,6 @@ function view(row: Row): SignalView {
     decidedById: row.decidedById ? toText(row.decidedById) : null,
     decidedAt: row.decidedAt ? toText(row.decidedAt) : null,
   };
-}
-
-// The day an instant falls on in the CRM's time zone (YYYY-MM-DD).
-function dayIn(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
 }
 
 export const companySignalsToken: ServiceToken<CompanySignals> =
@@ -419,12 +410,12 @@ export class CompanySignals {
       // An answer in prose: reshaped without searching, its [ref_n] marks
       // still naming the first answer's pages.
       if (!profile) {
-        const reshaped = await this.ask(
+        const reshaped = await this.reshape(
           searcher,
+          answer,
           profileJsonQuestion(answer.text, language),
-          false,
         );
-        profile = readProfile({ ...reshaped, pages: answer.pages });
+        profile = readProfile(reshaped);
       }
       if (!profile) throw new CrmError('signalsFailed', 503);
       // By the name asked and the one found, among the companies the
@@ -741,12 +732,12 @@ export class CompanySignals {
     // An answer in prose: reshaped without searching, its [ref_n] marks
     // still naming the first answer's pages.
     if (read.unreadable) {
-      const reshaped = await this.ask(
+      const reshaped = await this.reshape(
         searcher,
+        answer,
         signalJsonQuestion(answer.text),
-        false,
       );
-      read = readSignals({ ...reshaped, pages: answer.pages }, today, keys);
+      read = readSignals(reshaped, today, keys);
       if (read.unreadable)
         throw new WebSearchError(
           'The company signal report was still unreadable after reformatting.',
@@ -902,6 +893,12 @@ export class CompanySignals {
         };
       }),
     };
+  }
+
+  // A second turn only reformats the answer. References still point to the original pages.
+  private async reshape(searcher: Searcher, answer: WebAnswer, prompt: string) {
+    const reshaped = await this.ask(searcher, prompt, false);
+    return { ...reshaped, pages: answer.pages };
   }
 
   private async ask(

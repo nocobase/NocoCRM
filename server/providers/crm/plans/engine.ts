@@ -144,6 +144,17 @@ interface StepContext {
   row?: { planId: string; id: string };
 }
 
+interface StepExecution {
+  actor: Actor;
+  query: QueryAdapter;
+  params: Row;
+  op: PlanOp;
+  position: number;
+  context: StepContext;
+  remember: (id: string) => void;
+  after: (callback: () => Promise<void> | void) => void;
+}
+
 export interface PlanStepView {
   id: string;
   position: number;
@@ -969,324 +980,300 @@ export class CrmPlans {
       actor.after?.(async () => {
         await callback();
       });
-    switch (step.op) {
-      case 'record.create': {
-        const entity = asEntity(toText(params.entity));
-        const values = object(params.values);
-        const record = await this.service.save(
+    return this.handlers[step.op]({
+      actor,
+      query,
+      params,
+      remember,
+      after,
+      context,
+      position,
+      op: step.op,
+    });
+  }
+
+  private async changeApproval({
+    actor,
+    query,
+    params,
+    op,
+  }: StepExecution): Promise<StepCheck> {
+    const id = toText(params.approvalId);
+    const before = await this.service.get(actor, 'approvals', id, query);
+    const record = await this.service.approvalAction(
+      actor,
+      id,
+      op === 'approval.submit' ? 'submit' : 'withdraw',
+      toText(params.comment ?? ''),
+      query,
+    );
+    return checkOf('approvals', before, { status: record.status });
+  }
+
+  private readonly handlers: Record<
+    PlanOp,
+    (args: StepExecution) => Promise<StepCheck>
+  > = {
+    'record.create': async ({ actor, query, params, remember, after }) => {
+      const entity = asEntity(toText(params.entity));
+      const values = object(params.values);
+      const record = await this.service.save(
+        actor,
+        entity,
+        values,
+        undefined,
+        query,
+      );
+      remember(record.id);
+      after(() =>
+        afterCreate(
+          this.service,
+          this.workers,
           actor,
           entity,
-          values,
-          undefined,
-          query,
-        );
-        remember(record.id);
+          record,
+          params.followUp !== false,
+        ),
+      );
+      return {
+        entity,
+        id: null,
+        name: toText(record.name),
+        changes: Object.entries(values).map(([field, to]) => ({
+          field,
+          from: null,
+          to,
+        })),
+      };
+    },
+    'record.update': async ({ actor, query, params, after }) => {
+      const entity = asEntity(toText(params.entity));
+      const id = toText(params.id);
+      const values = object(params.values);
+      const before = await this.service.get(actor, entity, id, query, 'update');
+      const hooked = await beforeUpdate(this.service, actor, entity, id, query);
+      const record = await this.service.save(actor, entity, values, id, query);
+      after(() => afterUpdate(this.service, actor, entity, id, hooked, record));
+      return checkOf(entity, before, values);
+    },
+    'lead.convert': async ({ actor, query, params, after }) => {
+      const id = toText(params.leadId);
+      const before = await this.service.get(actor, 'leads', id, query);
+      const lead = await convertLead(
+        this.service,
+        actor,
+        id,
+        object(params.conversion),
+        query,
+      );
+      if (lead.convertedOpportunityId && params.followUp !== false)
         after(() =>
-          afterCreate(
-            this.service,
-            this.workers,
+          this.service.opportunityOpened?.(
             actor,
-            entity,
-            record,
-            params.followUp !== false,
+            toText(lead.convertedOpportunityId),
           ),
         );
-        return {
-          entity,
-          id: null,
-          name: toText(record.name),
-          changes: Object.entries(values).map(([field, to]) => ({
-            field,
-            from: null,
-            to,
-          })),
-        };
-      }
-      case 'record.update': {
-        const entity = asEntity(toText(params.entity));
-        const id = toText(params.id);
-        const values = object(params.values);
-        const before = await this.service.get(
-          actor,
-          entity,
-          id,
-          query,
-          'update',
-        );
-        const hooked = await beforeUpdate(
-          this.service,
-          actor,
-          entity,
-          id,
-          query,
-        );
-        const record = await this.service.save(
-          actor,
-          entity,
-          values,
-          id,
-          query,
-        );
-        after(() =>
-          afterUpdate(this.service, actor, entity, id, hooked, record),
-        );
-        return checkOf(entity, before, values);
-      }
-      case 'lead.convert': {
-        const id = toText(params.leadId);
-        const before = await this.service.get(actor, 'leads', id, query);
-        const lead = await convertLead(
-          this.service,
-          actor,
-          id,
-          object(params.conversion),
-          query,
-        );
-        if (lead.convertedOpportunityId && params.followUp !== false)
-          after(() =>
-            this.service.opportunityOpened?.(
-              actor,
-              toText(lead.convertedOpportunityId),
-            ),
-          );
-        return checkOf('leads', before, { status: 'converted' });
-      }
-      // The lead pool (lead-pool.ts): the person takes a lead nobody owns,
-      // or gives one back with the reason the next owner reads.
-      case 'lead.claim': {
-        const id = toText(params.leadId);
-        const before = await this.service.get(actor, 'leads', id, query);
-        await claimLead(this.service, actor, id, query);
-        return checkOf('leads', before, { ownerId: actor.id });
-      }
-      case 'lead.release': {
-        const id = toText(params.leadId);
-        const before = await this.service.get(actor, 'leads', id, query);
-        await releaseLead(this.service, actor, id, params.reason, query);
-        const check = checkOf('leads', before, { ownerId: null });
-        check.changes.push({
-          field: 'reason',
-          from: null,
-          to: toText(params.reason).trim(),
-        });
-        return check;
-      }
-      case 'comment.create': {
-        const entity = asEntity(toText(params.entity));
-        const id = toText(params.id);
-        const record = await this.service.get(actor, entity, id, query);
-        await this.service.addCommentIn(
-          actor,
-          query,
-          entity,
-          id,
-          params.text,
-          params.mentions,
-        );
-        return {
-          entity,
-          id,
-          name: toText(record.name),
-          changes: [{ field: 'comment', from: null, to: params.text }],
-        };
-      }
-      case 'task.recordOutcome': {
-        const id = toText(params.taskId);
-        const before = await this.service.get(
-          actor,
-          'tasks',
-          id,
-          query,
-          'update',
-        );
-        if (before.status !== 'open') throw new CrmError('taskChanged', 409);
-        const values: Row = {
-          status: 'completed',
-          ...(toText(params.outcome ?? '').trim()
-            ? { result: toText(params.outcome).trim() }
-            : {}),
-        };
-        const record = await this.service.save(
-          actor,
-          'tasks',
-          values,
-          id,
-          query,
-        );
-        if (params.followUp !== false)
-          after(() => this.service.taskCompleted?.(actor, record));
-        return checkOf('tasks', before, values);
-      }
-      case 'approval.submit':
-      case 'approval.withdraw': {
-        const id = toText(params.approvalId);
-        const before = await this.service.get(actor, 'approvals', id, query);
-        const record = await this.service.approvalAction(
-          actor,
-          id,
-          step.op === 'approval.submit' ? 'submit' : 'withdraw',
-          toText(params.comment ?? ''),
-          query,
-        );
-        return checkOf('approvals', before, { status: record.status });
-      }
-      // The approver's decision, with the comment the applicant reads; the
-      // CRM checks they are its approver, as on the approval's page.
-      case 'approval.decide': {
-        const id = toText(params.approvalId);
-        const decision = toText(params.decision);
-        if (decision !== 'approve' && decision !== 'reject')
-          throw new CrmError('invalidInput', 400, 'decision');
-        const comment = toText(params.comment ?? '').trim();
-        const before = await this.service.get(actor, 'approvals', id, query);
-        const record = await this.service.approvalAction(
-          actor,
-          id,
+      return checkOf('leads', before, { status: 'converted' });
+    },
+    'lead.claim': async ({ actor, query, params }) => {
+      const id = toText(params.leadId);
+      const before = await this.service.get(actor, 'leads', id, query);
+      await claimLead(this.service, actor, id, query);
+      return checkOf('leads', before, { ownerId: actor.id });
+    },
+    'lead.release': async ({ actor, query, params }) => {
+      const id = toText(params.leadId);
+      const before = await this.service.get(actor, 'leads', id, query);
+      await releaseLead(this.service, actor, id, params.reason, query);
+      const check = checkOf('leads', before, { ownerId: null });
+      check.changes.push({
+        field: 'reason',
+        from: null,
+        to: toText(params.reason).trim(),
+      });
+      return check;
+    },
+    'comment.create': async ({ actor, query, params }) => {
+      const entity = asEntity(toText(params.entity));
+      const id = toText(params.id);
+      const record = await this.service.get(actor, entity, id, query);
+      await this.service.addCommentIn(
+        actor,
+        query,
+        entity,
+        id,
+        params.text,
+        params.mentions,
+      );
+      return {
+        entity,
+        id,
+        name: toText(record.name),
+        changes: [{ field: 'comment', from: null, to: params.text }],
+      };
+    },
+    'task.recordOutcome': async ({ actor, query, params, after }) => {
+      const id = toText(params.taskId);
+      const before = await this.service.get(
+        actor,
+        'tasks',
+        id,
+        query,
+        'update',
+      );
+      if (before.status !== 'open') throw new CrmError('taskChanged', 409);
+      const values: Row = {
+        status: 'completed',
+        ...(toText(params.outcome ?? '').trim()
+          ? { result: toText(params.outcome).trim() }
+          : {}),
+      };
+      const record = await this.service.save(actor, 'tasks', values, id, query);
+      if (params.followUp !== false)
+        after(() => this.service.taskCompleted?.(actor, record));
+      return checkOf('tasks', before, values);
+    },
+    'approval.submit': (args) => this.changeApproval(args),
+    'approval.withdraw': (args) => this.changeApproval(args),
+    'approval.decide': async ({ actor, query, params }) => {
+      const id = toText(params.approvalId);
+      const decision = toText(params.decision);
+      if (decision !== 'approve' && decision !== 'reject')
+        throw new CrmError('invalidInput', 400, 'decision');
+      const comment = toText(params.comment ?? '').trim();
+      const before = await this.service.get(actor, 'approvals', id, query);
+      const record = await this.service.approvalAction(
+        actor,
+        id,
+        decision,
+        comment,
+        query,
+      );
+      const check = checkOf('approvals', before, { status: record.status });
+      if (comment)
+        check.changes.push({ field: 'comment', from: null, to: comment });
+      return check;
+    },
+    'suggestion.decide': async ({ actor, query, params }) => {
+      const entity = toText(params.entity);
+      if (!['leads', 'opportunities', 'tasks'].includes(entity))
+        throw new CrmError('invalidInput', 400, 'entity');
+      const id = toText(params.recordId);
+      const decision = params.decision === 'dismiss' ? 'dismiss' : 'accept';
+      const before = await this.service.get(actor, entity as Entity, id, query);
+      const entry = await pendingSuggestion(
+        query,
+        entity,
+        id,
+        toText(params.entryId ?? ''),
+      );
+      const settings = await this.service.settings(query);
+      let taskId: unknown;
+      if (entity === 'tasks') {
+        const preparer = this.workers.tasks?.();
+        if (!preparer) throw new CrmError('aiDisabled', 409);
+        await preparer.decideIn(actor, query, settings, {
+          taskId: id,
+          entryId: entry.id,
           decision,
-          comment,
-          query,
-        );
-        const check = checkOf('approvals', before, { status: record.status });
-        if (comment)
-          check.changes.push({ field: 'comment', from: null, to: comment });
-        return check;
-      }
-      // A follow-up's or a task preparation's card decided as its own
-      // buttons would: accepting takes what the card proposes as it stands.
-      case 'suggestion.decide': {
-        const entity = toText(params.entity);
-        if (!['leads', 'opportunities', 'tasks'].includes(entity))
-          throw new CrmError('invalidInput', 400, 'entity');
-        const id = toText(params.recordId);
-        const decision = params.decision === 'dismiss' ? 'dismiss' : 'accept';
-        const before = await this.service.get(
-          actor,
-          entity as Entity,
-          id,
-          query,
-        );
-        const entry = await pendingSuggestion(
-          query,
-          entity,
-          id,
-          toText(params.entryId ?? ''),
-        );
-        const settings = await this.service.settings(query);
-        let taskId: unknown;
-        if (entity === 'tasks') {
-          const preparer = this.workers.tasks?.();
-          if (!preparer) throw new CrmError('aiDisabled', 409);
-          await preparer.decideIn(actor, query, settings, {
-            taskId: id,
+        });
+      } else if (entity === 'leads') {
+        const evaluator = this.workers.leads();
+        if (!evaluator) throw new CrmError('aiDisabled', 409);
+        const verdict = object(entry.ai.result);
+        taskId = (
+          await evaluator.decideIn(actor, query, settings, {
+            leadId: id,
             entryId: entry.id,
             decision,
-          });
-        } else if (entity === 'leads') {
-          const evaluator = this.workers.leads();
-          if (!evaluator) throw new CrmError('aiDisabled', 409);
-          const verdict = object(entry.ai.result);
-          taskId = (
-            await evaluator.decideIn(actor, query, settings, {
-              leadId: id,
-              entryId: entry.id,
-              decision,
-              // The web findings, all ticked as on the card.
-              fields: entry.ai.enrichedAt ? [] : fieldsOf(verdict.enrich),
-            })
-          ).ai.taskId;
-        } else {
-          const evaluator = this.workers.opportunities();
-          if (!evaluator) throw new CrmError('aiDisabled', 409);
-          const verdict = object(entry.ai.result);
-          taskId = (
-            await evaluator.decideIn(actor, query, settings, {
-              opportunityId: id,
-              entryId: entry.id,
-              decision,
-              // The card's own: every update and finding ticked, every
-              // approval kept with its default approver, every contact.
-              fields: [
-                ...fieldsOf(verdict.updates),
-                ...(entry.ai.enrichedAt ? [] : fieldsOf(verdict.enrich)),
-              ],
-              approvals: Array.isArray(verdict.approvals)
-                ? verdict.approvals.map((_, index) => ({ index }))
-                : [],
-            })
-          ).ai.taskId;
-        }
-        const after = await this.service.get(
-          actor,
-          entity as Entity,
-          id,
-          query,
-        );
-        const fields = new Set(
-          definitions[entity as Entity].fields.map((field) => field.key),
-        );
-        const check = checkOf(
-          entity as Entity,
-          before,
-          Object.fromEntries(
-            Object.entries(after).filter(([field]) => fields.has(field)),
-          ),
-        );
-        const task = taskId
-          ? await this.service
-              .get(actor, 'tasks', toText(taskId), query)
-              .catch(() => null)
+            // The web findings, all ticked as on the card.
+            fields: entry.ai.enrichedAt ? [] : fieldsOf(verdict.enrich),
+          })
+        ).ai.taskId;
+      } else {
+        const evaluator = this.workers.opportunities();
+        if (!evaluator) throw new CrmError('aiDisabled', 409);
+        const verdict = object(entry.ai.result);
+        taskId = (
+          await evaluator.decideIn(actor, query, settings, {
+            opportunityId: id,
+            entryId: entry.id,
+            decision,
+            // The card's own: every update and finding ticked, every
+            // approval kept with its default approver, every contact.
+            fields: [
+              ...fieldsOf(verdict.updates),
+              ...(entry.ai.enrichedAt ? [] : fieldsOf(verdict.enrich)),
+            ],
+            approvals: Array.isArray(verdict.approvals)
+              ? verdict.approvals.map((_, index) => ({ index }))
+              : [],
+          })
+        ).ai.taskId;
+      }
+      const after = await this.service.get(actor, entity as Entity, id, query);
+      const fields = new Set(
+        definitions[entity as Entity].fields.map((field) => field.key),
+      );
+      const check = checkOf(
+        entity as Entity,
+        before,
+        Object.fromEntries(
+          Object.entries(after).filter(([field]) => fields.has(field)),
+        ),
+      );
+      const task = taskId
+        ? await this.service
+            .get(actor, 'tasks', toText(taskId), query)
+            .catch(() => null)
+        : null;
+      check.changes = [
+        {
+          field: 'suggestion',
+          from: null,
+          to: toText(object(entry.ai.result).summary ?? ''),
+        },
+        ...check.changes,
+        ...(task
+          ? [{ field: 'nextTask', from: null, to: toText(task.name) }]
+          : []),
+      ];
+      return check;
+    },
+    'mail.send': async ({ actor, query, params, after, context, position }) => {
+      const sender = context.senders.get(position);
+      if (!sender) throw new CrmError('noMailbox', 409);
+      const mail: PlanMail = {
+        from: sender.address,
+        to: addressesOf(params.to),
+        cc: addressesOf(params.cc),
+        subject: toText(params.subject ?? '').trim(),
+        text: toText(params.text ?? '').trim(),
+      };
+      if (!mail.to.length) throw new CrmError('required', 400, 'to');
+      if (!mail.subject) throw new CrmError('required', 400, 'subject');
+      if (!mail.text) throw new CrmError('required', 400, 'text');
+      const entity = params.entity ? asEntity(toText(params.entity)) : null;
+      const record =
+        entity && params.recordId
+          ? await this.service.get(
+              actor,
+              entity,
+              toText(params.recordId),
+              query,
+            )
           : null;
-        check.changes = [
-          {
-            field: 'suggestion',
-            from: null,
-            to: toText(object(entry.ai.result).summary ?? ''),
-          },
-          ...check.changes,
-          ...(task
-            ? [{ field: 'nextTask', from: null, to: toText(task.name) }]
-            : []),
-        ];
-        return check;
-      }
-      // An email from the person's own mailbox, sent once the plan is
-      // carried out and committed; the record it concerns, if named, must
-      // be one they read.
-      case 'mail.send': {
-        const sender = context.senders.get(position);
-        if (!sender) throw new CrmError('noMailbox', 409);
-        const mail: PlanMail = {
-          from: sender.address,
-          to: addressesOf(params.to),
-          cc: addressesOf(params.cc),
-          subject: toText(params.subject ?? '').trim(),
-          text: toText(params.text ?? '').trim(),
-        };
-        if (!mail.to.length) throw new CrmError('required', 400, 'to');
-        if (!mail.subject) throw new CrmError('required', 400, 'subject');
-        if (!mail.text) throw new CrmError('required', 400, 'text');
-        const entity = params.entity ? asEntity(toText(params.entity)) : null;
-        const record =
-          entity && params.recordId
-            ? await this.service.get(
-                actor,
-                entity,
-                toText(params.recordId),
-                query,
-              )
-            : null;
-        const row = context.row;
-        if (row) after(() => this.sendMail(actor, sender, mail, row));
-        return {
-          entity: entity ?? 'contacts',
-          id: record ? toText(record.id) : null,
-          name: record ? toText(record.name) : '',
-          changes: [],
-          mail,
-        };
-      }
-    }
-  }
+      const row = context.row;
+      if (row) after(() => this.sendMail(actor, sender, mail, row));
+      return {
+        entity: entity ?? 'contacts',
+        id: record ? toText(record.id) : null,
+        name: record ? toText(record.name) : '',
+        changes: [],
+        mail,
+      };
+    },
+  };
 }
 
 // The waiting suggestion a step decides: the one it names, else the

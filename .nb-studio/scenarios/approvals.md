@@ -66,6 +66,11 @@ function: Approvals
     "key": "approvals.approver-inline",
     "title": "Change a draft approval's approver on its page",
     "expected": "The approver list offers only colleagues who may approve, and the page shows the chosen approver."
+  },
+  {
+    "key": "approvals.review-rerun",
+    "title": "Ask the assistant for a new approval review while the first is running",
+    "expected": "Only the new review awaits a decision. The conversation shows no completion or failure message for the superseded review."
   }
 ]
 ```

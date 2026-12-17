@@ -1,12 +1,11 @@
+import { AiWorker, askWorker, dealPeople } from './ai-worker.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import {
   createServiceToken,
-  type ServiceResolver,
   type ServiceToken,
 } from '@nocobase/service-provider';
 import { JobInterruptedError } from '@nocobase/jobs';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   aiLanguageOf,
@@ -15,25 +14,13 @@ import {
 } from '../../locales/crm-ai/languages.js';
 import { aiTexts } from '../../locales/crm-ai/texts/index.js';
 import { agentOn } from './agents.js';
-import {
-  jsonIn,
-  openSession,
-  readWorkSkills,
-  RUN_TURN_MS,
-  runFailure,
-} from './ai-model.js';
+import { openSession, readWorkSkills, runFailure } from './ai-model.js';
 import { settingsGuidance } from './guidance.js';
 import { EVALUATION, readEntry, type EvaluationEntry } from './ai-entries.js';
 import type { Actor } from './authorization.js';
 import { crmActor } from './authorization.js';
-import { markStarted, within, type FollowUpPayload } from './follow-up-jobs.js';
-import {
-  carried,
-  commentsOf,
-  stringValues,
-  tasksOf,
-  unref,
-} from './lead-evaluation.js';
+import { markStarted } from './follow-up-jobs.js';
+import { carried, commentsOf, tasksOf, unref } from './lead-evaluation.js';
 import { LONG_TEXT_LIMIT, TEXT_LIMIT } from './limits.js';
 import { mailOf, mailboxOwnersOf } from './mail-context.js';
 import { whatsappOf, whatsappSection } from './whatsapp/service.js';
@@ -48,7 +35,7 @@ import {
 } from './schema.js';
 import type { CrmService } from './service.js';
 import { doesTask } from './task-participants.js';
-import { endOfDay, isEndOfDay } from './zone-time.js';
+import { endOfDay, isEndOfDay, dayIn } from './zone-time.js';
 
 // The AI's preparation of a task for its owner: on the morning of a timed
 // task that concerns a lead, a deal or a company, or when the owner asks,
@@ -247,24 +234,7 @@ async function contextOf(
             .get(actor, 'companies', toText(deal.companyId))
             .catch(() => null)
         : null;
-      people = (
-        await Promise.all(
-          (Array.isArray(deal.contacts) ? (deal.contacts as Row[]) : []).map(
-            async (link) => {
-              const contact = await service
-                .get(actor, 'contacts', toText(link.contactId))
-                .catch(() => null);
-              return contact
-                ? {
-                    name: contact.name,
-                    jobTitle: contact.jobTitle ?? null,
-                    role: ROLE_NAMES[toText(link.role)] ?? toText(link.role),
-                  }
-                : null;
-            },
-          ),
-        )
-      ).filter((p): p is NonNullable<typeof p> => Boolean(p));
+      people = await dealPeople(service, actor, deal, ROLE_NAMES);
       approvals = (
         await service.list(actor, 'approvals', {
           opportunityId: linked.id,
@@ -456,19 +426,8 @@ function clip(
 export const taskPreparerToken: ServiceToken<TaskPreparer> =
   createServiceToken<TaskPreparer>('crm.taskPreparer');
 
-export class TaskPreparer {
-  private queue: Promise<void> = Promise.resolve();
-  private dispatch?: (payload: FollowUpPayload) => Promise<void>;
-
-  constructor(
-    private readonly service: CrmService,
-    private readonly container: ServiceResolver,
-  ) {}
-
-  // Whether it can run: there is a model to ask (ai-model.ts).
-  async available(): Promise<boolean> {
-    return this.service.assistantEnabled();
-  }
+export class TaskPreparer extends AiWorker<TaskPreparation> {
+  protected readonly entity = 'tasks';
 
   // A preparation of an open task, asked by its owner or a participant, or
   // started by the daily pass, and run as the owner: any earlier one still
@@ -484,158 +443,16 @@ export class TaskPreparer {
     const task = await this.service.get(by, 'tasks', taskId);
     if (!doesTask(task, by.id)) throw new CrmError('forbidden', 403);
     if (task.status !== 'open') throw new CrmError('taskNotOpen', 409);
-    let revision: { entryId: string; instruction: string } | undefined;
-    if (revise) {
-      const instruction = toText(revise.instruction).trim();
-      if (!instruction || instruction.length > 1000)
-        throw new CrmError('invalidInput', 400, 'instruction');
-      const row = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', toText(revise.entryId))
-        .where('entity', '=', 'tasks')
-        .where('recordId', '=', taskId)
-        .where('action', '=', 'ai')
-        .executeTakeFirst();
-      if (!row || readEntry(row).status !== 'pending')
-        throw new CrmError('evaluationDecided', 409);
-      revision = { entryId: toText(row.id), instruction };
-    }
-    const id = randomUUID();
-    const createdAt = new Date().toISOString();
-    await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: 'superseded' })
-      .where('entity', '=', 'tasks')
-      .where('recordId', '=', taskId)
-      .where('action', '=', 'ai')
-      .where('aiStatus', 'in', ['pending', 'running'])
-      .execute();
-    const ai = {
-      kind: EVALUATION,
-      ...(trigger ? { trigger } : {}),
-      ...(revision
-        ? {
-            revises: revision.entryId,
-            instruction: revision.instruction,
-            instructedById: by.id,
-          }
-        : {}),
-    } as const;
-    await this.service.database
-      .query()
-      .insertInto('crmHistory')
-      .values({
-        id,
-        entity: 'tasks',
-        recordId: taskId,
-        actorId: by.id,
-        action: 'ai',
-        source: 'ai',
-        aiStatus: 'running',
-        ai: JSON.stringify(ai),
-        changes: JSON.stringify({}),
-        createdAt,
-      })
-      .execute();
-    const owner = toText(task.ownerId || by.id);
-    // In the language of whoever asked when that is the owner, else in the
-    // language the owner last used.
-    await this.enqueue(
-      id,
+    return this.start(
+      by,
       taskId,
-      owner,
-      owner === by.id ? by.locale : undefined,
-    );
-    return { id, recordId: taskId, status: 'running', createdAt, ai };
-  }
-
-  async idle(): Promise<void> {
-    await this.queue;
-  }
-
-  useJobs(dispatch: (payload: FollowUpPayload) => Promise<void>): void {
-    this.dispatch = dispatch;
-  }
-
-  private async enqueue(
-    id: string,
-    taskId: string,
-    ownerId: string,
-    language: string | undefined,
-  ): Promise<void> {
-    if (this.dispatch)
-      try {
-        await this.dispatch({
-          entity: 'tasks',
-          entryId: id,
-          language: language ?? null,
-        });
-        return;
-      } catch {
-        // The jobs service is not taking tasks: run it here instead.
-      }
-    this.queue = this.queue.then(() =>
-      this.run(id, taskId, ownerId, language).catch(() => undefined),
+      toText(task.ownerId || by.id),
+      revise,
+      trigger,
     );
   }
 
-  // A preparation task's run: the card still running, as the task's owner
-  // now; nothing otherwise.
-  async runEntry(
-    entryId: string,
-    language: string | null,
-    signal: AbortSignal,
-  ): Promise<void> {
-    const row = await this.service.database
-      .query()
-      .selectFrom('crmHistory')
-      .selectAll()
-      .where('id', '=', entryId)
-      .where('entity', '=', 'tasks')
-      .executeTakeFirst();
-    if (!row || toText(row.aiStatus) !== 'running') return;
-    const task = await this.service.database
-      .query()
-      .selectFrom('crmTasks')
-      .select('ownerId')
-      .where('id', '=', toText(row.recordId))
-      .executeTakeFirst();
-    if (!task) {
-      await this.finish(entryId, 'failed', {
-        kind: EVALUATION,
-        error: 'notFound',
-      });
-      return;
-    }
-    await this.run(
-      entryId,
-      toText(row.recordId),
-      toText(task.ownerId || row.actorId),
-      language ?? undefined,
-      signal,
-    );
-  }
-
-  private async finish(
-    id: string,
-    status: EvaluationEntry['status'],
-    ai: EvaluationEntry<TaskPreparation>['ai'],
-  ): Promise<void> {
-    await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: status, ai: JSON.stringify(ai) })
-      .where('id', '=', id)
-      .where('aiStatus', '=', 'running')
-      .execute();
-    // A conversation that asked for it hears what it came to.
-    await this.service.aiFinished?.(id).catch(() => undefined);
-  }
-
-  private async run(
+  protected async run(
     id: string,
     taskId: string,
     ownerId: string,
@@ -655,23 +472,9 @@ export class TaskPreparer {
       const writing = aiLanguageOf(writeIn);
       const actor = crmActor(this.service.authz, { id: ownerId, locale });
       const task = await this.service.get(actor, 'tasks', taskId);
-      const own = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', id)
-        .executeTakeFirst();
-      asked = own ? readEntry<TaskPreparation>(own).ai : undefined;
-      const replaced = asked?.revises
-        ? await this.service.database
-            .query()
-            .selectFrom('crmHistory')
-            .selectAll()
-            .where('id', '=', asked.revises)
-            .executeTakeFirst()
-        : undefined;
-      const before = replaced
-        ? readEntry<TaskPreparation>(replaced).ai.result
+      asked = (await this.entry(id))?.ai;
+      const before = asked?.revises
+        ? (await this.entry(asked.revises))?.ai.result
         : undefined;
       const revision =
         asked?.instruction && before
@@ -708,46 +511,31 @@ export class TaskPreparer {
           )
         : [];
       // The JSON object the prompt spells out, in the reply.
-      const ask = (content: string) =>
-        session.ask(content, within(RUN_TURN_MS, signal));
-      const read = (text: string) =>
-        prepShape.safeParse(stringValues(jsonIn(text)));
-      let parsed = read(
-        await ask(
-          prompt({
-            skill,
-            context: context.text,
-            mail,
-            whatsapp: context.linked
-              ? await whatsappOf(
-                  this.container,
-                  this.service.database.query(),
-                  {
-                    entity:
-                      context.linked.entity === 'opportunities'
-                        ? 'opportunities'
-                        : context.linked.entity === 'companies'
-                          ? 'companies'
-                          : 'leads',
-                    id: context.linked.id,
-                  },
-                )
-              : [],
-            today: new Intl.DateTimeFormat('sv-SE', {
-              timeZone: settings.timeZone,
-              dateStyle: 'short',
-            }).format(new Date()),
-            locale: writeIn,
-            revision,
-          }),
-        ),
+      const parsed = await askWorker(
+        session,
+        prepShape,
+        prompt({
+          skill,
+          context: context.text,
+          mail,
+          whatsapp: context.linked
+            ? await whatsappOf(this.container, this.service.database.query(), {
+                entity:
+                  context.linked.entity === 'opportunities'
+                    ? 'opportunities'
+                    : context.linked.entity === 'companies'
+                      ? 'companies'
+                      : 'leads',
+                id: context.linked.id,
+              })
+            : [],
+          today: dayIn(new Date(), settings.timeZone),
+          locale: writeIn,
+          revision,
+        }),
+        `The previous reply was not in the required format. Keeping the same content, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
+        signal,
       );
-      if (!parsed.success)
-        parsed = read(
-          await ask(
-            `The previous reply was not in the required format. Keeping the same content, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
-          ),
-        );
       if (!parsed.success) {
         logger.warn(
           { issues: parsed.error.issues.slice(0, 5) },

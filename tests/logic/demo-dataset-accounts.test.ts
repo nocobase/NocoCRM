@@ -70,6 +70,13 @@ test('generates only sales accounts and keeps the importing administrator outsid
   const beforeCredentials = await credentials();
   const admin = await signIn(testApp, initialAdmin);
   const demo = app.container.resolve(demoDataToken);
+  const managerAssignments = async () =>
+    (
+      await app.container
+        .resolve(authorizationToken)
+        .permissionSets.listAssignments('crm-sales-manager')
+    ).filter((a) => a.subject.id === root.id);
+  const managersBefore = await managerAssignments();
   await demo.importNow(String(root.id), 'zh-CN');
   expect((await demo.status()).state).toBe('ready');
   // The plugin's own summary, keyed as the settings page labels it. The task
@@ -106,6 +113,10 @@ test('generates only sales accounts and keeps the importing administrator outsid
       .execute(),
   ).not.toHaveLength(0);
   await demo.clear(String(root.id));
+  expect(await managerAssignments()).toEqual(managersBefore);
+  expect(
+    await connection.query.selectFrom('crmFiles').select('id').execute(),
+  ).toEqual([]);
   expect((await admin.fetch('/demoMode/data')).status).toBe(200);
   expect(await credentials()).toEqual(beforeCredentials);
   const remaining = await admin

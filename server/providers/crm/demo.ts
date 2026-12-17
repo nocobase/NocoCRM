@@ -1,3 +1,15 @@
+import {
+  LEAD_GENDERS,
+  companies,
+  companyDay,
+  contactDay,
+  deals,
+  leadSpecs,
+  provinceOf,
+  phone,
+  leadPlaces,
+  leadTasks,
+} from './demo-schedule.js';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import { parameterIdentity } from '@nocobase/lifecycle';
 import { randomUUID } from 'node:crypto';
@@ -35,7 +47,12 @@ import {
   roleKey,
   type Actor,
 } from './authorization.js';
-import { DEFAULT_TIME_ZONE, isEndOfDay } from './zone-time.js';
+import {
+  DEFAULT_TIME_ZONE,
+  isEndOfDay,
+  zoneOffsetMinutes,
+  dayIn,
+} from './zone-time.js';
 import { demoGuidance } from './demo-content/guidance.js';
 import {
   populateDemoWhatsApp,
@@ -54,57 +71,6 @@ import type { WhatsAppService } from './whatsapp/service.js';
 // plugin's dataset on a dedicated demo deployment (demo-lifecycle.ts), which
 // also clears and resets it. A manifest row in crm_settings records exactly
 // which rows an import created, so a failed one takes back only those.
-
-// Each demo lead's gender, by place (the content files' leads, in both
-// languages, are the same people in the same order).
-const LEAD_GENDERS = [
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'male',
-  'male',
-  'female',
-  'male',
-  // The second round, from 16.
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-  // The third round, the lead pool's, from 38 (POOL_ROUND).
-  'female',
-  'male',
-  'female',
-  'male',
-  'female',
-  'male',
-] as const;
 
 // The third round of leads, the lead pool's (pool-*.ts), from this index:
 // kept out of the work the first two rounds share (the cadence's
@@ -346,21 +312,6 @@ function parseManifest(value: unknown): Manifest | undefined {
     : undefined;
 }
 
-// The offset of a zone on a given instant, so days can be built at local
-// midnight in the business timezone without a calendar library.
-function zoneOffsetMinutes(timeZone: string, date: Date): number {
-  const part = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    timeZoneName: 'longOffset',
-  })
-    .formatToParts(date)
-    .find((p) => p.type === 'timeZoneName')?.value;
-  const match = /GMT([+-])(\d{2}):?(\d{2})?/.exec(part ?? '');
-  if (!match) return 0;
-  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
-  return match[1] === '-' ? -minutes : minutes;
-}
-
 export interface DemoImportOptions {
   /** Demo Mode has already reconciled credentials without revoking carried sessions. */
   identitiesPrepared?: boolean;
@@ -395,19 +346,13 @@ export async function populateDemo(
   if (claimed && abandoned(claimed)) {
     // An import cut off: what its claim recorded goes first, as a removal
     // would take it, so the new one does not write a second dataset.
-    const recorded = parseManifest(claimed.value);
-    if (recorded) {
-      if (mailboxes)
-        for (const { userId, accountId } of recorded.mailAccounts ?? [])
-          await mailboxes.remove(userId, accountId).catch(() => undefined);
-      if (chats && recorded.chats?.length)
-        await chats.remove(recorded.chats).catch(() => undefined);
-      await deleteRecords(service, recorded);
-    }
-    await query
-      .deleteFrom('crmSettings')
-      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-      .execute();
+    await cleanupDemoArtifacts(
+      service,
+      parseManifest(claimed.value),
+      mailboxes,
+      chats,
+      whatsapp,
+    );
   }
   try {
     await query
@@ -441,13 +386,15 @@ export async function populateDemo(
       ),
     );
   } catch (error) {
-    if (claim.manifest) await deleteRecords(service, claim.manifest);
     if (claim.settings)
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
-    await query
-      .deleteFrom('crmSettings')
-      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-      .execute();
+    await cleanupDemoArtifacts(
+      service,
+      claim.manifest,
+      mailboxes,
+      chats,
+      whatsapp,
+    );
     throw error;
   } finally {
     importPercent = undefined;
@@ -467,6 +414,87 @@ async function populate(
   claim: Claim,
   options: DemoImportOptions,
 ): Promise<void> {
+  const context = await prepareDemo(
+    service,
+    authz,
+    actor,
+    accounts,
+    language,
+    claim,
+    options,
+  );
+  const { owner, query, progress, manifest, text, at, contacts, leads } =
+    context;
+  await service.mutate(owner, async (prepared, q) => {
+    const save = context.saver(prepared, q);
+    await populateCompanies(context, q, save);
+    await populateLeads(context, q, save);
+    await populateActivities(context, prepared, q, save);
+  });
+  await progress(35);
+  const approvals = await populateApprovals(context);
+  const projects = await populateProjects(context);
+  const gacApproval = await submitProjectApprovals(
+    context,
+    projects,
+    approvals.raise,
+  );
+  await progress(60);
+  await populateAiRuns(context, projects, approvals, gacApproval);
+  await populateSignals(context, projects);
+  // The company's WhatsApp numbers, with conversations as the webhook would
+  // have kept them (demo-whatsapp.ts).
+  if (whatsapp)
+    await populateDemoWhatsApp(
+      query,
+      whatsapp,
+      {
+        text: text.whatsapp,
+        at,
+        contacts,
+        leads,
+        hworldPeople: projects.hworldPeople,
+        gacPeople: projects.gacPeople,
+        newHopePeople: projects.newHopePeople,
+      },
+      (part) => {
+        manifest.whatsapp = part;
+      },
+    );
+
+  await progress(65);
+
+  await populateMail(context, projects, mailboxes);
+  await progress(90);
+  await populateNotifications(context, projects);
+  await progress(95);
+  await populateChats(context, projects, chats);
+  await progress(99);
+  // The manifest makes the import repeat-safe and records exactly which rows
+  // it created, so removal can find them again.
+  await query
+    .updateTable('crmSettings')
+    .set({ value: JSON.stringify(manifest), updatedAt: new Date() })
+    .where('id', '=', DEMO_MARKER)
+    .execute();
+  reached(100);
+}
+
+type Entity = keyof typeof definitions;
+type DemoContext = Awaited<ReturnType<typeof prepareDemo>>;
+type Save = ReturnType<DemoContext['saver']>;
+type Projects = Awaited<ReturnType<typeof populateProjects>>;
+type Approvals = Awaited<ReturnType<typeof populateApprovals>>;
+
+async function prepareDemo(
+  service: CrmService,
+  authz: AppAuthorization,
+  actor: Actor,
+  accounts: DemoAccountCreator,
+  language: DemoLanguage,
+  claim: Claim,
+  options: DemoImportOptions,
+) {
   const text = demoContent(language);
   const query = service.database.query();
 
@@ -521,28 +549,6 @@ async function populate(
   const importerManager = !(
     await authz.permissionSets.listAssignments(managerSet)
   ).some((a) => a.subject.type === 'user' && a.subject.id === actor.id);
-  if (importerManager)
-    await authz.permissionSets.replaceSubjectAssignments({
-      subject: { type: 'user', id: actor.id },
-      managedPermissionSets: [managerSet],
-      permissionSets: [managerSet],
-    });
-  reached(5);
-  const actorFor = (id: string): Actor => ({
-    id,
-    locale: language,
-    scope: authz.for({
-      principal: { type: 'user', id },
-      subjects: [{ type: 'authenticated', id: '*' }],
-    }),
-  });
-  const owner = actorFor(actor.id);
-  const managerActor = actorFor(userIds.manager);
-  const sellerActors = [
-    actorFor(userIds.firstSeller),
-    actorFor(userIds.secondSeller),
-  ];
-
   // The settings the dataset is written for, before anything is dated by
   // the business time zone.
   const before = await service.settings();
@@ -563,12 +569,7 @@ async function populate(
   const settings = await service.settings();
   const timeZone = settings.timeZone || DEFAULT_TIME_ZONE;
   const now = new Date();
-  const calendarDay = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  const calendarDay = dayIn(now, timeZone);
   // Local midnight of today in the business timezone.
   const base =
     Date.parse(`${calendarDay}T00:00:00Z`) -
@@ -586,18 +587,39 @@ async function populate(
     createdAt: started,
     businessDate: calendarDay,
     ownerId: actor.id,
-    ...(importerManager ? { importerManager } : {}),
     ...(settingsSet.length ? { settings: settingsSet } : {}),
     ...(adopted.businessGuidance ? { guidance: adopted.businessGuidance } : {}),
     records: [],
   };
   claim.manifest = manifest;
+  if (importerManager) {
+    await authz.permissionSets.replaceSubjectAssignments({
+      subject: { type: 'user', id: actor.id },
+      managedPermissionSets: [managerSet],
+      permissionSets: [managerSet],
+    });
+    manifest.importerManager = true;
+  }
+  const actorFor = (id: string): Actor => ({
+    id,
+    locale: language,
+    scope: authz.for({
+      principal: { type: 'user', id },
+      subjects: [{ type: 'authenticated', id: '*' }],
+    }),
+  });
+  const owner = actorFor(actor.id);
+  const managerActor = actorFor(userIds.manager);
+  const sellerActors = [
+    actorFor(userIds.firstSeller),
+    actorFor(userIds.secondSeller),
+  ];
+
   // Each step's progress, with what the import has written so far kept in
   // its claim, so an import cut off (the server stopped mid-way) can be
   // taken back by the next (populateDemo).
   const progress = async (percent: number): Promise<void> => {
     reached(percent);
-    await options.progress?.(percent / 100);
     await query
       .updateTable('crmSettings')
       .set({
@@ -606,7 +628,9 @@ async function populate(
       })
       .where('id', '=', DEMO_MARKER)
       .execute();
+    await options.progress?.(percent / 100);
   };
+  await progress(5);
   const track = (entity: string, record: Row): Row => {
     if (!manifest.records.some((r) => r.id === record.id))
       manifest.records.push({
@@ -626,7 +650,6 @@ async function populate(
         .where('createdAt', '>=', started)
         .execute();
   };
-  type Entity = keyof typeof definitions;
   const saver =
     (prepared: Actor, q: QueryAdapter) =>
     async (entity: Entity, input: Row, day = -1, id?: string): Promise<Row> => {
@@ -722,1088 +745,851 @@ async function populate(
   const contacts: Row[][] = [];
   const opportunities: Row[] = [];
   const leads: Row[] = [];
-  // [industry, city, status, source, employees, annual revenue in CNY,
-  // as the deals are kept, and from the second round the day the company
-  // was added, before its first deal]; the names, domains and descriptions
-  // are the language's, and so are the contacts.
-  // Real, well-known companies (Shanghai Electric, Intime, United Family
-  // Healthcare, Digital China, XJTLU, XGIMI, NARI, Guangzhou Restaurant),
-  // their sizes and revenues of the public order of magnitude; what the
-  // demo says happened with them is invented, and kept neutral. The
-  // second round (Inovance, WuXi AppTec, Robam, Gold Mantis, Nanjing
-  // Pharmaceutical, Bank of Chengdu, Vipshop, Li Auto, Hikvision, Mindray,
-  // CPIC, Tongcheng Travel, CVTE, BOE, Jinling Hotel, Kelun) is appended so
-  // the indexes above hold.
-  const companies: [
-    string,
-    DemoCity,
-    string,
-    string,
-    string,
-    number,
-    number?,
-  ][] = [
-    ['manufacturing', 'shanghai', 'qualified', 'exhibition', '5000+', 110e9],
-    ['retail', 'hangzhou', 'qualified', 'customerReferral', '5000+', 8e9],
-    ['healthcare', 'beijing', 'qualified', 'website', '1001-5000', 3e9],
-    ['technology', 'shenzhen', 'qualified', 'partner', '5000+', 120e9],
-    ['education', 'suzhou', 'prospect', 'marketing', '1001-5000', 2e9],
-    ['technology', 'chengdu', 'qualified', 'outbound', '1001-5000', 3.5e9],
-    ['energy', 'nanjing', 'inactive', 'search', '5000+', 50e9],
-    ['foodAndBeverage', 'guangzhou', 'qualified', 'partner', '5000+', 5e9],
-    [
-      'manufacturing',
-      'shenzhen',
-      'qualified',
-      'exhibition',
-      '5000+',
-      37e9,
-      -158,
-    ],
-    ['pharmaceuticals', 'shanghai', 'prospect', 'search', '5000+', 39e9, -30],
-    ['manufacturing', 'hangzhou', 'qualified', 'website', '5000+', 11e9, -108],
-    [
-      'construction',
-      'suzhou',
-      'qualified',
-      'customerReferral',
-      '5000+',
-      18e9,
-      -92,
-    ],
-    ['wholesale', 'nanjing', 'qualified', 'partner', '5000+', 53e9, -172],
-    [
-      'financialServices',
-      'chengdu',
-      'inactive',
-      'outbound',
-      '5000+',
-      23e9,
-      -198,
-    ],
-    ['retail', 'guangzhou', 'prospect', 'marketing', '5000+', 108e9, -176],
-    ['automotive', 'beijing', 'qualified', 'exhibition', '5000+', 145e9, -88],
-    ['technology', 'hangzhou', 'qualified', 'partner', '5000+', 92e9, -146],
-    ['healthcare', 'shenzhen', 'qualified', 'website', '5000+', 36e9, -186],
-    ['insurance', 'shanghai', 'prospect', 'outbound', '5000+', 400e9, -166],
-    [
-      'hospitality',
-      'suzhou',
-      'qualified',
-      'customerReferral',
-      '5000+',
-      17e9,
-      -102,
-    ],
-    ['technology', 'guangzhou', 'qualified', 'search', '5000+', 22e9, -38],
-    [
-      'manufacturing',
-      'beijing',
-      'qualified',
-      'exhibition',
-      '5000+',
-      198e9,
-      -122,
-    ],
-    [
-      'hospitality',
-      'nanjing',
-      'qualified',
-      'employeeReferral',
-      '1001-5000',
-      1.6e9,
-      -388,
-    ],
-    [
-      'pharmaceuticals',
-      'chengdu',
-      'prospect',
-      'marketing',
-      '5000+',
-      22e9,
-      -126,
-    ],
-  ];
-  // The day each company was added, and each of its two contacts.
-  const companyDay = (i: number): number => companies[i][6] ?? -75 + i * 5;
-  const contactDay = (i: number, j: number): number =>
-    i === 4 ? -4 - j : (companies[i][6] ?? -75 + i * 5) + 5 + j;
-  // [company, amount, stage, close day, business type, created day, last
-  // change day, lost reason]; the names are the language's, by index.
-  const deals: [
-    number,
-    number,
-    string,
-    number,
-    string,
-    number,
-    number,
-    string?,
-  ][] = [
-    [0, 280000, 'proposal', 28, 'newBusiness', -28, -4],
-    [1, 45000, 'contract', 5, 'expansion', -25, -2],
-    [2, 360000, 'negotiation', -3, 'newBusiness', -22, -3],
-    [3, 150000, 'validation', 20, 'newBusiness', -18, -5],
-    [4, 50000, 'contact', 45, 'newBusiness', -5, -5],
-    [5, 45000, 'won', -18, 'expansion', -42, -18],
-    [1, 88000, 'won', -3, 'crossSell', -30, -3],
-    [6, 260000, 'paused', 60, 'tender', -26, -8],
-    [7, 65000, 'lost', -22, 'newBusiness', -48, -22],
-    [0, 42000, 'lost', -4, 'renewal', -20, -4],
-    // Closed in the five months before: enough won and lost each month for the
-    // workspace's trend to have a shape. Appended so the indexes above hold.
-    [5, 16000, 'won', -152, 'newBusiness', -185, -152],
-    [3, 50000, 'lost', -148, 'newBusiness', -178, -148, 'price'],
-    [1, 36000, 'won', -140, 'newBusiness', -172, -140],
-    [2, 50000, 'won', -122, 'newBusiness', -160, -122],
-    [7, 47000, 'lost', -118, 'newBusiness', -150, -118, 'timing'],
-    [4, 50000, 'lost', -112, 'newBusiness', -145, -112, 'timing'],
-    [0, 175000, 'won', -95, 'newBusiness', -130, -95],
-    [6, 230000, 'won', -88, 'tender', -125, -88],
-    [3, 50000, 'won', -84, 'crossSell', -115, -84],
-    [5, 39000, 'lost', -80, 'expansion', -110, -80, 'noDecision'],
-    [1, 118000, 'lost', -62, 'newBusiness', -95, -62, 'requirementMismatch'],
-    [2, 64000, 'won', -55, 'expansion', -90, -55],
-    [7, 150000, 'won', -40, 'newBusiness', -75, -40],
-    [0, 98000, 'lost', -36, 'newBusiness', -70, -36, 'other'],
-    // Early-stage deals, so the first board columns carry more than one card.
-    [6, 50000, 'qualification', 35, 'newBusiness', -6, -2],
-    [6, 35000, 'contact', 55, 'newBusiness', -2, -2],
-    [2, 68000, 'contact', 50, 'newBusiness', -3, -3],
-    [4, 52000, 'qualification', 40, 'crossSell', -9, -4],
-    [3, 50000, 'validation', 32, 'crossSell', -14, -6],
-    [1, 156000, 'proposal', 24, 'newBusiness', -20, -5],
-    // The second round's companies, from 8: their open deals and the ones
-    // they closed before.
-    [8, 220000, 'proposal', 30, 'newBusiness', -32, -6],
-    [8, 60000, 'won', -110, 'newBusiness', -150, -110],
-    [9, 180000, 'validation', 40, 'newBusiness', -21, -7],
-    [10, 75000, 'negotiation', 12, 'newBusiness', -40, -4],
-    [10, 30000, 'lost', -70, 'newBusiness', -100, -70, 'noBudget'],
-    [11, 120000, 'qualification', 45, 'newBusiness', -10, -3],
-    [12, 260000, 'contract', 8, 'newBusiness', -55, -2],
-    [12, 48000, 'won', -130, 'newBusiness', -165, -130],
-    [13, 300000, 'paused', 75, 'tender', -45, -12],
-    [14, 95000, 'contact', 50, 'newBusiness', -4, -4],
-    [15, 400000, 'proposal', 26, 'newBusiness', -36, -5],
-    [15, 85000, 'lost', -45, 'newBusiness', -80, -45, 'toCompetitor'],
-    [16, 140000, 'validation', 34, 'crossSell', -26, -6],
-    [16, 90000, 'won', -100, 'newBusiness', -140, -100],
-    [17, 210000, 'negotiation', 15, 'newBusiness', -48, -3],
-    [18, 500000, 'qualification', 60, 'tender', -12, -5],
-    [18, 70000, 'lost', -125, 'newBusiness', -160, -125, 'requirementMismatch'],
-    [19, 66000, 'won', -60, 'newBusiness', -95, -60],
-    [19, 40000, 'contact', 40, 'expansion', -6, -6],
-    [20, 110000, 'proposal', 22, 'newBusiness', -30, -4],
-    [21, 350000, 'validation', 38, 'newBusiness', -24, -8],
-    [21, 72000, 'won', -75, 'newBusiness', -115, -75],
-    [22, 38000, 'won', -350, 'newBusiness', -380, -350],
-    [22, 26000, 'contract', 6, 'renewal', -15, -2],
-    [23, 160000, 'contact', 48, 'newBusiness', -3, -3],
-    [23, 54000, 'lost', -92, 'newBusiness', -120, -92, 'timing'],
-    [13, 45000, 'won', -160, 'newBusiness', -190, -160],
-    [14, 58000, 'lost', -135, 'newBusiness', -168, -135, 'price'],
-    [11, 32000, 'won', -50, 'newBusiness', -85, -50],
-    [17, 28000, 'won', -150, 'crossSell', -180, -150],
-  ];
-  // [status, source, created day]; the name, mailbox, company and message
-  // are the language's, by index.
-  const leadSpecs: [string, string, number][] = [
-    ['new', 'exhibition', -16],
-    ['working', 'website', -7],
-    ['new', 'website', -1],
-    ['new', 'exhibition', -6],
-    ['new', 'marketing', -2],
-    ['working', 'outbound', -9],
-    ['working', 'customerReferral', -12],
-    ['working', 'partner', -8],
-    ['nurturing', 'search', -17],
-    ['nurturing', 'exhibition', -19],
-    ['nurturing', 'marketing', -8],
-    ['invalid', 'website', -10],
-    ['invalid', 'outbound', -13],
-    ['working', 'employeeReferral', -4],
-    ['new', 'partner', -5],
-    ['working', 'search', -3],
-    // The second round, from 16.
-    ['working', 'website', -5],
-    ['new', 'exhibition', -2],
-    ['working', 'marketing', -11],
-    ['nurturing', 'search', -24],
-    ['new', 'website', -1],
-    ['working', 'outbound', -14],
-    ['new', 'partner', -3],
-    ['working', 'customerReferral', -9],
-    ['nurturing', 'exhibition', -30],
-    ['invalid', 'website', -18],
-    ['working', 'search', -6],
-    ['new', 'marketing', -4],
-    ['nurturing', 'outbound', -27],
-    ['working', 'exhibition', -15],
-    ['new', 'search', -2],
-    ['working', 'partner', -10],
-    ['nurturing', 'marketing', -21],
-    ['invalid', 'outbound', -16],
-    ['working', 'website', -8],
-    ['new', 'employeeReferral', -1],
-    ['working', 'marketing', -13],
-    ['nurturing', 'website', -35],
-    // The third round, the lead pool's (POOL_ROUND): two new leads nobody
-    // was given, two the recall took back, two whose owners it warned.
-    ['new', 'website', -1],
-    ['new', 'marketing', -3],
-    ['working', 'exhibition', -20],
-    ['nurturing', 'search', -26],
-    ['working', 'partner', -14],
-    ['working', 'outbound', -11],
-  ];
-  // The province of each demo city (ISO 3166-2, as the region field
-  // stores it), so a demo record carries the whole region: country,
-  // province and city.
-  const provinceOf: Record<DemoCity, string> = {
-    beijing: 'CN-11',
-    shanghai: 'CN-31',
-    nanjing: 'CN-32',
-    suzhou: 'CN-32',
-    hangzhou: 'CN-33',
-    guangzhou: 'CN-44',
-    shenzhen: 'CN-44',
-    chengdu: 'CN-51',
-  };
-  const phone = (n: number): string =>
-    `138 0${String(100 + n).slice(-3)} ${String(2000 + n * 37).slice(-4)}`;
 
-  await service.mutate(owner, async (prepared, q) => {
-    const save = saver(prepared, q);
-    for (let i = 0; i < companies.length; i++) {
-      const [industry, city, status, source, employees, revenue] = companies[i];
-      const { name, domain, description, address } = text.companies[i];
-      const ownerId = companyOwner(i).id;
-      const company = await save(
-        'companies',
-        {
-          name,
-          ownerId,
-          industry,
-          city: text.cities[city],
-          state: provinceOf[city],
-          country: 'CN',
-          status,
-          source,
-          employees,
-          annualRevenue: revenue,
-          currency: 'CNY',
-          type: i === 3 ? 'partner' : 'direct',
-          website: text.companies[i].website,
-          linkedin: text.companies[i].linkedin ?? null,
-          address,
-          description,
-        },
-        companyDay(i),
+  return {
+    service,
+    actor,
+    options,
+    language,
+    query,
+    text,
+    project: text.projects,
+    owner,
+    managerActor,
+    userIds,
+    settings,
+    timeZone,
+    calendarDay,
+    base,
+    started,
+    at,
+    track,
+    historyAt,
+    saver,
+    progress,
+    manifest,
+    companyOwner,
+    leadOwner,
+    poolOwners,
+    poolNotices,
+    companies_,
+    contacts,
+    opportunities,
+    leads,
+  };
+}
+
+async function populateCompanies(
+  {
+    text,
+    owner,
+    at,
+    companyOwner,
+    companies_,
+    contacts,
+    opportunities,
+  }: DemoContext,
+  q: QueryAdapter,
+  save: Save,
+) {
+  for (let i = 0; i < companies.length; i++) {
+    const [industry, city, status, source, employees, revenue] = companies[i];
+    const { name, domain, description, address } = text.companies[i];
+    const ownerId = companyOwner(i).id;
+    const company = await save(
+      'companies',
+      {
+        name,
+        ownerId,
+        industry,
+        city: text.cities[city],
+        state: provinceOf[city],
+        country: 'CN',
+        status,
+        source,
+        employees,
+        annualRevenue: revenue,
+        currency: 'CNY',
+        type: i === 3 ? 'partner' : 'direct',
+        website: text.companies[i].website,
+        linkedin: text.companies[i].linkedin ?? null,
+        address,
+        description,
+      },
+      companyDay(i),
+    );
+    companies_.push(company);
+    const pair: Row[] = [];
+    for (let j = 0; j < 2; j++) {
+      const { name: personName, mailbox } = text.people[i][j];
+      pair.push(
+        await save(
+          'contacts',
+          {
+            name: personName,
+            ownerId,
+            companyId: company.id,
+            jobTitle: text.contactJobTitles[j],
+            gender: j === 0 ? 'female' : 'male',
+            source,
+            email: i === 4 && j === 1 ? null : `${mailbox}@${domain}.example`,
+            phone: i === 4 && j === 1 ? null : phone(i * 2 + j),
+            employed: !(i === 7 && j === 1),
+            primary: j === 0,
+            // The primary contact's profile, and the other's at every
+            // other company.
+            linkedin: j === 0 || i % 2 === 0 ? demoProfile(mailbox) : null,
+          },
+          contactDay(i, j),
+        ),
       );
-      companies_.push(company);
-      const pair: Row[] = [];
-      for (let j = 0; j < 2; j++) {
-        const { name: personName, mailbox } = text.people[i][j];
-        pair.push(
-          await save(
-            'contacts',
-            {
-              name: personName,
-              ownerId,
-              companyId: company.id,
-              jobTitle: text.contactJobTitles[j],
-              gender: j === 0 ? 'female' : 'male',
-              source,
-              email: i === 4 && j === 1 ? null : `${mailbox}@${domain}.example`,
-              phone: i === 4 && j === 1 ? null : phone(i * 2 + j),
-              employed: !(i === 7 && j === 1),
-              primary: j === 0,
-              // The primary contact's profile, and the other's at every
-              // other company.
-              linkedin: j === 0 || i % 2 === 0 ? demoProfile(mailbox) : null,
-            },
-            contactDay(i, j),
-          ),
-        );
-      }
-      contacts.push(pair);
     }
-    for (const [
-      d,
-      [
-        a,
+    contacts.push(pair);
+  }
+  for (const [
+    d,
+    [
+      a,
+      amount,
+      stage,
+      close,
+      businessType,
+      created,
+      changed,
+      // Built in-house instead (the content's story): a neutral reason for
+      // a real company.
+      lostReason = 'other',
+    ],
+  ] of deals.entries()) {
+    const name = text.deals[d];
+    const ownerId = companyOwner(a).id;
+    let deal = await save(
+      'opportunities',
+      {
+        name,
+        ownerId,
+        companyId: companies_[a].id,
         amount,
-        stage,
-        close,
+        currency: 'CNY',
+        source: companies[a][3],
         businessType,
-        created,
-        changed,
-        // Built in-house instead (the content's story): a neutral reason for
-        // a real company.
-        lostReason = 'other',
-      ],
-    ] of deals.entries()) {
-      const name = text.deals[d];
-      const ownerId = companyOwner(a).id;
-      let deal = await save(
+        expectedCloseAt: at(close, 17),
+        description: text.companies[a].description,
+        contacts: [
+          { contactId: contacts[a][0].id, role: 'decisionMaker' },
+          { contactId: contacts[a][1].id, role: 'evaluator' },
+        ],
+      },
+      created,
+    );
+    const progression = ['won', 'lost', 'paused'].includes(stage)
+      ? ['qualification', 'proposal', stage]
+      : stages.slice(1, stages.indexOf(stage) + 1);
+    for (let i = 0; i < progression.length; i++) {
+      const next = progression[i];
+      const day = Math.round(
+        created + ((changed - created) * (i + 1)) / progression.length,
+      );
+      deal = await save(
         'opportunities',
         {
-          name,
-          ownerId,
-          companyId: companies_[a].id,
-          amount,
-          currency: 'CNY',
-          source: companies[a][3],
-          businessType,
-          expectedCloseAt: at(close, 17),
-          description: text.companies[a].description,
-          contacts: [
-            { contactId: contacts[a][0].id, role: 'decisionMaker' },
-            { contactId: contacts[a][1].id, role: 'evaluator' },
-          ],
+          stage: next,
+          ...(next === 'lost' ? { lostReason } : {}),
+          ...(next === 'paused'
+            ? { pauseReason: 'budgetDeferred', resumeAt: at(30) }
+            : {}),
         },
-        created,
-      );
-      const progression = ['won', 'lost', 'paused'].includes(stage)
-        ? ['qualification', 'proposal', stage]
-        : stages.slice(1, stages.indexOf(stage) + 1);
-      for (let i = 0; i < progression.length; i++) {
-        const next = progression[i];
-        const day = Math.round(
-          created + ((changed - created) * (i + 1)) / progression.length,
-        );
-        deal = await save(
-          'opportunities',
-          {
-            stage: next,
-            ...(next === 'lost' ? { lostReason } : {}),
-            ...(next === 'paused'
-              ? { pauseReason: 'budgetDeferred', resumeAt: at(30) }
-              : {}),
-          },
-          day,
-          toText(deal.id),
-        );
-      }
-      opportunities.push(deal);
-    }
-    await save(
-      'companies',
-      {
-        status: 'churned',
-        churnReason: 'businessChange',
-      },
-      -20,
-      toText(companies_[7].id),
-    );
-    // A company the importer added yesterday from a trade show's list,
-    // nobody there known yet: the overview's companies with no contacts.
-    // Kept out of the companies above, whose people, deals and mail go by
-    // index.
-    await save(
-      'companies',
-      {
-        name: text.prospect.name,
-        ownerId: owner.id,
-        industry: 'manufacturing',
-        city: text.cities.suzhou,
-        state: provinceOf.suzhou,
-        country: 'CN',
-        status: 'prospect',
-        source: 'exhibition',
-        type: 'direct',
-        website: text.prospect.website,
-        linkedin: text.prospect.linkedin ?? null,
-        address: text.prospect.address,
-        description: text.prospect.description,
-      },
-      -1,
-    );
-    // Chronology on automatically promoted companies follows the associated won deal.
-    // The second round's, by their last deal won.
-    const promoted = companies
-      .map((_, i): [number, number] => [
-        i,
-        Math.max(
-          ...deals
-            .filter(([company, , stage]) => company === i && stage === 'won')
-            .map(([, , , close]) => close),
-        ),
-      ])
-      .filter(([i, day]) => i >= 8 && Number.isFinite(day));
-    for (const [i, day] of [[5, -18], [1, -3], ...promoted] as const)
-      await q
-        .updateTable('crmCompanies')
-        .set({ updatedAt: at(day) })
-        .where('id', '=', companies_[i].id)
-        .execute();
-    // Each lead's real company's industry and city, by index (the content
-    // files name the companies in the same order).
-    const leadPlaces: [string, DemoCity][] = [
-      ['manufacturing', 'shanghai'],
-      ['education', 'suzhou'],
-      ['retail', 'hangzhou'],
-      ['logistics', 'shenzhen'],
-      ['retail', 'shanghai'],
-      ['agriculture', 'chengdu'],
-      ['healthcare', 'beijing'],
-      ['technology', 'beijing'],
-      ['education', 'beijing'],
-      ['manufacturing', 'shenzhen'],
-      ['realEstate', 'shenzhen'],
-      ['professionalServices', 'shanghai'],
-      ['manufacturing', 'suzhou'],
-      ['technology', 'beijing'],
-      ['agriculture', 'beijing'],
-      ['manufacturing', 'shanghai'],
-      // The second round: Li-Ning, NIO, HEYTEA, DJI, BGI Genomics, Geely,
-      // Nongfu Spring, Hengtong, DSBJ, Tuniu, Simcere, Sichuan Airlines,
-      // Huaxi Securities, XPeng, Kingfa, Baiyunshan, United Imaging, YTO
-      // Express, Focus Media, Lianjia, TAL Education, Songcheng.
-      ['retail', 'beijing'],
-      ['automotive', 'shanghai'],
-      ['foodAndBeverage', 'shenzhen'],
-      ['technology', 'shenzhen'],
-      ['healthcare', 'shenzhen'],
-      ['automotive', 'hangzhou'],
-      ['foodAndBeverage', 'hangzhou'],
-      ['telecommunications', 'suzhou'],
-      ['manufacturing', 'suzhou'],
-      ['hospitality', 'nanjing'],
-      ['pharmaceuticals', 'nanjing'],
-      ['logistics', 'chengdu'],
-      ['financialServices', 'chengdu'],
-      ['automotive', 'guangzhou'],
-      ['manufacturing', 'guangzhou'],
-      ['pharmaceuticals', 'guangzhou'],
-      ['healthcare', 'shanghai'],
-      ['logistics', 'shanghai'],
-      ['media', 'shanghai'],
-      ['realEstate', 'beijing'],
-      ['education', 'beijing'],
-      ['hospitality', 'hangzhou'],
-      // The third round: Mindray, Trip.com, Hikvision, Meituan, BYD, China
-      // Merchants Bank.
-      ['healthcare', 'shenzhen'],
-      ['hospitality', 'shanghai'],
-      ['technology', 'hangzhou'],
-      ['technology', 'beijing'],
-      ['automotive', 'shenzhen'],
-      ['financialServices', 'shenzhen'],
-    ];
-    for (let i = 0; i < leadSpecs.length; i++) {
-      const [status, source, day] = leadSpecs[i];
-      const { name, mailbox, company, message, companyDescription, address } =
-        text.leads[i];
-      leads.push(
-        await save(
-          'leads',
-          {
-            name,
-            company,
-            status,
-            source,
-            // The third round's own owners (poolOwners): none for the two
-            // in the pool from the start.
-            ownerId:
-              i >= POOL_ROUND
-                ? (poolOwners[i - POOL_ROUND]?.id ?? null)
-                : leadOwner(i).id,
-            email: `${mailbox}@lead-${i + 1}.example`,
-            phone: i % 4 === 0 ? null : phone(40 + i),
-            linkedin: PROSPECTED.has(source) ? demoProfile(mailbox) : null,
-            jobTitle: text.leadJobTitles[i % 2],
-            // The same person in either language, by place: the names in
-            // the content files are chosen to match.
-            gender: LEAD_GENDERS[i] ?? 'unknown',
-            country: 'CN',
-            state: provinceOf[leadPlaces[i][1]],
-            city: text.cities[leadPlaces[i][1]],
-            industry: leadPlaces[i][0],
-            // Half of them say what their company turns over, in CNY.
-            ...(i % 2 === 0
-              ? {
-                  annualRevenue: (5 + ((i * 7) % 40)) * 1_000_000,
-                  currency: 'CNY',
-                }
-              : {}),
-            message,
-            companyDescription,
-            address,
-            ...(status === 'invalid'
-              ? { invalidReason: i === 12 ? 'badContact' : 'notTarget' }
-              : {}),
-          },
-          day,
-        ),
+        day,
+        toText(deal.id),
       );
     }
-    await stagePool();
-    // The lead pool's story (POOL_ROUND), as the daily recall (lead-pool.ts)
-    // would have left it by now, by its own rule (leadStalled) and with its
-    // notices' keys, so its next pass sends none of them again: the two new
-    // leads in the pool since they came in; two leads it took back at a
-    // pass of its (08:30), the second at its last, their owners warned at
-    // the pass before; and two
-    // whose owners it warned at its last pass that they go back at the
-    // next. Each quiet spell starts with a contact, a comment by the owner.
-    async function stagePool(): Promise<void> {
-      const staleHours = settings.leadStaleDays * 24;
-      const hours = (iso: string, h: number): string =>
-        new Date(Date.parse(iso) + h * 3600000).toISOString();
-      const todaysPass = at(0, 8, 30);
-      const lastPass = todaysPass <= started ? todaysPass : at(-1, 8, 30);
-      const contact = async (
-        lead: Row,
-        authorId: string,
-        when: string,
-      ): Promise<void> => {
-        const id = toText(lead.id);
-        await q
-          .insertInto('crmHistory')
-          .values({
-            id: randomUUID(),
-            entity: 'leads',
-            recordId: id,
-            actorId: authorId,
-            action: 'comment',
-            changes: JSON.stringify({
-              text: `${text.leadTaskMatters.completed}\n\n${text.leadTaskFeedback}`,
-            }),
-            createdAt: when,
-          })
-          .execute();
-        // Created two days before its quiet spell at the latest, however
-        // long the stalled days are.
-        const created = new Date(lead.createdAt as string | Date).getTime();
-        const latest = Date.parse(when) - 2 * 86400000;
-        if (created > latest) {
-          const date = new Date(latest).toISOString();
-          await q
-            .updateTable('crmLeads')
-            .set({ createdAt: date, updatedAt: date })
-            .where('id', '=', id)
-            .execute();
-          await q
-            .updateTable('crmHistory')
-            .set({ createdAt: date })
-            .where('entity', '=', 'leads')
-            .where('recordId', '=', id)
-            .where('action', '=', 'created')
-            .execute();
-        }
-      };
-      const notice = (
-        lead: Row,
-        recipientId: string,
-        event: 'poolSoon' | 'pooled',
-        round: string,
-        when: string,
-      ): void => {
-        const id = toText(lead.id);
-        poolNotices.push({
-          at: when,
-          message: {
-            entity: 'leads',
-            recordId: id,
-            recipientId,
-            event,
-            key: `lead-pool:${id}:${event}:${recipientId}:${round}`,
-          },
-        });
-      };
-      // In the pool since they came in.
-      for (const index of [POOL_ROUND, POOL_ROUND + 1])
-        await q
-          .updateTable('crmLeads')
-          .set({ pooledAt: toText(at(leadSpecs[index][2])) })
-          .where('id', '=', toText(leads[index].id))
-          .execute();
-      // Taken back at a pass: quiet for the stalled days and `over` hours
-      // more by then, so the pass before found it stalled by this one.
-      for (const [index, recalled, over] of [
-        [POOL_ROUND + 2, at(-4, 8, 30), 17.5],
-        [POOL_ROUND + 3, lastPass, 21.5],
-      ] as const) {
-        const lead = leads[index];
-        const former = poolOwners[index - POOL_ROUND]!.id;
-        const quietSince = hours(recalled, -(staleHours + over));
-        await contact(lead, former, quietSince);
-        await q
-          .updateTable('crmLeads')
-          .set({ ownerId: null, pooledAt: recalled, updatedAt: recalled })
-          .where('id', '=', toText(lead.id))
-          .execute();
-        await q
-          .insertInto('crmHistory')
-          .values({
-            id: randomUUID(),
-            entity: 'leads',
-            recordId: toText(lead.id),
-            actorId: 'system',
-            action: 'recalled',
-            fromValue: null,
-            toValue: null,
-            changes: JSON.stringify({
-              days: settings.leadStaleDays,
-              ownerId: former,
-            }),
-            previous: null,
-            source: null,
-            origin: null,
-            createdAt: recalled,
-          })
-          .execute();
-        notice(
-          lead,
-          former,
-          'poolSoon',
-          String(Date.parse(quietSince)),
-          hours(recalled, -24),
-        );
-        notice(lead, former, 'pooled', recalled, recalled);
-      }
-      // Warned at the last pass: quiet for all but the last 23 hours of the
-      // stalled days then, so stalled by the next.
-      for (const index of [POOL_ROUND + 4, POOL_ROUND + 5]) {
-        const lead = leads[index];
-        const holder = poolOwners[index - POOL_ROUND]!.id;
-        const quietSince = hours(lastPass, -(staleHours - 23));
-        await contact(lead, holder, quietSince);
-        notice(
-          lead,
-          holder,
-          'poolSoon',
-          String(Date.parse(quietSince)),
-          lastPass,
-        );
-      }
-    }
-    // A task is named by what is to be done, without the customer's name:
-    // the record it is linked to shows beside it wherever it is listed.
-    const task = async (
-      name: string,
-      links: Row,
-      day: number,
-      hour: number,
-      status = 'open',
-      result?: string | null,
-    ): Promise<Row> =>
-      save(
-        'tasks',
+    opportunities.push(deal);
+  }
+  await save(
+    'companies',
+    {
+      status: 'churned',
+      churnReason: 'businessChange',
+    },
+    -20,
+    toText(companies_[7].id),
+  );
+  // A company the importer added yesterday from a trade show's list,
+  // nobody there known yet: the overview's companies with no contacts.
+  // Kept out of the companies above, whose people, deals and mail go by
+  // index.
+  await save(
+    'companies',
+    {
+      name: text.prospect.name,
+      ownerId: owner.id,
+      industry: 'manufacturing',
+      city: text.cities.suzhou,
+      state: provinceOf.suzhou,
+      country: 'CN',
+      status: 'prospect',
+      source: 'exhibition',
+      type: 'direct',
+      website: text.prospect.website,
+      linkedin: text.prospect.linkedin ?? null,
+      address: text.prospect.address,
+      description: text.prospect.description,
+    },
+    -1,
+  );
+  // Chronology on automatically promoted companies follows the associated won deal.
+  // The second round's, by their last deal won.
+  const promoted = companies
+    .map((_, i): [number, number] => [
+      i,
+      Math.max(
+        ...deals
+          .filter(([company, , stage]) => company === i && stage === 'won')
+          .map(([, , , close]) => close),
+      ),
+    ])
+    .filter(([i, day]) => i >= 8 && Number.isFinite(day));
+  for (const [i, day] of [[5, -18], [1, -3], ...promoted] as const)
+    await q
+      .updateTable('crmCompanies')
+      .set({ updatedAt: at(day) })
+      .where('id', '=', companies_[i].id)
+      .execute();
+}
+
+async function populateLeads(
+  {
+    text,
+    started,
+    settings,
+    at,
+    leadOwner,
+    poolOwners,
+    poolNotices,
+    leads,
+  }: DemoContext,
+  q: QueryAdapter,
+  save: Save,
+) {
+  for (let i = 0; i < leadSpecs.length; i++) {
+    const [status, source, day] = leadSpecs[i];
+    const { name, mailbox, company, message, companyDescription, address } =
+      text.leads[i];
+    leads.push(
+      await save(
+        'leads',
         {
           name,
-          ...links,
-          dueAt: at(day, hour),
+          company,
           status,
-          description: text.taskDescription,
-          result: result ?? null,
+          source,
+          // The third round's own owners (poolOwners): none for the two
+          // in the pool from the start.
+          ownerId:
+            i >= POOL_ROUND
+              ? (poolOwners[i - POOL_ROUND]?.id ?? null)
+              : leadOwner(i).id,
+          email: `${mailbox}@lead-${i + 1}.example`,
+          phone: i % 4 === 0 ? null : phone(40 + i),
+          linkedin: PROSPECTED.has(source) ? demoProfile(mailbox) : null,
+          jobTitle: text.leadJobTitles[i % 2],
+          // The same person in either language, by place: the names in
+          // the content files are chosen to match.
+          gender: LEAD_GENDERS[i] ?? 'unknown',
+          country: 'CN',
+          state: provinceOf[leadPlaces[i][1]],
+          city: text.cities[leadPlaces[i][1]],
+          industry: leadPlaces[i][0],
+          // Half of them say what their company turns over, in CNY.
+          ...(i % 2 === 0
+            ? {
+                annualRevenue: (5 + ((i * 7) % 40)) * 1_000_000,
+                currency: 'CNY',
+              }
+            : {}),
+          message,
+          companyDescription,
+          address,
+          ...(status === 'invalid'
+            ? { invalidReason: i === 12 ? 'badContact' : 'notTarget' }
+            : {}),
         },
-        Math.min(day - 2, -1),
-      );
-    // A call or a meeting that took place is a comment on the record it was
-    // about, written by whoever held it, at the time it ended, headed by
-    // what it was without the customer's name.
-    const comment = async (
-      entity: 'leads' | 'opportunities' | 'companies' | 'contacts',
-      recordId: unknown,
-      authorId: unknown,
-      heading: string,
-      body: string,
-      day: number,
-      hour: number,
+        day,
+      ),
+    );
+  }
+  await stagePool();
+  // The lead pool's story (POOL_ROUND), as the daily recall (lead-pool.ts)
+  // would have left it by now, by its own rule (leadStalled) and with its
+  // notices' keys, so its next pass sends none of them again: the two new
+  // leads in the pool since they came in; two leads it took back at a
+  // pass of its (08:30), the second at its last, their owners warned at
+  // the pass before; and two
+  // whose owners it warned at its last pass that they go back at the
+  // next. Each quiet spell starts with a contact, a comment by the owner.
+  async function stagePool(): Promise<void> {
+    const staleHours = settings.leadStaleDays * 24;
+    const hours = (iso: string, h: number): string =>
+      new Date(Date.parse(iso) + h * 3600000).toISOString();
+    const todaysPass = at(0, 8, 30);
+    const lastPass = todaysPass <= started ? todaysPass : at(-1, 8, 30);
+    const contact = async (
+      lead: Row,
+      authorId: string,
+      when: string,
     ): Promise<void> => {
+      const id = toText(lead.id);
       await q
         .insertInto('crmHistory')
         .values({
           id: randomUUID(),
-          entity,
-          recordId: toText(recordId),
-          actorId: toText(authorId),
+          entity: 'leads',
+          recordId: id,
+          actorId: authorId,
           action: 'comment',
           changes: JSON.stringify({
-            // The heading as a line of its own, not bold: a comment is
-            // what a person writes, without formatting.
-            text: heading ? `${heading}\n\n${body}` : body,
+            text: `${text.leadTaskMatters.completed}\n\n${text.leadTaskFeedback}`,
           }),
-          createdAt: at(day, hour + 1),
+          createdAt: when,
         })
         .execute();
+      // Created two days before its quiet spell at the latest, however
+      // long the stalled days are.
+      const created = new Date(lead.createdAt as string | Date).getTime();
+      const latest = Date.parse(when) - 2 * 86400000;
+      if (created > latest) {
+        const date = new Date(latest).toISOString();
+        await q
+          .updateTable('crmLeads')
+          .set({ createdAt: date, updatedAt: date })
+          .where('id', '=', id)
+          .execute();
+        await q
+          .updateTable('crmHistory')
+          .set({ createdAt: date })
+          .where('entity', '=', 'leads')
+          .where('recordId', '=', id)
+          .where('action', '=', 'created')
+          .execute();
+      }
     };
-    // What is known of each contact, and why the churned company left: comments
-    // by their owners, written when the record was.
-    for (const [i, pair] of contacts.entries())
-      for (const [j, contact] of pair.entries())
-        await comment(
-          'contacts',
-          contact.id,
-          contact.ownerId,
-          '',
-          text.contactComments[j],
-          contactDay(i, j),
-          9,
-        );
-    await comment(
-      'companies',
-      companies_[7].id,
-      companies_[7].ownerId,
-      '',
-      text.churnComments,
-      -20,
-      9,
+    const notice = (
+      lead: Row,
+      recipientId: string,
+      event: 'poolSoon' | 'pooled',
+      round: string,
+      when: string,
+    ): void => {
+      const id = toText(lead.id);
+      poolNotices.push({
+        at: when,
+        message: {
+          entity: 'leads',
+          recordId: id,
+          recipientId,
+          event,
+          key: `lead-pool:${id}:${event}:${recipientId}:${round}`,
+        },
+      });
+    };
+    // In the pool since they came in.
+    for (const index of [POOL_ROUND, POOL_ROUND + 1])
+      await q
+        .updateTable('crmLeads')
+        .set({ pooledAt: toText(at(leadSpecs[index][2])) })
+        .where('id', '=', toText(leads[index].id))
+        .execute();
+    // Taken back at a pass: quiet for the stalled days and `over` hours
+    // more by then, so the pass before found it stalled by this one.
+    for (const [index, recalled, over] of [
+      [POOL_ROUND + 2, at(-4, 8, 30), 17.5],
+      [POOL_ROUND + 3, lastPass, 21.5],
+    ] as const) {
+      const lead = leads[index];
+      const former = poolOwners[index - POOL_ROUND]!.id;
+      const quietSince = hours(recalled, -(staleHours + over));
+      await contact(lead, former, quietSince);
+      await q
+        .updateTable('crmLeads')
+        .set({ ownerId: null, pooledAt: recalled, updatedAt: recalled })
+        .where('id', '=', toText(lead.id))
+        .execute();
+      await q
+        .insertInto('crmHistory')
+        .values({
+          id: randomUUID(),
+          entity: 'leads',
+          recordId: toText(lead.id),
+          actorId: 'system',
+          action: 'recalled',
+          fromValue: null,
+          toValue: null,
+          changes: JSON.stringify({
+            days: settings.leadStaleDays,
+            ownerId: former,
+          }),
+          previous: null,
+          source: null,
+          origin: null,
+          createdAt: recalled,
+        })
+        .execute();
+      notice(
+        lead,
+        former,
+        'poolSoon',
+        String(Date.parse(quietSince)),
+        hours(recalled, -24),
+      );
+      notice(lead, former, 'pooled', recalled, recalled);
+    }
+    // Warned at the last pass: quiet for all but the last 23 hours of the
+    // stalled days then, so stalled by the next.
+    for (const index of [POOL_ROUND + 4, POOL_ROUND + 5]) {
+      const lead = leads[index];
+      const holder = poolOwners[index - POOL_ROUND]!.id;
+      const quietSince = hours(lastPass, -(staleHours - 23));
+      await contact(lead, holder, quietSince);
+      notice(
+        lead,
+        holder,
+        'poolSoon',
+        String(Date.parse(quietSince)),
+        lastPass,
+      );
+    }
+  }
+}
+
+async function populateActivities(
+  {
+    service,
+    actor,
+    text,
+    owner,
+    managerActor,
+    timeZone,
+    base,
+    at,
+    historyAt,
+    companyOwner,
+    leadOwner,
+    companies_,
+    contacts,
+    opportunities,
+    leads,
+  }: DemoContext,
+  prepared: Actor,
+  q: QueryAdapter,
+  save: Save,
+) {
+  // A task is named by what is to be done, without the customer's name:
+  // the record it is linked to shows beside it wherever it is listed.
+  const task = async (
+    name: string,
+    links: Row,
+    day: number,
+    hour: number,
+    status = 'open',
+    result?: string | null,
+  ): Promise<Row> =>
+    save(
+      'tasks',
+      {
+        name,
+        ...links,
+        dueAt: at(day, hour),
+        status,
+        description: text.taskDescription,
+        result: result ?? null,
+      },
+      Math.min(day - 2, -1),
     );
-    // What took place with each company, written by its owner over the
-    // life of its first deal, each answered, where the content has a reply,
-    // by a colleague: the manager, or the importer on the manager's own.
-    for (const [i, notes] of text.companyNotes.entries()) {
-      const first = deals.find(([company]) => company === i);
-      if (!first) continue;
-      const [, , , , , createdDay, changedDay] = first;
-      const span = Math.max(changedDay - createdDay, notes.length + 1);
-      const author = companyOwner(i);
-      const colleague = author.id === managerActor.id ? owner : managerActor;
-      for (const [k, note] of notes.entries()) {
-        const day = Math.min(
-          createdDay + Math.round((span * (k + 1)) / (notes.length + 1)),
-          -1,
-        );
-        const id = randomUUID();
+  // A call or a meeting that took place is a comment on the record it was
+  // about, written by whoever held it, at the time it ended, headed by
+  // what it was without the customer's name.
+  const comment = async (
+    entity: 'leads' | 'opportunities' | 'companies' | 'contacts',
+    recordId: unknown,
+    authorId: unknown,
+    heading: string,
+    body: string,
+    day: number,
+    hour: number,
+  ): Promise<void> => {
+    await q
+      .insertInto('crmHistory')
+      .values({
+        id: randomUUID(),
+        entity,
+        recordId: toText(recordId),
+        actorId: toText(authorId),
+        action: 'comment',
+        changes: JSON.stringify({
+          // The heading as a line of its own, not bold: a comment is
+          // what a person writes, without formatting.
+          text: heading ? `${heading}\n\n${body}` : body,
+        }),
+        createdAt: at(day, hour + 1),
+      })
+      .execute();
+  };
+  // What is known of each contact, and why the churned company left: comments
+  // by their owners, written when the record was.
+  for (const [i, pair] of contacts.entries())
+    for (const [j, contact] of pair.entries())
+      await comment(
+        'contacts',
+        contact.id,
+        contact.ownerId,
+        '',
+        text.contactComments[j],
+        contactDay(i, j),
+        9,
+      );
+  await comment(
+    'companies',
+    companies_[7].id,
+    companies_[7].ownerId,
+    '',
+    text.churnComments,
+    -20,
+    9,
+  );
+  // What took place with each company, written by its owner over the
+  // life of its first deal, each answered, where the content has a reply,
+  // by a colleague: the manager, or the importer on the manager's own.
+  for (const [i, notes] of text.companyNotes.entries()) {
+    const first = deals.find(([company]) => company === i);
+    if (!first) continue;
+    const [, , , , , createdDay, changedDay] = first;
+    const span = Math.max(changedDay - createdDay, notes.length + 1);
+    const author = companyOwner(i);
+    const colleague = author.id === managerActor.id ? owner : managerActor;
+    for (const [k, note] of notes.entries()) {
+      const day = Math.min(
+        createdDay + Math.round((span * (k + 1)) / (notes.length + 1)),
+        -1,
+      );
+      const id = randomUUID();
+      await q
+        .insertInto('crmHistory')
+        .values({
+          id,
+          entity: 'companies',
+          recordId: toText(companies_[i].id),
+          actorId: toText(author.id),
+          action: 'comment',
+          changes: JSON.stringify({
+            text: `${note.heading}\n\n${note.body}`,
+          }),
+          createdAt: at(day, 11),
+        })
+        .execute();
+      if (note.reply)
         await q
           .insertInto('crmHistory')
           .values({
-            id,
+            id: randomUUID(),
             entity: 'companies',
             recordId: toText(companies_[i].id),
-            actorId: toText(author.id),
+            actorId: toText(colleague.id),
             action: 'comment',
-            changes: JSON.stringify({
-              text: `${note.heading}\n\n${note.body}`,
-            }),
-            createdAt: at(day, 11),
+            replyToId: id,
+            changes: JSON.stringify({ text: note.reply }),
+            createdAt: at(day, 15),
           })
           .execute();
-        if (note.reply)
-          await q
-            .insertInto('crmHistory')
-            .values({
-              id: randomUUID(),
-              entity: 'companies',
-              recordId: toText(companies_[i].id),
-              actorId: toText(colleague.id),
-              action: 'comment',
-              replyToId: id,
-              changes: JSON.stringify({ text: note.reply }),
-              createdAt: at(day, 15),
-            })
-            .execute();
-      }
     }
-    const leadLinks = (i: number): Row => ({
-      leadId: leads[i].id,
-      ownerId: leadOwner(i).id,
-    });
+  }
+  const leadLinks = (i: number): Row => ({
+    leadId: leads[i].id,
+    ownerId: leadOwner(i).id,
+  });
+  await comment(
+    'leads',
+    leads[0].id,
+    leadOwner(0).id,
+    text.discoveryCall.name,
+    text.discoveryCall.feedback,
+    -12,
+    10,
+  );
+  await comment(
+    'leads',
+    leads[1].id,
+    leadOwner(1).id,
+    text.productDemo.name,
+    text.productDemo.feedback,
+    -5,
+    14,
+  );
+  // What was done on the leads before they were decided: two tasks on
+  // each lead converted, which the conversion gives its company too, and
+  // a first contact on each invalid one, with what came of it.
+  // Each [day, hour]: after the lead came in (a task is created two days
+  // before it is due), and before the conversion's morning.
+  for (const [i, times] of [
+    [
+      0,
+      [
+        [-14, 10],
+        [-11, 15],
+      ],
+    ],
+    [
+      1,
+      [
+        [-5, 9],
+        [-4, 9],
+      ],
+    ],
+  ] as const)
+    for (const [k, done] of text.convertedLeadTasks[i].entries())
+      await task(
+        done.name,
+        leadLinks(i),
+        times[k]?.[0] ?? -2,
+        times[k]?.[1] ?? 10,
+        'completed',
+        done.result,
+      );
+  for (const [k, i, day] of [
+    [0, 11, -8],
+    [1, 12, -11],
+    [2, 25, -16],
+    [3, 33, -14],
+  ] as const)
+    await task(
+      text.invalidLeadTasks[k].name,
+      leadLinks(i),
+      day,
+      11,
+      'completed',
+      text.invalidLeadTasks[k].result,
+    );
+  for (const [i, companyIndex, contactIndex, day] of [
+    [0, 0, 0, -10],
+    [1, 4, 0, -4],
+  ] as const) {
+    const converted = await convertLead(
+      service,
+      prepared,
+      toText(leads[i].id),
+      {
+        companyId: companies_[companyIndex].id,
+        contactId: contacts[companyIndex][contactIndex].id,
+        createOpportunity: false,
+      },
+      q,
+    );
+    await q
+      .updateTable('crmLeads')
+      .set({ convertedAt: at(day), updatedAt: at(day) })
+      .where('id', '=', converted.id)
+      .execute();
+    await q
+      .updateTable('crmTasks')
+      .set({ updatedAt: at(day) })
+      .where('leadId', '=', converted.id)
+      .execute();
+    await historyAt(q, at(day));
+    leads[i] = converted;
+  }
+  // Completed comments and upcoming meetings across the active pipeline.
+  for (let i = 0; i < 6; i++) {
+    const a = deals[i][0];
+    const links: Row = {
+      companyId: companies_[a].id,
+      opportunityId: opportunities[i].id,
+      ownerId: companyOwner(a).id,
+    };
     await comment(
-      'leads',
-      leads[0].id,
-      leadOwner(0).id,
-      text.discoveryCall.name,
-      text.discoveryCall.feedback,
-      -12,
+      'opportunities',
+      links.opportunityId,
+      links.ownerId,
+      text.completedMatters[i],
+      text.completedFeedback[i],
+      -6 - i,
       10,
     );
-    await comment(
-      'leads',
-      leads[1].id,
-      leadOwner(1).id,
-      text.productDemo.name,
-      text.productDemo.feedback,
-      -5,
-      14,
-    );
-    // What was done on the leads before they were decided: two tasks on
-    // each lead converted, which the conversion gives its company too, and
-    // a first contact on each invalid one, with what came of it.
-    // Each [day, hour]: after the lead came in (a task is created two days
-    // before it is due), and before the conversion's morning.
-    for (const [i, times] of [
-      [
-        0,
-        [
-          [-14, 10],
-          [-11, 15],
-        ],
-      ],
-      [
-        1,
-        [
-          [-5, 9],
-          [-4, 9],
-        ],
-      ],
-    ] as const)
-      for (const [k, done] of text.convertedLeadTasks[i].entries())
-        await task(
-          done.name,
-          leadLinks(i),
-          times[k]?.[0] ?? -2,
-          times[k]?.[1] ?? 10,
-          'completed',
-          done.result,
-        );
-    for (const [k, i, day] of [
-      [0, 11, -8],
-      [1, 12, -11],
-      [2, 25, -16],
-      [3, 33, -14],
-    ] as const)
+    // The importer joins two of the colleagues' meetings ahead, so the
+    // task list's "ones I take part in" has something to show.
+    const joins = (i === 0 || i === 3) && links.ownerId !== actor.id;
+    if (i < 5)
       await task(
-        text.invalidLeadTasks[k].name,
-        leadLinks(i),
-        day,
-        11,
-        'completed',
-        text.invalidLeadTasks[k].result,
+        text.plannedMatters[i],
+        joins ? { ...links, internalParticipants: [actor.id] } : links,
+        [0, 0, -2, 2, 5][i],
+        [10, 15, 11, 14, 10][i],
+        'open',
       );
-    for (const [i, companyIndex, contactIndex, day] of [
-      [0, 0, 0, -10],
-      [1, 4, 0, -4],
-    ] as const) {
-      const converted = await convertLead(
-        service,
-        prepared,
-        toText(leads[i].id),
-        {
-          companyId: companies_[companyIndex].id,
-          contactId: contacts[companyIndex][contactIndex].id,
-          createOpportunity: false,
-        },
-        q,
-      );
-      await q
-        .updateTable('crmLeads')
-        .set({ convertedAt: at(day), updatedAt: at(day) })
-        .where('id', '=', converted.id)
-        .execute();
-      await q
-        .updateTable('crmTasks')
-        .set({ updatedAt: at(day) })
-        .where('leadId', '=', converted.id)
-        .execute();
-      await historyAt(q, at(day));
-      leads[i] = converted;
-    }
-    // Completed comments and upcoming meetings across the active pipeline.
-    for (let i = 0; i < 6; i++) {
-      const a = deals[i][0];
-      const links: Row = {
-        companyId: companies_[a].id,
-        opportunityId: opportunities[i].id,
-        ownerId: companyOwner(a).id,
-      };
+  }
+  // Two late-evening calls today, so the workspace's "upcoming today" list
+  // still has entries at the end of the working day.
+  await task(
+    text.eveningCall,
+    {
+      companyId: companies_[0].id,
+      opportunityId: opportunities[0].id,
+      ownerId: companyOwner(0).id,
+    },
+    0,
+    21.5,
+    'open',
+  );
+  await task(
+    text.ssoConfirmation,
+    {
+      companyId: companies_[1].id,
+      opportunityId: opportunities[1].id,
+      ownerId: companyOwner(1).id,
+    },
+    0,
+    23.5,
+    'open',
+  );
+  const taskLabel = (status: string): string =>
+    status === 'completed'
+      ? text.leadTaskMatters.completed
+      : status === 'cancelled'
+        ? text.leadTaskMatters.cancelled
+        : text.leadTaskMatters.planned;
+  // A contact that took place is a comment; what is still to do, or called
+  // off, a task.
+  for (const [i, day, hour, status] of leadTasks)
+    if (status === 'completed')
       await comment(
-        'opportunities',
-        links.opportunityId,
-        links.ownerId,
-        text.completedMatters[i],
-        text.completedFeedback[i],
-        -6 - i,
-        10,
+        'leads',
+        leads[i].id,
+        leadOwner(i).id,
+        taskLabel(status),
+        text.leadTaskFeedback,
+        day,
+        hour,
       );
-      // The importer joins two of the colleagues' meetings ahead, so the
-      // task list's "ones I take part in" has something to show.
-      const joins = (i === 0 || i === 3) && links.ownerId !== actor.id;
-      if (i < 5)
-        await task(
-          text.plannedMatters[i],
-          joins ? { ...links, internalParticipants: [actor.id] } : links,
-          [0, 0, -2, 2, 5][i],
-          [10, 15, 11, 14, 10][i],
-          'open',
-        );
-    }
-    // Two late-evening calls today, so the workspace's "upcoming today" list
-    // still has entries at the end of the working day.
-    await task(
-      text.eveningCall,
-      {
-        companyId: companies_[0].id,
-        opportunityId: opportunities[0].id,
-        ownerId: companyOwner(0).id,
-      },
-      0,
-      21.5,
-      'open',
+    else await task(taskLabel(status), leadLinks(i), day, hour, status);
+  // A steady cadence beyond the hand-placed fortnight, so the calendar
+  // and the day's agenda have something on every working day from a
+  // month back to three months ahead, whichever day the demo is opened
+  // on: past days are completed (with the odd no-show or cancellation),
+  // future days are planned. The work rotates over the live deals and
+  // the open leads, owned by whoever owns the record.
+  const activeDeals = opportunities
+    .map((deal, index) => ({ deal, index }))
+    .filter(
+      ({ index }) => !['won', 'lost', 'paused'].includes(deals[index][2]),
     );
-    await task(
-      text.ssoConfirmation,
-      {
-        companyId: companies_[1].id,
-        opportunityId: opportunities[1].id,
-        ownerId: companyOwner(1).id,
-      },
-      0,
-      23.5,
-      'open',
+  // Not the third round, whose story is its own (stagePool).
+  const openLeads = leads
+    .slice(0, POOL_ROUND)
+    .map((lead, index) => ({ lead, index }))
+    .filter(
+      ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
     );
-    const leadTasks: [number, number, number, string][] = [
-      [2, 1, 11, 'open'],
-      [5, -5, 10, 'completed'],
-      [5, 0, 16, 'open'],
-      [6, -7, 14, 'completed'],
-      [7, 3, 11, 'open'],
-      [8, -10, 10, 'completed'],
-      [9, -14, 15, 'completed'],
-      [10, -3, 10, 'completed'],
-      [13, -2, 11, 'completed'],
-      [13, 2, 15, 'open'],
-      [15, 4, 10, 'open'],
-      [4, -1, 14, 'cancelled'],
-      [14, -2, 11, 'cancelled'],
-      [7, -1, 16, 'open'],
-      [6, 7, 10, 'open'],
-      // The second round's leads being worked.
-      [16, 1, 10, 'open'],
-      [18, -6, 10, 'completed'],
-      [18, 2, 11, 'open'],
-      [21, -9, 15, 'completed'],
-      [21, 3, 14, 'open'],
-      [26, -2, 15, 'completed'],
-      [29, 4, 11, 'open'],
-      [31, -4, 10, 'completed'],
-      [34, 1, 15, 'open'],
-      [36, 2, 10, 'open'],
-    ];
-    const taskLabel = (status: string): string =>
-      status === 'completed'
-        ? text.leadTaskMatters.completed
-        : status === 'cancelled'
-          ? text.leadTaskMatters.cancelled
-          : text.leadTaskMatters.planned;
-    // A contact that took place is a comment; what is still to do, or called
-    // off, a task.
-    for (const [i, day, hour, status] of leadTasks)
-      if (status === 'completed')
-        await comment(
-          'leads',
-          leads[i].id,
-          leadOwner(i).id,
-          taskLabel(status),
-          text.leadTaskFeedback,
-          day,
-          hour,
-        );
-      else await task(taskLabel(status), leadLinks(i), day, hour, status);
-    // A steady cadence beyond the hand-placed fortnight, so the calendar
-    // and the day's agenda have something on every working day from a
-    // month back to three months ahead, whichever day the demo is opened
-    // on: past days are completed (with the odd no-show or cancellation),
-    // future days are planned. The work rotates over the live deals and
-    // the open leads, owned by whoever owns the record.
-    const activeDeals = opportunities
-      .map((deal, index) => ({ deal, index }))
-      .filter(
-        ({ index }) => !['won', 'lost', 'paused'].includes(deals[index][2]),
-      );
-    // Not the third round, whose story is its own (stagePool).
-    const openLeads = leads
-      .slice(0, POOL_ROUND)
-      .map((lead, index) => ({ lead, index }))
-      .filter(
-        ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
-      );
-    // Left to drift, so the overview's Needs attention has something to
-    // show: two nurtured leads and a deal with nothing planned ahead, their
-    // last contact over the stale days back.
-    // None has an AI run, which would read the plans it names.
-    const driftingLeads = new Set([24, 37]);
-    const driftingDeals = new Set([DRIFTING_DEAL]);
-    // Which of the past matters took place with the customer (a comment of
-    // it) and which were the team's own work (a task done).
-    const cadenceExchange = [true, true, true, false, true, false];
-    const weekdayOf = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      weekday: 'short',
-    });
-    let n = 0;
-    for (let day = -30; day <= 90; day++) {
-      if (day >= -14 && day <= 7) continue;
-      // Noon, so the weekday is the business day whatever the zone offset.
-      const weekday = weekdayOf.format(
-        new Date(base + day * 86400000 + 12 * 3600000),
-      );
-      if (weekday === 'Sat' || weekday === 'Sun') continue;
-      const perDay = day % 3 === 0 ? 2 : 1;
-      for (let k = 0; k < perDay; k++, n++) {
-        const hour = [9, 10, 11, 14, 15, 16][n % 6];
-        const name = text.cadenceMatters[n % text.cadenceMatters.length];
-        const exchange = cadenceExchange[n % cadenceExchange.length];
-        const status =
-          day < 0
-            ? n % 9 === 4 || n % 11 === 6
-              ? 'cancelled'
-              : 'completed'
-            : 'open';
-        const feedback =
-          status === 'completed'
-            ? text.cadenceFeedback[n % text.cadenceFeedback.length]
-            : null;
-        if (n % 3 === 2 && openLeads.length) {
-          const { lead, index } = openLeads[n % openLeads.length];
-          if (status === 'open' && driftingLeads.has(index)) continue;
-          if (status === 'completed' && exchange && feedback)
-            await comment(
-              'leads',
-              lead.id,
-              leadOwner(index).id,
-              name,
-              feedback,
-              day,
-              hour,
-            );
-          else await task(name, leadLinks(index), day, hour, status, feedback);
-        } else {
-          const { deal, index } = activeDeals[n % activeDeals.length];
-          if (status === 'open' && driftingDeals.has(index)) continue;
-          const a = deals[index][0];
-          if (status === 'completed' && exchange && feedback)
-            await comment(
-              'opportunities',
-              deal.id,
-              companyOwner(a).id,
-              name,
-              feedback,
-              day,
-              hour,
-            );
-          else
-            await task(
-              name,
-              {
-                companyId: companies_[a].id,
-                opportunityId: deal.id,
-                ownerId: companyOwner(a).id,
-                // Now and then the importer takes part in a colleague's.
-                ...(n % 4 === 1 && companyOwner(a).id !== actor.id
-                  ? { internalParticipants: [actor.id] }
-                  : {}),
-              },
-              day,
-              hour,
-              status,
-              feedback,
-            );
-        }
+  // Left to drift, so the overview's Needs attention has something to
+  // show: two nurtured leads and a deal with nothing planned ahead, their
+  // last contact over the stale days back.
+  // None has an AI run, which would read the plans it names.
+  const driftingLeads = new Set([24, 37]);
+  const driftingDeals = new Set([DRIFTING_DEAL]);
+  // Which of the past matters took place with the customer (a comment of
+  // it) and which were the team's own work (a task done).
+  const cadenceExchange = [true, true, true, false, true, false];
+  const weekdayOf = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    weekday: 'short',
+  });
+  let n = 0;
+  for (let day = -30; day <= 90; day++) {
+    if (day >= -14 && day <= 7) continue;
+    // Noon, so the weekday is the business day whatever the zone offset.
+    const weekday = weekdayOf.format(
+      new Date(base + day * 86400000 + 12 * 3600000),
+    );
+    if (weekday === 'Sat' || weekday === 'Sun') continue;
+    const perDay = day % 3 === 0 ? 2 : 1;
+    for (let k = 0; k < perDay; k++, n++) {
+      const hour = [9, 10, 11, 14, 15, 16][n % 6];
+      const name = text.cadenceMatters[n % text.cadenceMatters.length];
+      const exchange = cadenceExchange[n % cadenceExchange.length];
+      const status =
+        day < 0
+          ? n % 9 === 4 || n % 11 === 6
+            ? 'cancelled'
+            : 'completed'
+          : 'open';
+      const feedback =
+        status === 'completed'
+          ? text.cadenceFeedback[n % text.cadenceFeedback.length]
+          : null;
+      if (n % 3 === 2 && openLeads.length) {
+        const { lead, index } = openLeads[n % openLeads.length];
+        if (status === 'open' && driftingLeads.has(index)) continue;
+        if (status === 'completed' && exchange && feedback)
+          await comment(
+            'leads',
+            lead.id,
+            leadOwner(index).id,
+            name,
+            feedback,
+            day,
+            hour,
+          );
+        else await task(name, leadLinks(index), day, hour, status, feedback);
+      } else {
+        const { deal, index } = activeDeals[n % activeDeals.length];
+        if (status === 'open' && driftingDeals.has(index)) continue;
+        const a = deals[index][0];
+        if (status === 'completed' && exchange && feedback)
+          await comment(
+            'opportunities',
+            deal.id,
+            companyOwner(a).id,
+            name,
+            feedback,
+            day,
+            hour,
+          );
+        else
+          await task(
+            name,
+            {
+              companyId: companies_[a].id,
+              opportunityId: deal.id,
+              ownerId: companyOwner(a).id,
+              // Now and then the importer takes part in a colleague's.
+              ...(n % 4 === 1 && companyOwner(a).id !== actor.id
+                ? { internalParticipants: [actor.id] }
+                : {}),
+            },
+            day,
+            hour,
+            status,
+            feedback,
+          );
       }
     }
-  });
+  }
+}
 
-  // Approvals are raised by whoever owns the deal. The importing
-  // administrator, a sales manager for the demo, decides the sellers' and the
-  await progress(35);
-  // manager's: two wait on them, one they have decided; their own go to the
-  // manager. So the importer's inbox holds approvals to decide, each with the
-  // AI's review, as well as approvals of their own waiting on someone else.
+// Approvals are raised by whoever owns the deal. The importing
+// administrator, a sales manager for the demo, decides the sellers' and the
+// manager's: two wait on them, one they have decided; their own go to the
+// manager. So the importer's inbox holds approvals to decide, each with the
+// AI's review, as well as approvals of their own waiting on someone else.
+
+async function populateApprovals({
+  service,
+  text,
+  owner,
+  managerActor,
+  at,
+  historyAt,
+  saver,
+  companyOwner,
+  opportunities,
+}: DemoContext) {
   const raise = (
     who: Actor,
     input: Row,
@@ -1908,13 +1694,27 @@ async function populate(
     ),
   );
 
-  // The importing administrator's own projects, at real companies
-  // (projects-*.ts): SF Express's new lead, H World's deal at proposal (a
-  // converted lead, a discount out for approval, tomorrow's review), GAC's
-  // deal in negotiation (an approved payment term, an overdue task) and New
-  // Hope, won, with an expansion. The AI's work on them is written as its
-  // cards keep it, below, so the import needs no model.
-  const project = text.projects;
+  return { raise, discountApproval, paymentTerms, contractApproval };
+}
+
+// The importing administrator's own projects, at real companies
+// (projects-*.ts): SF Express's new lead, H World's deal at proposal (a
+// converted lead, a discount out for approval, tomorrow's review), GAC's
+// deal in negotiation (an approved payment term, an overdue task) and New
+// Hope, won, with an expansion. The AI's work on them is written as its
+// cards keep it, below, so the import needs no model.
+
+async function populateProjects({
+  service,
+  text,
+  project,
+  owner,
+  at,
+  track,
+  historyAt,
+  saver,
+  progress,
+}: DemoContext) {
   // A comment written straight into the record's timeline, its id returned.
   const commentIn =
     (q: QueryAdapter) =>
@@ -1949,7 +1749,7 @@ async function populate(
   await progress(45);
   type ProjectCompany = typeof project.hworld.company;
   type ProjectPerson = (typeof project.hworld.people)[number];
-  const projects = await service.mutate(owner, async (prepared, q) => {
+  return service.mutate(owner, async (prepared, q) => {
     const save = saver(prepared, q);
     const comment = commentIn(q);
     const company = async (
@@ -2413,6 +2213,13 @@ async function populate(
       expansion,
     };
   });
+}
+
+async function submitProjectApprovals(
+  { service, owner, managerActor, at, historyAt, project }: DemoContext,
+  projects: Projects,
+  raise: Approvals['raise'],
+) {
   // The importer's approvals go to the manager: H World's discount waits on
   // them; GAC's payment terms, which the AI's follow-up proposed, they
   // approved.
@@ -2456,13 +2263,31 @@ async function populate(
     await historyAt(q, at(-8, 16));
   });
 
-  // The AI's work, as its cards keep it (crmHistory, action `ai`): waiting
-  // on the importer, a new lead's follow-up, H World's deal and tomorrow's
-  // review prepared, and two approvals reviewed for them to decide; handled,
-  // H World's lead converted, GAC's follow-up accepted, New Hope's extension
-  // ignored and an approval decided as the review advised. Written straight
-  // in, so nothing runs a model; the agents' pages count them as runs.
-  await progress(60);
+  return gacApproval;
+}
+
+// The AI's work, as its cards keep it (crmHistory, action `ai`): waiting
+// on the importer, a new lead's follow-up, H World's deal and tomorrow's
+// review prepared, and two approvals reviewed for them to decide; handled,
+// H World's lead converted, GAC's follow-up accepted, New Hope's extension
+// ignored and an approval decided as the review advised. Written straight
+// in, so nothing runs a model; the agents' pages count them as runs.
+
+async function populateAiRuns(
+  {
+    query,
+    text,
+    owner,
+    at,
+    opportunities,
+    leads,
+    project,
+    calendarDay,
+  }: DemoContext,
+  projects: Projects,
+  { discountApproval, contractApproval, paymentTerms }: Approvals,
+  gacApproval: Row,
+) {
   const ai = project.ai;
   const aiEntry = async (
     entity: 'leads' | 'opportunities' | 'tasks' | 'approvals',
@@ -2554,14 +2379,14 @@ async function populate(
   // waits on its owner, never on the importer. Each is its owner's, as a
   // trigger runs for the record's owner.
   const runs = text.aiRuns;
-  const dayIn = (day: number): Date =>
+  const runDate = (day: number): Date =>
     new Date(Date.parse(`${calendarDay}T00:00:00Z`) + day * 86400000);
   const dated = <T>(value: T): T =>
     JSON.parse(
       JSON.stringify(value).replace(
         /\{\{(date|iso):(-?\d+)\}\}/gu,
         (_match, kind: string, offset: string) => {
-          const day = dayIn(Number(offset));
+          const day = runDate(Number(offset));
           return kind === 'iso'
             ? day.toISOString().slice(0, 10)
             : runs.formatDay(day.getUTCMonth() + 1, day.getUTCDate());
@@ -2676,13 +2501,19 @@ async function populate(
       { trigger, error: 'timedOut' },
     );
   }
+}
 
-  // The companies' signals (company-signals.ts), with their timeline lines,
-  // as a check would have left them: real, neutral events a search found
-  // on them, with their real sources and dates. Each company's signals of
-  // one day came from one daily check, logged as the check logs it
-  // (crmSignalChecks, which the Agents page's Company signals counts as
-  // its runs) and remembered as the company's last check.
+// The companies' signals (company-signals.ts), with their timeline lines,
+// as a check would have left them: real, neutral events a search found
+// on them, with their real sources and dates. Each company's signals of
+// one day came from one daily check, logged as the check logs it
+// (crmSignalChecks, which the Agents page's Company signals counts as
+// its runs) and remembered as the company's last check.
+
+async function populateSignals(
+  { query, at, companies_, project }: DemoContext,
+  projects: Projects,
+) {
   const checks = new Map<string, string>();
   for (const signal of project.signals) {
     const companyId = toText(
@@ -2845,28 +2676,26 @@ async function populate(
         .where('id', '=', companyId)
         .execute();
   }
+}
 
-  // The company's WhatsApp numbers, with conversations as the webhook would
-  // have kept them (demo-whatsapp.ts).
-  if (whatsapp)
-    await populateDemoWhatsApp(
-      query,
-      whatsapp,
-      {
-        text: text.whatsapp,
-        at,
-        contacts,
-        leads,
-        hworldPeople: projects.hworldPeople,
-        gacPeople: projects.gacPeople,
-        newHopePeople: projects.newHopePeople,
-      },
-      (part) => {
-        manifest.whatsapp = part;
-      },
-    );
-
-  await progress(65);
+async function populateMail(
+  {
+    query,
+    actor,
+    language,
+    text,
+    options,
+    userIds,
+    at,
+    contacts,
+    opportunities,
+    leads,
+    manifest,
+    progress,
+  }: DemoContext,
+  projects: Projects,
+  mailboxes?: DemoMailboxes,
+) {
   setDemoMailLanguage(language);
   // The demo mailboxes: the messages first, which the plugin reads as soon
   // as a mailbox connects, then a mailbox for each demo account and the
@@ -3208,8 +3037,27 @@ async function populate(
       await progress(70 + Math.round(((index + 1) / owners.length) * 20));
     }
   }
-  await progress(90);
+}
 
+async function populateNotifications(
+  {
+    query,
+    service,
+    actor,
+    text,
+    options,
+    owner,
+    managerActor,
+    started,
+    timeZone,
+    at,
+    track,
+    poolNotices,
+    manifest,
+    project,
+  }: DemoContext,
+  projects: Projects,
+) {
   // The import runs quietly (populateDemo): a demo inbox full of "assigned
   // to you" would drown what the demo is meant to show; the past month's
   // notifications are sent and dated afterwards (tellTeam). What the importer is
@@ -3479,11 +3327,17 @@ async function populate(
       }
     await inbox.backdate(sent);
   }
+}
 
-  // The importer's conversations with the assistant about their projects,
-  // each a few minutes long, over the last days; H World's the latest, so
-  // it heads the list and the demo site's ✨ opens it.
-  await progress(95);
+// The importer's conversations with the assistant about their projects,
+// each a few minutes long, over the last days; H World's the latest, so
+// it heads the list and the demo site's ✨ opens it.
+
+async function populateChats(
+  { actor, at, manifest, project }: DemoContext,
+  projects: Projects,
+  chats?: DemoChats,
+) {
   if (chats) {
     manifest.chats = [];
     const when: readonly [number, number][] = [
@@ -3520,21 +3374,52 @@ async function populate(
       if (id) manifest.chats.push(id);
     }
   }
+}
 
-  // The manifest makes the import repeat-safe and records exactly which rows
-  // it created, so removal can find them again.
-  await query
-    .updateTable('crmSettings')
-    .set({ value: JSON.stringify(manifest), updatedAt: new Date() })
-    .where('id', '=', DEMO_MARKER)
+// A dedicated Demo Mode clear removes all business rows, including visitor additions.
+// Its importer stays outside that dataset, so undo only the role this import granted.
+export async function restoreDemoImporter(service: CrmService, value: unknown) {
+  const manifest = parseManifest(value);
+  if (!manifest?.importerManager || !manifest.ownerId) return;
+  await service.authz.permissionSets.replaceSubjectAssignments({
+    subject: { type: 'user', id: manifest.ownerId },
+    managedPermissionSets: [roleKey('sales-manager')],
+    permissionSets: [],
+  });
+}
+
+// A failed or abandoned sample import shares its database with real records.
+// Only the manifest's own artifacts can be taken back here.
+export async function cleanupDemoArtifacts(
+  service: CrmService,
+  manifest: Manifest | undefined,
+  mailboxes?: DemoMailboxes,
+  chats?: DemoChats,
+  whatsapp?: WhatsAppService,
+) {
+  setDemoMailLanguage(undefined);
+  if (manifest) {
+    await restoreDemoImporter(service, manifest);
+    if (mailboxes)
+      for (const { userId, accountId } of manifest.mailAccounts ?? [])
+        await mailboxes.remove(userId, accountId).catch(() => undefined);
+    if (chats && manifest.chats?.length)
+      await chats.remove(manifest.chats).catch(() => undefined);
+    await deleteRecords(service, manifest);
+    if (manifest.whatsapp?.fileIds?.length)
+      await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+  }
+  await service.database
+    .query()
+    .deleteFrom('crmSettings')
+    .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
     .execute();
-  reached(100);
 }
 
 // Deletes the rows a manifest records, with their history and queued
 // messages, in dependency order: a failed import's own, and in the tests,
 // a finished one's.
-export async function deleteRecords(
+async function deleteRecords(
   service: CrmService,
   manifest: Manifest,
 ): Promise<void> {

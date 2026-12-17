@@ -1,3 +1,4 @@
+import { dayIn } from './zone-time.js';
 import { aiLanguageOf, languageNames } from '../../locales/crm-ai/languages.js';
 import {
   CrmError,
@@ -145,10 +146,5 @@ export function captureRequest(input: {
 
 // Today's date in a time zone, as `today` in the context.
 export function todayIn(timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
+  return dayIn(new Date(), timeZone);
 }

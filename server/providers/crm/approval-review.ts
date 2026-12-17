@@ -1,12 +1,12 @@
+import { dayIn } from './zone-time.js';
+import { AiWorker, askWorker, dealPeople } from './ai-worker.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import {
   createServiceToken,
-  type ServiceResolver,
   type ServiceToken,
 } from '@nocobase/service-provider';
 import { JobInterruptedError } from '@nocobase/jobs';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   aiLanguageOf,
@@ -14,25 +14,13 @@ import {
   type AiLanguage,
 } from '../../locales/crm-ai/languages.js';
 import { aiTexts } from '../../locales/crm-ai/texts/index.js';
-import {
-  jsonIn,
-  openSession,
-  readWorkSkills,
-  RUN_TURN_MS,
-  runFailure,
-} from './ai-model.js';
+import { openSession, readWorkSkills, runFailure } from './ai-model.js';
 import { settingsGuidance } from './guidance.js';
 import { EVALUATION, readEntry, type EvaluationEntry } from './ai-entries.js';
 import type { Actor } from './authorization.js';
 import { crmActor } from './authorization.js';
-import { markStarted, within, type FollowUpPayload } from './follow-up-jobs.js';
-import {
-  tasksOf,
-  carried,
-  commentsOf,
-  stringValues,
-  unref,
-} from './lead-evaluation.js';
+import { markStarted } from './follow-up-jobs.js';
+import { tasksOf, carried, commentsOf, unref } from './lead-evaluation.js';
 import { LONG_TEXT_LIMIT, TEXT_LIMIT } from './limits.js';
 import { CrmError, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
@@ -164,24 +152,7 @@ async function contextOf(
         .get(actor, 'companies', toText(deal.companyId))
         .catch(() => null)
     : null;
-  const people = deal
-    ? await Promise.all(
-        (Array.isArray(deal.contacts) ? (deal.contacts as Row[]) : []).map(
-          async (link) => {
-            const contact = await service
-              .get(actor, 'contacts', toText(link.contactId))
-              .catch(() => null);
-            return contact
-              ? {
-                  name: contact.name,
-                  jobTitle: contact.jobTitle ?? null,
-                  role: ROLE_NAMES[toText(link.role)] ?? toText(link.role),
-                }
-              : null;
-          },
-        ),
-      )
-    : [];
+  const people = deal ? await dealPeople(service, actor, deal, ROLE_NAMES) : [];
   const tasks = deal
     ? await tasksOf(
         service,
@@ -281,7 +252,7 @@ async function contextOf(
             employees: company.employees ?? null,
           }
         : null,
-      contacts: people.filter(Boolean),
+      contacts: people,
       tasks: tasks.rows,
       comments,
       otherApprovals: others,
@@ -370,19 +341,8 @@ function clip(
 export const approvalReviewerToken: ServiceToken<ApprovalReviewer> =
   createServiceToken<ApprovalReviewer>('crm.approvalReviewer');
 
-export class ApprovalReviewer {
-  private queue: Promise<void> = Promise.resolve();
-  private dispatch?: (payload: FollowUpPayload) => Promise<void>;
-
-  constructor(
-    private readonly service: CrmService,
-    private readonly container: ServiceResolver,
-  ) {}
-
-  // Whether it can run: there is a model to ask (ai-model.ts).
-  async available(): Promise<boolean> {
-    return this.service.assistantEnabled();
-  }
+export class ApprovalReviewer extends AiWorker<ApprovalReview> {
+  protected readonly entity = 'approvals';
 
   // A review of a pending approval for its approver, asked by whoever
   // submitted it (or the approver asking again): any earlier one still
@@ -397,157 +357,12 @@ export class ApprovalReviewer {
     const approval = await this.service.get(by, 'approvals', approvalId);
     if (approval.status !== 'pending' || !approval.approverId)
       throw new CrmError('approvalLocked', 409);
-    let revision: { entryId: string; instruction: string } | undefined;
-    if (revise) {
-      if (approval.approverId !== by.id) throw new CrmError('forbidden', 403);
-      const instruction = toText(revise.instruction).trim();
-      if (!instruction || instruction.length > 1000)
-        throw new CrmError('invalidInput', 400, 'instruction');
-      const row = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', toText(revise.entryId))
-        .where('entity', '=', 'approvals')
-        .where('recordId', '=', approvalId)
-        .where('action', '=', 'ai')
-        .executeTakeFirst();
-      if (!row || readEntry(row).status !== 'pending')
-        throw new CrmError('evaluationDecided', 409);
-      revision = { entryId: toText(row.id), instruction };
-    }
-    const id = randomUUID();
-    const createdAt = new Date().toISOString();
-    await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: 'superseded' })
-      .where('entity', '=', 'approvals')
-      .where('recordId', '=', approvalId)
-      .where('action', '=', 'ai')
-      .where('aiStatus', 'in', ['pending', 'running'])
-      .execute();
-    const ai = {
-      kind: EVALUATION,
-      ...(revision
-        ? {
-            revises: revision.entryId,
-            instruction: revision.instruction,
-            instructedById: by.id,
-          }
-        : {}),
-    } as const;
-    await this.service.database
-      .query()
-      .insertInto('crmHistory')
-      .values({
-        id,
-        entity: 'approvals',
-        recordId: approvalId,
-        actorId: by.id,
-        action: 'ai',
-        source: 'ai',
-        aiStatus: 'running',
-        ai: JSON.stringify(ai),
-        changes: JSON.stringify({}),
-        createdAt,
-      })
-      .execute();
-    const approver = toText(approval.approverId);
-    await this.enqueue(
-      id,
-      approvalId,
-      approver,
-      approver === by.id ? by.locale : undefined,
-    );
-    return { id, recordId: approvalId, status: 'running', createdAt, ai };
+    if (revise && approval.approverId !== by.id)
+      throw new CrmError('forbidden', 403);
+    return this.start(by, approvalId, toText(approval.approverId), revise);
   }
 
-  async idle(): Promise<void> {
-    await this.queue;
-  }
-
-  useJobs(dispatch: (payload: FollowUpPayload) => Promise<void>): void {
-    this.dispatch = dispatch;
-  }
-
-  private async enqueue(
-    id: string,
-    approvalId: string,
-    approver: string,
-    language: string | undefined,
-  ): Promise<void> {
-    if (this.dispatch)
-      try {
-        await this.dispatch({
-          entity: 'approvals',
-          entryId: id,
-          language: language ?? null,
-        });
-        return;
-      } catch {
-        // The jobs service is not taking tasks: run it here instead.
-      }
-    this.queue = this.queue.then(() =>
-      this.run(id, approvalId, approver, language).catch(() => undefined),
-    );
-  }
-
-  // A review task's run: the review still running, as the approval's
-  // approver now; nothing otherwise.
-  async runEntry(
-    entryId: string,
-    language: string | null,
-    signal: AbortSignal,
-  ): Promise<void> {
-    const row = await this.service.database
-      .query()
-      .selectFrom('crmHistory')
-      .selectAll()
-      .where('id', '=', entryId)
-      .where('entity', '=', 'approvals')
-      .executeTakeFirst();
-    if (!row || toText(row.aiStatus) !== 'running') return;
-    const approval = await this.service.database
-      .query()
-      .selectFrom('crmApprovals')
-      .select('approverId')
-      .where('id', '=', toText(row.recordId))
-      .executeTakeFirst();
-    if (!approval?.approverId) {
-      await this.finish(entryId, 'failed', {
-        kind: EVALUATION,
-        error: 'notFound',
-      });
-      return;
-    }
-    await this.run(
-      entryId,
-      toText(row.recordId),
-      toText(approval.approverId),
-      language ?? undefined,
-      signal,
-    );
-  }
-
-  private async finish(
-    id: string,
-    status: EvaluationEntry['status'],
-    ai: EvaluationEntry<ApprovalReview>['ai'],
-  ): Promise<void> {
-    await this.service.database
-      .query()
-      .updateTable('crmHistory')
-      .set({ aiStatus: status, ai: JSON.stringify(ai) })
-      .where('id', '=', id)
-      // A decision or a withdrawal meanwhile retired it: left so.
-      .where('aiStatus', '=', 'running')
-      .execute();
-    // A conversation that asked for it hears what it came to.
-    await this.service.aiFinished?.(id).catch(() => undefined);
-  }
-
-  private async run(
+  protected async run(
     id: string,
     approvalId: string,
     approverId: string,
@@ -568,23 +383,9 @@ export class ApprovalReviewer {
       const actor = crmActor(this.service.authz, { id: approverId, locale });
       const approval = await this.service.get(actor, 'approvals', approvalId);
       // A review redone: the one it replaces and the approver's words.
-      const own = await this.service.database
-        .query()
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('id', '=', id)
-        .executeTakeFirst();
-      asked = own ? readEntry<ApprovalReview>(own).ai : undefined;
-      const replaced = asked?.revises
-        ? await this.service.database
-            .query()
-            .selectFrom('crmHistory')
-            .selectAll()
-            .where('id', '=', asked.revises)
-            .executeTakeFirst()
-        : undefined;
-      const before = replaced
-        ? readEntry<ApprovalReview>(replaced).ai.result
+      asked = (await this.entry(id))?.ai;
+      const before = asked?.revises
+        ? (await this.entry(asked.revises))?.ai.result
         : undefined;
       const revision =
         asked?.instruction && before
@@ -598,10 +399,6 @@ export class ApprovalReviewer {
       });
       if (!session) throw new Error('No model to ask');
       // The JSON object the prompt spells out, in the reply.
-      const ask = (content: string) =>
-        session.ask(content, within(RUN_TURN_MS, signal));
-      const read = (text: string) =>
-        reviewShape.safeParse(stringValues(jsonIn(text)));
       const context = await contextOf(
         this.service,
         actor,
@@ -609,26 +406,19 @@ export class ApprovalReviewer {
         settings.timeZone,
         writing,
       );
-      let parsed = read(
-        await ask(
-          prompt({
-            skill,
-            context: context.text,
-            today: new Intl.DateTimeFormat('sv-SE', {
-              timeZone: settings.timeZone,
-              dateStyle: 'short',
-            }).format(new Date()),
-            locale: writeIn,
-            revision,
-          }),
-        ),
+      const parsed = await askWorker(
+        session,
+        reviewShape,
+        prompt({
+          skill,
+          context: context.text,
+          today: dayIn(new Date(), settings.timeZone),
+          locale: writeIn,
+          revision,
+        }),
+        `The previous reply was not in the required format. Keeping the same conclusion, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
+        signal,
       );
-      if (!parsed.success)
-        parsed = read(
-          await ask(
-            `The previous reply was not in the required format. Keeping the same conclusion, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
-          ),
-        );
       if (!parsed.success) {
         logger.warn(
           { issues: parsed.error.issues.slice(0, 5) },
