@@ -1746,15 +1746,21 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               entity === 'opportunities' ||
               entity === 'companies') &&
             !form.id &&
-            captureOffered ? (
-              <CaptureTabs
-                current='form'
-                onSwitch={() => {
-                  setForm(undefined);
-                  setCapturing(true);
-                }}
-              />
-            ) : undefined
+            captureOffered
+              ? // Switching to the AI's entry leaves this form: unsaved
+                // input is asked about first, as on closing it.
+                (leave: (then: () => void) => void) => (
+                  <CaptureTabs
+                    current='form'
+                    onSwitch={() =>
+                      leave(() => {
+                        setForm(undefined);
+                        setCapturing(true);
+                      })
+                    }
+                  />
+                )
+              : undefined
           }
           onClose={() => {
             setForm(undefined);

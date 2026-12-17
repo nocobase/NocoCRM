@@ -16,12 +16,13 @@ function landline(digits: string): string {
 export function normalizePhone(value: string): string {
   const text = value.trim();
   if (!text) return '';
-  // Already as the CRM keeps it: left so, extension and all.
+  // Bare digits may still need a country code removed or an area code
+  // separated. Keep already formatted numbers, including their extensions.
   if (
     /^(?:1[3-9]\d{9}|0\d{2,3}-\d{7,8}|\+(?!86)\d{6,15}|\d{5,12})(?:-\d{1,6})?$/.test(
       text,
     ) &&
-    !/^861[3-9]\d{9}$/.test(text)
+    !/^(?:0086\d+|0\d{9,11})$/.test(text)
   )
     return text;
   // An extension at the end: 转 8021, ext. 8021, x8021, #8021.

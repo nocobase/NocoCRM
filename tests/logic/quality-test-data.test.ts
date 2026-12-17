@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { register } from 'tsx/esm/api';
 import { expect, it } from 'vitest';
@@ -12,8 +12,13 @@ import { createStandaloneServer } from '../../server/standalone.js';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { crmActor } from '../../server/providers/crm/authorization.js';
 import { crmToken } from '../../server/providers/crm/index.js';
-import { definitions, type Entity } from '../../server/providers/crm/schema.js';
+import {
+  definitions,
+  stages,
+  type Entity,
+} from '../../server/providers/crm/schema.js';
 import { objectNames } from '../../server/routes/schemas/records.js';
+import { aiWorkers } from '../../server/routes/context.js';
 import {
   qualityValues,
   seedQualityData,
@@ -23,9 +28,39 @@ import {
 // The CRM's seeds import its TypeScript server code with `.js` specifiers.
 register();
 
+function relatedWrite(
+  entry: QualityManifest['protected'][number],
+  action: string | null,
+) {
+  const { entity, id, markers, readBack } = entry;
+  switch (entity) {
+    case 'agConversations':
+      return { method: 'PATCH', path: readBack, body: { title: markers[0] } };
+    case 'notificationInAppItems':
+      return { method: 'POST', path: `${readBack}/${id}/markRead`, body: {} };
+    case 'crmHistory':
+      if (action === 'comment')
+        return {
+          method: 'PATCH',
+          path: '/api/comments/' + id,
+          body: { text: markers[0] + ' edited' },
+        };
+      break;
+    case 'crmSignals':
+      return {
+        method: 'PATCH',
+        path: '/api/signals/' + id,
+        body: { status: 'dismissed' },
+      };
+  }
+  return undefined;
+}
+
 const origin = 'http://127.0.0.1:13999';
-const password = 'quality-test-password';
+const password = randomUUID();
 const test = createAppTest({
+  // Keep the intercepted AI job dispatch and changed records local to one test.
+  scope: 'test',
   createServer: createStandaloneServer,
   connections: ['main'],
   config: {
@@ -38,6 +73,8 @@ const test = createAppTest({
       secret: 'test-auth-secret-at-least-32-characters',
       trustedOrigins: [origin, 'http://localhost'],
     },
+    // Reach the number eligibility check instead of failing on missing encryption keys.
+    secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
     notification: {
       channels: {
@@ -53,6 +90,100 @@ const test = createAppTest({
     },
   },
 });
+
+type Call = (
+  key: string,
+  method: string,
+  path: string,
+  body?: Record<string, unknown>,
+) => Promise<Response>;
+
+async function checkDemoNumber(manifest: QualityManifest, call: Call) {
+  const { numberId } = manifest.bindings.values;
+  expect(
+    manifest.protected.find(
+      (p) => p.entity === 'crmWaNumbers' && p.id === numberId,
+    ),
+  ).toMatchObject({ write: [], on: ['/api/whatsapp/numbers*'] });
+  const numberPath = '/api/whatsapp/numbers/{numberId}';
+  for (const operation of [
+    `PUT ${numberPath}`,
+    `DELETE ${numberPath}`,
+    `POST ${numberPath}/check`,
+  ]) {
+    expect(
+      manifest.conditions.find((c) => c.on.includes(operation)),
+    ).toMatchObject({
+      reason: expect.stringMatching(/demo.*Meta/),
+      errors: [{ status: 404 }],
+    });
+    const [method, pattern] = operation.split(' ');
+    const path = pattern.replace('{numberId}', numberId);
+    const body = method === 'PUT' ? { wabaId: 'quality' } : undefined;
+    expect((await call('administrator', method, path, body)).status).toBe(404);
+    expect((await call('representative', method, path, body)).status).toBe(403);
+  }
+}
+
+async function checkAiWrites(
+  app: Parameters<typeof aiWorkers>[0],
+  manifest: QualityManifest,
+  call: Call,
+) {
+  const crm = app.container.resolve(crmToken);
+  const keys = manifest.identities.map((i) => i.key);
+  const mismatches: string[] = [];
+  // Exercise the real API up to job dispatch. No model or worker runs.
+  const workers = aiWorkers(app);
+  const jobs: string[] = [];
+  for (const worker of [
+    workers.leads(),
+    workers.opportunities(),
+    workers.tasks(),
+  ])
+    worker!.useJobs(async ({ entryId }) => {
+      jobs.push(entryId);
+    });
+  crm.aiCheck = async () => true;
+  for (const table of ['crmLeads', 'crmOpportunities', 'crmTasks']) {
+    const action = table === 'crmTasks' ? 'prepare' : 'evaluate';
+    for (const row of manifest.entities[table]) {
+      const entry = manifest.protected.find(
+        (p) => p.id === row.id && p.on?.[0].endsWith('/' + action),
+      )!;
+      const path = `${entry.readBack}/${action}`;
+      for (const key of keys) {
+        const response = await call(key, 'POST', path, {});
+        const result = await response.json();
+        const label = `${key} ${path} ${row.kind}`;
+        if (
+          key === row.ownerKey &&
+          ['won', 'lost', 'completed'].includes(String(row.kind))
+        ) {
+          expect(response.status).toBe(400);
+          expect(result).toMatchObject({
+            error: {
+              reason:
+                action === 'prepare' ? 'TASK_NOT_OPEN' : 'OPPORTUNITY_CLOSED',
+            },
+          });
+        }
+        if (response.ok) {
+          expect(response.status).toBe(201);
+          expect(result).toMatchObject({
+            data: { id: jobs.pop(), recordId: row.id },
+          });
+        } else {
+          expect([400, 403, 404]).toContain(response.status);
+        }
+        if (entry.write.includes(key) !== response.ok)
+          mismatches.push(`${label}: HTTP ${response.status}`);
+      }
+    }
+  }
+  expect(jobs).toEqual([]);
+  expect(mismatches).toEqual([]);
+}
 
 test(
   'builds the quality dataset at startup, matching what the API enforces',
@@ -77,6 +208,9 @@ test(
     expect(identity('representative').grants).toEqual(
       expect.arrayContaining([
         'crm.leads/view',
+        'crm.sales/sendWhatsApp',
+        'page:mail.workspace/access',
+        'page:crm-whatsapp/access',
         'crm.leads/edit.related',
         'crm.approvals/delete.related',
       ]),
@@ -101,7 +235,29 @@ test(
       'crmTasks',
       'crmApprovals',
     ])
-      expect(manifest.entities[table]).toHaveLength(8);
+      expect(
+        manifest.entities[table].filter((r) =>
+          ['main', 'spare'].includes(String(r.kind)),
+        ),
+      ).toHaveLength(8);
+    expect(manifest.counts).toMatchObject({
+      crmLeads: 10,
+      crmCompanies: 8,
+      crmContacts: 8,
+      crmOpportunities: 8 + stages.length,
+      crmTasks: 10,
+      crmApprovals: 13,
+    });
+    expect(
+      new Set(manifest.entities.crmOpportunities.map((r) => r.stage)),
+    ).toEqual(new Set(stages));
+    expect(
+      manifest.entities.crmLeads.find((r) => r.kind === 'converted'),
+    ).toMatchObject({
+      convertedCompanyId: manifest.bindings.values.companyId,
+      convertedOpportunityId: manifest.bindings.values.opportunityId,
+      convertedContactId: manifest.bindings.values.contactId,
+    });
     expect(manifest.disposableIdentities).toHaveLength(8);
     const serialized = JSON.stringify(manifest);
     expect(serialized).not.toContain(password);
@@ -156,12 +312,7 @@ test(
         ),
       ),
     );
-    const call = (
-      key: string,
-      method: string,
-      path: string,
-      body?: Record<string, unknown>,
-    ) =>
+    const call: Call = (key, method, path, body) =>
       sessions.get(key)!.fetch(path.replace(/^\/api/, ''), {
         method,
         headers: {
@@ -173,6 +324,83 @@ test(
       });
     const crm = app.container.resolve(crmToken);
     const authz = app.container.resolve(authorizationToken);
+    const query = crm.database.query();
+    for (const [table, rows] of Object.entries(manifest.entities)) {
+      const persisted = await query.selectFrom(table).selectAll().execute();
+      expect(persisted.length).toEqual(manifest.counts[table]);
+      for (const {
+        kind: _kind,
+        ownerKey: _ownerKey,
+        participantId,
+        contactId,
+        ...fields
+      } of rows) {
+        const found = persisted.find((r) => r.id === fields.id);
+        expect(found).toMatchObject(fields);
+        if (participantId)
+          expect(JSON.stringify(found?.internalParticipants)).toContain(
+            participantId,
+          );
+        if (contactId)
+          expect(
+            JSON.stringify(
+              table === 'crmOpportunities' ? found?.contacts : found?.contactId,
+            ),
+          ).toContain(contactId);
+      }
+    }
+    const again = await seedQualityData(app, password);
+    expect(again.reused).toBe(true);
+    expect(again.manifest).toEqual(manifest);
+    const deliveries = await query
+      .selectFrom('notificationDeliveries')
+      .select(['channelType', 'status', 'nextRunAt'])
+      .execute();
+    expect(deliveries.map((r) => r.status).sort()).toEqual([
+      'accepted',
+      'failed',
+    ]);
+    expect(
+      deliveries.every((r) => r.channelType === 'in-app' && !r.nextRunAt),
+    ).toBe(true);
+    for (const table of [
+      'mailOutbox',
+      'mailSubmissions',
+      'agRuns',
+      'agRunRequests',
+      'mailCredentials',
+    ])
+      expect(
+        await query.selectFrom(table).selectAll().limit(1).execute(),
+      ).toEqual([]);
+    const document = (await (
+      await call('administrator', 'GET', '/api/swagger')
+    ).json()) as {
+      paths: Record<string, Record<string, { 'x-cli'?: { action?: string } }>>;
+    };
+    for (const [path, methods] of Object.entries(document.paths))
+      for (const [method, operation] of Object.entries(methods)) {
+        if (operation['x-cli']?.action) continue;
+        const operationKey = method.toUpperCase() + ' ' + path;
+        expect(
+          manifest.declarations.some(
+            (d) =>
+              (d.action || (d.access && d.reason)) &&
+              d.on.some((pattern) =>
+                [operationKey, path].some((k) =>
+                  pattern.endsWith('*')
+                    ? k.startsWith(pattern.slice(0, -1))
+                    : k === pattern,
+                ),
+              ),
+          ),
+        ).toBe(true);
+      }
+    expect(manifest.bindings.values.scheduleId).toBeTruthy();
+    expect(manifest.bindings.writes.userId).toBeTruthy();
+    expect(manifest.identities.map((i) => i.id)).not.toContain(
+      manifest.bindings.writes.userId,
+    );
     const rowOf = (table: string, id: string) => {
       const row = manifest.entities[table].find((r) => r.id === id);
       if (!row) throw new Error(`No ${table} ${id} in the manifest.`);
@@ -188,6 +416,34 @@ test(
       const entity = Object.keys(objectNames).find(
         (name) => definitions[name as Entity].table === entry.entity,
       ) as Entity;
+      if (!entity) {
+        for (const key of keys) {
+          const response = await call(key, 'GET', entry.readBack);
+          expect(response.status).toBeLessThan(500);
+          const body = await response.text();
+          agree(
+            key + ' reading ' + entry.entity + ' ' + entry.markers[0],
+            entry.read.includes(key),
+            response.ok && body.includes(entry.markers[0]),
+          );
+          const action = relatedWrite(entry, row.action);
+          if (action) {
+            const write = await call(
+              key,
+              action.method,
+              action.path,
+              action.body,
+            );
+            expect(write.status).toBeLessThan(500);
+            agree(
+              key + ' editing ' + entry.entity,
+              entry.write.includes(key),
+              write.ok,
+            );
+          }
+        }
+        continue;
+      }
       const path = `/api/${entity}/${entry.id}`;
       const label = `${entry.entity} ${row.ownerKey} ${row.kind}`;
       if (!entry.on) {
@@ -201,7 +457,7 @@ test(
           });
           agree(`${key} editing ${label}`, entry.write.includes(key), write.ok);
         }
-      } else if (entry.on[0].startsWith('POST')) {
+      } else if (entry.on[0].endsWith('/comments')) {
         for (const key of keys) {
           const comment = await call(key, 'POST', `${path}/comments`, {
             text: 'Quality check',
@@ -212,18 +468,54 @@ test(
             comment.ok,
           );
         }
-      } else {
+      } else if (entry.on[0].endsWith('/claim')) {
+        expect(manifest.bindings.paths[entry.on[0]].leadId).toBe(entry.id);
+        for (const key of keys) {
+          const claimed = await call(key, 'POST', path + '/claim');
+          agree(
+            key + ' claiming a pooled lead',
+            entry.write.includes(key),
+            claimed.ok,
+          );
+          if (claimed.ok)
+            expect(
+              (
+                await call(key, 'POST', path + '/release', {
+                  reason: 'Quality check',
+                })
+              ).ok,
+            ).toBe(true);
+        }
+      } else if (entry.on[0].startsWith('POST') && entity === 'approvals') {
+        // Try every outsider first so a successful transition cannot mask
+        // an authorization failure behind the new state.
+        const operation = entry.on.find((op) => op.endsWith('/' + row.kind));
+        if (!operation) continue;
+        expect(manifest.bindings.paths[operation.slice(5)].approvalId).toBe(
+          entry.id,
+        );
+        for (const key of [
+          ...keys.filter((k) => !entry.write.includes(k)),
+          ...entry.write,
+        ]) {
+          const decision = await call(key, 'POST', path + '/' + row.kind, {
+            comment: 'Quality decision',
+          });
+          expect(decision.status).toBeLessThan(500);
+          agree(key + ' ' + operation, entry.write.includes(key), decision.ok);
+        }
+      } else if (entry.on[0].startsWith('DELETE')) {
         // Refusals on the record itself; each allowed deletion on a copy of
         // it, so the dataset stays whole for the remaining checks.
         for (const key of keys.filter((k) => !entry.write.includes(k))) {
           const removed = await call(key, 'DELETE', path);
           agree(`${key} deleting ${label}`, false, removed.ok);
         }
-        const owner = String(row.ownerKey);
-        const ownerId = String(row.ownerId);
+        const owner = String(row.ownerKey ?? 'manager');
+        const ownerId = String(row.ownerId ?? row.createdById);
         for (const key of entry.write) {
           const copy = await crm.save(
-            crmActor(authz, { id: ownerId }),
+            crmActor(authz, { id: String(row.createdById) }),
             entity,
             qualityValues(
               entity,
@@ -246,11 +538,9 @@ test(
       }
     }
     expect(mismatches).toEqual([]);
-
-    // A second start on the same database writes nothing new.
-    const again = await seedQualityData(app, password);
-    expect(again.reused).toBe(true);
-    expect(again.manifest.entities).toEqual(manifest.entities);
+    await checkDemoNumber(manifest, call);
+    // Run last because new AI requests supersede the fixture history.
+    await checkAiWrites(app, manifest, call);
   },
 );
 
@@ -291,6 +581,8 @@ it('refuses to start the dataset outside an isolated instance', async () => {
       'app.testData': 'quality',
       'app.publicOrigin': origin,
       'drive.disks.local.driver': 'fs',
+      'drive.default': 'local',
+      'database.default': 'main',
       'app.testDataPassword': password,
       ...settings,
     };
@@ -310,9 +602,23 @@ it('refuses to start the dataset outside an isolated instance', async () => {
   await expect(start({ 'drive.disks.local.driver': 's3' })).rejects.toThrow(
     /driver=fs/,
   );
+  await expect(start({ 'drive.default': 's3' })).rejects.toThrow(/local disk/);
+  await expect(start({ 'jobs.default': 'redis' })).rejects.toThrow(
+    /memory workers/,
+  );
   await expect(start({ 'app.testDataPassword': 'short' })).rejects.toThrow(
     /QUALITY_SEED_PASSWORD/,
   );
+  for (const database of [
+    undefined,
+    { dialect: 'sqlite', filename: 'crm.sqlite' },
+    { dialect: 'sqlite', database: 'crm.sqlite', filename: 'quality.sqlite' },
+    { dialect: 'postgres', host: 'prod.example.com', database: 'quality' },
+    { dialect: 'postgres', host: '127.0.0.1', database: 'crm' },
+  ])
+    await expect(
+      start({ 'database.connections.main': database }),
+    ).rejects.toThrow(/local test database/);
   await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
     /no performance test data/,
   );

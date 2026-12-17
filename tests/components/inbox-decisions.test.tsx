@@ -226,6 +226,17 @@ describe("The inbox's AI suggestions", () => {
 
   // The two tabs stand for the plugin's views: Notifications is All, named
   // in the address, with nothing picked; AI suggestions is To do.
+  // A handled one steps back by its name alone; fading the whole card took
+  // its time and tags below a readable contrast.
+  it('dims only the name of a handled one', async () => {
+    await renderAt('/inbox?view=todo');
+    const handled = await screen.findByText('林悦');
+    expect(handled.className).toContain('text-muted-foreground');
+    expect(handled.closest('button')!.className).not.toContain('opacity');
+    const waiting = await screen.findByText('周晓');
+    expect(waiting.className).not.toContain('text-muted-foreground');
+  });
+
   it('switches between its tabs by the address', async () => {
     await renderAt('/inbox?view=todo');
     expect(await screen.findByText('panel e1')).toBeTruthy();

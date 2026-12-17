@@ -110,7 +110,6 @@ function DiscardGuard({
   readonly formsRef: RefObject<Set<() => boolean>>;
   readonly containerRef: RefObject<HTMLElement | null> | null;
 }): ReactElement {
-  const { t } = useTranslation();
   const dirtyRef = useRef(dirty);
   useLayoutEffect(() => {
     dirtyRef.current = dirty;
@@ -238,10 +237,34 @@ function DiscardGuard({
     setAsking(false);
   };
   return (
-    <AlertDialog
+    <DiscardQuestion
       open={asking}
-      onOpenChange={(open) => {
-        if (!open) answer(false);
+      onKeep={() => answer(false)}
+      onDiscard={() => answer(true)}
+    />
+  );
+}
+
+/**
+ * The "Discard changes?" question itself, for a layer that is not a route and so closes without navigating (the CRM's
+ * record form dialog): its Cancel, ×, Esc and backdrop ask through this, while leaving by navigation asks through the
+ * `DiscardScope` around its form. Keeping editing is the default answer, closing the question by Esc or the backdrop.
+ */
+export function DiscardQuestion({
+  open,
+  onKeep,
+  onDiscard,
+}: {
+  readonly open: boolean;
+  readonly onKeep: () => void;
+  readonly onDiscard: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onKeep();
       }}
     >
       <AlertDialogContent>
@@ -262,7 +285,7 @@ function DiscardGuard({
           <AlertDialogCancel>
             {t('routeOverlay.keepEditing', { defaultValue: 'Keep editing' })}
           </AlertDialogCancel>
-          <AlertDialogAction variant='destructive' onClick={() => answer(true)}>
+          <AlertDialogAction variant='destructive' onClick={onDiscard}>
             {t('routeOverlay.discard', { defaultValue: 'Discard' })}
           </AlertDialogAction>
         </AlertDialogFooter>

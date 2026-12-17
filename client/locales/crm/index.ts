@@ -853,6 +853,9 @@ const wording = {
   // The heading over a record page's particulars when they are one list.
   detailsGroup: ['Details', '详情'],
   requiredField: ['This field is required', '此字段必填'],
+  invalidEmail: ['Enter a valid email address', '请输入有效的邮箱地址'],
+  nonNegative: ['Enter zero or a positive number', '请输入 0 或正数'],
+  invalidNumber: ['Enter a number', '请输入数字'],
   openWebsite: ['Open website in a new tab', '在新窗口打开官网'],
   openLinkedin: ['Open LinkedIn in a new tab', '在新窗口打开 LinkedIn'],
   noTasks: ['No tasks yet', '暂无任务'],

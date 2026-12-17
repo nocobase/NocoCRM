@@ -51,10 +51,12 @@ export function lifecycleParameterStore(
 export function createLifecycleRuntime(
   database: DatabaseManager,
   logger?: LifecycleLogger,
+  clock?: () => Date,
 ): LifecycleRuntime {
   const runtime = new LifecycleRuntime({
     store: createRepositoryLifecycleStore(database),
     ...(logger ? { logger } : {}),
+    ...(clock ? { clock } : {}),
   });
   runtime.register(approvalLifecycle, {
     parameterConfiguration: {
