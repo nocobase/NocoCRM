@@ -1,5 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const scroll = vi.hoisted(() => vi.fn());
+vi.mock('../../client/components/crm/scroll-within-view.js', () => ({
+  scrollWithinView: scroll,
+}));
 
 import { useKeyboardFit } from '../../client/components/crm/keyboard-fit.js';
 
@@ -60,5 +65,44 @@ describe('a dialog above the phone keyboard', () => {
       view.dispatchEvent(new Event('resize'));
     });
     expect(result.current).toBeUndefined();
+  });
+  it('scrolls the field typed in back into the body when the body shrinks', () => {
+    let observed: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observed = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const body = document.createElement('div');
+    const field = document.createElement('input');
+    const outside = document.createElement('input');
+    body.append(field);
+    document.body.append(body, outside);
+    let height = 600;
+    Object.defineProperty(body, 'clientHeight', { get: () => height });
+    renderHook(() => useKeyboardFit(body));
+    field.focus();
+    height = 300;
+    observed?.();
+    expect(scroll).toHaveBeenCalledWith(field, {
+      block: 'nearest',
+      behavior: 'auto',
+    });
+    // Growing again, or focus outside the body, moves nothing.
+    scroll.mockClear();
+    height = 600;
+    observed?.();
+    outside.focus();
+    height = 200;
+    observed?.();
+    expect(scroll).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    body.remove();
+    outside.remove();
   });
 });

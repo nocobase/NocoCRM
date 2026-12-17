@@ -554,6 +554,7 @@ export const crmIdID: CrmWording = {
   requiredField: 'Kolom ini wajib diisi',
   invalidEmail: 'Masukkan alamat email yang valid',
   nonNegative: 'Masukkan nol atau angka positif',
+  invalidNumber: 'Masukkan angka',
   openWebsite: 'Buka situs web di tab baru',
   openLinkedin: 'Buka LinkedIn di tab baru',
   noTasks: 'Belum ada tugas',

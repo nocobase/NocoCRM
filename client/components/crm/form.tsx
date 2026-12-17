@@ -10,6 +10,7 @@ import { CommentFiles } from './comment-files.js';
 import { ConfirmDialog } from './confirm-dialog.js';
 import { editsAll, errorCode, fieldLabelKey, toText } from './api.js';
 import { useKeyboardFit } from './keyboard-fit.js';
+import { scrollWithinView } from './scroll-within-view.js';
 import {
   DiscardQuestion,
   DiscardScope,
@@ -363,6 +364,20 @@ function announce(form: HTMLFormElement, phase: 'start' | 'end'): void {
       new CustomEvent(FORM_SUBMIT_EVENT, { bubbles: true, detail: { phase } }),
     );
 }
+// What shows a field: its own input, or the first control in its block (a
+// picker's trigger, a chip).
+function fieldControl(root: ParentNode, key: string): HTMLElement | null {
+  const own = root.querySelector<HTMLElement>(`#crm-field-${key}`);
+  if (own && own.matches('input, textarea, button, [role="combobox"]'))
+    return own;
+  return (
+    root
+      .querySelector(`[data-field="${key}"]`)
+      ?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), button:not([disabled]), [role="combobox"]',
+      ) ?? own
+  );
+}
 const empty = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
@@ -414,7 +429,9 @@ export function RecordForm({
   // Given as a function, it is told which required fields are still empty.
   notice?: ReactNode | ((unfilled: readonly string[]) => ReactNode);
   // Under the title: the switch back to entering the lead with the AI.
-  tabs?: ReactNode;
+  // Given as a function, it is handed `leave`: a switch away from the form
+  // runs through it, so unsaved input is asked about first.
+  tabs?: ReactNode | ((leave: (then: () => void) => void) => ReactNode);
   // Fields the AI's last adjustment changed (lead capture): marked so.
   changed?: readonly string[];
   // Rendered inside another dialog: fields only, each change reported.
@@ -474,6 +491,16 @@ export function RecordForm({
               : {}),
     ...initial,
   }));
+  // Several fields at once (a chip's picks), each change answering what was
+  // said about that field.
+  const setMany = (changes: Data): void => {
+    setProblems((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([key]) => !(key in changes)),
+      ),
+    );
+    setInput((current) => ({ ...current, ...changes }));
+  };
   const set = (key: string, value: unknown): void => {
     // Changing a field answers what was said about it.
     setProblems((current) => {
@@ -1018,7 +1045,7 @@ export function RecordForm({
           value={{
             dueAt: input.dueAt,
           }}
-          onChange={(time) => setInput((current) => ({ ...current, ...time }))}
+          onChange={(time) => setMany({ ...time })}
         />
       );
     // Entered on the laptop's clock; the dialog names that timezone.
@@ -1150,6 +1177,7 @@ export function RecordForm({
                 </div>
               ) : (
                 <div
+                  data-field={f.key}
                   className={
                     unfilled.includes(f.key) ||
                     (lead && unfilled.includes(lead.key))
@@ -1184,7 +1212,9 @@ export function RecordForm({
                   </label>
                   {lead ? (
                     <div className='flex gap-2'>
-                      <div className='shrink-0'>{fieldInput(lead)}</div>
+                      <div className='shrink-0' data-field={lead.key}>
+                        {fieldInput(lead)}
+                      </div>
                       <div className='min-w-0 flex-1'>{fieldInput(f)}</div>
                     </div>
                   ) : (
@@ -1283,28 +1313,32 @@ export function RecordForm({
   // those the form opened with.
   // oxlint-disable-next-line react/hook-use-state -- Keep the values the form opened with for this mount.
   const [opened] = useState(input);
-  const unsaved = !sameValues(opened, input);
+  // Unticking the AI's follow-up is a choice made here too.
+  const unsaved = !sameValues(opened, input) || !followUp;
   const unsavedRef = useRef(unsaved);
   useLayoutEffect(() => {
     unsavedRef.current = unsaved;
   });
-  // Cancel, ×, Esc and the backdrop ask before throwing input away
-  // (guideline T3.9); leaving by navigation asks through the DiscardScope
-  // around the form. A running save is never interrupted.
-  const [leaving, setLeaving] = useState(false);
-  const close = (): void => {
+  // Cancel, ×, Esc, the backdrop and switching to the AI's entry ask before
+  // throwing input away (guideline T3.9); leaving by navigation asks
+  // through the DiscardScope around the form. A running save is never
+  // interrupted. `leaving` holds what to do once the user discards.
+  const [leaving, setLeaving] = useState<() => void>();
+  const leave = (then: () => void): void => {
     if (busy) return;
-    if (unsaved) setLeaving(true);
-    else onClose();
+    if (unsaved) setLeaving(() => then);
+    else then();
   };
+  const close = (): void => leave(onClose);
   const bodyRef = useRef<HTMLDivElement>(null);
   const discardQuestion = (
     <DiscardQuestion
-      open={leaving}
-      onKeep={() => setLeaving(false)}
+      open={Boolean(leaving)}
+      onKeep={() => setLeaving(undefined)}
       onDiscard={() => {
-        setLeaving(false);
-        onClose();
+        const then = leaving;
+        setLeaving(undefined);
+        then?.();
       }}
     />
   );
@@ -1312,13 +1346,52 @@ export function RecordForm({
   // phone's keyboard.
   const [scrollBody, setScrollBody] = useState<HTMLDivElement | null>(null);
   const keyboardFit = useKeyboardFit(scrollBody);
+  // Each problem is tied to the control that shows the field, whatever it
+  // is: an input names its message itself, a picker's trigger is told here.
+  // After a refused Save, the first field to fix takes the focus, and its
+  // label and message are scrolled into view (on a phone, Save is far below
+  // them).
+  const focusRef = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    const root = bodyRef.current;
+    if (!root) return;
+    root
+      .querySelectorAll<HTMLElement>('[data-problem-linked]')
+      .forEach((control) => {
+        const key = control.dataset.problemLinked ?? '';
+        if (problems[key]) return;
+        control.removeAttribute('aria-invalid');
+        control.removeAttribute('aria-describedby');
+        delete control.dataset.problemLinked;
+      });
+    for (const key of Object.keys(problems)) {
+      const control = fieldControl(root, key);
+      if (!control || control.id === `crm-field-${key}`) continue;
+      control.setAttribute('aria-invalid', 'true');
+      control.setAttribute('aria-describedby', problemId(key));
+      control.dataset.problemLinked = key;
+    }
+    const first = focusRef.current;
+    focusRef.current = undefined;
+    if (!first) return;
+    const control = fieldControl(root, first);
+    control?.focus({ preventScroll: true });
+    const shown =
+      root.querySelector<HTMLElement>(`[data-field="${first}"]`) ?? control;
+    if (shown) scrollWithinView(shown, { block: 'nearest', behavior: 'auto' });
+  }, [problems]);
   // Each field's problem, in the interface language, before any request.
   const check = (form: HTMLFormElement | null): Record<string, string> => {
     const found: Record<string, string> = {};
     for (const f of fields) {
       if (tucked(f)) continue;
       const value = input[f.key];
-      if (f.required && empty(value))
+      const element = form?.querySelector(`#crm-field-${f.key}`);
+      // Text a number field cannot read ("123e") leaves its value empty
+      // while the field still shows it: never saved as nothing.
+      if (element instanceof HTMLInputElement && element.validity.badInput)
+        found[f.key] = toText(text('invalidNumber'));
+      else if (f.required && empty(value))
         found[f.key] = toText(text('requiredField'));
       else if (
         f.type === 'email' &&
@@ -1330,7 +1403,6 @@ export function RecordForm({
         found[f.key] = toText(text('nonNegative'));
       else {
         // Text a field could not read (a half-typed time) says so itself.
-        const element = form?.querySelector(`#crm-field-${f.key}`);
         if (element instanceof HTMLInputElement && element.validity.customError)
           found[f.key] = element.validationMessage;
       }
@@ -1346,8 +1418,8 @@ export function RecordForm({
       setProblems(found);
       const first = fields.find((f) => found[f.key]);
       if (first) {
-        // The first field to fix takes the focus, scrolled into view.
-        form.querySelector<HTMLElement>(`#crm-field-${first.key}`)?.focus();
+        // Focused once its message shows (the effect below).
+        focusRef.current = first.key;
         return;
       }
       setBusy(true);
@@ -1472,6 +1544,11 @@ export function RecordForm({
                 <div className='space-y-1'>
                   <input
                     autoFocus
+                    id='crm-field-name'
+                    aria-invalid={problems.name ? true : undefined}
+                    aria-describedby={
+                      problems.name ? problemId('name') : undefined
+                    }
                     aria-label={toText(text(fieldLabelKey(entity, 'name')))}
                     placeholder={toText(
                       text(
@@ -1485,6 +1562,14 @@ export function RecordForm({
                     value={toText(input.name ?? '')}
                     onChange={(e) => set('name', e.target.value)}
                   />
+                  {problems.name ? (
+                    <p
+                      id={problemId('name')}
+                      className='text-sm text-destructive'
+                    >
+                      {problems.name}
+                    </p>
+                  ) : null}
                   <textarea
                     onPaste={(e) => {
                       if (!e.clipboardData.files.length) return;
@@ -1525,9 +1610,7 @@ export function RecordForm({
                       names={{ ...names, ...pickedNames }}
                       options={topicField ? choices(topicField) : []}
                       locked={Boolean(initial.opportunityId)}
-                      onChange={(changes) =>
-                        setInput((current) => ({ ...current, ...changes }))
-                      }
+                      onChange={(changes) => setMany(changes)}
                     />
                   ) : (
                     <>
@@ -1536,38 +1619,38 @@ export function RecordForm({
                         value={{
                           dueAt: input.dueAt,
                         }}
-                        onChange={(time) =>
-                          setInput((current) => ({ ...current, ...time }))
-                        }
+                        onChange={(time) => setMany({ ...time })}
                       />
                       {ownerField && entity === 'tasks' && (
-                        <TaskSearchChip
-                          icon={<User />}
-                          label={
-                            owner ?? text(fieldLabelKey(entity, 'ownerId'))
-                          }
-                          empty={!owner}
-                          placeholder={toText(text('taskQuick.searchPeople'))}
-                          groups={[
-                            {
-                              key: 'users',
-                              options: choices(ownerField).map((c) => ({
-                                id: c.value,
-                                label: c.label,
-                              })),
-                            },
-                          ]}
-                          selected={new Set([toText(input.ownerId ?? '')])}
-                          limit={8}
-                          onPick={(_group, option) => set('ownerId', option.id)}
-                        />
+                        <span data-field='ownerId' className='contents'>
+                          <TaskSearchChip
+                            icon={<User />}
+                            label={
+                              owner ?? text(fieldLabelKey(entity, 'ownerId'))
+                            }
+                            empty={!owner}
+                            placeholder={toText(text('taskQuick.searchPeople'))}
+                            groups={[
+                              {
+                                key: 'users',
+                                options: choices(ownerField).map((c) => ({
+                                  id: c.value,
+                                  label: c.label,
+                                })),
+                              },
+                            ]}
+                            selected={new Set([toText(input.ownerId ?? '')])}
+                            limit={8}
+                            onPick={(_group, option) =>
+                              set('ownerId', option.id)
+                            }
+                          />
+                        </span>
                       )}
                       <TaskLinkChips
                         input={input}
                         names={{ ...names, ...pickedNames }}
-                        onChange={(changes) =>
-                          setInput((current) => ({ ...current, ...changes }))
-                        }
+                        onChange={(changes) => setMany(changes)}
                       />
                     </>
                   )}
@@ -1594,6 +1677,25 @@ export function RecordForm({
                     <Paperclip />
                   </Button>
                 </div>
+                {/* Under the chips: what is wrong with a field a chip sets
+                    (who takes the task, its time, the deal), or one the
+                    server refused, named with its message. */}
+                {Object.keys(problems).filter((key) => key !== 'name').length >
+                0 ? (
+                  <div className='space-y-1'>
+                    {Object.entries(problems)
+                      .filter(([key]) => key !== 'name')
+                      .map(([key, message]) => (
+                        <p
+                          key={key}
+                          id={problemId(key)}
+                          className='text-sm text-destructive'
+                        >
+                          {text(fieldLabelKey(entity, key))}: {message}
+                        </p>
+                      ))}
+                  </div>
+                ) : null}
                 <DialogFooter>
                   <Button
                     type='button'
@@ -1674,7 +1776,7 @@ export function RecordForm({
                 entity: text(`entity.${toText(entity)}`),
               })}
             </DialogTitle>
-            {tabs}
+            {typeof tabs === 'function' ? tabs(leave) : tabs}
           </div>
           {/* The required fields carry their asterisk; only a task's
               times need a word on how they are read. */}
