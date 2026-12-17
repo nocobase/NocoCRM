@@ -28,6 +28,7 @@ import { opportunityEvaluatorToken } from '../providers/crm/opportunity-evaluati
 import { approvalReviewerToken } from '../providers/crm/approval-review.js';
 import { taskPreparerToken } from '../providers/crm/task-preparation.js';
 import { CrmError } from '../providers/crm/schema.js';
+import { servedLocale } from '../providers/crm/served-locale.js';
 import { CRM_ERROR_DOMAIN, toApiError } from './errors.js';
 import {
   AI_WORK_ACTION,
@@ -93,9 +94,9 @@ export function crmGuard(app: Application) {
     c.set('actor', {
       id,
       scope,
-      locale: c.req.header('accept-language')?.startsWith('zh')
-        ? 'zh-CN'
-        : 'en-US',
+      locale: servedLocale(
+        c.req.header('accept-language')?.split(/[,;]/, 1)[0]?.trim(),
+      ),
     });
     await next();
   };
