@@ -18,7 +18,11 @@ import {
   useMetadata,
 } from '../api.js';
 import { type EvaluationEntry, type FollowedEntity } from './types.js';
-import { clip } from './summary.js';
+// A long value cut to `length` characters, its end an ellipsis.
+function clip(value: string, length: number): string {
+  const flat = value.replace(/\s+/g, ' ').trim();
+  return flat.length > length ? `${flat.slice(0, length).trimEnd()}…` : flat;
+}
 
 // A lead card's web look-up of the company (lead-research.ts): a line
 // saying when it was made and how many pages it read, opening on what it

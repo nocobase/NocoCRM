@@ -10,84 +10,9 @@ import {
   type Data,
   type CrmRecord,
 } from './api.js';
-import { UploadZone } from './attachments.js';
 import { FileCards } from './comment-files.js';
 import { useCommentFileList } from './comment-uploads.js';
 import { ConfirmDialog } from './confirm-dialog.js';
-
-function Attachments({
-  entity,
-  record,
-  editable,
-  onError,
-}: {
-  entity: Entity;
-  record: Data;
-  editable: boolean;
-  onError: (error: unknown) => void;
-}): ReactElement {
-  const api = useCrmApi();
-  const refresh = useRefresh();
-  const { text } = useCrmText();
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState('');
-  const files = Array.isArray(record.attachments) ? record.attachments : [];
-  // Removing only unlinks the file from this record; the stored file is left
-  // alone because another record may reference the same upload.
-  const remove = (id: string): void => {
-    void (async () => {
-      setBusy(true);
-      try {
-        await api(`${toText(entity)}/${toText(record.id)}`, 'PATCH', {
-          attachments: files.map(toText).filter((file) => file !== id),
-        });
-        await refresh();
-        setPending('');
-      } catch (cause) {
-        onError(cause);
-      } finally {
-        setBusy(false);
-      }
-    })();
-  };
-  return (
-    <div className='space-y-2 px-2'>
-      <p className='text-sm text-muted-foreground'>
-        {text('fields.attachments')}
-      </p>
-      {/* The drop zone sits between the heading and the list, so adding a
-          file happens right where the files are. */}
-      {editable && (
-        <UploadZone
-          entity={entity}
-          record={record}
-          busy={busy}
-          setBusy={setBusy}
-          onError={onError}
-        />
-      )}
-      <FileCards
-        rows
-        ids={files.map(toText)}
-        onRemove={editable ? setPending : undefined}
-        empty={text('noAttachments')}
-        className=''
-      />
-      {pending && (
-        <ConfirmDialog
-          title={text('removeFileTitle')}
-          description={text('removeFileHint')}
-          busy={busy}
-          onCancel={() => setPending('')}
-          onConfirm={() => remove(pending)}
-        />
-      )}
-    </div>
-  );
-}
-
-// Multiple files at once, dropped on the area or picked through its button;
-// they attach to whichever record hosts the zone.
 
 // The lead's own uploads plus everything attached to its tasks, so the tab
 // answers "what documents exist for this lead" rather than "what is on this row".

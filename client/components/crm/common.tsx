@@ -399,6 +399,13 @@ export function Value({
           : money(value, toText(record.currency), language)}
       </>
     );
+  // Date drafts are calendar days. Parsing them as UTC midnight shows the previous day west of UTC.
+  if (
+    field.type === 'date' &&
+    typeof value === 'string' &&
+    /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)
+  )
+    return <>{value}</>;
   if (field.type === 'boolean') return <>{text(value ? 'yes' : 'no')}</>;
   if (
     field.type === 'date' ||

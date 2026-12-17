@@ -10,12 +10,6 @@ import { stepsNext } from './planning.js';
 const NO_CHANGE =
   /^(?:没有变化|无变化|暂无变化|无|没有|no changes?|nothing (?:has )?changed|none)[。.!！]?$/i;
 
-// A long value cut to `length` characters, its end an ellipsis.
-export function clip(value: string, length: number): string {
-  const flat = value.replace(/\s+/g, ' ').trim();
-  return flat.length > length ? `${flat.slice(0, length).trimEnd()}…` : flat;
-}
-
 // The verdict as a list, label and value per row, the labels in a column of
 // their own: the reason, and with `full` what accepting does, the risks, the
 // reasons, the edition and the questions. The card shows it while the

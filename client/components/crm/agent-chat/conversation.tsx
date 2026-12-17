@@ -188,17 +188,7 @@ export function Conversation({
     stream?.status === 'submitted' ||
     stream?.status === 'streaming';
 
-  // The view stays at the latest message as new ones arrive, unless the
-  // reader scrolled up, who is offered the way back.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [atBottom, setAtBottom] = useState(true);
   const last = messages.items.at(-1);
-  const growth = `${String(messages.items.length)}:${String(
-    messages.pending.length,
-  )}:${last ? appUIMessageText(last).length : 0}:${String(
-    last?.parts.length ?? 0,
-  )}`;
-  const planCount = shownPlans.length;
   // A plan is proposed by a tool call inside the reply, whose message took
   // its place (and its seq) when the reply began: look again as each of its
   // tool calls answers and when its stream ends, so the card follows the
@@ -214,32 +204,15 @@ export function Conversation({
   useEffect(() => {
     if (conversationId && (toolAnswers || finished)) void refetchPlans();
   }, [conversationId, toolAnswers, finished, refetchPlans]);
-  useLayoutEffect(() => {
-    const box = scrollRef.current;
-    if (box && atBottom) box.scrollTop = box.scrollHeight;
-  }, [growth, planCount, atBottom, running, starting]);
-  // What grows after it is drawn (a plan's card, a table, a reply being
-  // written) keeps the view at the latest while the reader is there.
-  const contentRef = useRef<HTMLDivElement>(null);
-  const atBottomRef = useRef(atBottom);
-  useEffect(() => {
-    atBottomRef.current = atBottom;
-  }, [atBottom]);
-  useEffect(() => {
-    const box = scrollRef.current;
-    const content = contentRef.current;
-    if (!box || !content || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
-      if (atBottomRef.current) box.scrollTop = box.scrollHeight;
-    });
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [detail.isLoading, messages.loaded]);
-  const toLatest = (): void => {
-    const box = scrollRef.current;
-    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
-  };
 
+  const { scrollRef, contentRef, atBottom, setAtBottom, toLatest } =
+    useConversationScroll(
+      messages,
+      shownPlans.length,
+      running,
+      starting,
+      detail.isLoading,
+    );
   if (missing && onMissing) return <></>;
   if (conversationId && detail.error) {
     return (
@@ -327,82 +300,85 @@ export function Conversation({
   const archived = Boolean(conversation?.archivedAt);
   const loading = conversationId ? detail.isLoading : false;
 
-  // A suggestion's card once, under the first notice naming it.
-  const firstCards = new Set<string>();
-  const seenEntries = new Set<string>();
-  for (const message of messages.items) {
-    const card = suggestionOf(message);
-    if (!card || seenEntries.has(card.entryId)) continue;
-    seenEntries.add(card.entryId);
-    firstCards.add(message.id);
-  }
-  const shown = messages.items.filter((message) => !isNews(message));
-  const timeline = timelineOrder([
-    ...shown.map((message) => ({
-      key: message.id,
-      at: message.metadata?.createdAt ?? new Date().toISOString(),
-      rank: 0,
-      ...(message.metadata?.seq === undefined
-        ? {}
-        : { seq: message.metadata.seq }),
-      node: (
-        <>
-          <MessageRow message={message} notice={noticeLine} />
-          {/* An AI agent's suggestion, as its card: decided here as in
+  const buildTimeline = () => {
+    // A suggestion's card once, under the first notice naming it.
+    const firstCards = new Set<string>();
+    const seenEntries = new Set<string>();
+    for (const message of messages.items) {
+      const card = suggestionOf(message);
+      if (!card || seenEntries.has(card.entryId)) continue;
+      seenEntries.add(card.entryId);
+      firstCards.add(message.id);
+    }
+    const shown = messages.items.filter((message) => !isNews(message));
+    const timeline = timelineOrder([
+      ...shown.map((message) => ({
+        key: message.id,
+        at: message.metadata?.createdAt ?? new Date().toISOString(),
+        rank: 0,
+        ...(message.metadata?.seq === undefined
+          ? {}
+          : { seq: message.metadata.seq }),
+        node: (
+          <>
+            <MessageRow message={message} notice={noticeLine} />
+            {/* An AI agent's suggestion, as its card: decided here as in
               the inbox. */}
-          {firstCards.has(message.id) ? (
-            <div className='mt-2'>
-              <SuggestionCard {...suggestionOf(message)!} />
-            </div>
-          ) : null}
-        </>
-      ),
-    })),
-    ...shownPlans.map((plan) => ({
-      key: `plan-${plan.id}`,
-      at: plan.createdAt,
-      rank: 1,
-      node: <PlanCard plan={plan} />,
-    })),
-    ...messages.pending.map((message) => ({
-      key: message.clientId,
-      at: message.createdAt,
-      rank: 2,
-      node: (
-        <UserBubble
-          content={message.content}
-          footer={
-            message.status === 'failed' ? (
-              <span className='flex items-center gap-2 text-xs text-destructive'>
-                {text('agentChat.notSent')}
-                <Button
-                  variant='link'
-                  size='xs'
-                  className='h-auto p-0'
-                  onClick={() =>
-                    void sendInConversation({
-                      content: message.content,
-                      context: message.context,
-                      clientId: message.clientId,
-                      ...(message.attachments
-                        ? { attachments: message.attachments }
-                        : {}),
-                    })
-                  }
-                >
-                  {text('agentChat.sendAgain')}
-                </Button>
-              </span>
-            ) : (
-              <span className='text-xs text-muted-foreground'>
-                {text('agentChat.sending')}
-              </span>
-            )
-          }
-        />
-      ),
-    })),
-  ]);
+            {firstCards.has(message.id) ? (
+              <div className='mt-2'>
+                <SuggestionCard {...suggestionOf(message)!} />
+              </div>
+            ) : null}
+          </>
+        ),
+      })),
+      ...shownPlans.map((plan) => ({
+        key: `plan-${plan.id}`,
+        at: plan.createdAt,
+        rank: 1,
+        node: <PlanCard plan={plan} />,
+      })),
+      ...messages.pending.map((message) => ({
+        key: message.clientId,
+        at: message.createdAt,
+        rank: 2,
+        node: (
+          <UserBubble
+            content={message.content}
+            footer={
+              message.status === 'failed' ? (
+                <span className='flex items-center gap-2 text-xs text-destructive'>
+                  {text('agentChat.notSent')}
+                  <Button
+                    variant='link'
+                    size='xs'
+                    className='h-auto p-0'
+                    onClick={() =>
+                      void sendInConversation({
+                        content: message.content,
+                        context: message.context,
+                        clientId: message.clientId,
+                        ...(message.attachments
+                          ? { attachments: message.attachments }
+                          : {}),
+                      })
+                    }
+                  >
+                    {text('agentChat.sendAgain')}
+                  </Button>
+                </span>
+              ) : (
+                <span className='text-xs text-muted-foreground'>
+                  {text('agentChat.sending')}
+                </span>
+              )
+            }
+          />
+        ),
+      })),
+    ]);
+    return timeline;
+  };
   // The first question's page context: what the conversation started from.
   const firstQuestion = messages.items.find(
     (message) => message.role === 'user' && !isNews(message),
@@ -523,7 +499,7 @@ export function Conversation({
                   </Button>
                 </div>
               ) : null}
-              {timeline.map((entry) => (
+              {buildTimeline().map((entry) => (
                 <div key={entry.key}>{entry.node}</div>
               ))}
               {starting ? (
@@ -921,4 +897,50 @@ function suggestionOf(message: AppUIMessage): {
     };
   }
   return null;
+}
+
+function useConversationScroll(
+  messages: ReturnType<typeof useConversationMessages>,
+  planCount: number,
+  running: boolean,
+  starting: { content: string; failed: boolean } | null,
+  loading: boolean,
+) {
+  // The view stays at the latest message as new ones arrive, unless the
+  // reader scrolled up, who is offered the way back.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+  const last = messages.items.at(-1);
+  const growth = `${String(messages.items.length)}:${String(
+    messages.pending.length,
+  )}:${last ? appUIMessageText(last).length : 0}:${String(
+    last?.parts.length ?? 0,
+  )}`;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    if (box && atBottom) box.scrollTop = box.scrollHeight;
+  }, [growth, planCount, atBottom, running, starting]);
+  // What grows after it is drawn (a plan's card, a table, a reply being
+  // written) keeps the view at the latest while the reader is there.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const atBottomRef = useRef(atBottom);
+  useEffect(() => {
+    atBottomRef.current = atBottom;
+  }, [atBottom]);
+  useEffect(() => {
+    const box = scrollRef.current;
+    const content = contentRef.current;
+    if (!box || !content || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (atBottomRef.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [loading, messages.loaded]);
+  const toLatest = (): void => {
+    const box = scrollRef.current;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+  };
+
+  return { scrollRef, contentRef, atBottom, setAtBottom, toLatest };
 }

@@ -45,7 +45,7 @@ import {
   carriedChanges,
 } from './evaluation/planning.js';
 import { VerdictList } from './evaluation/summary.js';
-import { EmailStep, EmailHeading } from './evaluation/email.js';
+import { EmailHeading } from './evaluation/email.js';
 import { ConversionPlan, ConvertFromVerdict } from './evaluation/conversion.js';
 import {
   DealUpdates,
@@ -55,6 +55,12 @@ import {
 } from './evaluation/deal.js';
 import { PlannedTask } from './evaluation/planned-task.js';
 import { Findings, WebResearch } from './evaluation/findings.js';
+import { deferred } from './deferred.js';
+
+const EmailStep = deferred(
+  async () => (await import('./email-step.js')).EmailStep,
+);
+
 export { type Verdict } from './evaluation/types.js';
 export { type DealVerdict } from './evaluation/types.js';
 export { type AnyVerdict } from './evaluation/types.js';

@@ -8,13 +8,14 @@ import type { ComponentPropsWithoutRef, ReactElement } from 'react';
 // (charts, attachment previews), load; any other image is shown as a link
 // the reader can see and choose to open. `index.html` sets the same limit as
 // the page's `img-src` policy, which also covers report previews.
-function isSafeImageSource(src: string | undefined): boolean {
-  if (!src) return false;
-  if (/^(data:image\/|blob:)/i.test(src)) return true;
+function imageAction(source: string): 'image' | 'link' | 'blocked' {
+  if (/^(data:image\/|blob:)/i.test(source)) return 'image';
   try {
-    return new URL(src, window.location.href).origin === window.location.origin;
+    const url = new URL(source, window.location.href);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'blocked';
+    return url.origin === window.location.origin ? 'image' : 'link';
   } catch {
-    return false;
+    return 'blocked';
   }
 }
 
@@ -24,16 +25,10 @@ export function SafeImage({
   ...props
 }: ComponentPropsWithoutRef<'img'>): ReactElement | null {
   const source = typeof src === 'string' ? src : undefined;
-  if (isSafeImageSource(source))
-    return <img src={source} alt={alt} {...props} />;
   if (!source) return null;
-  try {
-    const { protocol } = new URL(source, window.location.href);
-    if (protocol !== 'https:' && protocol !== 'http:')
-      return alt ? <span>{alt}</span> : null;
-  } catch {
-    return alt ? <span>{alt}</span> : null;
-  }
+  const action = imageAction(source);
+  if (action === 'image') return <img src={source} alt={alt} {...props} />;
+  if (action === 'blocked') return alt ? <span>{alt}</span> : null;
   return (
     <a href={source} target='_blank' rel='noopener noreferrer nofollow'>
       {alt || source}

@@ -9,8 +9,56 @@ import {
 } from '../../client/components/crm/punctuation.js';
 import { InlineDate } from '../../client/components/crm/inline-date.js';
 import { localDay } from '../../client/components/crm/local-day.js';
+import { Value } from '../../client/components/crm/common.js';
+import { fieldEditor } from '../../client/components/crm/field-editor.js';
+
+vi.mock('../../client/components/crm/api.js', async (original) => ({
+  ...(await original<typeof import('../../client/components/crm/api.js')>()),
+  useCrmText: () => ({ language: 'en-US', text: (key: string) => key }),
+  useMetadata: () => ({ data: { settings: { timeZone: 'America/New_York' } } }),
+}));
 
 describe('CRM display controls', () => {
+  it('preserves a picked close date west of UTC while converting timestamps', () => {
+    const field = { key: 'expectedCloseAt', type: 'date' } as const;
+    const record = {
+      id: 'a',
+      name: 'Deal',
+      ownerId: 'rep',
+      createdById: 'rep',
+      createdAt: '',
+      updatedAt: '',
+      expectedCloseAt: '2026-12-22',
+    };
+    const { rerender } = render(<Value field={field} record={record} />);
+    expect(screen.getByText('2026-12-22')).toBeDefined();
+    rerender(
+      <Value
+        field={field}
+        record={{ ...record, expectedCloseAt: '2026-12-22T00:00:00Z' }}
+      />,
+    );
+    expect(screen.getByText('2026-12-21')).toBeDefined();
+  });
+  it('uses loaded user choices, record search for companies and task time for due dates', () => {
+    expect(
+      fieldEditor('leads', {
+        key: 'ownerId',
+        type: 'relation',
+        relation: 'users',
+      }),
+    ).toEqual({ kind: 'choice' });
+    expect(
+      fieldEditor('contacts', {
+        key: 'companyId',
+        type: 'relation',
+        relation: 'companies',
+      }),
+    ).toEqual({ kind: 'record', target: 'companies' });
+    expect(fieldEditor('tasks', { key: 'dueAt', type: 'datetime' })).toEqual({
+      kind: 'taskTime',
+    });
+  });
   it.each([
     'javascript:alert(1)',
     'data:text/html,unsafe',

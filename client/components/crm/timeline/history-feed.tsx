@@ -1,3 +1,13 @@
+import { collapseEdits } from './edits.js';
+import {
+  taskState,
+  eventIcons,
+  poolEvents,
+  contactsOnly,
+  filesOnly,
+  moves,
+} from './event-data.js';
+import { commentText, commentGone, commentFilesOf } from './comment-data.js';
 import { quote } from '#components/crm/punctuation';
 import { scrollWithinView } from '../scroll-within-view.js';
 import { type PrepEntry } from '../task-preparation.js';
@@ -44,35 +54,26 @@ import { type ReviewEntry } from '../approval-review.js';
 import { DEFAULT_TIME_ZONE } from '../../../../server/providers/crm/zone-time.js';
 import { deferred } from '../deferred.js';
 import type { EvaluationEntry } from '../lead-evaluation.js';
-import { collapseEdits, HistoryChanges, FoldToggle } from './changes.js';
+import { HistoryChanges, FoldToggle } from './changes.js';
 import {
   CommentComposer,
   ThreadLine,
   CommentAvatar,
   CommentTime,
-  commentText,
   CommentActions,
-  commentGone,
   CommentEditor,
-  commentFilesOf,
   PostedCommentFiles,
   CommentThread,
 } from './comments.js';
 import {
-  contactsOnly,
-  filesOnly,
-  eventIcons,
   EarlierMail,
   TaskEvent,
   ApprovalEvent,
   MailEvent,
   WhatsAppEvent,
   SignalEvent,
-  moves,
-  poolEvents,
   MergedLead,
   PoolEvent,
-  taskState,
 } from './events.js';
 
 // The records whose AI entries an agent of their own writes: a lead's and a

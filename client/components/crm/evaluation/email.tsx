@@ -3,12 +3,6 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { Copy, Mail } from 'lucide-react';
 import { Button } from '#components/ui/button';
 import { useCrmText } from '../api.js';
-import { deferred } from '../deferred.js';
-
-export const EmailStep = deferred(
-  async () => (await import('../email-step.js')).EmailStep,
-);
-
 // The email the next step proposes, to copy into the mail client: the CRM
 // never sends it.
 export function EmailDraft({

@@ -1,3 +1,4 @@
+import { fieldEditor, inputType } from './field-editor.js';
 import { localDay } from './local-day.js';
 import { PencilLine } from 'lucide-react';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
@@ -33,7 +34,7 @@ import {
 import { deferred } from './deferred.js';
 
 const MultiChoice = deferred(
-  async () => (await import('./form.js')).MultiChoice,
+  async () => (await import('./multi-choice.js')).MultiChoice,
 );
 const InlineDate = deferred(
   async () => (await import('./inline-date.js')).InlineDate,
@@ -404,49 +405,14 @@ export function InlineField({
     );
   }
 
-  const choices =
-    choiceOverride ??
-    (field.type === 'boolean'
-      ? [
-          { value: 'true', label: text('yes') },
-          { value: 'false', label: text('no') },
-        ]
-      : fieldChoices(entity, field, meta, text));
-
-  return (
-    <div
-      ref={boxRef}
-      // A title's editor is as wide as its text, like the title it replaces,
-      // and wraps only once it reaches the edge of the heading.
-      // No ring of its own: the control inside shows the focus, as lightly
-      // as the comment box does (the primitives' focus ring is meant for a
-      // form, and doubled with a ring here it outweighed the value).
-      className={`rounded-md ${LIGHT_FOCUS} ${titled ? 'min-w-0 max-w-full' : ''}`}
-      // Saving on blur is the whole point, but focus moving between the parts of
-      // one control (a select and its popup) must not count as leaving.
-      onBlur={(event) => {
-        if (saving || event.currentTarget.contains(event.relatedTarget)) return;
-        // The date and time popups hold focus while open and save on close.
-        if (
-          (field.type === 'datetime' || field.type === 'date') &&
-          popupOpenRef.current
-        )
-          return;
-        // Nothing to save for a list: the value only changes by picking one, so
-        // leaving without a pick simply returns to the read view.
-        if (picker.includes(field.type)) {
-          if (!popupOpenRef.current) setEditing(false);
-          return;
-        }
-        void save(field.type === 'multi' ? listDraft : draft);
-      }}
-    >
-      {field.type === 'multi' &&
-      field.relation &&
-      field.relation !== 'users' ? (
+  const choices = choiceOverride ?? fieldChoices(entity, field, meta, text);
+  const editor = fieldEditor(entity, field);
+  const control = (): ReactElement => {
+    if (editor.kind === 'records')
+      return (
         // Records are searched for, a page at a time, never listed whole.
         <RecordMultiPicker
-          entity={field.relation}
+          entity={editor.target}
           label={label}
           value={listDraft}
           names={lookup}
@@ -458,11 +424,11 @@ export function InlineField({
           }}
           onChange={setListDraft}
         />
-      ) : field.type === 'relation' &&
-        field.relation &&
-        field.relation !== 'users' ? (
+      );
+    if (editor.kind === 'record')
+      return (
         <RecordPicker
-          entity={field.relation}
+          entity={editor.target}
           label={label}
           value={draft}
           titles={lookup}
@@ -476,7 +442,9 @@ export function InlineField({
             void save(v);
           }}
         />
-      ) : field.type === 'multi' ? (
+      );
+    if (editor.kind === 'multi')
+      return (
         // Picks accumulate while the list is open; closing it saves the set.
         <MultiChoice
           label={label}
@@ -489,7 +457,9 @@ export function InlineField({
           }}
           onChange={setListDraft}
         />
-      ) : field.type === 'country' ? (
+      );
+    if (editor.kind === 'country')
+      return (
         <CountryChoice
           label={label}
           value={draft}
@@ -503,7 +473,9 @@ export function InlineField({
             void save(v);
           }}
         />
-      ) : field.type === 'subdivision' ? (
+      );
+    if (editor.kind === 'subdivision')
+      return (
         <SubdivisionChoice
           label={label}
           value={draft}
@@ -517,7 +489,9 @@ export function InlineField({
             void save(v);
           }}
         />
-      ) : picker.includes(field.type) ? (
+      );
+    if (editor.kind === 'choice' || editor.kind === 'boolean')
+      return (
         <Choice
           below
           compact={field.key === 'currency'}
@@ -534,7 +508,9 @@ export function InlineField({
             void save(v);
           }}
         />
-      ) : field.type === 'textarea' ? (
+      );
+    if (editor.kind === 'textarea')
+      return (
         <>
           <Textarea
             aria-label={label}
@@ -553,7 +529,9 @@ export function InlineField({
           />
           <LengthHint length={draft.length} language={language} />
         </>
-      ) : titled && field.type === 'text' ? (
+      );
+    if (titled && editor.kind === 'text')
+      return (
         // A title is one line of text that may be long: a textarea sized to
         // its content (field-sizing, with a height fallback for browsers
         // without it) widens with it and then wraps, while Enter still saves
@@ -587,7 +565,9 @@ export function InlineField({
             }
           }}
         />
-      ) : entity === 'tasks' && field.key === 'dueAt' ? (
+      );
+    if (editor.kind === 'taskTime')
+      return (
         // A task's time: a day, and a time of day or none (a day alone), as
         // the new task's form picks it; saved when its calendar closes.
         <TaskTimeField
@@ -602,7 +582,9 @@ export function InlineField({
             if (!open) void save(draftRef.current);
           }}
         />
-      ) : field.type === 'date' ? (
+      );
+    if (editor.kind === 'date')
+      return (
         // A day, picked from a calendar as a task's time and a record form's
         // date are (DatePicker), not a native date input; saved when the
         // calendar closes, the latest pick read from the ref, since the pick
@@ -635,7 +617,9 @@ export function InlineField({
             if (!open) void save(draftRef.current);
           }}
         />
-      ) : field.type === 'datetime' ? (
+      );
+    if (editor.kind === 'datetime')
+      return (
         <DateTimeInput
           label={label}
           value={draft}
@@ -661,33 +645,60 @@ export function InlineField({
             }
           }}
         />
-      ) : (
-        <Input
-          aria-label={label}
-          className={
-            titled
-              ? 'h-auto min-w-64 py-1 font-heading text-2xl font-semibold tracking-tight md:text-2xl'
-              : undefined
+      );
+    return (
+      <Input
+        aria-label={label}
+        className={
+          titled
+            ? 'h-auto min-w-64 py-1 font-heading text-2xl font-semibold tracking-tight md:text-2xl'
+            : undefined
+        }
+        type={inputType(field)}
+        value={draft}
+        maxLength={lengthLimit(field.type)}
+        disabled={saving}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+            void save(draft);
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            setEditing(false);
           }
-          type={
-            field.type === 'email' || field.type === 'number'
-              ? field.type
-              : 'text'
-          }
-          value={draft}
-          maxLength={lengthLimit(field.type)}
-          disabled={saving}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing)
-              void save(draft);
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              setEditing(false);
-            }
-          }}
-        />
-      )}
+        }}
+      />
+    );
+  };
+  return (
+    <div
+      ref={boxRef}
+      // A title's editor is as wide as its text, like the title it replaces,
+      // and wraps only once it reaches the edge of the heading.
+      // No ring of its own: the control inside shows the focus, as lightly
+      // as the comment box does (the primitives' focus ring is meant for a
+      // form, and doubled with a ring here it outweighed the value).
+      className={`rounded-md ${LIGHT_FOCUS} ${titled ? 'min-w-0 max-w-full' : ''}`}
+      // Saving on blur is the whole point, but focus moving between the parts of
+      // one control (a select and its popup) must not count as leaving.
+      onBlur={(event) => {
+        if (saving || event.currentTarget.contains(event.relatedTarget)) return;
+        // The date and time popups hold focus while open and save on close.
+        if (
+          (field.type === 'datetime' || field.type === 'date') &&
+          popupOpenRef.current
+        )
+          return;
+        // Nothing to save for a list: the value only changes by picking one, so
+        // leaving without a pick simply returns to the read view.
+        if (picker.includes(field.type)) {
+          if (!popupOpenRef.current) setEditing(false);
+          return;
+        }
+        void save(field.type === 'multi' ? listDraft : draft);
+      }}
+    >
+      {control()}
       {/* One line of typed text: its count once it nears the limit. */}
       {!picker.includes(field.type) &&
         !['textarea', 'number', 'date', 'datetime', 'boolean'].includes(

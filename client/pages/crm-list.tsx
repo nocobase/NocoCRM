@@ -1,3 +1,7 @@
+import {
+  useCalendarSelection,
+  shiftMonth,
+} from '#components/crm/calendar-selection';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { AiStateTag } from '../components/crm/ai-state-tag.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
@@ -81,11 +85,7 @@ import { queryListState } from '../components/crm/list-state.js';
 import { TaskList } from '../components/crm/task-list.js';
 import { ClaimButton } from '../components/crm/lead-pool.js';
 import { canClaim, inPool } from '../components/crm/lead-pool-rules.js';
-import {
-  useCalendarSelection,
-  shiftMonth,
-  TaskCalendar,
-} from '../components/crm/task-calendar.js';
+import { TaskCalendar } from '../components/crm/task-calendar.js';
 import { RecordBoard } from '../components/crm/record-board.js';
 
 // The list renders these editors only when a person opens one.

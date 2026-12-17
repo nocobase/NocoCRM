@@ -419,49 +419,17 @@ export interface FlowDiagramProps extends FlowDiagramGraph {
   readonly onLayoutError?: (error: unknown) => void;
 }
 
-/** A read-only graph canvas. The parent controls its data, selection details and dimensions. */
-export function FlowDiagram({
+function useDiagramLayout({
   nodes,
   edges,
-  direction = 'RIGHT',
-  compact = false,
-  controls = false,
-  autoHeight = false,
-  initialZoomLimit = 1,
-  className,
-  style,
-  ariaLabel,
-  revealEdges,
-  auxiliaryEdges,
-  renderNode,
-  nodeActions,
-  nodeDescription,
-  initialMinZoom = 0.1,
-  showMiniMap = false,
-  onNodeClick,
-  onEdgeClick,
+  direction,
+  compact,
   onLayoutError,
-}: FlowDiagramProps): ReactElement {
+}: Pick<
+  FlowDiagramProps,
+  'nodes' | 'edges' | 'direction' | 'compact' | 'onLayoutError'
+>) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    if (!expanded) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [expanded]);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!autoHeight || expanded || !containerRef.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [autoHeight, expanded]);
   // Layout only structural changes; polling a record or highlighting a node preserves the viewport.
   const structure = JSON.stringify({
     nodes: nodes.map(({ id, width, height }) => ({
@@ -511,6 +479,18 @@ export function FlowDiagram({
       onLayoutError?.(result.error);
   }, [result, structure, onLayoutError]);
   const layout = result?.key === structure ? result.layout : undefined;
+
+  return {
+    layout,
+    structure,
+    failed: result?.key === structure && Boolean(result.error),
+  };
+}
+function useDiagramFocus({
+  edges,
+  revealEdges,
+  auxiliaryEdges,
+}: Pick<FlowDiagramProps, 'edges' | 'revealEdges' | 'auxiliaryEdges'>) {
   const [hovered, setHovered] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const active = hovered ?? focused;
@@ -554,6 +534,62 @@ export function FlowDiagram({
         : undefined,
     [active, edges, revealed, revealEdges, auxiliaryEdges, linked],
   );
+
+  return { active, linked, related, revealed, setHovered, setFocused };
+}
+/** A read-only graph canvas. The parent controls its data, selection details and dimensions. */
+export function FlowDiagram({
+  nodes,
+  edges,
+  direction = 'RIGHT',
+  compact = false,
+  controls = false,
+  autoHeight = false,
+  initialZoomLimit = 1,
+  className,
+  style,
+  ariaLabel,
+  revealEdges,
+  auxiliaryEdges,
+  renderNode,
+  nodeActions,
+  nodeDescription,
+  initialMinZoom = 0.1,
+  showMiniMap = false,
+  onNodeClick,
+  onEdgeClick,
+  onLayoutError,
+}: FlowDiagramProps): ReactElement {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [expanded]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!autoHeight || expanded || !containerRef.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(entry.contentRect.width);
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [autoHeight, expanded]);
+
+  const { layout, structure, failed } = useDiagramLayout({
+    nodes,
+    edges,
+    direction,
+    compact,
+    onLayoutError,
+  });
+  const { active, linked, related, revealed, setHovered, setFocused } =
+    useDiagramFocus({ edges, revealEdges, auxiliaryEdges });
   const placedNodes = useMemo<DiagramNode[]>(
     () =>
       (layout?.nodes ?? []).map((placed) => {
@@ -769,7 +805,7 @@ export function FlowDiagram({
         <p role='status' className='p-4 text-sm text-muted-foreground'>
           {t('flowDiagram.empty', { defaultValue: 'No states to display.' })}
         </p>
-      ) : result?.key === structure && result.error ? (
+      ) : failed ? (
         <p role='alert' className='p-4 text-sm text-destructive'>
           {t('flowDiagram.failed', {
             defaultValue: 'Unable to lay out this diagram.',

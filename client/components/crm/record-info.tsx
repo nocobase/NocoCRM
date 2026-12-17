@@ -5,7 +5,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -364,15 +363,5 @@ export function RecordTimes({ record }: { record: CrmRecord }): ReactElement {
         </InfoRow>
       ))}
     </>
-  );
-}
-
-// No value left: nothing, an empty text or an empty list.
-export function isBlankValue(value: unknown): boolean {
-  return (
-    value === null ||
-    value === undefined ||
-    (typeof value === 'string' && value.trim() === '') ||
-    (Array.isArray(value) && value.length === 0)
   );
 }

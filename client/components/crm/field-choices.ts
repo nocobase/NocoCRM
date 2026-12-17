@@ -12,6 +12,11 @@ export function fieldChoices(
   meta: Metadata | undefined,
   text: (key: string, options?: { defaultValue?: string }) => string,
 ): { value: string; label: string }[] {
+  if (field.type === 'boolean')
+    return [
+      { value: 'true', label: text('yes') },
+      { value: 'false', label: text('no') },
+    ];
   if (field.relation === 'users')
     return (
       // An approval goes only to someone who may approve it.
