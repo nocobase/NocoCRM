@@ -62,7 +62,6 @@ export function formSnapshot(form: HTMLFormElement): string {
   return JSON.stringify([fields, widgets]);
 }
 
-/** Dispatched by `FeedbackForm` on its form, with `detail.phase` `'start'` or `'end'`, around its `onSubmit`. */
 /** The elements of every mounted discard scope, so a form belongs to the innermost one around it. */
 const scopes = new WeakSet<Element>();
 
@@ -72,6 +71,10 @@ function nearestScope(form: Element): Element | null {
   return null;
 }
 
+/**
+ * Dispatched by `FeedbackForm` on its form, with `detail.phase` `'start'` or `'end'`, around its `onSubmit`; a form
+ * that saves on its own (the settings' `FormDialog`) dispatches it around its save and the close that follows.
+ */
 export const FORM_SUBMIT_EVENT = 'nocobase:form-submit';
 
 const DiscardOwnerContext = createContext<{
@@ -171,8 +174,9 @@ function DiscardGuard({
     };
   }, [containerRef]);
   const isDirty = useCallback((): boolean => {
-    // The save's own navigation — only a FeedbackForm reports one: leaving while its onSubmit runs. A plain `<form>`
-    // tells nobody whether its save succeeded, and no way of leaving tells it either, so after a plain form's save it
+    // The save's own navigation — only a FeedbackForm, or a form that announces `FORM_SUBMIT_EVENT` itself as the
+    // settings' `FormDialog` does, reports one: leaving while its save runs. Any other plain `<form>` tells nobody
+    // whether its save succeeded, and no way of leaving tells it either, so after a plain form's save it
     // still asks: one question too many rather than input lost after a failed save. Or a form inside asks its own.
     if (
       [...savingRef.current].some((form) => form.isConnected) ||

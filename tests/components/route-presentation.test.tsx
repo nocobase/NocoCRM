@@ -61,6 +61,16 @@ function afterAutomaticReload(): void {
   onTestFinished(() => spy.mockRestore());
 }
 
+// A browser that refuses session storage (storage disabled, a sandboxed iframe) throws on reading it at all.
+function refuseSessionStorage(): void {
+  const spy = vi
+    .spyOn(window, 'sessionStorage', 'get')
+    .mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    });
+  onTestFinished(() => spy.mockRestore());
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -264,6 +274,40 @@ describe('route presentations', () => {
         .getByRole('main', { hidden: true })
         .querySelector('[data-slot="loading"]'),
     ).toBeNull();
+  });
+
+  it('opens a page when the browser refuses session storage', async () => {
+    refuseSessionStorage();
+    const user = await renderItems([
+      page('create', '/items/create', async () => ({ default: CreateForm })),
+    ]);
+    await user.click(screen.getByRole('link', { name: 'Open create' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Create item' }, LOAD),
+    ).toBeVisible();
+  });
+
+  it('shows a failed module with its Retry instead of reloading when session storage is refused', async () => {
+    refuseSessionStorage();
+    const reload = vi.spyOn(window, 'setTimeout');
+    const load = vi
+      .fn<() => Promise<AppClientRouteComponentModule>>()
+      .mockRejectedValueOnce(new Error('Chunk unavailable'))
+      .mockResolvedValue({ default: CreateForm });
+    const user = await renderItems([
+      page('create', '/items/create', load, {
+        presentation: { kind: 'dialog', title: 'settings.newUser' },
+      }),
+    ]);
+    await user.click(screen.getByRole('link', { name: 'Open create' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New user' });
+    expect(
+      await within(dialog).findByText('Unable to load page', {}, LOAD),
+    ).toBeVisible();
+    expect(reload).not.toHaveBeenCalledWith(expect.any(Function), 150);
+    reload.mockRestore();
+    await user.click(within(dialog).getByRole('button', { name: 'Retry' }));
+    await screen.findByText('Item form', {}, LOAD);
   });
 
   it('retries a failed module inside its dialog without remounting the parent page', async () => {
