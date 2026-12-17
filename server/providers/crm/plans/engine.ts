@@ -151,8 +151,8 @@ interface StepExecution {
   op: PlanOp;
   position: number;
   context: StepContext;
-  remember(id: string): void;
-  after(callback: () => Promise<void> | void): void;
+  remember: (id: string) => void;
+  after: (callback: () => Promise<void> | void) => void;
 }
 
 export interface PlanStepView {
