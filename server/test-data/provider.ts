@@ -59,6 +59,7 @@ export default class TestDataProvider extends ServiceProvider<Application> {
     const db = config.get<{
       dialect: string;
       database?: string;
+      schema?: string;
       filename?: string;
       host?: string;
     }>('database.connections.main');
@@ -73,7 +74,12 @@ export default class TestDataProvider extends ServiceProvider<Application> {
           testName.test(sqliteFile.name)
         : ['postgres', 'mysql'].includes(db.dialect) &&
           ['127.0.0.1', '::1', 'localhost'].includes(db.host ?? '') &&
-          testName.test(db.database ?? ''));
+          (testName.test(db.database ?? '') ||
+            // The PostgreSQL test harness shares a database but assigns
+            // each app a single dedicated schema, with no public fallback.
+            (db.dialect === 'postgres' &&
+              typeof db.schema === 'string' &&
+              testName.test(db.schema))));
     if (!localTest)
       throw new Error(
         'Test data requires a dedicated local test database (quality or quality.sqlite).',

@@ -615,6 +615,30 @@ it('refuses to start the dataset outside an isolated instance', async () => {
     { dialect: 'sqlite', database: 'crm.sqlite', filename: 'quality.sqlite' },
     { dialect: 'postgres', host: 'prod.example.com', database: 'quality' },
     { dialect: 'postgres', host: '127.0.0.1', database: 'crm' },
+    {
+      dialect: 'postgres',
+      host: 'localhost',
+      database: 'postgres',
+      schema: 'public',
+    },
+    {
+      dialect: 'postgres',
+      host: 'localhost',
+      database: 'postgres',
+      schema: ['nbt_crm', 'public'],
+    },
+    {
+      dialect: 'postgres',
+      host: 'prod.example.com',
+      database: 'postgres',
+      schema: 'nbt_crm',
+    },
+    {
+      dialect: 'mysql',
+      host: 'localhost',
+      database: 'crm',
+      schema: 'test_crm',
+    },
   ])
     await expect(
       start({ 'database.connections.main': database }),

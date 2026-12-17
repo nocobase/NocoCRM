@@ -10,7 +10,7 @@ Disable outbound email services on the quality instance, including SMTP channels
 
 Keep the WhatsApp number in demo mode. With a test-only application encryption key, even an administrator gets 404 for update, delete and check. Without that key, update fails earlier with 503. Do not connect a real number to test these operations.
 
-The main database must be SQLite (for example `DB_FILENAME=/path/to/quality.sqlite`) or loopback PostgreSQL/MySQL (`DB_DATABASE=quality`). Test names are `quality`, a suffixed `quality_…` or `quality-…`, `test_…` or the database test harness's `nbt_…`. SQLite files end in `.sqlite` or `.db`. The default disk must be local filesystem storage. The optional performance dataset is still unsupported.
+The main database must be SQLite (for example `DB_FILENAME=/path/to/quality.sqlite`) or loopback PostgreSQL/MySQL (`DB_DATABASE=quality`). Test names are `quality`, a suffixed `quality_…` or `quality-…`, `test_…` or the database test harness's `nbt_…`. SQLite files end in `.sqlite` or `.db`. Only loopback PostgreSQL may use an ordinary database name such as `postgres` when the connection selects a single dedicated schema with a test name, as `createTestDatabase` does. A missing schema, `public` or a search path with multiple schemas does not qualify. The default disk must be local filesystem storage. The optional performance dataset is still unsupported.
 
 `server/config/app.ts` declares the settings. The last provider in `server/providers/index.ts`, `server/test-data/provider.ts`, awaits generation in `ready()` and writes `quality/manifest.json` in application storage. A missing switch skips all fixture work. A failed isolation check stops startup before fixture writes.
 
