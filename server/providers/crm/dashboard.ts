@@ -1,10 +1,16 @@
 import { toText } from './schema.js';
 import type { Row } from '@nocobase/db';
 import type { Actor } from './authorization.js';
-import { probabilities, stages, type CrmRecord } from './schema.js';
+import {
+  probabilities,
+  stages,
+  type CrmRecord,
+  type Entity,
+  type CrmSettings,
+} from './schema.js';
 import { array, type CrmService, type ListResult } from './service.js';
 import { allRecords, statistics } from './statistics.js';
-import { reports } from './reports.js';
+import { groupRecords, reports } from './reports.js';
 import { zoneOffsetMinutes } from './zone-time.js';
 
 export { allRecords };
@@ -28,6 +34,7 @@ export async function agenda(
   actor: Actor,
   name: AgendaName,
   options: { scope?: string; page?: number; pageSize?: number },
+  snapshot?: { settings: CrmSettings; now: Date },
 ): Promise<ListResult> {
   const team = options.scope === 'team';
   const page = options.page ?? 1;
@@ -40,8 +47,8 @@ export async function agenda(
       page,
       pageSize,
     });
-  const settings = await service.settings();
-  const now = new Date();
+  const settings = snapshot?.settings ?? (await service.settings());
+  const now = snapshot?.now ?? new Date();
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: settings.timeZone,
     year: 'numeric',
@@ -88,51 +95,164 @@ export async function dashboard(
   const ownerId = team ? undefined : actor.id;
   const settings = await service.settings();
   const now = new Date();
-  const dayOf = (date: unknown): string =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: settings.timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(toText(date)));
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: settings.timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const dayOf = (value: unknown): string =>
+    value ? formatter.format(new Date(toText(value))) : '';
   const today = dayOf(now);
   const month = today.slice(0, 7);
 
-  // Every object's numbers, with the list pages' rules, so the workspace is
-  // the one place that reads them.
-  const [leads, companies, contacts, opportunities, tasks, approvals] =
-    await Promise.all(
-      (
-        [
-          'leads',
-          'companies',
-          'contacts',
-          'opportunities',
-          'tasks',
-          'approvals',
-        ] as const
-      ).map((entity) => statistics(service, actor, entity, { ownerId })),
-    );
-  const leadMetrics = leads.metrics as Row;
-  const companyMetrics = companies.metrics as Row;
-  const contactMetrics = contacts.metrics as Row;
-  const dealMetrics = opportunities.metrics as Row;
-  const taskMetrics = tasks.metrics as Row;
-  const approvalMetrics = approvals.metrics as Row;
-
-  // The lead pool is the team's whichever scope is read: no one owns its
-  // leads, so "mine" would always count none (lead-pool.ts).
-  const pooledLeads = (
-    await service.list(actor, 'leads', { pool: 'true', pageSize: 1 })
-  ).total;
-
-  // The three lists come one page each; the cards ask for the rest.
-  const [todayList, overdueList, approvalList] = await Promise.all(
-    agendaNames.map((name) => agenda(service, actor, name, options)),
+  // The cards, drill-downs and reports share the list's read scope. Fetch
+  // only their inputs, once per object, without the list's page counts,
+  // attachments, descriptions or other large fields.
+  const project = async (
+    entity: Entity,
+    columns: string[],
+    filters: Parameters<CrmService['list']>[2] = {},
+  ) => {
+    const { select, fields } = await service.filtered(actor, entity, filters);
+    const required = ['id', 'ownerId', 'createdAt', 'status', ...columns];
+    return (await select
+      .clearSelect()
+      .select(fields.filter((field) => required.includes(field)))
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'asc')
+      .execute()) as CrmRecord[];
+  };
+  const [
+    leadRows,
+    companyRows,
+    dealRows,
+    completed,
+    approvalRows,
+    contacts,
+    tasks,
+  ] = await Promise.all([
+    project('leads', ['source', 'convertedAt']),
+    project('companies', []),
+    project('opportunities', [
+      'name',
+      'stage',
+      'companyId',
+      'source',
+      'amount',
+      'currency',
+      'expectedCloseAt',
+      'closedAt',
+      'lostReason',
+      'pauseReason',
+    ]),
+    project('tasks', ['completedAt', 'dueAt'], {
+      status: 'completed',
+      ownerId,
+    }),
+    project('approvals', ['decidedAt'], { ownerId }),
+    service.filtered(actor, 'contacts', {}),
+    service.filtered(actor, 'tasks', {
+      status: 'open',
+      dueTo: new Date(+now - 1).toISOString(),
+    }),
+  ]);
+  let missing = contacts.select.clearSelect();
+  for (const field of ['phone', 'email'])
+    if (contacts.fields.includes(field)) {
+      missing = missing.where((eb) =>
+        eb.or([eb(field, 'is', null), eb(field, '=', '')]),
+      );
+    }
+  if (ownerId) missing = missing.where('ownerId', '=', ownerId);
+  const [contactIds, missingCount, overdue] = await Promise.all([
+    contacts.fields.includes('companyId')
+      ? contacts.select.clearSelect().select('companyId').distinct().execute()
+      : [],
+    missing.select((eb) => [eb.fn.countAll().as('n')]).executeTakeFirst(),
+    tasks.fields.includes('dueAt') && tasks.fields.includes('status')
+      ? tasks.select
+          .clearSelect()
+          .select((eb) => ['ownerId', eb.fn.countAll().as('n')])
+          .groupBy('ownerId')
+          .execute()
+      : [],
+  ]);
+  const overdueByOwner = new Map(
+    overdue.map((row) => [row.ownerId, Number(row.n)]),
   );
+  const shared = {
+    settings,
+    now,
+    contactCompanies: new Set(contactIds.map((c) => c.companyId)),
+    opportunities: dealRows,
+  };
+  const inScope = (row: CrmRecord) => !ownerId || row.ownerId === ownerId;
+  const allLeads = leadRows.filter(inScope);
+  const deals = dealRows.filter(inScope);
+  // Keep the team membership of each risk, even on Mine: the seller table
+  // always shows every seller the reader may see.
+  const [leads, companies, opportunities, approvals, lists] = await Promise.all(
+    [
+      statistics(service, actor, 'leads', {}, { ...shared, records: leadRows }),
+      statistics(
+        service,
+        actor,
+        'companies',
+        {},
+        { ...shared, records: companyRows },
+      ),
+      statistics(
+        service,
+        actor,
+        'opportunities',
+        {},
+        { ...shared, records: dealRows },
+      ),
+      statistics(
+        service,
+        actor,
+        'approvals',
+        {},
+        { ...shared, records: approvalRows },
+      ),
+      Promise.all(
+        agendaNames.map((name) =>
+          agenda(service, actor, name, options, { settings, now }),
+        ),
+      ),
+    ],
+  );
+  const [todayList, overdueList, approvalList] = lists;
+  const approvalMetrics = approvals.metrics;
+  const pooledLeads = leads.metrics.pool;
+  const completedThisMonth = completed.filter(
+    (t) =>
+      t.status === 'completed' &&
+      dayOf(t.completedAt ?? t.dueAt).startsWith(month),
+  ).length;
 
-  // The funnel is the book as it stands: open deals by current stage.
-  const deals = await allRecords(service, actor, 'opportunities', { ownerId });
+  function groups(
+    rows: CrmRecord[],
+    members: Record<string, string[]> | undefined,
+  ) {
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const index = new Map<
+      string,
+      { all: CrmRecord[]; byOwner: Map<string, CrmRecord[]> }
+    >();
+    for (const [metric, ids] of Object.entries(members ?? {})) {
+      const all = ids.map((id) => byId.get(id)!);
+      index.set(metric, { all, byOwner: groupRecords(all, 'ownerId') });
+    }
+    return (metric: string, id = ownerId) => {
+      const match = index.get(metric);
+      return (id ? match?.byOwner.get(id) : match?.all) ?? [];
+    };
+  }
+  const leadGroup = groups(leadRows, leads.members);
+  const companyGroup = groups(companyRows, companies.members);
+  const dealGroup = groups(dealRows, opportunities.members);
   const totals = (records: CrmRecord[], weighted = false): Row =>
     records.reduce<Row>((sum, r) => {
       const currency = toText(r.currency);
@@ -159,31 +279,21 @@ export async function dashboard(
         ['sales-representative', 'sales-manager'].includes(toText(r)),
       ),
   );
-  const sellers = await Promise.all(
-    users.map(async (u) => {
-      const [l, a, o, act] = await Promise.all(
-        (['leads', 'companies', 'opportunities', 'tasks'] as const).map(
-          (entity) =>
-            statistics(service, actor, entity, { ownerId: toText(u.id) }),
-        ),
-      );
-      return {
-        id: u.id,
-        name: u.name,
-        pipeline: (o.metrics as Row).pipeline,
-        wonThisMonth: (o.metrics as Row).wonThisMonth,
-        uncontacted: (l.metrics as Row).uncontacted,
-        staleLeads: (l.metrics as Row).stale,
-        staleCompanies: (a.metrics as Row).stale,
-        staleOpportunities: (o.metrics as Row).stale,
-        overdueTasks: (act.metrics as Row).overdueTasks,
-      };
-    }),
-  );
-  // The reader's own leads, or the team's, as the deals are.
-  const allLeads = (await allRecords(service, actor, 'leads')).filter(
-    (r) => !ownerId || r.ownerId === ownerId,
-  );
+  const sellers = users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    pipeline: totals(dealGroup('open', toText(u.id))),
+    wonThisMonth: totals(dealGroup('wonThisMonth', toText(u.id))),
+    uncontacted: leadGroup('uncontacted', toText(u.id)).length,
+    staleLeads: leadGroup('stale', toText(u.id)).length,
+    staleCompanies: companyGroup('stale', toText(u.id)).length,
+    staleOpportunities: dealGroup('stale', toText(u.id)).length,
+    overdueTasks: overdueByOwner.get(u.id) ?? 0,
+  }));
+  const eligible = allLeads.filter((r) => r.status !== 'invalid').length;
+  const decided = deals.filter(
+    (r) => r.stage === 'won' || r.stage === 'lost',
+  ).length;
   const wonDeals = deals.filter((r) => r.stage === 'won');
   const sources = [...new Set(allLeads.map((r) => toText(r.source)))].map(
     (source) => {
@@ -231,6 +341,8 @@ export async function dashboard(
     timeZone: settings.timeZone,
     deals,
     sellers: users,
+    ownerId,
+    tasks: completed,
     now,
   });
 
@@ -241,26 +353,26 @@ export async function dashboard(
     overdue: overdueList,
     approvals: approvalList,
     attention: {
-      uncontacted: leadMetrics.uncontacted,
-      staleLeads: leadMetrics.stale,
+      uncontacted: leadGroup('uncontacted').length,
+      staleLeads: leadGroup('stale').length,
       pooledLeads,
-      staleCompanies: companyMetrics.stale,
-      staleOpportunities: dealMetrics.stale,
-      noContacts: companyMetrics.noContacts,
-      missingContact: contactMetrics.missingContact,
-      closingSoon: dealMetrics.closingSoon,
-      overdueOpportunities: dealMetrics.overdueOpportunities,
+      staleCompanies: companyGroup('stale').length,
+      staleOpportunities: dealGroup('stale').length,
+      noContacts: companyGroup('noContacts').length,
+      missingContact: Number(missingCount?.n ?? 0),
+      closingSoon: dealGroup('closingSoon').length,
+      overdueOpportunities: dealGroup('overdueOpportunities').length,
       toSubmit: approvalMetrics.toSubmit,
     },
     business: {
-      newLeads: leadMetrics.newThisMonth,
-      convertedLeads: leadMetrics.convertedThisMonth,
-      pipeline: dealMetrics.pipeline,
-      weighted: dealMetrics.weighted,
-      wonThisMonth: dealMetrics.wonThisMonth,
-      churnedThisMonth: companyMetrics.churnedThisMonth,
-      newCompanies: companyMetrics.newThisMonth,
-      completedThisMonth: taskMetrics.completedThisMonth,
+      newLeads: leadGroup('newThisMonth').length,
+      convertedLeads: leadGroup('convertedThisMonth').length,
+      pipeline: totals(dealGroup('open')),
+      weighted: totals(dealGroup('open'), true),
+      wonThisMonth: totals(dealGroup('wonThisMonth')),
+      churnedThisMonth: companyGroup('churnedThisMonth').length,
+      newCompanies: companyGroup('newThisMonth').length,
+      completedThisMonth,
       approvedThisMonth: approvalMetrics.approvedThisMonth,
       rejectedThisMonth: approvalMetrics.rejectedThisMonth,
       approvalRate: approvalMetrics.approvalRate,
@@ -268,10 +380,12 @@ export async function dashboard(
     // Whole-history ratios and standing counts, kept apart from the
     // month's numbers.
     overall: {
-      conversionRate: leadMetrics.conversionRate,
-      winRate: dealMetrics.winRate,
-      customers: companyMetrics.customers,
-      companies: companyMetrics.total,
+      conversionRate: eligible
+        ? allLeads.filter((r) => r.status === 'converted').length / eligible
+        : null,
+      winRate: decided ? wonDeals.length / decided : null,
+      customers: companyGroup('customers').length,
+      companies: companyRows.filter(inScope).length,
     },
     funnel,
     sellers,

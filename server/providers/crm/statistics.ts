@@ -5,6 +5,7 @@ import {
   probabilities,
   toText,
   type CrmRecord,
+  type CrmSettings,
   type Entity,
 } from './schema.js';
 import { lastExchanges, upcomingTasks } from './exchanges.js';
@@ -63,23 +64,31 @@ export async function statistics(
   actor: Actor,
   entity: Entity,
   options: ListOptions,
-): Promise<Row> {
-  const records = await allRecords(service, actor, entity, {
-    ...options,
-    from: undefined,
-    to: undefined,
+  snapshot?: {
+    records: CrmRecord[];
+    settings: CrmSettings;
+    now: Date;
+    contactCompanies: Set<unknown>;
+    opportunities: CrmRecord[];
+  },
+) {
+  const records =
+    snapshot?.records ??
+    (await allRecords(service, actor, entity, {
+      ...options,
+      from: undefined,
+      to: undefined,
+    }));
+  const settings = snapshot?.settings ?? (await service.settings());
+  const now = snapshot?.now ?? new Date();
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: settings.timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   });
-  const settings = await service.settings();
-  const now = new Date();
   const date = (value: unknown): string =>
-    value
-      ? new Intl.DateTimeFormat('en-CA', {
-          timeZone: settings.timeZone,
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        }).format(new Date(toText(value)))
-      : '';
+    value ? formatter.format(new Date(toText(value))) : '';
   const today = date(now);
   const total: Row = { total: records.length };
   let members: Record<string, string[]> | undefined;
@@ -158,8 +167,14 @@ export async function statistics(
     Math.max(exchanges.get(r.id) ?? 0, +new Date(r.createdAt));
 
   if (entity === 'companies') {
-    const contacts = await allRecords(service, actor, 'contacts');
-    const opportunities = await allRecords(service, actor, 'opportunities');
+    const contactCompanies =
+      snapshot?.contactCompanies ??
+      new Set(
+        (await allRecords(service, actor, 'contacts')).map((c) => c.companyId),
+      );
+    const opportunities =
+      snapshot?.opportunities ??
+      (await allRecords(service, actor, 'opportunities'));
     const openStages = new Set([
       'contact',
       'qualification',
@@ -176,15 +191,16 @@ export async function statistics(
         r.status !== 'churned' &&
         +now - lastExchangeAt(r) > settings.staleDays * 86400000,
     );
-    const noContacts = records.filter(
-      (r) => !contacts.some((c) => c.companyId === r.id),
+    const noContacts = records.filter((r) => !contactCompanies.has(r.id));
+    const openCompanies = new Set(
+      opportunities
+        .filter((o) => openStages.has(toText(o.stage)))
+        .map((o) => o.companyId),
     );
     const noOpenOpportunity = records.filter(
       (r) =>
         ['qualified', 'customer'].includes(toText(r.status)) &&
-        !opportunities.some(
-          (o) => o.companyId === r.id && openStages.has(toText(o.stage)),
-        ),
+        !openCompanies.has(r.id),
     );
     const newThisMonth = records.filter((r) => inMonth(r.createdAt));
     const customers = records.filter((r) => r.status === 'customer');
@@ -192,28 +208,21 @@ export async function statistics(
     // month. The move is read from history, since the record keeps no date
     // for it; only the churned companies are looked up.
     const churned = records.filter((r) => r.status === 'churned');
-    const churnedThisMonth: CrmRecord[] = [];
-    for (let offset = 0; offset < churned.length; offset += 400) {
-      const slice = churned.slice(offset, offset + 400);
-      const moves = await service.database
-        .query()
-        .selectFrom('crmHistory')
-        .select(['recordId', 'createdAt'])
-        .where('entity', '=', 'companies')
-        .where('action', '=', 'status')
-        .where('toValue', '=', 'churned')
-        .where(
-          'recordId',
-          'in',
-          slice.map((r) => r.id),
-        )
-        .orderBy('createdAt', 'desc')
-        .execute();
-      for (const r of slice) {
-        const latest = moves.find((m) => m.recordId === r.id);
-        if (latest && inMonth(latest.createdAt)) churnedThisMonth.push(r);
-      }
-    }
+    const moves = churned.length
+      ? await service.database
+          .query()
+          .selectFrom('crmHistory')
+          .select((eb) => ['recordId', eb.fn.max('createdAt').as('lastMove')])
+          .where('entity', '=', 'companies')
+          .where('action', '=', 'status')
+          .where('toValue', '=', 'churned')
+          .groupBy('recordId')
+          .execute()
+      : [];
+    const recent = new Set(
+      moves.filter((m) => inMonth(m.lastMove)).map((m) => m.recordId),
+    );
+    const churnedThisMonth = churned.filter((r) => recent.has(r.id));
     // Card order: how big the book is, what needs doing, which way it moves.
     // newThisMonth is not a card; the churn card quotes it in its note.
     Object.assign(total, {

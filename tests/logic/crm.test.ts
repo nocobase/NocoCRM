@@ -3584,6 +3584,15 @@ describe('CRM API security and domain rules', () => {
     // The workspace counts risks with the list pages' rules and lists the
     // reader's own planned tasks.
     const board = await dashboard(service, actor('rep'), {});
+    const team = await dashboard(service, actor('rep'), { scope: 'team' });
+    expect(team.sellers).toEqual(board.sellers);
+    expect((team.sellers as Row[]).find((s) => s.id === 'rep')).toMatchObject({
+      pipeline: (board.business as Row).pipeline,
+      staleLeads: (board.attention as Row).staleLeads,
+      staleCompanies: (board.attention as Row).staleCompanies,
+      staleOpportunities: (board.attention as Row).staleOpportunities,
+      uncontacted: (board.attention as Row).uncontacted,
+    });
     expect(board.attention).toMatchObject({ overdueOpportunities: 0 });
     expect(board.business).toMatchObject({ pipeline: { CNY: 1000 } });
     expect((board.today as { total: number }).total).toBe(0);

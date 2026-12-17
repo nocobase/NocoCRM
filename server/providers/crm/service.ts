@@ -788,11 +788,11 @@ export class CrmService {
   // The records of one object this actor may read that match the list
   // filters, as a query still to be ordered and paged: the list and the
   // summary read the same rows.
-  private async filtered(
+  async filtered(
     actor: Actor,
     entity: Entity,
     options: ListOptions,
-    query: QueryAdapter,
+    query: QueryAdapter = this.database.query(),
   ) {
     const access = await conditions(actor, entity, 'read');
     const fields = outputFields(entity, access);
