@@ -794,17 +794,17 @@ export function registerWorkspaceRoutes(
     }),
     apiValidator('param', z.object({ entryId: z.string().min(1).max(64) })),
     async (c) => {
-      const conversationId = await runConversationOf(app, c.get('auth'));
-      if (!conversationId || !app.container.has(agentsToken))
-        return c.json({ data: { shown: false } });
-      await showSuggestion(
-        app.container.resolve(agentsToken),
+      const shown = await showSuggestion(
         service,
         c.get('actor'),
         c.req.valid('param').entryId,
-        conversationId,
+        async () => {
+          const conversationId = await runConversationOf(app, c.get('auth'));
+          if (!conversationId || !app.container.has(agentsToken)) return;
+          return { agents: app.container.resolve(agentsToken), conversationId };
+        },
       );
-      return c.json({ data: { shown: true } });
+      return c.json({ data: { shown } });
     },
   );
 

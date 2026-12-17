@@ -2,6 +2,7 @@ import { objectNames } from '../../routes/schemas/records.js';
 import type { Row } from '@nocobase/db';
 import { fixtureId, type Fixture } from './fixtures.js';
 import { QUALITY_ENTITIES, editorsOf, readersOf } from './identities.js';
+import { scanRecords } from './scan-records.js';
 import { relatedRows } from './related.js';
 import type { QualityManifest, QualityState } from './seed.js';
 
@@ -41,7 +42,7 @@ export function bindRelated(
     collection: 'crmLeads',
     disk: 'local',
     entity: 'leads',
-    list: 'leads',
+    list: 'overdue',
     agent: 'assistant',
     key: 'crm-sales-representative',
     entryId: fixtureId('evaluation-leads'),
@@ -67,6 +68,11 @@ export function bindRelated(
     messageId: fixtureId('message-' + rep),
   };
   paths['POST /api/leads/{leadId}/claim'] = { leadId: scenarioId('pool') };
+  // Showing a card only needs read access. Use a private preparation so
+  // the second representative can read the task but cannot see its card.
+  paths['POST /api/decisions/{entryId}/show'] = {
+    entryId: fixtureId('evaluation-tasks'),
+  };
   paths['/api/tasks/{taskId}/preparations/*'] = {
     entryId: fixtureId('evaluation-tasks'),
   };
@@ -78,13 +84,23 @@ export function bindRelated(
       approvalId: scenarioId(action.startsWith('review') ? 'approve' : action),
       entryId: fixtureId('evaluation-approvals'),
     };
+  // Approving an application also closes its review. Dismiss a separate
+  // suggestion before its applicant withdraws the application.
+  paths['POST /api/approvals/{approvalId}/reviews/{entryId}/decide'] = {
+    approvalId: scenarioId('withdraw'),
+    entryId: fixtureId('review-dismiss'),
+    decision: 'dismiss',
+  };
   for (const entity of QUALITY_ENTITIES) {
     const param = objectNames[entity].param;
     const spare = state.spares?.[rep]?.[entity];
     if (spare) paths[`DELETE /api/${entity}/{${param}}`] = { [param]: spare };
   }
 
-  for (const { table, row, marker } of relatedRows(state, extras)) {
+  for (const { table, row, marker } of [
+    ...relatedRows(state, extras),
+    ...scanRecords(state),
+  ]) {
     const { id } = row;
     (entities[table] ??= []).push({ id, ...relationships(row) });
     function protect(
@@ -159,6 +175,8 @@ export function bindRelated(
         protect(admin, [], '/api/mail/management/accounts', 'record-action', [
           'GET /api/mail/management/*',
           'GET /api/mail/settings/accounts*',
+          'GET /api/mail/settings/submissions',
+          'GET /api/mail/settings/syncRuns',
         ]);
         break;
       case 'mailMessages':
@@ -175,10 +193,56 @@ export function bindRelated(
           ['GET /api/mail/management/*'],
         );
         break;
+      case 'apikey': {
+        if (
+          row.referenceId === state.identities[rep] ||
+          row.referenceId === state.identities.member
+        ) {
+          const owner =
+            row.referenceId === state.identities[rep] ? repOnly : ['member'];
+          protect(owner, owner, '/api/apiKeys');
+          protect(admin, admin, '/api/apiKeys/members', 'record-action', [
+            '/api/apiKeys/members*',
+          ]);
+        } else {
+          protect(admin, admin, '/api/systemApiKeys', 'record-action');
+        }
+        break;
+      }
+      case 'crmFiles':
+        protect(repOnly, [], `/api/attachments/${id}/content`);
+        break;
+      case 'agChatAttachments':
+        protect(repOnly, repOnly, `/api/agents/chatAttachments/${id}/content`);
+        break;
+      case 'crmPlans':
+        protect(repOnly, repOnly, `/api/plans/${id}`);
+        break;
+      case 'mailLabels':
+        protect(repOnly, repOnly, '/api/mail/labels');
+        break;
+      case 'mailTemplates':
+        protect(repOnly, repOnly, '/api/mail/templates');
+        break;
+      case 'mailSyncRuns':
+        protect(repOnly, [], `/api/mail/syncRuns/${id}`);
+        protect(admin, [], '/api/mail/settings/syncRuns', 'record-action', [
+          'GET /api/mail/settings/syncRuns',
+        ]);
+        break;
       case 'crmWaNumbers':
         protect(readers, [], '/api/whatsapp/numbers', 'record-action');
         break;
       case 'crmWaConversations':
+        // Linking edits the original contact and the destination lead, both
+        // owned by the representative in this scan.
+        protect(
+          readers,
+          editorsOf(rep, 'contacts'),
+          `/api/whatsapp/conversations/${id}`,
+          'record-action',
+          ['POST /api/whatsapp/conversations/{conversationId}/link'],
+        );
         protect(
           readers,
           readers,

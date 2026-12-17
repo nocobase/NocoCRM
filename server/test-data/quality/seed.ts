@@ -60,6 +60,8 @@ import {
   declarations,
   conditions as operationConditions,
 } from './declarations.js';
+import { insertScanRecords, scanRecords, serviceId } from './scan-records.js';
+import { bindScan } from './scan-bindings.js';
 import { bindRelated, relationships } from './bindings.js';
 export { qualityValues, qualityMarker } from './fixtures.js';
 
@@ -68,6 +70,7 @@ export const QUALITY_MARKER = 'quality-dataset-v1';
 /** What the marker row keeps: the ids the generator created. */
 export interface QualityState {
   extended?: boolean;
+  scanRecords?: boolean;
   version: 1;
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
@@ -113,7 +116,7 @@ export interface QualityManifest {
   bindings: {
     values: Record<string, string>;
     writes: Record<string, string>;
-    paths: Record<string, Record<string, string>>;
+    paths: Record<string, Record<string, unknown>>;
   };
   counts: Record<string, number>;
   declarations: typeof declarations;
@@ -167,6 +170,7 @@ export async function assertQualityIsolation(
   const people = state
     ? [
         ...Object.values(state.identities),
+        ...(state.scanRecords ? [serviceId] : []),
         ...state.disposable.flatMap((person) =>
           person.targetId ? [person.id, person.targetId] : [person.id],
         ),
@@ -216,8 +220,23 @@ export async function assertQualityIsolation(
       );
   }
   const linked = state?.extended ? relatedRows(state, extra) : [];
-  for (const table of relatedTables) {
-    const ids = linked.filter((r) => r.table === table).map((r) => r.row.id);
+  const scan = state?.scanRecords ? scanRecords(state) : [];
+  for (const table of [
+    ...relatedTables,
+    'mailIdentities',
+    'mailSignatures',
+    'mailLabels',
+    'mailTemplates',
+    'mailSyncRuns',
+    'agChatAttachments',
+    'agConversationLinks',
+    'agRunners',
+    'apikey',
+    'userInvitations',
+  ]) {
+    const ids = [...linked, ...scan]
+      .filter((r) => r.table === table)
+      .map((r) => r.row.id);
     const rows = await query
       .selectFrom(table)
       .select('id')
@@ -368,21 +387,32 @@ async function populate(
   );
   const state =
     existing ?? (await generate(app, runtime, connection, password));
-  const extras = scenarios(state);
-  for (const fixture of extras)
-    await insertRecord(connection, runtime, fixture);
-  const { query } = connection;
-  for (const { table, row } of relatedRows(state, extras))
-    await query.insertInto(table).values(row).execute();
-  await query
-    .insertInto('mailMessageFolders')
-    .values({
-      accountId: fixtureId('mailbox'),
-      messageId: fixtureId('mail'),
-      providerFolderId: 'INBOX',
-    })
+  if (!state.extended) {
+    const extras = scenarios(state);
+    for (const fixture of extras)
+      await insertRecord(connection, runtime, fixture);
+    const { query } = connection;
+    for (const { table, row } of relatedRows(state, extras))
+      await query.insertInto(table).values(row).execute();
+    await query
+      .insertInto('mailMessageFolders')
+      .values({
+        accountId: fixtureId('mailbox'),
+        messageId: fixtureId('mail'),
+        providerFolderId: 'INBOX',
+      })
+      .execute();
+    state.extended = true;
+  }
+  await insertScanRecords(app, connection, state, password);
+  await connection.query
+    .updateTable('crmLeads')
+    .set({ email: 'merge@example.test' })
+    .where('id', '=', state.records.otherRepresentative.leads!)
+    .where('email', 'is', null)
     .execute();
-  state.extended = true;
+  state.scanRecords = true;
+  const { query } = connection;
   const marker = {
     value: JSON.stringify(state),
     updatedAt: new Date(timestamp),
@@ -662,6 +692,10 @@ async function manifestOf(
     ...relationships(row),
   }));
   bindRelated(state, extras, bindings, entities, protectedRecords);
+  bindScan(state, bindings);
+  const revision = app.config.revisions?.().store;
+  if (revision !== undefined)
+    bindings.paths['PATCH /api/config'].expectedRevision = revision;
   return {
     seed: QUALITY_SEED,
     counts: {},
@@ -699,7 +733,7 @@ export async function seedQualityData(
   const crm = app.container.resolve(crmToken);
   const existing = await readState(crm);
   await assertQualityIsolation(crm, existing);
-  const state = existing?.extended
+  const state = existing?.scanRecords
     ? existing
     : await crm.database.transaction((connection) =>
         populate(app, connection, password, existing),
@@ -716,7 +750,7 @@ export async function seedQualityData(
     seed: QUALITY_SEED,
     digest: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
     durationMs: Math.round(performance.now() - started),
-    reused: Boolean(existing?.extended),
+    reused: Boolean(existing?.scanRecords),
     counts,
     manifest,
   };

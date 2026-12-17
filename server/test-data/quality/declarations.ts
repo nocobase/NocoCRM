@@ -1,3 +1,4 @@
+import { scanConditions } from './conditions.js';
 // Operations without a business action (including sign-in alone). Put specific
 // exceptions before a broader plugin prefix. These describe access, never grant it.
 export const declarations = [
@@ -217,6 +218,35 @@ export const declarations = [
       "Ends the caller's own session; sent only by its dedicated disposable identity",
   },
   {
+    on: [
+      'GET /api/auth/get-session',
+      'POST /api/auth/get-session',
+      'GET /api/auth/ok',
+      'POST /api/auth/is-username-available',
+      'POST /api/auth/sign-in/email',
+      'POST /api/auth/sign-in/username',
+    ],
+    access: 'public',
+    reason: 'Better Auth documents these probes without credentials.',
+  },
+  {
+    on: [
+      'GET /api/auth/list-sessions',
+      'GET /api/auth/list-accounts',
+      'GET /api/auth/api-key/list',
+      'GET /api/auth/api-key/get',
+      'POST /api/auth/api-key/update',
+      'POST /api/auth/api-key/delete',
+      'POST /api/auth/verify-password',
+      'POST /api/auth/change-password',
+      'POST /api/auth/revoke-sessions',
+      'POST /api/auth/revoke-other-sessions',
+    ],
+    access: 'signed-in',
+    reason:
+      'Session and account operations apply only to the caller. Invalidating writes use disposable sessions.',
+  },
+  {
     on: ['/api/auth/*'],
     access: 'external',
     reason:
@@ -309,9 +339,15 @@ export const declarations = [
     access: 'signed-in',
     reason: 'CLI and runner downloads any signed-in person may fetch',
   },
+  {
+    on: ['GET /api/agents/runAgents'],
+    access: 'own',
+    reason: 'Only runs the caller can see on the selected subject.',
+  },
   { on: ['/api/agents*'], action: 'settings:agents/manage' },
 ];
 export const conditions = [
+  ...scanConditions,
   {
     on: [
       'PUT /api/whatsapp/numbers/{numberId}',

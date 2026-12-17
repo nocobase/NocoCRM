@@ -159,12 +159,13 @@ export async function deliverSignalCheck(
 // for its approver, a preparation for the task's people), and only the
 // record's latest; the agent is not woken, having asked.
 export async function showSuggestion(
-  agents: Agents,
   service: CrmService,
   actor: Actor,
   entryId: string,
-  conversationId: string,
-): Promise<{ entity: string; recordId: string }> {
+  destination: () => Promise<
+    { agents: Agents; conversationId: string } | undefined
+  >,
+): Promise<boolean> {
   const row = await service.database
     .query()
     .selectFrom('crmHistory')
@@ -185,10 +186,14 @@ export async function showSuggestion(
   if (!entry) throw new CrmError('notFound', 404);
   // Redone or followed up since: the latest card is the one to show.
   if (entry.id !== entryId) throw new CrmError('evaluationDecided', 409);
+  // Each latest reader checks both the collection grant and the record
+  // scope. A missing run must never short-circuit these checks.
+  const target = await destination();
+  if (!target) return false;
+  const { agents, conversationId } = target;
   // Already in this conversation (its agent's work told it, or shown
   // before): one card per suggestion.
-  if (await inConversation(service, conversationId, entryId))
-    return { entity, recordId };
+  if (await inConversation(service, conversationId, entryId)) return true;
   const title = await titleFor(service, entity as Entity, recordId);
   await agents.tx.run((tx) =>
     agents.conversations.deliver(tx, conversationId, {
@@ -200,7 +205,7 @@ export async function showSuggestion(
       },
     }),
   );
-  return { entity, recordId };
+  return true;
 }
 
 // Whether a conversation already shows a suggestion's card: a notice of the

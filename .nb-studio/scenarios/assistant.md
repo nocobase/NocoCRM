@@ -20,6 +20,12 @@ function: AI assistant
     "expected": "The assistant's answer appears in the conversation for that record."
   },
   {
+    "key": "assistant.suggestion-access",
+    "title": "Ask Sales Expert to show an existing suggestion",
+    "expected": "Only a reader with access to the record and its suggestion can see the card. Other users are denied access even when no conversation is running.",
+    "permission": true
+  },
+  {
     "key": "assistant.rename",
     "title": "Rename a conversation",
     "expected": "The conversation list shows the new title."
