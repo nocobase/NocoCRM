@@ -335,62 +335,55 @@ export function VerdictPanel({
   const decider = meta.users.find((u) => u.id === entry.ai.decidedById)?.name;
   // What accepting all of it does, step by step, for its hover.
   const describeAcceptance = () => {
+    if (!verdict) return [];
     const taskName =
       toText(plan.name ?? '').trim() ||
       toText(existing?.name ?? '') ||
       toText(verdict?.nextStep?.subject ?? '');
-    const keptContacts =
-      verdict && isDeal(verdict)
-        ? (verdict.contacts?.length ?? 0) - contactsOff.size
-        : 0;
-    const willDo: string[] = verdict
-      ? [
-          unwrittenCount > 0 &&
-            text(
-              entity === 'leads'
-                ? 'evaluation.will.write'
-                : 'evaluation.will.writeCompany',
-              { count: unwrittenCount },
-            ),
-          emailsNext(verdict) &&
-            (canMail
-              ? text('evaluation.will.send', {
-                  subject: verdict.email?.subject ?? '',
-                })
-              : text('evaluation.will.sendYourself')),
-          planning &&
-            (existing
-              ? reporting
-                ? text('evaluation.will.report', { name: taskName })
-                : overdue
-                  ? text('evaluation.will.reschedule', { name: taskName })
-                  : unchanged
-                    ? null
-                    : text('evaluation.will.update', { name: taskName })
-              : text('evaluation.will.plan', { name: taskName })),
-          verdict.recommendation === 'nurture' &&
-            text('evaluation.will.nurture'),
-          verdict.recommendation === 'invalid' &&
-            text('evaluation.will.invalid'),
-          verdict.recommendation === 'convert' &&
-            text('evaluation.will.convert'),
-          isDeal(verdict) &&
-            verdict.recommendation === 'advance' &&
-            verdict.stage &&
-            text('evaluation.will.stage', {
-              stage: text(`options.${verdict.stage}`),
-            }),
-          verdict.recommendation === 'pause' && text('evaluation.will.pause'),
-          verdict.recommendation === 'lose' && text('evaluation.will.lose'),
-          keptContacts > 0 &&
-            text('evaluation.will.contacts', { count: keptContacts }),
-          submitting.length > 0 &&
-            text('evaluation.will.approvals', { count: submitting.length }),
-          text('evaluation.will.mark'),
-        ].filter((step): step is string => Boolean(step))
-      : [];
-    return willDo;
+    const keptContacts = isDeal(verdict)
+      ? (verdict.contacts?.length ?? 0) - contactsOff.size
+      : 0;
+    const taskAction = () => {
+      const options = { name: taskName };
+      if (!existing) return text('evaluation.will.plan', options);
+      if (reporting) return text('evaluation.will.report', options);
+      if (overdue) return text('evaluation.will.reschedule', options);
+      return unchanged ? null : text('evaluation.will.update', options);
+    };
+    return [
+      unwrittenCount > 0 &&
+        text(
+          entity === 'leads'
+            ? 'evaluation.will.write'
+            : 'evaluation.will.writeCompany',
+          { count: unwrittenCount },
+        ),
+      emailsNext(verdict) &&
+        (canMail
+          ? text('evaluation.will.send', {
+              subject: verdict.email?.subject ?? '',
+            })
+          : text('evaluation.will.sendYourself')),
+      planning && taskAction(),
+      verdict.recommendation === 'nurture' && text('evaluation.will.nurture'),
+      verdict.recommendation === 'invalid' && text('evaluation.will.invalid'),
+      verdict.recommendation === 'convert' && text('evaluation.will.convert'),
+      isDeal(verdict) &&
+        verdict.recommendation === 'advance' &&
+        verdict.stage &&
+        text('evaluation.will.stage', {
+          stage: text(`options.${verdict.stage}`),
+        }),
+      verdict.recommendation === 'pause' && text('evaluation.will.pause'),
+      verdict.recommendation === 'lose' && text('evaluation.will.lose'),
+      keptContacts > 0 &&
+        text('evaluation.will.contacts', { count: keptContacts }),
+      submitting.length > 0 &&
+        text('evaluation.will.approvals', { count: submitting.length }),
+      text('evaluation.will.mark'),
+    ].filter((step): step is string => Boolean(step));
   };
+
   // What started a follow-up the system began, said on the card.
   const startedBy = entry.ai.trigger
     ? entry.ai.decidedApprovals?.length

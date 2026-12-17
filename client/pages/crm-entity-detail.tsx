@@ -451,62 +451,70 @@ function useDetailLayout({ entity, id }: DetailProps) {
       tabSlug,
       tabs.map(([name]) => name),
     ) ?? tabs[0][0];
-  const blockerEntries = Object.entries(detail.blockers ?? {}).filter(
-    ([, n]) => Number(n) > 0,
-  ) as [Entity, number][];
-  // A company's tasks go the way a lead's do: those anchored only here
-  // are deleted with it, those also on a lead or opportunity are kept and
-  // unlinked. The dialog states both counts so nothing is a surprise.
-  const cascades = entity === 'companies' || entity === 'opportunities';
-  const otherAnchors = (a: Data): boolean =>
-    entity === 'companies'
-      ? Boolean(a.leadId || a.opportunityId)
-      : Boolean(a.leadId || a.companyId);
-  const cascadedTasks = cascades ? tasks.filter((a) => !otherAnchors(a)) : [];
-  const keptTasks = cascades ? tasks.filter(otherAnchors) : [];
-  const relatedInput: Data =
-    entity === 'companies'
-      ? { companyId: id }
-      : entity === 'contacts'
+  const deletionImpact = () => {
+    const blockerEntries = Object.entries(detail.blockers ?? {}).filter(
+      ([, n]) => Number(n) > 0,
+    ) as [Entity, number][];
+    // A company's tasks go the way a lead's do: those anchored only here
+    // are deleted with it, those also on a lead or opportunity are kept and
+    // unlinked. The dialog states both counts so nothing is a surprise.
+    const cascades = entity === 'companies' || entity === 'opportunities';
+    const otherAnchors = (a: Data): boolean =>
+      entity === 'companies'
+        ? Boolean(a.leadId || a.opportunityId)
+        : Boolean(a.leadId || a.companyId);
+    const cascadedTasks = cascades ? tasks.filter((a) => !otherAnchors(a)) : [];
+    const keptTasks = cascades ? tasks.filter(otherAnchors) : [];
+    return { blockerEntries, cascadedTasks, keptTasks };
+  };
+  const { blockerEntries, cascadedTasks, keptTasks } = deletionImpact();
+  const relatedRecords = () => {
+    const relatedInput: Data =
+      entity === 'companies'
+        ? { companyId: id }
+        : entity === 'contacts'
+          ? {
+              companyId: record.companyId,
+              contacts: [{ contactId: id, role: 'other' }],
+            }
+          : entity === 'opportunities'
+            ? { companyId: record.companyId, opportunityId: id }
+            : {};
+    // Where the Mail tab looks: a contact's address; a company's domain and
+    // its contacts' addresses; a deal's contacts' addresses (or, while it
+    // names none, its company's people). What is sent from the tab is logged
+    // as a task linked as one created here is.
+    const relatedContacts = rows(detail.related.contacts);
+    const dealContactIds = new Set(
+      rows(record.contacts).map((row) => toText(row.contactId)),
+    );
+    const mailTarget: MailTarget =
+      entity === 'companies'
         ? {
-            companyId: record.companyId,
-            contacts: [{ contactId: id, role: 'other' }],
+            addresses: emailsOf(relatedContacts),
+            domain: domainOf(record.website),
           }
         : entity === 'opportunities'
-          ? { companyId: record.companyId, opportunityId: id }
-          : {};
-  // Where the Mail tab looks: a contact's address; a company's domain and
-  // its contacts' addresses; a deal's contacts' addresses (or, while it
-  // names none, its company's people). What is sent from the tab is logged
-  // as a task linked as one created here is.
-  const relatedContacts = rows(detail.related.contacts);
-  const dealContactIds = new Set(
-    rows(record.contacts).map((row) => toText(row.contactId)),
-  );
-  const mailTarget: MailTarget =
-    entity === 'companies'
-      ? {
-          addresses: emailsOf(relatedContacts),
-          domain: domainOf(record.website),
-        }
-      : entity === 'opportunities'
-        ? {
-            addresses: emailsOf(
-              dealContactIds.size
-                ? relatedContacts.filter((c) =>
-                    dealContactIds.has(toText(c.id)),
-                  )
-                : relatedContacts,
-            ),
-          }
-        : { addresses: emailsOf([record]) };
+          ? {
+              addresses: emailsOf(
+                dealContactIds.size
+                  ? relatedContacts.filter((c) =>
+                      dealContactIds.has(toText(c.id)),
+                    )
+                  : relatedContacts,
+              ),
+            }
+          : { addresses: emailsOf([record]) };
+    return { relatedInput, dealContactIds, mailTarget };
+  };
+  const { relatedInput, dealContactIds, mailTarget } = relatedRecords();
   // What the active tab shows, in the right column.
   // Atop the particulars, where the AI stands on the record, opening it in
   // the timeline:
   // a deal's latest follow-up, or an approval's review for its approver
   // (approval-review.tsx), which advises only; the decision stays with the
   // approver.
-  const aiStatus =
+  const renderStatus = () =>
     entity === 'opportunities' ? (
       <EvaluationStatus
         entity='opportunities'
@@ -538,6 +546,145 @@ function useDetailLayout({ entity, id }: DetailProps) {
         }}
       />
     ) : undefined;
+
+  const historyTabContent = () => {
+    return (
+      <HistoryFeed
+        entity={entity}
+        id={id}
+        record={record}
+        initial={{
+          data: detail.history,
+          total: detail.historyTotal ?? detail.history.length,
+        }}
+        names={names}
+        statusKey={statusKey}
+        // A deal's AI follow-up is decided in its timeline, as a
+        // lead's: by whoever may edit it, while it is open.
+        editable={entity === 'opportunities' && editable && !closedDeal}
+        recordName={contextName}
+        focusId={focus?.id}
+        focusAt={focus?.at}
+        onOpenMail={
+          mailSetup.can
+            ? (sourceKey) => {
+                setMailFocus(sourceKey);
+                setTab('mail');
+              }
+            : undefined
+        }
+        onOpenWhatsApp={
+          meta?.whatsapp?.configured && mailEntity
+            ? () => setTab('whatsapp')
+            : undefined
+        }
+      />
+    );
+  };
+  const tasksContent = () => {
+    return (
+      <div className='space-y-3'>
+        <TabHeading
+          scope={text('tabScope.tasks', {
+            entity: text(`entity.${toText(entity)}`),
+          })}
+        >
+          {entity !== 'tasks' && Boolean(meta.permissions.tasks.create) && (
+            <Button
+              variant='contrast'
+              onClick={() =>
+                setForm({
+                  entity: 'tasks',
+                  initial: relatedInput,
+                  // The record's name and its company's, so the record
+                  // chip names what the task starts linked to.
+                  titles: { ...names, [id]: contextName ?? '' },
+                })
+              }
+            >
+              <Plus />
+              {text('newTask')}
+            </Button>
+          )}
+        </TabHeading>
+        {/* Drawn as the task list draws them. */}
+        <TaskCards
+          rows={tasks}
+          titles={{ ...names, ...moreTasks.titles }}
+          hasMore={moreTasks.hasMore}
+          loading={moreTasks.loading}
+          onLoad={() => void moreTasks.loadMore()}
+          failed={moreTasks.failed}
+          emptyText={text('noTasks')}
+          recordId={id}
+        />
+      </div>
+    );
+  };
+  const approvalsContent = () => {
+    return (
+      <div className='space-y-3'>
+        <TabHeading
+          scope={text('tabScope.approvals', {
+            entity: text('entity.opportunities'),
+          })}
+        >
+          {editable && Boolean(meta.permissions.approvals.create) && (
+            <Button
+              variant='contrast'
+              onClick={() =>
+                setForm({
+                  entity: 'approvals',
+                  initial: { opportunityId: id },
+                  // The deal's own name for its chip, as a new task's.
+                  titles: { ...names, [id]: contextName ?? '' },
+                })
+              }
+            >
+              <Plus />
+              {text('newApproval')}
+            </Button>
+          )}
+        </TabHeading>
+        {!approvals.length ? (
+          <p className={CARD_EMPTY}>{text('noRecords')}</p>
+        ) : (
+          <>
+            <ul className={CARD_LIST}>
+              {approvals.map((approval) => (
+                <ApprovalItem key={toText(approval.id)} approval={approval} />
+              ))}
+            </ul>
+            <AutoLoadMore
+              hasMore={moreApprovals.hasMore}
+              loading={moreApprovals.loading}
+              onLoad={() => void moreApprovals.loadMore()}
+              failed={moreApprovals.failed}
+            />
+          </>
+        )}
+      </div>
+    );
+  };
+  const mailContent = () => {
+    return (
+      <RecordMailPanel
+        target={mailTarget}
+        focus={mailFocus}
+        record={{ entity, id: toText(record.id) }}
+        scope={
+          entity === 'companies'
+            ? { kind: 'company', name: toText(record.name) }
+            : entity === 'opportunities'
+              ? {
+                  kind: 'opportunity',
+                  fromCompany: dealContactIds.size === 0,
+                }
+              : undefined
+        }
+      />
+    );
+  };
   const renderTab = (): ReactElement => {
     if (activeTab === 'whatsapp')
       return (
@@ -546,24 +693,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
           id={toText(record.id)}
         />
       );
-    if (activeTab === 'mail')
-      return (
-        <RecordMailPanel
-          target={mailTarget}
-          focus={mailFocus}
-          record={{ entity, id: toText(record.id) }}
-          scope={
-            entity === 'companies'
-              ? { kind: 'company', name: toText(record.name) }
-              : entity === 'opportunities'
-                ? {
-                    kind: 'opportunity',
-                    fromCompany: dealContactIds.size === 0,
-                  }
-                : undefined
-          }
-        />
-      );
+    if (activeTab === 'mail') return mailContent();
     if (activeTab === 'opportunityContacts')
       return (
         <OpportunityContacts
@@ -586,89 +716,8 @@ function useDetailLayout({ entity, id }: DetailProps) {
           }
         />
       );
-    if (activeTab === 'approvals')
-      return (
-        <div className='space-y-3'>
-          <TabHeading
-            scope={text('tabScope.approvals', {
-              entity: text('entity.opportunities'),
-            })}
-          >
-            {editable && Boolean(meta.permissions.approvals.create) && (
-              <Button
-                variant='contrast'
-                onClick={() =>
-                  setForm({
-                    entity: 'approvals',
-                    initial: { opportunityId: id },
-                    // The deal's own name for its chip, as a new task's.
-                    titles: { ...names, [id]: contextName ?? '' },
-                  })
-                }
-              >
-                <Plus />
-                {text('newApproval')}
-              </Button>
-            )}
-          </TabHeading>
-          {!approvals.length ? (
-            <p className={CARD_EMPTY}>{text('noRecords')}</p>
-          ) : (
-            <>
-              <ul className={CARD_LIST}>
-                {approvals.map((approval) => (
-                  <ApprovalItem key={toText(approval.id)} approval={approval} />
-                ))}
-              </ul>
-              <AutoLoadMore
-                hasMore={moreApprovals.hasMore}
-                loading={moreApprovals.loading}
-                onLoad={() => void moreApprovals.loadMore()}
-                failed={moreApprovals.failed}
-              />
-            </>
-          )}
-        </div>
-      );
-    if (activeTab === 'tasks')
-      return (
-        <div className='space-y-3'>
-          <TabHeading
-            scope={text('tabScope.tasks', {
-              entity: text(`entity.${toText(entity)}`),
-            })}
-          >
-            {entity !== 'tasks' && Boolean(meta.permissions.tasks.create) && (
-              <Button
-                variant='contrast'
-                onClick={() =>
-                  setForm({
-                    entity: 'tasks',
-                    initial: relatedInput,
-                    // The record's name and its company's, so the record
-                    // chip names what the task starts linked to.
-                    titles: { ...names, [id]: contextName ?? '' },
-                  })
-                }
-              >
-                <Plus />
-                {text('newTask')}
-              </Button>
-            )}
-          </TabHeading>
-          {/* Drawn as the task list draws them. */}
-          <TaskCards
-            rows={tasks}
-            titles={{ ...names, ...moreTasks.titles }}
-            hasMore={moreTasks.hasMore}
-            loading={moreTasks.loading}
-            onLoad={() => void moreTasks.loadMore()}
-            failed={moreTasks.failed}
-            emptyText={text('noTasks')}
-            recordId={id}
-          />
-        </div>
-      );
+    if (activeTab === 'approvals') return approvalsContent();
+    if (activeTab === 'tasks') return tasksContent();
     if (activeTab === 'attachments')
       return (
         <RecordAttachments
@@ -692,39 +741,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
           }
         />
       );
-    if (activeTab === 'historyTab')
-      return (
-        <HistoryFeed
-          entity={entity}
-          id={id}
-          record={record}
-          initial={{
-            data: detail.history,
-            total: detail.historyTotal ?? detail.history.length,
-          }}
-          names={names}
-          statusKey={statusKey}
-          // A deal's AI follow-up is decided in its timeline, as a
-          // lead's: by whoever may edit it, while it is open.
-          editable={entity === 'opportunities' && editable && !closedDeal}
-          recordName={contextName}
-          focusId={focus?.id}
-          focusAt={focus?.at}
-          onOpenMail={
-            mailSetup.can
-              ? (sourceKey) => {
-                  setMailFocus(sourceKey);
-                  setTab('mail');
-                }
-              : undefined
-          }
-          onOpenWhatsApp={
-            meta?.whatsapp?.configured && mailEntity
-              ? () => setTab('whatsapp')
-              : undefined
-          }
-        />
-      );
+    if (activeTab === 'historyTab') return historyTabContent();
     return (
       // A related list: name, status, owner, updated — with a create
       // button where this object can start one of them.
@@ -1163,7 +1180,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
         entity={entity}
         heading={heading}
         actions={actions.buttons}
-        status={aiStatus}
+        status={renderStatus()}
         tabBar={tabBar}
         notice={<ErrorNotice error={error ?? loadError} />}
         intro={intro}

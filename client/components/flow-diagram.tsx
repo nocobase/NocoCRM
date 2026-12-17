@@ -756,6 +756,195 @@ export function FlowDiagram({
   const height = layout
     ? Math.max(compact ? 240 : 320, layout.height * zoom + (compact ? 48 : 144))
     : 320;
+  const renderGraph = () => {
+    if (!nodes.length)
+      return (
+        <p role='status' className='p-4 text-sm text-muted-foreground'>
+          {t('flowDiagram.empty', { defaultValue: 'No states to display.' })}
+        </p>
+      );
+    if (failed)
+      return (
+        <p role='alert' className='p-4 text-sm text-destructive'>
+          {t('flowDiagram.failed', {
+            defaultValue: 'Unable to lay out this diagram.',
+          })}
+        </p>
+      );
+    if (!layout)
+      return (
+        <p role='status' className='p-4 text-sm text-muted-foreground'>
+          {t('flowDiagram.loading', { defaultValue: 'Laying out diagram…' })}
+        </p>
+      );
+    return (
+      <ReactFlow<DiagramNode, DiagramEdge>
+        key={autoHeight ? `${structure}:${width}:${zoom}` : structure}
+        proOptions={controls ? { hideAttribution: true } : undefined}
+        nodes={placedNodes}
+        edges={
+          revealedEdges.length
+            ? [...placedEdges, ...revealedEdges]
+            : placedEdges
+        }
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        fitView={expanded || !autoHeight}
+        fitViewOptions={{
+          padding: 0.08,
+          minZoom: initialMinZoom,
+          maxZoom: initialZoomLimit,
+        }}
+        defaultViewport={
+          autoHeight && !expanded
+            ? {
+                x: (width - layout.width * zoom) / 2,
+                y: (height - layout.height * zoom) / 2,
+                zoom,
+              }
+            : undefined
+        }
+        minZoom={0.1}
+        maxZoom={2}
+        zoomOnScroll={false}
+        preventScrolling={false}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        edgesReconnectable={false}
+        deleteKeyCode={null}
+        onNodeClick={(_, node) => onNodeClick?.(node.data.item)}
+        onNodeMouseEnter={(_, node) => setHovered(node.id)}
+        onNodeMouseLeave={() => setHovered(undefined)}
+        onEdgeClick={(_, edge) => {
+          const item = edges.find((candidate) => candidate.id === edge.id);
+          if (item) onEdgeClick?.(item);
+        }}
+        ariaLabelConfig={{
+          'controls.zoomIn.ariaLabel': t('flowDiagram.zoomIn'),
+          'controls.zoomOut.ariaLabel': t('flowDiagram.zoomOut'),
+          'controls.fitView.ariaLabel': t('flowDiagram.fitView', {
+            defaultValue: 'Fit to view',
+          }),
+          'node.a11yDescription.keyboardDisabled': t('flowDiagram.nodeHelp', {
+            defaultValue: 'Press Enter or Space to select a state.',
+          }),
+          'node.a11yDescription.default': t('flowDiagram.nodeHelp', {
+            defaultValue: 'Press Enter or Space to select a state.',
+          }),
+          'edge.a11yDescription.default': t('flowDiagram.edgeHelp', {
+            defaultValue: 'Press Enter or Space to select a transition.',
+          }),
+        }}
+      >
+        {!compact && <Background color='var(--border)' gap={24} size={1.5} />}
+        {!compact && (
+          <Panel position='top-left' className='pointer-events-none!'>
+            <div className='inline-flex items-center gap-3 rounded-lg border bg-card/95 px-3 py-2 text-xs text-muted-foreground shadow-xs'>
+              <span className='inline-flex items-center gap-1.5'>
+                <GitBranchIcon className='size-3.5' aria-hidden />
+                {t('flowDiagram.states', { defaultValue: 'States' })}
+                <span className='font-semibold text-foreground tabular-nums'>
+                  {nodes.filter((node) => !node.decorative).length}
+                </span>
+              </span>
+              <span className='h-3 w-px bg-border' aria-hidden />
+              <span>
+                {t('flowDiagram.transitions', {
+                  defaultValue: 'Transitions',
+                })}{' '}
+                <span className='font-semibold text-foreground tabular-nums'>
+                  {edges.filter((edge) => !edge.decorative).length}
+                </span>
+              </span>
+            </div>
+          </Panel>
+        )}
+        {!controls && <DiagramToolbar top={autoHeight} />}
+        {controls && (
+          <>
+            <Controls
+              fitViewOptions={{
+                padding: 0.08,
+                minZoom: initialMinZoom,
+                maxZoom: initialZoomLimit,
+              }}
+              showInteractive={false}
+              aria-label={t('flowDiagram.controls', {
+                defaultValue: 'Diagram controls',
+              })}
+            >
+              <ControlButton
+                type='button'
+                onClick={() => setExpanded((value) => !value)}
+                aria-label={t(
+                  expanded
+                    ? 'flowDiagram.exitFullscreen'
+                    : 'flowDiagram.fullscreen',
+                  {
+                    defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
+                  },
+                )}
+                title={t(
+                  expanded
+                    ? 'flowDiagram.exitFullscreen'
+                    : 'flowDiagram.fullscreen',
+                  {
+                    defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
+                  },
+                )}
+              >
+                {expanded ? <Shrink /> : <Expand />}
+              </ControlButton>
+            </Controls>
+            {expanded && (
+              <Panel position='top-right'>
+                <div className='flex items-center gap-3 rounded-lg border bg-card p-2 text-card-foreground shadow-sm'>
+                  <span className='text-xs text-muted-foreground'>
+                    {t('flowDiagram.escapeHint', {
+                      defaultValue: 'Press Escape to exit',
+                    })}
+                  </span>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => setExpanded(false)}
+                  >
+                    <X />
+                    {t('flowDiagram.exitFullscreen', {
+                      defaultValue: 'Exit fullscreen',
+                    })}
+                  </Button>
+                </div>
+              </Panel>
+            )}
+          </>
+        )}
+        {(expanded || showMiniMap) && (
+          <MiniMap<DiagramNode>
+            pannable
+            zoomable
+            ariaLabel={t('flowDiagram.minimap', {
+              defaultValue: 'Diagram overview',
+            })}
+            style={{ background: 'var(--card)' }}
+            nodeComponent={DiagramMiniMapNode}
+            nodeClassName={(node) =>
+              node.data.item.minimapShape === 'pill' ? 'minimap-pill' : ''
+            }
+            nodeColor={(node) =>
+              `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 18%, var(--card))`
+            }
+            nodeStrokeColor={(node) =>
+              `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 35%, var(--card))`
+            }
+            nodeStrokeWidth={2}
+            maskColor='color-mix(in srgb, var(--muted) 70%, transparent)'
+            className='max-w-[35%]'
+          />
+        )}
+      </ReactFlow>
+    );
+  };
   const canvas = (
     <div
       ref={containerRef}
@@ -801,187 +990,7 @@ export function FlowDiagram({
       )}
       style={{ ...(autoHeight && !expanded ? { height } : {}), ...style }}
     >
-      {!nodes.length ? (
-        <p role='status' className='p-4 text-sm text-muted-foreground'>
-          {t('flowDiagram.empty', { defaultValue: 'No states to display.' })}
-        </p>
-      ) : failed ? (
-        <p role='alert' className='p-4 text-sm text-destructive'>
-          {t('flowDiagram.failed', {
-            defaultValue: 'Unable to lay out this diagram.',
-          })}
-        </p>
-      ) : !layout ? (
-        <p role='status' className='p-4 text-sm text-muted-foreground'>
-          {t('flowDiagram.loading', { defaultValue: 'Laying out diagram…' })}
-        </p>
-      ) : (
-        <ReactFlow<DiagramNode, DiagramEdge>
-          key={autoHeight ? `${structure}:${width}:${zoom}` : structure}
-          proOptions={controls ? { hideAttribution: true } : undefined}
-          nodes={placedNodes}
-          edges={
-            revealedEdges.length
-              ? [...placedEdges, ...revealedEdges]
-              : placedEdges
-          }
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          fitView={expanded || !autoHeight}
-          fitViewOptions={{
-            padding: 0.08,
-            minZoom: initialMinZoom,
-            maxZoom: initialZoomLimit,
-          }}
-          defaultViewport={
-            autoHeight && !expanded
-              ? {
-                  x: (width - layout.width * zoom) / 2,
-                  y: (height - layout.height * zoom) / 2,
-                  zoom,
-                }
-              : undefined
-          }
-          minZoom={0.1}
-          maxZoom={2}
-          zoomOnScroll={false}
-          preventScrolling={false}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          edgesReconnectable={false}
-          deleteKeyCode={null}
-          onNodeClick={(_, node) => onNodeClick?.(node.data.item)}
-          onNodeMouseEnter={(_, node) => setHovered(node.id)}
-          onNodeMouseLeave={() => setHovered(undefined)}
-          onEdgeClick={(_, edge) => {
-            const item = edges.find((candidate) => candidate.id === edge.id);
-            if (item) onEdgeClick?.(item);
-          }}
-          ariaLabelConfig={{
-            'controls.zoomIn.ariaLabel': t('flowDiagram.zoomIn'),
-            'controls.zoomOut.ariaLabel': t('flowDiagram.zoomOut'),
-            'controls.fitView.ariaLabel': t('flowDiagram.fitView', {
-              defaultValue: 'Fit to view',
-            }),
-            'node.a11yDescription.keyboardDisabled': t('flowDiagram.nodeHelp', {
-              defaultValue: 'Press Enter or Space to select a state.',
-            }),
-            'node.a11yDescription.default': t('flowDiagram.nodeHelp', {
-              defaultValue: 'Press Enter or Space to select a state.',
-            }),
-            'edge.a11yDescription.default': t('flowDiagram.edgeHelp', {
-              defaultValue: 'Press Enter or Space to select a transition.',
-            }),
-          }}
-        >
-          {!compact && <Background color='var(--border)' gap={24} size={1.5} />}
-          {!compact && (
-            <Panel position='top-left' className='pointer-events-none!'>
-              <div className='inline-flex items-center gap-3 rounded-lg border bg-card/95 px-3 py-2 text-xs text-muted-foreground shadow-xs'>
-                <span className='inline-flex items-center gap-1.5'>
-                  <GitBranchIcon className='size-3.5' aria-hidden />
-                  {t('flowDiagram.states', { defaultValue: 'States' })}
-                  <span className='font-semibold text-foreground tabular-nums'>
-                    {nodes.filter((node) => !node.decorative).length}
-                  </span>
-                </span>
-                <span className='h-3 w-px bg-border' aria-hidden />
-                <span>
-                  {t('flowDiagram.transitions', {
-                    defaultValue: 'Transitions',
-                  })}{' '}
-                  <span className='font-semibold text-foreground tabular-nums'>
-                    {edges.filter((edge) => !edge.decorative).length}
-                  </span>
-                </span>
-              </div>
-            </Panel>
-          )}
-          {!controls && <DiagramToolbar top={autoHeight} />}
-          {controls && (
-            <>
-              <Controls
-                fitViewOptions={{
-                  padding: 0.08,
-                  minZoom: initialMinZoom,
-                  maxZoom: initialZoomLimit,
-                }}
-                showInteractive={false}
-                aria-label={t('flowDiagram.controls', {
-                  defaultValue: 'Diagram controls',
-                })}
-              >
-                <ControlButton
-                  type='button'
-                  onClick={() => setExpanded((value) => !value)}
-                  aria-label={t(
-                    expanded
-                      ? 'flowDiagram.exitFullscreen'
-                      : 'flowDiagram.fullscreen',
-                    {
-                      defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
-                    },
-                  )}
-                  title={t(
-                    expanded
-                      ? 'flowDiagram.exitFullscreen'
-                      : 'flowDiagram.fullscreen',
-                    {
-                      defaultValue: expanded ? 'Exit fullscreen' : 'Fullscreen',
-                    },
-                  )}
-                >
-                  {expanded ? <Shrink /> : <Expand />}
-                </ControlButton>
-              </Controls>
-              {expanded && (
-                <Panel position='top-right'>
-                  <div className='flex items-center gap-3 rounded-lg border bg-card p-2 text-card-foreground shadow-sm'>
-                    <span className='text-xs text-muted-foreground'>
-                      {t('flowDiagram.escapeHint', {
-                        defaultValue: 'Press Escape to exit',
-                      })}
-                    </span>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => setExpanded(false)}
-                    >
-                      <X />
-                      {t('flowDiagram.exitFullscreen', {
-                        defaultValue: 'Exit fullscreen',
-                      })}
-                    </Button>
-                  </div>
-                </Panel>
-              )}
-            </>
-          )}
-          {(expanded || showMiniMap) && (
-            <MiniMap<DiagramNode>
-              pannable
-              zoomable
-              ariaLabel={t('flowDiagram.minimap', {
-                defaultValue: 'Diagram overview',
-              })}
-              style={{ background: 'var(--card)' }}
-              nodeComponent={DiagramMiniMapNode}
-              nodeClassName={(node) =>
-                node.data.item.minimapShape === 'pill' ? 'minimap-pill' : ''
-              }
-              nodeColor={(node) =>
-                `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 18%, var(--card))`
-              }
-              nodeStrokeColor={(node) =>
-                `color-mix(in srgb, ${node.data.item.minimapColor ?? 'var(--muted-foreground)'} 35%, var(--card))`
-              }
-              nodeStrokeWidth={2}
-              maskColor='color-mix(in srgb, var(--muted) 70%, transparent)'
-              className='max-w-[35%]'
-            />
-          )}
-        </ReactFlow>
-      )}
+      {renderGraph()}
     </div>
   );
   return expanded ? <BodyPortal>{canvas}</BodyPortal> : canvas;

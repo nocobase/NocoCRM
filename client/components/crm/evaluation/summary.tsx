@@ -103,13 +103,12 @@ export function VerdictList({
       ) : null}
     </>
   );
-  const nextStep = () => (
-    <>
-      {planned ||
-      // An email is its own box below, headed with when it goes.
-      (verdict.nextStep?.type === 'email' && verdict.email) ? null : stepsNext(
-          verdict,
-        ) && verdict.nextStep ? (
+  const nextStep = () => {
+    // Planned work and email have their own sections.
+    if (planned || (verdict.nextStep?.type === 'email' && verdict.email))
+      return null;
+    if (stepsNext(verdict) && verdict.nextStep)
+      return (
         <Row label={text('evaluation.nextStep')}>
           {text(
             verdict.nextStep.type === 'email'
@@ -118,13 +117,16 @@ export function VerdictList({
           )}{' '}
           · {verdict.nextStep.subject} · {inDays(verdict.nextStep.inDays)}
         </Row>
-      ) : lead?.recommendation === 'invalid' && lead.invalidReason ? (
+      );
+    if (lead?.recommendation === 'invalid' && lead.invalidReason)
+      return (
         <Row label={text('fields.invalidReason')}>
           {text(`options.${lead.invalidReason}`)}
         </Row>
-      ) : lead?.recommendation === 'convert' && conversion ? (
-        conversion
-      ) : lead?.recommendation === 'convert' && lead.opportunity ? (
+      );
+    if (lead?.recommendation === 'convert' && conversion) return conversion;
+    if (lead?.recommendation === 'convert' && lead.opportunity)
+      return (
         <Row label={text('evaluation.opportunity')}>
           {lead.opportunity.name}
           {lead.opportunity.amount !== null
@@ -135,19 +137,25 @@ export function VerdictList({
               )}`
             : ''}
         </Row>
-      ) : lead?.recommendation === 'nurture' && lead.reviewInDays ? (
+      );
+    if (lead?.recommendation === 'nurture' && lead.reviewInDays)
+      return (
         <Row label={text('evaluation.review')}>{inDays(lead.reviewInDays)}</Row>
-      ) : deal?.recommendation === 'pause' && deal.resumeInDays ? (
+      );
+    if (deal?.recommendation === 'pause' && deal.resumeInDays)
+      return (
         <Row label={text('evaluation.deal.resume')}>
           {inDays(deal.resumeInDays)}
         </Row>
-      ) : deal?.recommendation === 'lose' && deal.revisitInDays ? (
+      );
+    if (deal?.recommendation === 'lose' && deal.revisitInDays)
+      return (
         <Row label={text('evaluation.deal.revisit')}>
           {inDays(deal.revisitInDays)}
         </Row>
-      ) : null}
-    </>
-  );
+      );
+    return null;
+  };
   const risks = () => (
     <>
       {deal?.recommendation === 'pause' && deal.pauseReason && (

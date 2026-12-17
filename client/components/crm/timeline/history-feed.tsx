@@ -406,6 +406,25 @@ function useTimeline({
     },
   };
 }
+
+function TimelineIcon({
+  event,
+  taskEvent,
+  approvalEvent,
+}: {
+  event: Data;
+  taskEvent: boolean;
+  approvalEvent: boolean;
+}): ReactElement {
+  const className = `size-3.5 ${event.action === 'ai' || event.action === 'signal' ? 'text-primary' : 'text-muted-foreground'}`;
+  if (taskEvent) return <SquareCheckBig className={className} />;
+  if (approvalEvent) return <ListChecks className={className} />;
+  if (contactsOnly(event)) return <UserRound className={className} />;
+  if (filesOnly(event)) return <Paperclip className={className} />;
+  const Icon = eventIcons[toText(event.action)] ?? PencilLine;
+  return <Icon className={className} />;
+}
+
 function TimelineEntry({
   event,
   index,
@@ -495,17 +514,6 @@ function TimelineEntry({
     (replyIds.length > 0 ||
       replyingTo === key ||
       (replyingTo !== undefined && replyIds.includes(replyingTo)));
-  // Every task entry carries the Tasks tab's icon,
-  // every approval entry the Approvals tab's.
-  const Icon = taskEvent
-    ? SquareCheckBig
-    : approvalEvent
-      ? ListChecks
-      : contactsOnly(event)
-        ? UserRound
-        : filesOnly(event)
-          ? Paperclip
-          : (eventIcons[toText(event.action)] ?? PencilLine);
   if (event.action === 'mailBefore')
     return (
       <EarlierMail
@@ -521,11 +529,11 @@ function TimelineEntry({
       <div className='group/comment relative flex min-h-[26px] items-center gap-3 text-sm'>
         {threaded ? <ThreadLine part='below' /> : null}
         {/* An entry is one line, never wrapped: what is
-                              long (a change's values, a comment's excerpt, a
-                              verdict) gives way instead, cut where the line
-                              ends. */}
+            long (a change's values, a comment's excerpt, a
+            verdict) gives way instead, cut where the line
+            ends. */}
         {/* Clipped at its end: on a narrow column (a
-                              drawer's) nothing runs into the time. */}
+            drawer's) nothing runs into the time. */}
         <span className='flex min-w-0 flex-1 items-center gap-x-1.5 overflow-hidden whitespace-nowrap'>
           {author()}
           {activity()}
@@ -533,7 +541,7 @@ function TimelineEntry({
           {changeSummary()}
         </span>
         {/* Reply for anyone; its author's edit and delete
-                              behind "…". */}
+            behind "…". */}
         {comment ? (
           <CommentActions
             id={key}
@@ -600,7 +608,7 @@ function TimelineEntry({
   const author = () => (
     <>
       {/* A comment's author by their initials, as
-                                each reply's under it. */}
+          each reply's under it. */}
       {comment ? (
         <CommentAvatar
           name={meta?.users.find((u) => u.id === event.actorId)?.name ?? ''}
@@ -608,9 +616,9 @@ function TimelineEntry({
         />
       ) : null}
       {/* Who: a person, or the agent doing the AI's
-                                own work (as it is named now, "<name> Agent",
-                                no avatar, as a person's is), else "AI", in
-                                bold. */}
+          own work (as it is named now, "<name> Agent",
+          no avatar, as a person's is), else "AI", in
+          bold. */}
       <span className='shrink-0 font-semibold text-foreground'>
         {event.action === 'whatsapp' ? (
           // The customer who wrote, not a user.
@@ -636,15 +644,45 @@ function TimelineEntry({
         )}
       </span>
       {/* A comment's time follows its author, its text
-                                below, as the UI Library's comment reads. */}
+          below, as the UI Library's comment reads. */}
       {comment ? (
         <CommentTime entry={event} now={now} timeZone={timeZone} />
       ) : null}
     </>
   );
-  const activity = () => (
-    <>
-      {taskEvent ? (
+  const activityVerb = () => {
+    if (ai) {
+      const labels = review
+        ? {
+            running: 'feed.reviewing',
+            failed: 'feed.reviewFailed',
+            done: 'feed.reviewed',
+          }
+        : prep
+          ? {
+              running: 'feed.preparing',
+              failed: 'feed.prepareFailed',
+              done: 'feed.prepared',
+            }
+          : {
+              running: 'feed.evaluating',
+              failed: 'feed.evaluationFailed',
+              done: 'feed.evaluated',
+            };
+      const state = event.aiStatus;
+      return text(
+        state === 'running' || state === 'failed' ? labels[state] : labels.done,
+      );
+    }
+    if (filesOnly(event) || comment) return '';
+    const action = toText(event.action);
+    return text('feed.did.' + (moves.has(action) ? 'updated' : action), {
+      defaultValue: text('events.' + action),
+    });
+  };
+  const activity = () => {
+    if (taskEvent)
+      return (
         <TaskEvent
           event={event}
           open={open}
@@ -654,70 +692,30 @@ function TimelineEntry({
           resultLong={longNotes.has(key)}
           onResultLong={(long) => markLong(key, long)}
         />
-      ) : approvalEvent ? (
-        <ApprovalEvent event={event} />
-      ) : event.action === 'mail' ? (
-        <MailEvent event={event} onOpen={onOpenMail} />
-      ) : event.action === 'whatsapp' ? (
-        <WhatsAppEvent event={event} onOpen={onOpenWhatsApp} />
-      ) : event.action === 'signal' ? (
-        <SignalEvent event={event} />
-      ) : (
-        // Empty for files alone, whose "added" or
-        // "removed" follows: hidden, so no gap doubles.
-        // The verb gives way last, only once the values
-        // have, so the tags after it stay in view on a
-        // narrow column; clipped, not ellipsed, since a
-        // squeeze of a fraction of a pixel would
-        // otherwise end it in an ellipsis.
-        <span className='min-w-0 shrink-[0.001] overflow-hidden text-clip text-muted-foreground empty:hidden'>
-          {ai
-            ? // While it runs, and if it never finished,
-              // the line says so rather than that a
-              // suggestion was given.
-              text(
-                event.aiStatus === 'running'
-                  ? review
-                    ? 'feed.reviewing'
-                    : prep
-                      ? 'feed.preparing'
-                      : 'feed.evaluating'
-                  : event.aiStatus === 'failed'
-                    ? review
-                      ? 'feed.reviewFailed'
-                      : prep
-                        ? 'feed.prepareFailed'
-                        : 'feed.evaluationFailed'
-                    : review
-                      ? 'feed.reviewed'
-                      : prep
-                        ? 'feed.prepared'
-                        : 'feed.evaluated',
-              )
-            : // A comment is its text, right after who
-              // wrote it, with no word before it.
-              filesOnly(event) || comment
-              ? ''
-              : // A status or stage move reads as any
-                // other field's update.
-                text(
-                  `feed.did.${
-                    moves.has(toText(event.action))
-                      ? 'updated'
-                      : toText(event.action)
-                  }`,
-                  {
-                    defaultValue: text(`events.${toText(event.action)}`),
-                  },
-                )}
-        </span>
-      )}
-    </>
-  );
+      );
+    if (approvalEvent) return <ApprovalEvent event={event} />;
+    if (event.action === 'mail')
+      return <MailEvent event={event} onOpen={onOpenMail} />;
+    if (event.action === 'whatsapp')
+      return <WhatsAppEvent event={event} onOpen={onOpenWhatsApp} />;
+    if (event.action === 'signal') return <SignalEvent event={event} />;
+    return (
+      // Empty for files alone, whose "added" or
+      // "removed" follows: hidden, so no gap doubles.
+      // The verb gives way last, only once the values
+      // have, so the tags after it stay in view on a
+      // narrow column; clipped, not ellipsed, since a
+      // squeeze of a fraction of a pixel would
+      // otherwise end it in an ellipsis.
+      <span className='min-w-0 shrink-[0.001] overflow-hidden text-clip text-muted-foreground empty:hidden'>
+        {activityVerb()}
+      </span>
+    );
+  };
   const statusChange = () => (
     <>
       {/* A status or stage move, drawn as the
-                                field changes below it are. */}
+          field changes below it are. */}
       {event.fromValue && statusKey && !taskEvent && !approvalEvent ? (
         // In Chinese the field's name follows the verb
         // with no space ("更新状态").
@@ -748,8 +746,8 @@ function TimelineEntry({
   const changeSummary = () => (
     <>
       {/* A creation says only that it happened: the
-                                values it started with are the record's own
-                                first state. */}
+          values it started with are the record's own
+          first state. */}
       {!ai &&
         !comment &&
         event.action !== 'created' &&
@@ -775,7 +773,7 @@ function TimelineEntry({
           />
         )}
       {/* What the person asked the AI to change, in
-                                their words, cut where the line ends. */}
+          their words, cut where the line ends. */}
       {event.action === 'merged' ? (
         <MergedLead changes={event.changes} />
       ) : null}
@@ -788,9 +786,9 @@ function TimelineEntry({
         </span>
       ) : null}
       {/* The AI's part in a person's change, last on the
-                                line: proposed
-                                in the chat or an evaluation, or, for a lead,
-                                organised from pasted text. */}
+          line: proposed
+          in the chat or an evaluation, or, for a lead,
+          organised from pasted text. */}
       {event.source === 'assistant' && (
         <StatusBadge tone='info'>{text('feed.aiProposed')}</StatusBadge>
       )}
@@ -798,7 +796,7 @@ function TimelineEntry({
         <StatusBadge tone='info'>{text('feed.aiCaptured')}</StatusBadge>
       )}
       {/* An AI card opens from its line (not while
-                                it runs: there is nothing to open). */}
+          it runs: there is nothing to open). */}
       {ai && event.aiStatus !== 'running' && (
         <FoldToggle open={open} onToggle={() => toggle(key, waiting)} />
       )}
@@ -812,7 +810,7 @@ function TimelineEntry({
         </div>
       ) : null}
       {/* A task's result too long for its line, whole
-                            below it as a comment's text is. */}
+          below it as a comment's text is. */}
       {taskEvent &&
       longNotes.has(key) &&
       toText((event.task as Data | undefined)?.result) ? (
@@ -836,7 +834,7 @@ function TimelineEntry({
         <div className='relative pt-0.5 pl-8 text-sm'>
           {threaded ? <ThreadLine /> : null}
           {/* As the original message: five lines fading
-                                out, a click unfolding them. */}
+              out, a click unfolding them. */}
           <FoldingText
             value={markdownMentions(
               commentText(event),
@@ -864,7 +862,7 @@ function TimelineEntry({
   const evaluationCard = () => (
     <>
       {/* A waiting verdict is handled here once opened; any
-                            other evaluation is its record. */}
+          other evaluation is its record. */}
       {prep && open && event.aiStatus !== 'running' ? (
         <div data-ai-card className='mt-1'>
           <PrepPanel
@@ -922,7 +920,7 @@ function TimelineEntry({
       ) : ai && open ? (
         <div data-ai-card className='mt-1'>
           {/* A decided evaluation opened: its own card,
-                                read-only, on a neutral ground. */}
+              read-only, on a neutral ground. */}
           <VerdictPanel
             entry={
               {
@@ -949,13 +947,14 @@ function TimelineEntry({
   return (
     <li
       id={`feed-${key}`}
-
       className='group/entry relative flex scroll-mt-24 gap-3'
     >
       <div className='flex w-5 shrink-0 flex-col items-center'>
         <span className='flex h-[26px] items-center justify-center'>
-          <Icon
-            className={`size-3.5 ${ai || event.action === 'signal' ? 'text-primary' : 'text-muted-foreground'}`}
+          <TimelineIcon
+            event={event}
+            taskEvent={taskEvent}
+            approvalEvent={approvalEvent}
           />
         </span>
         {index < shown.length - 1 && (
@@ -974,8 +973,8 @@ function TimelineEntry({
         }`}
       >
         {/* A comment's whole message, its line, its text
-                            and its files, as one block, as a reply's is: what
-                            a jump to it lights up, across the card. */}
+            and its files, as one block, as a reply's is: what
+            a jump to it lights up, across the card. */}
         <div
           data-comment={comment ? key : undefined}
           // Lit to the card's edges: its sides and top, and
@@ -1036,7 +1035,7 @@ export function HistoryFeed(props: HistoryProps): ReactElement {
             className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4'
           >
             {/* The icons on no rail of their own, joined by a hairline
-                  from one entry to the next. */}
+                from one entry to the next. */}
             <ol className='relative'>
               {shown.map((event, index) => (
                 <TimelineEntry

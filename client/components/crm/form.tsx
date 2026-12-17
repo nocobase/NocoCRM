@@ -1,3 +1,4 @@
+import type { Metadata } from './api.js';
 import { fieldEditor, inputType } from './field-editor.js';
 import { InlineDate } from './inline-date.js';
 import { localDay } from './local-day.js';
@@ -274,67 +275,71 @@ export function RecordForm({
   useEffect(() => {
     report(input);
   }, [input]);
-  const definitions = meta?.definitions[entity];
-  const writable = meta?.permissions[entity][id ? 'update' : 'create'];
-  const listed =
-    definitions?.fields.filter(
-      (f) =>
-        !f.readOnly &&
-        // An approval's applicant is whoever raises it; the server sets it.
-        !(entity === 'approvals' && f.key === 'ownerId') &&
-        // A new lead is always new: its status moves with the work (its first
-        // task makes it working), so creating one does not ask for it.
-        !(entity === 'leads' && !id && f.key === 'status') &&
-        !(
-          entity === 'tasks' &&
-          !id &&
-          initial.leadId &&
-          ['companyId', 'opportunityId'].includes(f.key)
-        ) &&
-        !(
-          entity === 'tasks' &&
-          !id &&
-          initial.companyId &&
-          f.key === 'leadId'
-        ) &&
-        // A reason field exists only for the status it explains; hidden
-        // otherwise, so a new record's form does not open with it.
-        !(f.key === 'invalidReason' && input.status !== 'invalid') &&
-        !(f.key === 'churnReason' && input.status !== 'churned') &&
-        !(f.key === 'lostReason' && input.stage !== 'lost') &&
-        !(
-          ['pauseReason', 'resumeAt'].includes(f.key) &&
-          input.stage !== 'paused'
-        ) &&
-        // A result is what came of it; an open task has none yet, and a
-        // new task is open.
-        !(
-          entity === 'tasks' &&
-          f.key === 'result' &&
-          input.status === 'open'
-        ) &&
-        !(entity === 'tasks' && !id && f.key === 'status') &&
-        writable &&
-        (writable.fields === '*' || writable.fields.includes(f.key)),
-    ) ?? [];
-  // A new lead from someone who may assign records may go straight to the
-  // lead pool: its owner is optional, the empty choice reads "Unassigned",
-  // and the server keeps it ownerless (lead-pool.ts). An edit keeps the
-  // owner required: giving a lead back asks why, through "Release to pool".
-  const ownerOptional = entity === 'leads' && !id && Boolean(meta?.assign);
-  const own = ownerOptional
-    ? listed.map((f) => (f.key === 'ownerId' ? { ...f, required: false } : f))
-    : listed;
-  // A task's description says what its title means, so it comes right under
-  // the title.
-  const fields =
-    entity === 'tasks'
-      ? [
-          ...own.filter((f) => f.key === 'name'),
-          ...own.filter((f) => f.key === 'description'),
-          ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
-        ]
-      : own;
+  const formFields = () => {
+    const definitions = meta?.definitions[entity];
+    const writable = meta?.permissions[entity][id ? 'update' : 'create'];
+    const listed =
+      definitions?.fields.filter(
+        (f) =>
+          !f.readOnly &&
+          // An approval's applicant is whoever raises it; the server sets it.
+          !(entity === 'approvals' && f.key === 'ownerId') &&
+          // A new lead is always new: its status moves with the work (its first
+          // task makes it working), so creating one does not ask for it.
+          !(entity === 'leads' && !id && f.key === 'status') &&
+          !(
+            entity === 'tasks' &&
+            !id &&
+            initial.leadId &&
+            ['companyId', 'opportunityId'].includes(f.key)
+          ) &&
+          !(
+            entity === 'tasks' &&
+            !id &&
+            initial.companyId &&
+            f.key === 'leadId'
+          ) &&
+          // A reason field exists only for the status it explains; hidden
+          // otherwise, so a new record's form does not open with it.
+          !(f.key === 'invalidReason' && input.status !== 'invalid') &&
+          !(f.key === 'churnReason' && input.status !== 'churned') &&
+          !(f.key === 'lostReason' && input.stage !== 'lost') &&
+          !(
+            ['pauseReason', 'resumeAt'].includes(f.key) &&
+            input.stage !== 'paused'
+          ) &&
+          // A result is what came of it; an open task has none yet, and a
+          // new task is open.
+          !(
+            entity === 'tasks' &&
+            f.key === 'result' &&
+            input.status === 'open'
+          ) &&
+          !(entity === 'tasks' && !id && f.key === 'status') &&
+          writable &&
+          (writable.fields === '*' || writable.fields.includes(f.key)),
+      ) ?? [];
+    // A new lead from someone who may assign records may go straight to the
+    // lead pool: its owner is optional, the empty choice reads "Unassigned",
+    // and the server keeps it ownerless (lead-pool.ts). An edit keeps the
+    // owner required: giving a lead back asks why, through "Release to pool".
+    const ownerOptional = entity === 'leads' && !id && Boolean(meta?.assign);
+    const own = ownerOptional
+      ? listed.map((f) => (f.key === 'ownerId' ? { ...f, required: false } : f))
+      : listed;
+    // A task's description says what its title means, so it comes right under
+    // the title.
+    const fields =
+      entity === 'tasks'
+        ? [
+            ...own.filter((f) => f.key === 'name'),
+            ...own.filter((f) => f.key === 'description'),
+            ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
+          ]
+        : own;
+    return { fields, ownerOptional };
+  };
+  const { fields, ownerOptional } = formFields();
   // A form the AI filled (review given) highlights the required fields it
   // could not fill, until they are filled.
   // A new lead opens with the fields a salesperson fills first; the rest
@@ -510,18 +515,15 @@ export function RecordForm({
           onChange={(v) => set(field.key, v || null)}
         />
       );
-    // A related record is searched for, a page at a time. Contacts and deals
-    // are looked for within the chosen company; a converted lead is not
-    // offered, since its work has moved on to what it became.
-    if (editor.kind === 'record')
+    const recordPicker = (target: Entity) => {
       return (
         <RecordPicker
-          entity={editor.target}
+          entity={target}
           label={label}
           value={toText(value ?? '')}
           titles={titles}
           filter={{
-            ...(['contacts', 'opportunities'].includes(editor.target) &&
+            ...(['contacts', 'opportunities'].includes(target) &&
             input.companyId
               ? { companyId: toText(input.companyId) }
               : {}),
@@ -535,7 +537,7 @@ export function RecordForm({
               ? { ownerId: meta.userId }
               : {}),
           }}
-          excludeStatus={editor.target === 'leads' ? 'converted' : undefined}
+          excludeStatus={target === 'leads' ? 'converted' : undefined}
           onChange={(v, picked) => {
             if (picked) {
               pickedNamesRef.current[v] = toText(picked.name);
@@ -557,6 +559,11 @@ export function RecordForm({
           }
         />
       );
+    };
+    // A related record is searched for, a page at a time. Contacts and deals
+    // are looked for within the chosen company; a converted lead is not
+    // offered, since its work has moved on to what it became.
+    if (editor.kind === 'record') return recordPicker(editor.target);
     if (editor.kind === 'records')
       return (
         <RecordMultiPicker
@@ -727,7 +734,7 @@ export function RecordForm({
       </div>
     );
   };
-  const grid = (
+  const renderGrid = () => (
     <>
       {/* Three fields a row, two or one where the form is narrow: sized by
           the form's own width, which beside the lead capture's panels is
@@ -1083,10 +1090,10 @@ export function RecordForm({
     return (
       <div className='space-y-4'>
         {typeof notice === 'function' ? notice(unfilled) : notice}
-        {grid}
+        {renderGrid()}
       </div>
     );
-  if (quick && meta) {
+  const quickForm = (meta: Metadata) => {
     const field = (key: string): Field | undefined =>
       fields.find((f) => f.key === key);
     const owner = meta.users.find((u) => u.id === input.ownerId)?.name;
@@ -1360,7 +1367,8 @@ export function RecordForm({
         </DialogContent>
       </Dialog>
     );
-  }
+  };
+  if (quick && meta) return quickForm(meta);
   return (
     <Dialog
       open
@@ -1413,7 +1421,7 @@ export function RecordForm({
                 >
                   <ErrorNotice error={error} />
                   {typeof notice === 'function' ? notice(unfilled) : notice}
-                  {grid}
+                  {renderGrid()}
                 </div>
                 <DialogFooter className='mx-0 mb-0 shrink-0'>
                   {/* A new lead or opportunity: whether the AI follows it up at

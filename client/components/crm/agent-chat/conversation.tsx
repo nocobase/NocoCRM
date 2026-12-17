@@ -384,11 +384,8 @@ export function Conversation({
     (message) => message.role === 'user' && !isNews(message),
   );
 
-  return (
-    <section
-      aria-label={conversation?.title ?? toText(text('agentChat.new'))}
-      className='flex min-h-0 flex-1 flex-col'
-    >
+  const conversationHeader = () => (
+    <>
       {/* Who answers and what the conversation is: its avatar, its title
           over the assistant's name and description, and its actions behind
           the "…" menu. */}
@@ -448,7 +445,10 @@ export function Conversation({
           )}
         </div>
       )}
-
+    </>
+  );
+  const thread = () => (
+    <>
       <div className='relative min-h-0 flex-1'>
         <div
           ref={scrollRef}
@@ -540,7 +540,10 @@ export function Conversation({
           </Button>
         ) : null}
       </div>
-
+    </>
+  );
+  const composer = () => (
+    <>
       {archived && conversationId ? (
         <div className='flex flex-wrap items-center gap-3 pt-3 pb-4'>
           <Info className='size-4 text-muted-foreground' aria-hidden />
@@ -597,6 +600,18 @@ export function Conversation({
           }}
         />
       )}
+    </>
+  );
+  return (
+    <section
+      aria-label={conversation?.title ?? toText(text('agentChat.new'))}
+      className='flex min-h-0 flex-1 flex-col'
+    >
+      {conversationHeader()}
+
+      {thread()}
+
+      {composer()}
     </section>
   );
 }

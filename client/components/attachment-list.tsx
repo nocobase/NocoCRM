@@ -1,4 +1,3 @@
-import { Spinner } from '#components/ui/spinner';
 /**
  * Files on a record or a message, presented: safe images as thumbnails and everything else as a chip with its name,
  * size and a download (`AttachmentList`); the files waiting to go with a message (`PendingAttachments`); and a section
@@ -37,6 +36,7 @@ import {
 } from '#components/ui/alert-dialog';
 import { Button } from '#components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '#components/ui/dialog';
+import { Spinner } from '#components/ui/spinner';
 import { cn } from 'cn';
 
 export interface AttachmentFile {

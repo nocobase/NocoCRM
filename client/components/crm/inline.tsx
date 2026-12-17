@@ -319,7 +319,7 @@ export function InlineField({
 
   // A title's part is inline text (see above); any other value a block.
   const Tag = titled ? 'span' : 'div';
-  if (!editing) {
+  const triggerView = () => {
     const trigger = (
       // Not a <button>: a single click has to leave the text selectable so a
       // value can be read and copied without ever entering edit mode. Editing is
@@ -403,7 +403,8 @@ export function InlineField({
         </button>
       </span>
     );
-  }
+  };
+  if (!editing) return triggerView();
 
   const choices = choiceOverride ?? fieldChoices(entity, field, meta, text);
   const editor = fieldEditor(entity, field);

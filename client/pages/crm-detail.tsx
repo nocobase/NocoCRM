@@ -741,9 +741,9 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       </div>
     </>
   );
-  const tabContent = () => (
-    <>
-      {tab === 'tasks' ? (
+  const tabContent = () => {
+    if (tab === 'tasks')
+      return (
         <div className='space-y-3'>
           {/* A converted lead rejects a new task server-side, so it
                   offers none. */}
@@ -781,15 +781,19 @@ function LeadDetail({ id }: { id: string }): ReactElement {
             recordId={id}
           />
         </div>
-      ) : tab === 'mail' ? (
+      );
+    if (tab === 'mail')
+      return (
         <RecordMailPanel
           target={{ addresses: emailsOf([record]) }}
           focus={mailFocus}
           record={{ entity: 'leads', id: toText(record.id) }}
         />
-      ) : tab === 'whatsapp' ? (
-        <RecordWhatsAppPanel entity='leads' id={toText(record.id)} />
-      ) : tab === 'attachments' ? (
+      );
+    if (tab === 'whatsapp')
+      return <RecordWhatsAppPanel entity='leads' id={toText(record.id)} />;
+    if (tab === 'attachments')
+      return (
         <RecordAttachments
           entity='leads'
           record={record}
@@ -808,36 +812,36 @@ function LeadDetail({ id }: { id: string }): ReactElement {
             ) : undefined
           }
         />
-      ) : (
-        <HistoryFeed
-          entity='leads'
-          id={id}
-          record={record}
-          initial={{
-            data: detail.history,
-            total: detail.historyTotal ?? detail.history.length,
-          }}
-          names={names}
-          statusKey='status'
-          editable={editable && record.status !== 'converted'}
-          recordName={contextName}
-          focusId={focus?.id}
-          focusAt={focus?.at}
-          onOpenMail={
-            mailSetup.can
-              ? (sourceKey) => {
-                  setMailFocus(sourceKey);
-                  setTab('mail');
-                }
-              : undefined
-          }
-          onOpenWhatsApp={
-            meta?.whatsapp?.configured ? () => setTab('whatsapp') : undefined
-          }
-        />
-      )}
-    </>
-  );
+      );
+    return (
+      <HistoryFeed
+        entity='leads'
+        id={id}
+        record={record}
+        initial={{
+          data: detail.history,
+          total: detail.historyTotal ?? detail.history.length,
+        }}
+        names={names}
+        statusKey='status'
+        editable={editable && record.status !== 'converted'}
+        recordName={contextName}
+        focusId={focus?.id}
+        focusAt={focus?.at}
+        onOpenMail={
+          mailSetup.can
+            ? (sourceKey) => {
+                setMailFocus(sourceKey);
+                setTab('mail');
+              }
+            : undefined
+        }
+        onOpenWhatsApp={
+          meta?.whatsapp?.configured ? () => setTab('whatsapp') : undefined
+        }
+      />
+    );
+  };
   const dialogs = () => (
     <>
       {form && <RecordForm {...form} onClose={() => setForm(undefined)} />}

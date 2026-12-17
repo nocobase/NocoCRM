@@ -198,6 +198,35 @@ export default function CrmListPage(): ReactElement {
   );
 }
 
+function useListMetric(entity: Entity, param: (name: string) => string) {
+  // A workspace card opens the list already filtered to its members: the
+  // statistics endpoint names them when the page opens with a metric. The
+  // global search's found records come in as one, named by the AI (`title`).
+  const foundIds = param('ids');
+  const metricKey = param('metric');
+  const members = useCrmQuery<{ members?: Record<string, string[]> }>(
+    `${toText(entity)}/statistics?`,
+    Boolean(metricKey) && !foundIds,
+  );
+  const metricIds = metricKey ? members.data?.members?.[metricKey] : undefined;
+  const activeMetric:
+    { key: string; ids: string[]; title?: string } | undefined = foundIds
+    ? {
+        key: 'found',
+        ids: foundIds.split(',').filter(Boolean),
+        // Plain text from the address, cut as the search cuts it.
+        title: param('found').slice(0, 60),
+      }
+    : metricKey && metricIds
+      ? { key: metricKey, ids: metricIds }
+      : undefined;
+  // Opened from a card, the records wait for the card's members: read
+  // before, they would show unfiltered for a moment. A card the statistics
+  // do not name, or that fail, leaves the records unfiltered as before.
+  const metricPending = Boolean(metricKey) && !foundIds && members.isPending;
+  return { activeMetric, metricPending };
+}
+
 function EntityList({ entity }: { entity: Entity }): ReactElement {
   const navigate = useNavigate();
   const { text, language } = useCrmText();
@@ -245,31 +274,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     queryKey: [...scopeKey, `${toText(entity)}?pageSize=1`],
     queryFn: () => api<ListData>(`${toText(entity)}?pageSize=1`),
   });
-  // A workspace card opens the list already filtered to its members: the
-  // statistics endpoint names them when the page opens with a metric. The
-  // global search's found records come in as one, named by the AI (`title`).
-  const foundIds = param('ids');
-  const metricKey = param('metric');
-  const members = useCrmQuery<{ members?: Record<string, string[]> }>(
-    `${toText(entity)}/statistics?`,
-    Boolean(metricKey) && !foundIds,
-  );
-  const metricIds = metricKey ? members.data?.members?.[metricKey] : undefined;
-  const activeMetric:
-    { key: string; ids: string[]; title?: string } | undefined = foundIds
-    ? {
-        key: 'found',
-        ids: foundIds.split(',').filter(Boolean),
-        // Plain text from the address, cut as the search cuts it.
-        title: param('found').slice(0, 60),
-      }
-    : metricKey && metricIds
-      ? { key: metricKey, ids: metricIds }
-      : undefined;
-  // Opened from a card, the records wait for the card's members: read
-  // before, they would show unfiltered for a moment. A card the statistics
-  // do not name, or that fail, leaves the records unfiltered as before.
-  const metricPending = Boolean(metricKey) && !foundIds && members.isPending;
+  const { activeMetric, metricPending } = useListMetric(entity, param);
   const [month, setMonth] = useState(() =>
     new Date().toISOString().slice(0, 7),
   );
@@ -312,50 +317,80 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   }, [landed]);
   const client = useQueryClient();
   const definition = meta?.definitions[entity];
-  const users = meta?.users ?? [];
-  const hasField = (key: string): boolean =>
-    Boolean(definition?.fields.some((f) => f.key === key));
-  const offered = (name: string, values: readonly string[]): string => {
-    const value = param(name);
-    return values.includes(value) ? value : '';
+  const selectedFilters = () => {
+    const users = meta?.users ?? [];
+    const hasField = (key: string): boolean =>
+      Boolean(definition?.fields.some((f) => f.key === key));
+    const offered = (name: string, values: readonly string[]): string => {
+      const value = param(name);
+      return values.includes(value) ? value : '';
+    };
+    const status = offered('status', definition?.statuses ?? []);
+    const ownerId = offered(
+      'ownerId',
+      users.map((u) => u.id),
+    );
+    const participantId =
+      entity === 'tasks'
+        ? offered(
+            'participantId',
+            users.filter((u) => !u.disabled).map((u) => u.id),
+          )
+        : '';
+    const topicOptions =
+      definition?.fields.find((f) => f.key === 'topic')?.options ?? [];
+    const topic = entity === 'approvals' ? offered('topic', topicOptions) : '';
+    const approverId =
+      entity === 'approvals'
+        ? offered(
+            'approverId',
+            users.filter((u) => u.canApprove).map((u) => u.id),
+          )
+        : '';
+    const employed = hasField('employed')
+      ? offered('employed', ['true', 'false'])
+      : '';
+    const sourceOptions = meta?.settings.options.source ?? [];
+    const source = hasField('source') ? offered('source', sourceOptions) : '';
+    const filtering = Boolean(
+      search ||
+      status ||
+      ownerId ||
+      source ||
+      employed ||
+      topic ||
+      approverId ||
+      participantId,
+    );
+    return {
+      users,
+      hasField,
+      status,
+      ownerId,
+      participantId,
+      topicOptions,
+      topic,
+      approverId,
+      employed,
+      sourceOptions,
+      source,
+      filtering,
+    };
   };
-  const status = offered('status', definition?.statuses ?? []);
-  const ownerId = offered(
-    'ownerId',
-    users.map((u) => u.id),
-  );
-  const participantId =
-    entity === 'tasks'
-      ? offered(
-          'participantId',
-          users.filter((u) => !u.disabled).map((u) => u.id),
-        )
-      : '';
-  const topicOptions =
-    definition?.fields.find((f) => f.key === 'topic')?.options ?? [];
-  const topic = entity === 'approvals' ? offered('topic', topicOptions) : '';
-  const approverId =
-    entity === 'approvals'
-      ? offered(
-          'approverId',
-          users.filter((u) => u.canApprove).map((u) => u.id),
-        )
-      : '';
-  const employed = hasField('employed')
-    ? offered('employed', ['true', 'false'])
-    : '';
-  const sourceOptions = meta?.settings.options.source ?? [];
-  const source = hasField('source') ? offered('source', sourceOptions) : '';
-  const filtering = Boolean(
-    search ||
-    status ||
-    ownerId ||
-    source ||
-    employed ||
-    topic ||
-    approverId ||
+  const {
+    users,
+    hasField,
+    status,
+    ownerId,
     participantId,
-  );
+    topicOptions,
+    topic,
+    approverId,
+    employed,
+    sourceOptions,
+    source,
+    filtering,
+  } = selectedFilters();
   // A changed condition starts again from the first page.
   const filterKey = [
     search,
@@ -442,38 +477,42 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   };
   // A choice this object does not offer (the page kept from another
   // object's) reads as everyone's.
-  const whose = scopes[entity]?.includes(scope) ? scope : 'all';
-  const params = new URLSearchParams({
-    q: search,
-    status,
-    ownerId: whose === 'mine' ? toText(meta?.userId) : ownerId,
-    source,
-    employed,
-    topic,
-    approverId,
-    participantId: entity === 'tasks' ? participantId : '',
-    involvedId: whose === 'involved' ? toText(meta?.userId) : '',
-    pool: whose === 'pool' ? 'true' : '',
-    page: toText(page),
-    pageSize: String(PAGE_SIZE),
-  });
-  if (activeMetric) params.set('ids', activeMetric.ids.join(','));
-  // Each board column pages its own status through the list endpoint, so it
-  // takes the filters without page, size or status.
-  const columnParams = new URLSearchParams(params);
-  for (const key of ['page', 'pageSize', 'status']) columnParams.delete(key);
-  const listParams = new URLSearchParams(params);
-  if (sort)
-    listParams.set(
-      'orderBy',
-      sort.direction === 'desc' ? `-${sort.key}` : sort.key,
-    );
-  // Tasks, unsorted by the reader, come soonest first, those with no time
-  // last.
-  else if (entity === 'tasks') listParams.set('orderBy', 'dueAt');
-  // The pool, the latest to arrive first.
-  else if (whose === 'pool') listParams.set('orderBy', '-pooledAt');
-  const path = `${toText(entity)}?${listParams.toString()}`;
+  const listRequests = () => {
+    const whose = scopes[entity]?.includes(scope) ? scope : 'all';
+    const params = new URLSearchParams({
+      q: search,
+      status,
+      ownerId: whose === 'mine' ? toText(meta?.userId) : ownerId,
+      source,
+      employed,
+      topic,
+      approverId,
+      participantId: entity === 'tasks' ? participantId : '',
+      involvedId: whose === 'involved' ? toText(meta?.userId) : '',
+      pool: whose === 'pool' ? 'true' : '',
+      page: toText(page),
+      pageSize: String(PAGE_SIZE),
+    });
+    if (activeMetric) params.set('ids', activeMetric.ids.join(','));
+    // Each board column pages its own status through the list endpoint, so it
+    // takes the filters without page, size or status.
+    const columnParams = new URLSearchParams(params);
+    for (const key of ['page', 'pageSize', 'status']) columnParams.delete(key);
+    const listParams = new URLSearchParams(params);
+    if (sort)
+      listParams.set(
+        'orderBy',
+        sort.direction === 'desc' ? `-${sort.key}` : sort.key,
+      );
+    // Tasks, unsorted by the reader, come soonest first, those with no time
+    // last.
+    else if (entity === 'tasks') listParams.set('orderBy', 'dueAt');
+    // The pool, the latest to arrive first.
+    else if (whose === 'pool') listParams.set('orderBy', '-pooledAt');
+    const path = `${toText(entity)}?${listParams.toString()}`;
+    return { whose, params, columnParams, path };
+  };
+  const { whose, params, columnParams, path } = listRequests();
   const query = useQuery({
     queryKey: [...scopeKey, path],
     queryFn: () => api<ListData>(path),
@@ -554,37 +593,42 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1),
     ),
   );
-  const writable = Boolean(meta?.permissions[entity]?.create);
-  // New with the AI: the assistant on and the form capture switched on,
-  // and for this form (its page under Agents).
-  const capture = meta?.agents?.capture;
-  const captureOffered =
-    meta?.assistant === true &&
-    capture?.enabled !== false &&
-    capture?.triggers[toText(entity)] !== false;
-  // The names the records link to: the list's, or on the board its
-  // columns' (the list is not read there).
-  const lookup: Record<string, string> =
-    view === 'board'
-      ? Object.fromEntries(
-          client
-            .getQueriesData<InfiniteData<ListData>>({
-              queryKey: [...scopeKey, `${toText(entity)}/board`],
-            })
-            .flatMap(([, data]) => data?.pages ?? [])
-            .flatMap((p) => Object.entries(p.meta.titles ?? {})),
-        )
-      : (query.data?.meta.titles ?? {});
-  const read = meta?.permissions[entity]?.read;
-  // A lead's name cell carries "name / company", so the company column would
-  // repeat it.
-  const columns =
-    definition?.columns.filter(
-      (key) =>
-        read &&
-        (read.fields === '*' || read.fields.includes(key)) &&
-        !(entity === 'leads' && key === 'company'),
-    ) ?? [];
+  const listPresentation = () => {
+    const writable = Boolean(meta?.permissions[entity]?.create);
+    // New with the AI: the assistant on and the form capture switched on,
+    // and for this form (its page under Agents).
+    const capture = meta?.agents?.capture;
+    const captureOffered =
+      meta?.assistant === true &&
+      capture?.enabled !== false &&
+      capture?.triggers[toText(entity)] !== false;
+    // The names the records link to: the list's, or on the board its
+    // columns' (the list is not read there).
+    const lookup: Record<string, string> =
+      view === 'board'
+        ? Object.fromEntries(
+            client
+              .getQueriesData<InfiniteData<ListData>>({
+                queryKey: [...scopeKey, `${toText(entity)}/board`],
+              })
+              .flatMap(([, data]) => data?.pages ?? [])
+              .flatMap((p) => Object.entries(p.meta.titles ?? {})),
+          )
+        : (query.data?.meta.titles ?? {});
+    const read = meta?.permissions[entity]?.read;
+    // A lead's name cell carries "name / company", so the company column would
+    // repeat it.
+    const columns =
+      definition?.columns.filter(
+        (key) =>
+          read &&
+          (read.fields === '*' || read.fields.includes(key)) &&
+          !(entity === 'leads' && key === 'company'),
+      ) ?? [];
+    return { writable, captureOffered, lookup, columns, read };
+  };
+  const { writable, captureOffered, lookup, columns, read } =
+    listPresentation();
   // A header click sorts by its column: numbers and dates start from the
   // largest and latest, the rest from A; a second click reverses it and a
   // third returns to the default order.
@@ -676,128 +720,134 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       : view === 'list' && entity !== 'tasks'
         ? { state: listState, query }
         : undefined;
-  const people = (list: typeof users) =>
-    list.map((u) => ({ value: u.id, label: u.name }));
-  const personSearch = { placeholder: t('listToolbar.searchPeople') };
-  const ownerLabel = toText(
-    text(entity === 'approvals' ? 'fields.applicant' : 'owner'),
-  );
-  // The menu's conditions, those this object has; a statistic card's or the
-  // global search's records show as a chip of their own.
-  const filterDimensions: FilterDimension[] = [
-    ...(activeMetric
-      ? [
-          {
-            key: 'metric',
-            label: toText(text('showing')),
-            options: [],
-            value: activeMetric.key,
-            valueLabel: toText(
-              activeMetric.title !== undefined
-                ? text('globalSearch.foundChip', {
-                    title: activeMetric.title,
-                  })
-                : text(
-                    METRIC_TITLES[`${toText(entity)}.${activeMetric.key}`] ??
-                      activeMetric.key,
-                  ),
-            ),
-            onChange: () =>
-              updateParams((next) => {
-                for (const name of ['metric', 'ids', 'found'])
-                  next.delete(name);
-              }),
-            chipOnly: true,
-          },
-        ]
-      : []),
-    ...(definition.statuses.length
-      ? [
-          {
-            key: 'status',
-            label: toText(text('fields.status')),
-            options: definition.statuses.map((v) => ({
-              value: v,
-              label: toText(text(`options.${toText(v)}`)),
-            })),
-            value: status || null,
-            onChange: (value: string | null) => setFilter('status', value),
-          },
-        ]
-      : []),
-    {
-      key: 'ownerId',
-      label: ownerLabel,
-      options: people(users),
-      value: ownerId || null,
-      onChange: (value) => setFilter('ownerId', value),
-      search: personSearch,
-    },
-    ...(entity === 'tasks'
-      ? [
-          {
-            key: 'participantId',
-            label: toText(text('fields.internalParticipants')),
-            options: people(users.filter((u) => !u.disabled)),
-            value: participantId || null,
-            onChange: (value: string | null) =>
-              setFilter('participantId', value),
-            search: personSearch,
-          },
-        ]
-      : []),
-    ...(entity === 'approvals'
-      ? [
-          {
-            key: 'topic',
-            label: toText(text('fields.topic')),
-            options: topicOptions.map((v) => ({
-              value: v,
-              label: toText(text(`options.${toText(v)}`)),
-            })),
-            value: topic || null,
-            onChange: (value: string | null) => setFilter('topic', value),
-          },
-          {
-            key: 'approverId',
-            label: toText(text('fields.approverId')),
-            options: people(users.filter((u) => u.canApprove)),
-            value: approverId || null,
-            onChange: (value: string | null) => setFilter('approverId', value),
-            search: personSearch,
-          },
-        ]
-      : []),
-    ...(hasField('employed')
-      ? [
-          {
-            key: 'employed',
-            label: toText(text('fields.employed')),
-            options: [
-              { value: 'true', label: toText(text('yes')) },
-              { value: 'false', label: toText(text('no')) },
-            ],
-            value: employed || null,
-            onChange: (value: string | null) => setFilter('employed', value),
-          },
-        ]
-      : []),
-    ...(hasField('source')
-      ? [
-          {
-            key: 'source',
-            label: toText(text('fields.source')),
-            options: sourceOptions.map((v) => ({
-              value: v,
-              label: toText(text(`options.${toText(v)}`, { defaultValue: v })),
-            })),
-            value: source || null,
-            onChange: (value: string | null) => setFilter('source', value),
-          },
-        ]
-      : []),
-  ];
-  const toolbar = (
+  const buildFilters = () => {
+    const people = (list: typeof users) =>
+      list.map((u) => ({ value: u.id, label: u.name }));
+    const personSearch = { placeholder: t('listToolbar.searchPeople') };
+    const ownerLabel = toText(
+      text(entity === 'approvals' ? 'fields.applicant' : 'owner'),
+    );
+    // The menu's conditions, those this object has; a statistic card's or the
+    // global search's records show as a chip of their own.
+    const filterDimensions: FilterDimension[] = [
+      ...(activeMetric
+        ? [
+            {
+              key: 'metric',
+              label: toText(text('showing')),
+              options: [],
+              value: activeMetric.key,
+              valueLabel: toText(
+                activeMetric.title !== undefined
+                  ? text('globalSearch.foundChip', {
+                      title: activeMetric.title,
+                    })
+                  : text(
+                      METRIC_TITLES[`${toText(entity)}.${activeMetric.key}`] ??
+                        activeMetric.key,
+                    ),
+              ),
+              onChange: () =>
+                updateParams((next) => {
+                  for (const name of ['metric', 'ids', 'found'])
+                    next.delete(name);
+                }),
+              chipOnly: true,
+            },
+          ]
+        : []),
+      ...(definition.statuses.length
+        ? [
+            {
+              key: 'status',
+              label: toText(text('fields.status')),
+              options: definition.statuses.map((v) => ({
+                value: v,
+                label: toText(text(`options.${toText(v)}`)),
+              })),
+              value: status || null,
+              onChange: (value: string | null) => setFilter('status', value),
+            },
+          ]
+        : []),
+      {
+        key: 'ownerId',
+        label: ownerLabel,
+        options: people(users),
+        value: ownerId || null,
+        onChange: (value) => setFilter('ownerId', value),
+        search: personSearch,
+      },
+      ...(entity === 'tasks'
+        ? [
+            {
+              key: 'participantId',
+              label: toText(text('fields.internalParticipants')),
+              options: people(users.filter((u) => !u.disabled)),
+              value: participantId || null,
+              onChange: (value: string | null) =>
+                setFilter('participantId', value),
+              search: personSearch,
+            },
+          ]
+        : []),
+      ...(entity === 'approvals'
+        ? [
+            {
+              key: 'topic',
+              label: toText(text('fields.topic')),
+              options: topicOptions.map((v) => ({
+                value: v,
+                label: toText(text(`options.${toText(v)}`)),
+              })),
+              value: topic || null,
+              onChange: (value: string | null) => setFilter('topic', value),
+            },
+            {
+              key: 'approverId',
+              label: toText(text('fields.approverId')),
+              options: people(users.filter((u) => u.canApprove)),
+              value: approverId || null,
+              onChange: (value: string | null) =>
+                setFilter('approverId', value),
+              search: personSearch,
+            },
+          ]
+        : []),
+      ...(hasField('employed')
+        ? [
+            {
+              key: 'employed',
+              label: toText(text('fields.employed')),
+              options: [
+                { value: 'true', label: toText(text('yes')) },
+                { value: 'false', label: toText(text('no')) },
+              ],
+              value: employed || null,
+              onChange: (value: string | null) => setFilter('employed', value),
+            },
+          ]
+        : []),
+      ...(hasField('source')
+        ? [
+            {
+              key: 'source',
+              label: toText(text('fields.source')),
+              options: sourceOptions.map((v) => ({
+                value: v,
+                label: toText(
+                  text(`options.${toText(v)}`, { defaultValue: v }),
+                ),
+              })),
+              value: source || null,
+              onChange: (value: string | null) => setFilter('source', value),
+            },
+          ]
+        : []),
+    ];
+    return filterDimensions;
+  };
+  const toolbar = () => (
     <>
       {/* The calendar's month, left of the view switch: its own stepper
           rather than <input type="month">, whose native control speaks the
@@ -937,6 +987,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       )}
     </>
   );
+
   const renderTable = () => (
     // Its rows, or in their place the list's feedback (loading, nothing
     // yet, no results, denied, failed), the create button staying in the
@@ -1104,109 +1155,8 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       )}
     </CrmListFeedback>
   );
-  return (
-    <CrmFrame
-      // The board takes the viewport height with each column scrolling on
-      // its own, so its horizontal scrollbar stays in view at the bottom
-      // rather than below a page-long column.
-      fill={view === 'board'}
-      // The lead total sits beside the title rather than as a metric card:
-      // it is context, not something to act on. Tasks show it too, besides
-      // each tab's count.
-      title={
-        totals.data?.meta.total !== undefined ? (
-          <>
-            {text(`entities.${toText(entity)}`)}
-            <span className='ml-2 align-middle text-base font-normal text-muted-foreground tabular-nums'>
-              {toText(totals.data.meta.total)}
-            </span>
-          </>
-        ) : (
-          text(`entities.${toText(entity)}`)
-        )
-      }
-      // No line under the heading: the menu and the records say what the page holds.
-      actions={
-        <>
-          {toolbar}
-          {/* The filters, then the primary action on the right. The keyword
-              is a filter of this list, apart from the global search (⌘K). */}
-          <FilterMenu
-            dimensions={filterDimensions}
-            keyword={{
-              applied: search,
-              inputProps: keywordInput,
-              onClear: () => clear(),
-              placeholder: toText(
-                text('filterIn', { list: text(`entities.${toText(entity)}`) }),
-              ),
-            }}
-            onClear={clearFilters}
-            slashOpens
-          />
-          {/* How many records the conditions leave. */}
-          {narrowed &&
-          view === 'list' &&
-          entity !== 'tasks' &&
-          !metricPending &&
-          query.data ? (
-            <span className='text-sm text-muted-foreground tabular-nums'>
-              {text('matchCount', { count: query.data.meta.total })}
-            </span>
-          ) : null}
-          {newButton}
-        </>
-      }
-      // No list page carries the generic assistant button: the global entry
-      // and the record pages' own shortcuts cover it.
-    >
-      {/* Shown in the reason dialog while it is open, not twice. */}
-      {invalidating ? null : <ErrorNotice error={error} />}
-      {metricPending ? (
-        // Every view waits for the card's members (metricPending) as
-        // loading: what an earlier visit left in the cache is unfiltered.
-        <CrmListFeedback state='loading' />
-      ) : entity === 'tasks' && view === 'list' ? (
-        // Tasks read as a to-do list, not a table; the records they concern
-        // open in a drawer over it.
-        <DrawerHost>
-          <TaskList
-            params={params}
-            status={status}
-            filtered={narrowed}
-            onClear={clearFilters}
-          />
-        </DrawerHost>
-      ) : view === 'list' ? (
-        renderTable()
-      ) : view === 'board' ? (
-        <DrawerHost>
-          <RecordBoard
-            entity={entity}
-            meta={meta}
-            columnParams={columnParams}
-            metricPending={metricPending}
-            landed={landed}
-            move={move}
-            onReason={(record, stage) => {
-              setError(undefined);
-              setInvalidating({ record, stage });
-            }}
-          />
-        </DrawerHost>
-      ) : (
-        <TaskCalendar
-          filtered={calendar.data ?? []}
-          entity={entity}
-          meta={meta}
-          month={month}
-          today={today}
-          calendarState={calendarState}
-          setMonth={setMonth}
-          monthTitle={monthTitle}
-          selection={selection}
-        />
-      )}
+  const listDialogs = () => (
+    <>
       <Suspense fallback={null}>
         {capturing && entity === 'opportunities' && (
           <OpportunityCaptureDialog
@@ -1324,6 +1274,114 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           />
         )}
       </Suspense>
+    </>
+  );
+  const renderView = () =>
+    metricPending ? (
+      // Every view waits for the card's members (metricPending) as
+      // loading: what an earlier visit left in the cache is unfiltered.
+      <CrmListFeedback state='loading' />
+    ) : entity === 'tasks' && view === 'list' ? (
+      // Tasks read as a to-do list, not a table; the records they concern
+      // open in a drawer over it.
+      <DrawerHost>
+        <TaskList
+          params={params}
+          status={status}
+          filtered={narrowed}
+          onClear={clearFilters}
+        />
+      </DrawerHost>
+    ) : view === 'list' ? (
+      renderTable()
+    ) : view === 'board' ? (
+      <DrawerHost>
+        <RecordBoard
+          entity={entity}
+          meta={meta}
+          columnParams={columnParams}
+          metricPending={metricPending}
+          landed={landed}
+          move={move}
+          onReason={(record, stage) => {
+            setError(undefined);
+            setInvalidating({ record, stage });
+          }}
+        />
+      </DrawerHost>
+    ) : (
+      <TaskCalendar
+        filtered={calendar.data ?? []}
+        entity={entity}
+        meta={meta}
+        month={month}
+        today={today}
+        calendarState={calendarState}
+        setMonth={setMonth}
+        monthTitle={monthTitle}
+        selection={selection}
+      />
+    );
+  return (
+    <CrmFrame
+      // The board takes the viewport height with each column scrolling on
+      // its own, so its horizontal scrollbar stays in view at the bottom
+      // rather than below a page-long column.
+      fill={view === 'board'}
+      // The lead total sits beside the title rather than as a metric card:
+      // it is context, not something to act on. Tasks show it too, besides
+      // each tab's count.
+      title={
+        totals.data?.meta.total !== undefined ? (
+          <>
+            {text(`entities.${toText(entity)}`)}
+            <span className='ml-2 align-middle text-base font-normal text-muted-foreground tabular-nums'>
+              {toText(totals.data.meta.total)}
+            </span>
+          </>
+        ) : (
+          text(`entities.${toText(entity)}`)
+        )
+      }
+      // No line under the heading: the menu and the records say what the page holds.
+      actions={
+        <>
+          {toolbar()}
+          {/* The filters, then the primary action on the right. The keyword
+              is a filter of this list, apart from the global search (⌘K). */}
+          <FilterMenu
+            dimensions={buildFilters()}
+            keyword={{
+              applied: search,
+              inputProps: keywordInput,
+              onClear: () => clear(),
+              placeholder: toText(
+                text('filterIn', { list: text(`entities.${toText(entity)}`) }),
+              ),
+            }}
+            onClear={clearFilters}
+            slashOpens
+          />
+          {/* How many records the conditions leave. */}
+          {narrowed &&
+          view === 'list' &&
+          entity !== 'tasks' &&
+          !metricPending &&
+          query.data ? (
+            <span className='text-sm text-muted-foreground tabular-nums'>
+              {text('matchCount', { count: query.data.meta.total })}
+            </span>
+          ) : null}
+          {newButton}
+        </>
+      }
+      // No list page carries the generic assistant button: the global entry
+      // and the record pages' own shortcuts cover it.
+    >
+      {/* Shown in the reason dialog while it is open, not twice. */}
+      {invalidating ? null : <ErrorNotice error={error} />}
+      {renderView()}
+      {listDialogs()}
     </CrmFrame>
   );
 }
