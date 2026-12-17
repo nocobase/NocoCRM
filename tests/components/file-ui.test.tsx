@@ -23,6 +23,32 @@ const image: FileRecord = {
   contentUrl: '/main/api/files/photo/content',
 };
 
+it('offers SVG files for download without loading them as thumbnails', async () => {
+  const runtime = await createTestI18nRuntime({
+    application: { namespace: 'crm', resources: enUS },
+    locale: 'en-US',
+  });
+  const svg = {
+    ...image,
+    id: 'graphic',
+    filename: 'graphic.svg',
+    ext: 'svg',
+    mimeType: 'image/svg+xml',
+    contentUrl: '/main/api/files/graphic/content',
+  };
+  const download = vi.fn();
+  render(
+    <TestI18nProvider runtime={runtime}>
+      <FileList files={[svg, image]} onDownload={download} />
+    </TestI18nProvider>,
+  );
+  expect(screen.getByRole('img')).toHaveAttribute('alt', image.filename);
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Download: graphic.svg' }),
+  );
+  expect(download).toHaveBeenCalledWith(svg);
+});
+
 it.each([
   { locale: 'en-US', resources: enUS },
   { locale: 'zh-CN', resources: zhCN },

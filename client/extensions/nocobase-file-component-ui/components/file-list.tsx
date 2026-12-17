@@ -6,6 +6,7 @@ import {
   AttachmentList,
   type AttachmentFile,
 } from '#components/attachment-list';
+import { isSafeImagePreview } from '../lib/file-preview.js';
 import { resolveSafeFileUrl } from '../lib/file-url.js';
 import { FilePreviewDialog } from './file-preview-dialog.js';
 
@@ -84,7 +85,7 @@ export function FileList(inputProps: FileListProps): ReactElement {
     downloadUrl: file.contentUrl
       ? (resolveSafeFileUrl(file.contentUrl) ?? '')
       : '',
-    image: file.mimeType.startsWith('image/'),
+    image: isSafeImagePreview(file),
     canRemove: Boolean(onRemove),
   }));
   return (

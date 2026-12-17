@@ -40,6 +40,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { driveManagerToken } from '@nocobase/app-server/drive';
 import { type DatabaseManager } from '@nocobase/db';
 import {
   createTestDatabase,
@@ -648,6 +650,14 @@ beforeAll(async () => {
   >);
   container.instance(authorizationToken, authorization);
   container.instance(crmToken, service);
+  container.instance(driveManagerToken, {
+    use: () => ({
+      getStream: (key: string) =>
+        Promise.resolve(Readable.from(Buffer.from(key))),
+    }),
+  } as unknown as ReturnType<
+    typeof container.resolve<typeof driveManagerToken>
+  >);
   // The Agents plugin as the CRM's routes use it: the gate, and where a
   // run's plan goes back to.
   const gate = crmActionGate(service);
@@ -2729,6 +2739,55 @@ describe('CRM API security and domain rules', () => {
       service.get(actor('admin'), 'approvals', rejected.id),
     ).rejects.toMatchObject({ code: 'notFound' });
   });
+  it.each([
+    ['graphic.svg', 'image/svg+xml', false],
+    ['graphic.png', 'image/svg+xml', false],
+    ['graphic.SVG', 'image/png', false],
+    ['photo.png', 'image/png', true],
+    ['report.pdf', 'application/pdf', true],
+    ['notes.txt', 'text/plain', true],
+    ['notes.md', 'text/markdown', true],
+  ] as const)(
+    'restricts inline attachment content for %s',
+    async (filename, mimeType, inline) => {
+      const id = randomUUID();
+      const query = database.query();
+      await query
+        .insertInto('crmFiles')
+        .values({
+          id,
+          disk: 'local',
+          key: id,
+          filename,
+          mimeType,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .execute();
+      await query
+        .insertInto('crmFileUploads')
+        .values({ id, ownerId: 'rep' })
+        .execute();
+      const path = `/attachments/${id}/content?inline=1`;
+      expect((await request(path)).status).toBe(401);
+      expect((await request(path, 'other')).status).toBe(404);
+      const response = await request(path, 'rep');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe(
+        inline ? mimeType : 'application/octet-stream',
+      );
+      expect(response.headers.get('content-disposition')).toBe(
+        `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${filename}`,
+      );
+      if (inline)
+        expect(response.headers.get('content-security-policy')).toBe(
+          "sandbox; default-src 'none'",
+        );
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(await response.text()).toBe(id);
+    },
+  );
   it('does not let a guessed private file ID become a readable attachment', async () => {
     const query = database.query();
     await query

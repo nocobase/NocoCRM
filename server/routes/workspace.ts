@@ -141,13 +141,18 @@ const settingsOnly =
   'Requires the CRM settings capability (`settings/crm manage`).';
 
 // The stored type of a file, when it is one the browser may render on its
-// own (images, PDF, plain text, Markdown as text). The preview dialog is
+// own (raster images, PDF, plain text, Markdown as text). The preview dialog is
 // the file plugin's, which decides what it can show from the stored type
 // and the extension and fetches the bytes itself for Office documents, so
 // the list carries the stored type.
-function previewType(file: { mimeType?: unknown }): string | null {
+function previewType(file: {
+  filename?: unknown;
+  mimeType?: unknown;
+}): string | null {
+  // Match the preview dialog even when an SVG has a misleading stored type.
+  if (toText(file.filename).toLowerCase().endsWith('.svg')) return null;
   const type = toText(file.mimeType ?? '').toLowerCase();
-  return /^image\/(png|jpeg|gif|webp|svg\+xml|bmp|avif)$/.test(type) ||
+  return /^image\/(png|jpeg|gif|webp|bmp|avif)$/.test(type) ||
     type === 'application/pdf' ||
     type === 'text/plain' ||
     type === 'text/markdown' ||
@@ -1213,7 +1218,7 @@ export function registerWorkspaceRoutes(
       summary: "Get an attachment's content",
       operationId: 'getAttachmentContent',
       description:
-        'A download, or with `inline=1` shown in the browser for the types it renders safely itself (images, PDF, plain text).',
+        'With `inline=1`, supported raster images, PDF, plain text and Markdown are served inline in a sandbox. SVG files always download.',
       responses: {
         '200': {
           description: 'The file.',
@@ -1255,6 +1260,9 @@ export function registerWorkspaceRoutes(
         headers: {
           'Content-Type': inline ?? 'application/octet-stream',
           'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`,
+          ...(inline && {
+            'Content-Security-Policy': "sandbox; default-src 'none'",
+          }),
           'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'private, no-store',
         },

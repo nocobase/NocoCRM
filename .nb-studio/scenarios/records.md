@@ -25,6 +25,16 @@ function: Records and ownership
     "expected": "Readers can open the attached file from the saved comment."
   },
   {
+    "key": "records.preview-image",
+    "title": "Preview a PNG attached to a record",
+    "expected": "The attachment list shows a thumbnail that opens the full image in the preview dialog."
+  },
+  {
+    "key": "records.download-svg",
+    "title": "Download an SVG attached to a record",
+    "expected": "The attachment list shows the SVG as a file without a thumbnail. Even a direct preview link downloads the file instead of displaying it."
+  },
+  {
     "key": "records.reply",
     "title": "Respond to a comment in context",
     "expected": "The reply remains in its thread when the parent is removed."

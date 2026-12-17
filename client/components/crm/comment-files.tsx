@@ -14,7 +14,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { FilePreviewDialog } from '#extensions/nocobase-file-component-ui';
+import {
+  FilePreviewDialog,
+  isSafeImagePreview,
+} from '#extensions/nocobase-file-component-ui';
 import { Button } from '../ui/button.js';
 import {
   localDate,
@@ -163,10 +166,17 @@ export function CommentFiles({
       .filter(Boolean)
       .join(' · ');
   };
-  const isImage = (id: string): boolean =>
-    DRAWN.has(fileOf(id)?.mimeType ?? '');
-  const images = ids.filter(isImage);
-  const others = ids.filter((id) => !isImage(id));
+  const imageIds = new Set(
+    data
+      ?.filter(
+        (file) =>
+          DRAWN.has(file.mimeType ?? '') &&
+          isSafeImagePreview(fileRecord(file)),
+      )
+      .map((file) => file.id),
+  );
+  const images = ids.filter((id) => imageIds.has(id));
+  const others = ids.filter((id) => !imageIds.has(id));
   const records = [...images, ...others].flatMap((id) => {
     const file = fileOf(id);
     return file ? [fileRecord(file)] : [];
@@ -214,7 +224,7 @@ export function CommentFiles({
                 className='flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg pr-2 pl-2 text-left'
                 onClick={() => file && setPreviewing(id)}
               >
-                {file && DRAWN.has(file.mimeType ?? '') ? (
+                {file && imageIds.has(id) ? (
                   <img
                     src={`${file.url}?inline=1`}
                     alt=''
