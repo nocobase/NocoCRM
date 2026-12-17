@@ -159,6 +159,7 @@ Standard Repository writes require an operation key through the registered submi
 | [.agents/rules/crm-demo.md](.agents/rules/crm-demo.md)                             | The demo dataset, its mail, the sample data and the Demo Mode dataset that build it                                                         |
 | [.agents/rules/crm-signals.md](.agents/rules/crm-signals.md)                       | Company signals: the web search, the daily check, the Signals tab, signal notices and timeline lines                                        |
 | [.agents/rules/crm-whatsapp.md](.agents/rules/crm-whatsapp.md)                     | WhatsApp: the webhook, conversations, a record's WhatsApp tab and timeline lines, what follow-ups read, its settings                        |
+| [.agents/rules/crm-quality-data.md](.agents/rules/crm-quality-data.md)             | The quality test dataset (`APP_TEST_DATA=quality`): its identities, records, manifest and isolation checks                                  |
 
 ## Visible and manageable role assignments
 
