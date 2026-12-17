@@ -494,8 +494,11 @@ uninstall() {
     return 0
   fi
   if [ -f "$COMPOSE_FILE" ] && have docker && docker info >/dev/null 2>&1; then
-    compose down --remove-orphans >/dev/null 2>&1 || warn stop_failed "$COMPOSE_PROJECT"
-    ok stopped "$COMPOSE_PROJECT"
+    if compose down --remove-orphans >/dev/null 2>&1; then
+      ok stopped "$COMPOSE_PROJECT"
+    else
+      warn stop_failed "$COMPOSE_PROJECT"
+    fi
   fi
   if [ "$PURGE" = 1 ]; then
     if [ -d "$DATA_DIR/postgres" ] && have docker; then
