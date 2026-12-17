@@ -515,6 +515,11 @@ export function VerdictPanel({
   const [converting, setConverting] = useState(false);
   // Accepting a deal's card that submits approvals asks first.
   const [confirmingApprovals, setConfirmingApprovals] = useState(false);
+  // While "accept all" runs (an email's send, then the accept), so it is
+  // done once: a second click, or the dialog's buttons, wait for it. The
+  // ref holds it within the click, before the state renders.
+  const [accepting, setAccepting] = useState(false);
+  const acceptingRef = useRef(false);
   // What the person wants changed on the card, for the AI to redo it.
   const [instruction, setInstruction] = useState('');
   // The web findings and a deal's proposed updates the person unticked;
@@ -539,16 +544,21 @@ export function VerdictPanel({
     .map((f) => f.field)
     .filter((field) => !updatesOff.has(field));
   // What the accept still writes: the findings unless already written on
-  // their own, and a deal's updates in any case (the server skips those
-  // written before the send).
+  // their own, and a deal's updates unless written ahead of a send that
+  // then failed. Each is told by its own record: the company's findings
+  // written leave the deal's fields of the same names to write.
   const unwrittenFindings = entry.ai.enrichedAt ? [] : pickedFindings;
-  const unwrittenCount = unwrittenFindings.length + pickedUpdates.length;
+  const writtenUpdates = entry.ai.updatedFields ?? [];
+  const unwrittenUpdates = pickedUpdates.filter(
+    (field) => !writtenUpdates.includes(field),
+  );
+  const unwrittenCount = unwrittenFindings.length + unwrittenUpdates.length;
   // The request's fields: a lead's findings; a deal's updates, with its
   // company's findings apart.
   const picks =
     entity === 'leads'
       ? { fields: unwrittenFindings }
-      : { fields: pickedUpdates, companyFields: unwrittenFindings };
+      : { fields: unwrittenUpdates, companyFields: unwrittenFindings };
   const base = `${entity}/${recordId}`;
   // An email as the next step is changed and sent on the card (EmailStep),
   // which accepts it once sent; without a mailbox to send from, the draft is
@@ -655,12 +665,23 @@ export function VerdictPanel({
   // The whole card accepted: an email to send goes from its draft, as it
   // stands, the ticked fields written first, and accepts the card once
   // sent; a lead to convert opens the conversion; otherwise the accept.
-  const acceptAll = (): Promise<void> =>
-    verdict && emailsNext(verdict) && canMail
-      ? (emailSendRef.current?.(true) ?? Promise.resolve())
-      : verdict?.recommendation === 'convert'
-        ? convert()
-        : decide('accept');
+  const acceptAll = async (): Promise<void> => {
+    if (acceptingRef.current) return;
+    acceptingRef.current = true;
+    setAccepting(true);
+    try {
+      await (verdict && emailsNext(verdict) && canMail
+        ? (emailSendRef.current?.(true) ?? Promise.resolve())
+        : verdict?.recommendation === 'convert'
+          ? convert()
+          : decide('accept'));
+    } finally {
+      acceptingRef.current = false;
+      setAccepting(false);
+    }
+  };
+  // Accepting is under way: nothing else is decided meanwhile.
+  const locked = accepting || busy === 'accept';
   // Redoes the card as asked: the AI writes a new one, which replaces this.
   const revise = (): Promise<void> =>
     act('revise', async () => {
@@ -1083,7 +1104,7 @@ export function VerdictPanel({
                 <Button
                   size='sm'
                   variant='ghost'
-                  disabled={Boolean(busy)}
+                  disabled={Boolean(busy) || accepting}
                   onClick={() => void decide('dismiss')}
                 >
                   {busy === 'dismiss' ? <Spinner /> : <X />}
@@ -1097,6 +1118,7 @@ export function VerdictPanel({
                         className='bg-primary text-primary-foreground hover:bg-primary/90'
                         disabled={
                           Boolean(busy) ||
+                          accepting ||
                           (reporting && !toText(plan.outcome).trim())
                         }
                         onClick={() =>
@@ -1109,7 +1131,7 @@ export function VerdictPanel({
                       />
                     }
                   >
-                    {busy === 'accept' ? <Spinner /> : <Check />}
+                    {locked ? <Spinner /> : <Check />}
                     {text('evaluation.acceptAll')}
                   </TooltipTrigger>
                   <TooltipContent className='max-w-80 flex-col items-start gap-1'>
@@ -1145,10 +1167,10 @@ export function VerdictPanel({
       <Dialog
         open={confirmingApprovals}
         onOpenChange={(open) => {
-          if (!open && busy !== 'accept') setConfirmingApprovals(false);
+          if (!open && !locked) setConfirmingApprovals(false);
         }}
       >
-        <DialogContent className='sm:max-w-lg'>
+        <DialogContent className='sm:max-w-lg' showCloseButton={!locked}>
           <DialogHeader>
             <DialogTitle>
               {text('evaluation.deal.confirmTitle', {
@@ -1182,19 +1204,19 @@ export function VerdictPanel({
           <DialogFooter>
             <Button
               variant='outline'
-              disabled={busy === 'accept'}
+              disabled={locked}
               onClick={() => setConfirmingApprovals(false)}
             >
               {text('cancel')}
             </Button>
             <Button
               className='bg-primary text-primary-foreground hover:bg-primary/90'
-              disabled={busy === 'accept'}
+              disabled={locked}
               onClick={() =>
                 void acceptAll().then(() => setConfirmingApprovals(false))
               }
             >
-              {busy === 'accept' && <Spinner />}
+              {locked && <Spinner />}
               {text('evaluation.deal.confirmSubmit')}
             </Button>
           </DialogFooter>

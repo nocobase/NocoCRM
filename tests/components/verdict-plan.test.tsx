@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -28,12 +28,20 @@ const state = vi.hoisted(() => ({
 // tests do not mount.
 // The email step has tests of its own (email-step.test.tsx).
 vi.mock('../../client/components/crm/email-step.js', () => ({
+  // As the real one: sent with the whole card, what else it writes goes
+  // first.
   EmailStep: ({
     sendRef,
+    beforeSend,
   }: {
     sendRef?: { current: ((all: boolean) => Promise<void>) | null };
+    beforeSend?: () => Promise<void>;
   }) => {
-    if (sendRef) sendRef.current = state.send;
+    if (sendRef)
+      sendRef.current = async (all: boolean) => {
+        if (all) await beforeSend?.();
+        await state.send(all);
+      };
     return null;
   },
 }));
@@ -891,6 +899,133 @@ describe("a deal's follow-up card", () => {
     expect(state.send).toHaveBeenCalledWith(true);
     // The send accepts the card once the email is gone (EmailStep).
     expect(state.api).not.toHaveBeenCalled();
+  });
+
+  // A slow send: the confirmation goes once, and the dialog can be neither
+  // confirmed again nor cancelled until the send is done.
+  it('sends and submits once while a slow send is under way', async () => {
+    state.senders = [{ id: 'box-1', address: 'rep@example.com' }];
+    let finish = (): void => undefined;
+    state.send.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <VerdictPanel
+        entity='opportunities'
+        entry={deal({
+          nextStep: { type: 'email', subject: '报价确认', inDays: 0 },
+          email: { subject: '报价确认', body: '您好' },
+          prep: [],
+          updates: [],
+          approvals: [
+            {
+              topic: 'discount',
+              name: '一期 8 折',
+              reason: '客户要求',
+              details: '',
+            },
+          ],
+        })}
+        recordId='opp-1'
+        editable
+        onChanged={() => Promise.resolve()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '全部采纳' }));
+    const confirm = screen.getByRole('button', { name: '采纳并提交审批' });
+    await userEvent.click(confirm);
+    expect(state.send).toHaveBeenCalledTimes(1);
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: '取消' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    await userEvent.click(confirm);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByText('提交 1 个审批？')).toBeTruthy();
+    expect(state.send).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() =>
+      expect(screen.queryByText('提交 1 个审批？')).toBeNull(),
+    );
+    expect(state.send).toHaveBeenCalledTimes(1);
+  });
+
+  // The ticked fields are written before the email goes; when the send
+  // then fails, sending again writes only what is still unwritten, each
+  // side told by its own record.
+  describe('sent again after a failed send', () => {
+    const emailCard = (ai: Record<string, unknown>) => {
+      const card = deal({
+        nextStep: { type: 'email', subject: '报价确认', inDays: 0 },
+        email: { subject: '报价确认', body: '您好' },
+        prep: [],
+        approvals: [],
+        updates: [
+          {
+            field: 'description',
+            value: '采购 200 套',
+            reason: '邮件',
+            current: null,
+          },
+        ],
+        enrich: [
+          {
+            field: 'description',
+            value: '制造企业',
+            source: null,
+            current: null,
+          },
+        ],
+      });
+      return { ...card, ai: { ...card.ai, ...ai } };
+    };
+    const sendAgain = async (ai: Record<string, unknown>) => {
+      state.senders = [{ id: 'box-1', address: 'rep@example.com' }];
+      render(
+        <VerdictPanel
+          entity='opportunities'
+          entry={emailCard(ai)}
+          recordId='opp-1'
+          editable
+          onChanged={() => Promise.resolve()}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: '全部采纳' }));
+      expect(state.send).toHaveBeenCalledWith(true);
+    };
+    const enrich = 'opportunities/opp-1/evaluations/entry-2/enrich';
+
+    it('leaves out the deal fields already written', async () => {
+      await sendAgain({ updatedFields: ['description'] });
+      expect(state.api).toHaveBeenCalledWith(enrich, 'POST', {
+        fields: [],
+        companyFields: ['description'],
+      });
+    });
+
+    it('writes nothing ahead when everything was written', async () => {
+      await sendAgain({
+        updatedFields: ['description'],
+        enrichedAt: '2026-10-01T03:00:00.000Z',
+        enrichedFields: ['description'],
+      });
+      expect(state.api).not.toHaveBeenCalled();
+    });
+
+    it("still writes the deal's field when only the company's was", async () => {
+      await sendAgain({
+        enrichedAt: '2026-10-01T03:00:00.000Z',
+        enrichedFields: ['description'],
+      });
+      expect(state.api).toHaveBeenCalledWith(enrich, 'POST', {
+        fields: ['description'],
+        companyFields: [],
+      });
+    });
   });
 });
 
