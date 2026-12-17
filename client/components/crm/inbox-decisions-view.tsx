@@ -100,7 +100,7 @@ export function DecisionList({
             selected
               ? 'border-transparent bg-hover'
               : 'border-transparent hover:bg-hover'
-          } ${decided ? 'opacity-55' : ''}`}
+          }`}
         >
           {/* As the inbox marks what waits, in the AI's colour, in the gutter
               left of the tabs: the card is pulled out by its padding and
@@ -122,7 +122,14 @@ export function DecisionList({
               {/* Its kind as its menu icon, named on hover and to screen
                   readers (entity-icons.ts). */}
               <KindIcon entity={entry.entity} label={kindOf(entry)} />
-              <span className='min-w-0 truncate text-sm font-medium'>
+              {/* A handled one steps back by its name alone: fading the
+                  whole card took its time and tags below a readable
+                  contrast, so they keep their own colours. */}
+              <span
+                className={`min-w-0 truncate text-sm font-medium ${
+                  decided ? 'text-muted-foreground' : ''
+                }`}
+              >
                 {nameOf(entry)}
               </span>
               <time
