@@ -36,7 +36,15 @@ import { normalizePhone } from '../../server/providers/crm/phone.js';
 import legacyTimestampsMigration from '../../database/main/migrations/202609200001_legacy_epoch_timestamps.js';
 import salesSetsSeed from '../../database/main/seeds/202610040001_crm_sales_permission_sets.js';
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -4622,6 +4630,7 @@ describe('CRM lead evaluation', () => {
           name: `Late lead ${action} ${outcome}`,
           source: 'website',
         });
+        onTestFinished(() => service.remove(actor('admin'), 'leads', lead.id));
         await checkLateFollowUp(
           LeadEvaluator,
           lead.id,
@@ -5972,7 +5981,7 @@ describe('CRM opportunity follow-up', () => {
       stage: 'qualification',
       contacts: [{ contactId: contact.id, role: 'decisionMaker' }],
     });
-    return { company, opportunity };
+    return { company, contact, opportunity };
   };
   const advance = {
     recommendation: 'advance',
@@ -5999,7 +6008,15 @@ describe('CRM opportunity follow-up', () => {
   it.each(['success', 'failure'] as const)(
     'ignores a late opportunity follow-up %s after rerun',
     async (outcome) => {
-      const { opportunity } = await deal(`Late deal ${outcome}`);
+      const { company, contact, opportunity } = await deal(
+        `Late deal ${outcome}`,
+      );
+      onTestFinished(async () => {
+        const admin = actor('admin');
+        await service.remove(admin, 'opportunities', opportunity.id);
+        await service.remove(admin, 'contacts', contact.id);
+        await service.remove(admin, 'companies', company.id);
+      });
       await checkLateFollowUp(
         OpportunityEvaluator,
         opportunity.id,
