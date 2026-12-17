@@ -109,7 +109,8 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
   const after = (
     await (await context.request.get(`${api}/leads?pageSize=100`)).json()
   ).data;
-  expect(after).toHaveLength(40);
+  const expectedLeadCount = 46;
+  expect(after).toHaveLength(expectedLeadCount);
   expect(after.every((row: { id: string }) => !before.includes(row.id))).toBe(
     true,
   );
@@ -155,7 +156,7 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
     .toBe('ready');
   expect((await status()).counts).toEqual(firstCounts);
   expect((await status()).counts).toMatchObject({
-    crmLeads: 46,
+    crmLeads: expectedLeadCount,
     crmCompanies: 28,
     crmContacts: 54,
     crmOpportunities: 64,
