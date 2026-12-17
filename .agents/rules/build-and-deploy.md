@@ -10,6 +10,10 @@ Keep `types: ["node"]` in the client `tsconfig.json`. Shared contracts from data
 
 The build-only `crm-locale-split` plugin in `scripts/locale-assets.ts` evaluates the existing application and plugin locale loaders in Vite. Each language becomes one content-hashed JSON asset, so the browser parses translation data without compiling dictionary modules. Keep authentication separate because it imports English errors synchronously. Preserve the namespace loader contract, including application overrides and fallback languages. Deploy the JSON assets alongside the JS chunks. A separate CDN must allow cross-origin reads and the application's connect policy must permit it. Development and tests still use the original locale modules.
 
+## Usage calendar
+
+The Agents usage kit imports the day picker and its locales before the date-range popover opens. The build-only `scripts/usage-calendar.ts` splits the two imports at this consumer and loads the original Calendar with its selected locale on open. When upgrading Agents, check the picker imports and test opening it, choosing a range and switching languages. Remove the adapter once the kit loads the calendar on demand.
+
 ## CDN assets at build time
 
 `CDN_BASE_URL` sets Vite's `base` only during a production build: `CDN_BASE_URL=https://cdn.example.com/my-app/v1/ pnpm build`. Use a full HTTPS URL ending in `/`; unset, empty or whitespace-only values keep the default `./`. `pnpm build` reads it from the process environment, then `.env.local`, then `.env`; development ignores it and continues using `APP_BASE_PATH`. It is a build parameter, absent from `config variables` and `dist/variables.json`, with no `config.yml` setting. Changing it requires rebuilding.

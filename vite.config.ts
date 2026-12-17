@@ -1,6 +1,7 @@
 import { createAppViteConfig } from '@nocobase/dev-config/vite/app';
 import { loadAppVitePlugins } from '@nocobase/dev-config/vite/plugins';
 import path from 'path';
+import { usageCalendar } from './scripts/usage-calendar.js';
 import { localeAssets } from './scripts/locale-assets.js';
 import {
   createDevClientConfigPlugin,
@@ -33,6 +34,7 @@ export default createAppViteConfig(async (environment) => {
     ...(command === 'build' ? { base: env.CDN_BASE_URL?.trim() || './' } : {}),
     plugins: [
       localeAssets(__dirname),
+      usageCalendar(__dirname),
       ...(await loadAppVitePlugins({ appRoot: __dirname, environment })),
       ...(devClientConfig ? [devClientConfig] : []),
     ],

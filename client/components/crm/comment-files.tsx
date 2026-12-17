@@ -14,10 +14,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
-import {
-  FilePreviewDialog,
-  isSafeImagePreview,
-} from '#extensions/nocobase-file-component-ui';
+import { isSafeImagePreview } from '#extensions/nocobase-file-component-ui';
+import { deferred } from './deferred.js';
 import { Button } from '../ui/button.js';
 import {
   localDate,
@@ -28,6 +26,11 @@ import {
 } from './api.js';
 import { fileRecord, type CrmFile } from './file-record.js';
 import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
+
+const FilePreviewDialog = deferred(
+  async () =>
+    (await import('#extensions/nocobase-file-component-ui')).FilePreviewDialog,
+);
 
 // What a file is, by its extension and stored type: its icon, the colour
 // of the icon's tile (the theme's status colours, lightly), and the short
@@ -182,6 +185,14 @@ export function CommentFiles({
     return file ? [fileRecord(file)] : [];
   });
   const previewIndex = records.findIndex((r) => r.id === previewing);
+  const preview = previewIndex >= 0 && (
+    <FilePreviewDialog
+      files={records}
+      initialIndex={previewIndex}
+      open
+      onOpenChange={(open) => !open && setPreviewing(null)}
+    />
+  );
   const remove = (id: string): ReactElement | null =>
     onRemove ? (
       <button
@@ -198,12 +209,7 @@ export function CommentFiles({
   if (rows)
     return (
       <div className={`grid gap-1.5 ${className}`}>
-        <FilePreviewDialog
-          files={records}
-          initialIndex={Math.max(previewIndex, 0)}
-          open={previewIndex >= 0}
-          onOpenChange={(open) => !open && setPreviewing(null)}
-        />
+        {preview}
         {[...images, ...others].map((id) => {
           const file = fileOf(id);
           const kind = file
@@ -293,12 +299,7 @@ export function CommentFiles({
     );
   return (
     <div className={`grid gap-2 ${className}`}>
-      <FilePreviewDialog
-        files={records}
-        initialIndex={Math.max(previewIndex, 0)}
-        open={previewIndex >= 0}
-        onOpenChange={(open) => !open && setPreviewing(null)}
-      />
+      {preview}
       {images.length ? (
         <div className='flex flex-wrap gap-2'>
           {images.map((id) => {
