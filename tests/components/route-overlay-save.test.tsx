@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { Link, Outlet, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FORM_SUBMIT_EVENT } from '../../client/components/discard-guard';
 import { FeedbackForm } from '../../client/components/feedback-form';
 import { RouteDialog } from '../../client/components/route-dialog';
 import { useRouteOverlay } from '../../client/components/use-route-overlay';
@@ -204,11 +205,19 @@ describe.each(cases)('a route dialog saving $kind', (form) => {
     save = vi.fn(() => Promise.resolve(false));
     const { user, dialog } = await openDialog(form.link, form.title);
     await user.type(within(dialog).getByLabelText(form.field), 'changed');
+    // The save's end, which the form announces a task after the save settles.
+    const ended = new Promise<void>((done) => {
+      const listen = (event: Event): void => {
+        if ((event as CustomEvent<{ phase?: string }>).detail?.phase !== 'end')
+          return;
+        document.removeEventListener(FORM_SUBMIT_EVENT, listen);
+        done();
+      };
+      document.addEventListener(FORM_SUBMIT_EVENT, listen);
+    });
     await user.click(screen.getByRole('button', { name: form.submit }));
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-
-    // Wait for the save's end, which the form announces a task after it settles.
-    await act(() => new Promise((done) => setTimeout(done, 10)));
+    await act(() => ended);
+    expect(save).toHaveBeenCalledTimes(1);
     await user.keyboard('{Escape}');
     expect(
       await screen.findByRole('alertdialog', { name: 'Discard changes?' }),

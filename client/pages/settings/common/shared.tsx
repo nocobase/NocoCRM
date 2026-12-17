@@ -405,24 +405,27 @@ export function FormDialog({
         />
       }
     >
-      <FormDialogBody formId={formId} run={run}>
-        {blocked ?? (
-          <>
-            {rootError ? (
-              <Alert variant='destructive'>
-                <AlertCircleIcon />
-                <AlertDescription>{rootError}</AlertDescription>
-              </Alert>
-            ) : null}
-            <fieldset
-              disabled={submitting}
-              className='flex min-w-0 flex-col gap-5'
-            >
-              {children}
-            </fieldset>
-          </>
-        )}
-      </FormDialogBody>
+      {/* What replaces the form (a result such as the invitation links, or why it cannot open) is read-only: the
+          form leaves the page with it, so the dialog's discard question has no edited form left to ask about and
+          Done closes it at once. */}
+      {blocked !== undefined && blocked !== null ? (
+        <div className='flex flex-col gap-4'>{blocked}</div>
+      ) : (
+        <FormDialogBody formId={formId} run={run}>
+          {rootError ? (
+            <Alert variant='destructive'>
+              <AlertCircleIcon />
+              <AlertDescription>{rootError}</AlertDescription>
+            </Alert>
+          ) : null}
+          <fieldset
+            disabled={submitting}
+            className='flex min-w-0 flex-col gap-5'
+          >
+            {children}
+          </fieldset>
+        </FormDialogBody>
+      )}
     </RouteDialog>
   );
 }

@@ -47,6 +47,7 @@ function setup(
   permissions: AuthorizationSnapshot,
   remove: () => Response | object = () => new Response(null, { status: 204 }),
   route = '/settings/users',
+  invite: () => Response | object = () => ({ data: [] }),
 ) {
   const api = vi.fn(({ method, path }: ApiCall) => {
     if (path === 'authorization/permissions') return { data: permissions };
@@ -71,6 +72,7 @@ function setup(
           ],
         },
       };
+    if (method === 'POST' && path === 'users/invitations') return invite();
     if (path === 'users/invitations') return { data: [] };
     if (method === 'DELETE' && path === 'users/alice') return remove();
     if (path === 'users') return { data: [alice], meta: { total: 1 } };
@@ -154,6 +156,86 @@ it('opens Invite and Reset password from the list address', async () => {
     expect(
       screen.queryByRole('dialog', { name: users.dialogs.inviteTitle }),
     ).toBeNull(),
+  );
+});
+
+// The results replace the form, so Done leaves at once; a failed send keeps
+// the typed addresses, and leaving them then asks first.
+async function fillInvite(user: ReturnType<typeof userEvent.setup>) {
+  const invite = await screen.findByRole('dialog', {
+    name: users.dialogs.inviteTitle,
+  });
+  await user.type(
+    within(invite).getByLabelText(/Email addresses/u),
+    'bob@example.test',
+  );
+  await user.click(
+    await within(invite).findByRole('checkbox', { name: 'Sales manager' }),
+  );
+  await user.click(within(invite).getByRole('button', { name: 'Send' }));
+}
+
+it('closes the invitation results with Done, keeping the link to copy until then', async () => {
+  const user = userEvent.setup();
+  const { api } = setup(
+    everything,
+    undefined,
+    '/settings/users?invite=1',
+    () => ({
+      data: [
+        {
+          email: 'bob@example.test',
+          outcome: 'invited',
+          invitationId: 'invitation-1',
+          emailSent: false,
+          inviteUrl: 'https://crm.example.test/invite/token-1',
+        },
+      ],
+    }),
+  );
+  await fillInvite(user);
+  const results = await screen.findByRole('dialog', { name: 'Invitations' });
+  expect(
+    within(results).getByRole('textbox', { name: 'Copy link' }),
+  ).toHaveValue('https://crm.example.test/invite/token-1');
+  expect(within(results).getByRole('button', { name: 'Copy' })).toBeVisible();
+  await user.click(within(results).getByRole('button', { name: 'Done' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Invitations' })).toBeNull(),
+  );
+  expect(
+    screen.queryByRole('alertdialog', { name: 'Discard changes?' }),
+  ).toBeNull();
+  expect(api).toHaveBeenCalledWith(
+    expect.objectContaining({ method: 'POST', path: 'users/invitations' }),
+  );
+});
+
+it('still asks before leaving the addresses of an invitation that failed to send', async () => {
+  const user = userEvent.setup();
+  setup(
+    everything,
+    undefined,
+    '/settings/users?invite=1',
+    () =>
+      new Response(
+        JSON.stringify({
+          error: { code: 'INTERNAL_ERROR', message: 'Simulated failure' },
+        }),
+        { status: 500, headers: { 'content-type': 'application/json' } },
+      ),
+  );
+  await fillInvite(user);
+  const invite = screen.getByRole('dialog', {
+    name: users.dialogs.inviteTitle,
+  });
+  expect(await within(invite).findByRole('alert')).toBeVisible();
+  await user.click(within(invite).getByRole('button', { name: /Cancel/u }));
+  expect(
+    await screen.findByRole('alertdialog', { name: 'Discard changes?' }),
+  ).toBeVisible();
+  expect(within(invite).getByLabelText(/Email addresses/u)).toHaveValue(
+    'bob@example.test',
   );
 });
 
