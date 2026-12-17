@@ -1,3 +1,4 @@
+import { Spinner } from '#components/ui/spinner';
 /**
  * Files on a record or a message, presented: safe images as thumbnails and everything else as a chip with its name,
  * size and a download (`AttachmentList`); the files waiting to go with a message (`PendingAttachments`); and a section
@@ -11,7 +12,6 @@ import {
   ChevronRightIcon,
   DownloadIcon,
   FileIcon,
-  Loader2Icon,
   PaperclipIcon,
   UploadIcon,
   XIcon,
@@ -163,11 +163,7 @@ export function AttachmentList({
         disabled={removingId === file.id}
         onClick={() => onRemove(file)}
       >
-        {removingId === file.id ? (
-          <Loader2Icon className='animate-spin' />
-        ) : (
-          <XIcon />
-        )}
+        {removingId === file.id ? <Spinner /> : <XIcon />}
       </Button>
     ) : null;
 
@@ -215,12 +211,16 @@ export function AttachmentList({
                 className='size-3.5 shrink-0 text-muted-foreground'
                 aria-hidden='true'
               />
-              {onPreview ? (
+              {onPreview || onDownload ? (
                 <Button
                   variant='link'
                   className='h-auto min-w-0 shrink justify-start rounded-sm p-0 font-normal text-foreground'
-                  aria-label={fill(labels.preview, { name: file.name })}
-                  onClick={() => open(file)}
+                  aria-label={
+                    onPreview
+                      ? fill(labels.preview, { name: file.name })
+                      : file.name
+                  }
+                  onClick={() => (onPreview ? open(file) : onDownload?.(file))}
                 >
                   {/* Button is inline-flex: the ellipsis needs a block of its own. */}
                   <span className='truncate'>{file.name}</span>
@@ -260,6 +260,7 @@ export function AttachmentList({
       {shown !== null && shown >= 0 ? (
         <ImagePreview
           files={previewed}
+          onDownload={onDownload}
           index={shown}
           labels={labels}
           onClose={() => setShown(null)}
@@ -273,11 +274,13 @@ export function AttachmentList({
 function ImagePreview({
   files,
   index: initial,
+  onDownload,
   labels,
   onClose,
 }: {
   readonly files: readonly AttachmentFile[];
   readonly index: number;
+  readonly onDownload?: AttachmentListProps['onDownload'];
   readonly labels: AttachmentLabels;
   readonly onClose: () => void;
 }): ReactElement | null {
@@ -322,8 +325,13 @@ function ImagePreview({
             variant='ghost'
             size='icon-sm'
             aria-label={fill(labels.download, { name: file.name })}
-            render={<a href={file.downloadUrl} download={file.name} />}
-            nativeButton={false}
+            render={
+              onDownload ? undefined : (
+                <a href={file.downloadUrl} download={file.name} />
+              )
+            }
+            nativeButton={Boolean(onDownload)}
+            onClick={onDownload ? () => onDownload(file) : undefined}
           >
             <DownloadIcon />
           </Button>
@@ -386,8 +394,8 @@ export function PendingAttachments({
               aria-hidden='true'
             />
           ) : (
-            <Loader2Icon
-              className='size-3.5 shrink-0 animate-spin'
+            <Spinner
+              className='size-3.5 shrink-0'
               aria-label={fill(labels.uploading, { name: file.name })}
             />
           )}
@@ -481,7 +489,7 @@ export function AttachmentPanel({
         onClick={() => inputRef.current?.click()}
       >
         {uploading.length > 0 ? (
-          <Loader2Icon data-icon='inline-start' className='animate-spin' />
+          <Spinner data-icon='inline-start' />
         ) : (
           <UploadIcon data-icon='inline-start' />
         )}

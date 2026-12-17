@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import { flash } from './flash.js';
 import {
   useColleaguesMail,

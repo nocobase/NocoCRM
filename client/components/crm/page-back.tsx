@@ -2,8 +2,12 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { ArrowLeft } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { Button } from '#components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { toText } from './api.js';
 
 // The way back to the page above, ahead of an inner page's heading (an

@@ -1,3 +1,4 @@
+import { localDay } from './local-day.js';
 import { PencilLine } from 'lucide-react';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
@@ -7,8 +8,8 @@ import {
 } from '../../../server/providers/crm/limits.js';
 import { LengthHint } from './length-hint.js';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { Input } from '../ui/input.js';
-import { Textarea } from '../ui/textarea.js';
+import { Input } from '#components/ui/input';
+import { Textarea } from '#components/ui/textarea';
 import { Choice } from './choice.js';
 import { fieldChoices } from './field-choices.js';
 import { LIGHT_FOCUS } from './focus.js';
@@ -703,14 +704,6 @@ export function InlineField({
       {error ? <p className='px-2 text-xs text-destructive'>{error}</p> : null}
     </div>
   );
-}
-
-// A "yyyy-mm-dd" draft as that day on the local calendar, for the picker.
-function localDay(draft: string): Date | undefined {
-  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(draft);
-  return parts
-    ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]))
-    : undefined;
 }
 
 // Nothing to show: no value, an empty text or an empty list.

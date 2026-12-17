@@ -1,7 +1,11 @@
 import { Check, Search, X } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { Button } from '../ui/button.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import { Button } from '#components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 
 // The chips of a new task's form (RecordForm's quick mode), laid out as
 // Clarify's task dialog: what is to be done reads as a title, and everything

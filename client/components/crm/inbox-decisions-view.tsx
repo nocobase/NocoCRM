@@ -2,9 +2,13 @@ import { useTranslation } from '@nocobase/i18n/client';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { ErrorNotice, Loading } from './common.js';
 import { CrmListFeedback, ListFeedbackActions } from './list-feedback.js';
 import { listStateShowsData, type ListState } from './list-state.js';
@@ -160,22 +164,20 @@ export function DecisionList({
                     itself. */}
                 {decided ? (
                   <>
-                    <Badge
-                      variant={
-                        entry.status === 'accepted' ? 'success' : 'muted'
-                      }
+                    <StatusBadge
+                      tone={entry.status === 'accepted' ? 'success' : 'muted'}
                     >
                       {outcomeOf(entry)}
-                    </Badge>{' '}
+                    </StatusBadge>{' '}
                   </>
                 ) : null}
                 {entry.entity === 'tasks' ? null : entry.entity ===
                   'approvals' ? (
-                  <Badge variant={decided ? 'muted' : 'ai'}>
+                  <StatusBadge tone={decided ? 'muted' : 'ai'}>
                     {text(
                       `approvalReview.recommendations.${toText(result.recommendation)}`,
                     )}
-                  </Badge>
+                  </StatusBadge>
                 ) : (
                   <VerdictBadge verdict={result} pending={!decided} />
                 )}{' '}

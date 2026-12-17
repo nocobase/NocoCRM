@@ -1,3 +1,5 @@
+import { CONTROL_FOCUS } from '#components/crm/focus';
+import { listSeparator, quote } from '#components/crm/punctuation';
 import { copyText } from '@nocobase/app-client';
 import { scrollWithinView } from '../components/crm/scroll-within-view.js';
 import { TabRow } from '../components/crm/tab-row.js';
@@ -2067,7 +2069,7 @@ export function HistoryChanges({
       arrayValues(values.attachments).length ? (
         arrayValues(values.attachments)
           .map((id) => fileNames[toText(id)] ?? toText(id).slice(0, 8))
-          .join('、')
+          .join(listSeparator(language))
       ) : (
         <span className='text-muted-foreground'>{text('noAttachments')}</span>
       )
@@ -2090,7 +2092,7 @@ export function HistoryChanges({
                 })
               : name;
           })
-          .join('、')
+          .join(listSeparator(language))
       ) : (
         <span className='text-muted-foreground'>—</span>
       )
@@ -2133,7 +2135,9 @@ export function HistoryChanges({
   // Files by name: which were added, which removed, rather than the whole
   // list before and after.
   const fileList = (ids: string[]): string =>
-    ids.map((id) => fileNames[id] ?? id.slice(0, 8)).join('、');
+    ids
+      .map((id) => fileNames[id] ?? id.slice(0, 8))
+      .join(listSeparator(language));
   // A text that may run to several lines: a long text, and a street
   // address, which the particulars show over lines of their own too.
   const longText = (key: string): boolean =>
@@ -3091,7 +3095,7 @@ function ReplyBox({
             value={draft}
             maxLength={LONG_TEXT_LIMIT}
             rows={1}
-            className='max-h-[50vh] min-h-9 resize-none pr-10 text-sm py-[calc((--spacing(9)-1lh-2px)/2)] bg-card shadow-xs border-border focus-visible:border-ring/50 focus-visible:ring-2 focus-visible:ring-ring/20 data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card'
+            className={`max-h-[50vh] min-h-9 resize-none pr-10 text-sm py-[calc((--spacing(9)-1lh-2px)/2)] bg-card shadow-xs border-border ${CONTROL_FOCUS} data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card`}
             onChange={setDraft}
             mentions={mentions}
             onMentionsChange={setMentions}
@@ -3212,7 +3216,7 @@ const filesOnly = (event: Data): boolean => {
 // someone else gave it back, and why; for the daily recall, how long it had
 // been quiet.
 function PoolEvent({ event }: { event: Data }): ReactElement | null {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
   const changes = (event.changes as Data | undefined) ?? {};
   const owner = meta?.users.find((u) => u.id === changes.ownerId)?.name;
@@ -3230,7 +3234,7 @@ function PoolEvent({ event }: { event: Data }): ReactElement | null {
           {text('pool.releasedFrom', { name: owner })}
         </span>
       ) : null}
-      「{toText(changes.reason).replace(/\s+/g, ' ')}」
+      {quote(language, toText(changes.reason).replace(/\s+/g, ' '))}
     </span>
   );
 }
@@ -3851,7 +3855,10 @@ export function HistoryFeed({
                               ) : null}
                               {event.action === 'aiRevise' ? (
                                 <span className='min-w-0 truncate'>
-                                  「{commentText(event).replace(/\s+/g, ' ')}」
+                                  {quote(
+                                    language,
+                                    commentText(event).replace(/\s+/g, ' '),
+                                  )}
                                 </span>
                               ) : null}
                               {/* The AI's part in a person's change, last on the
@@ -4277,7 +4284,7 @@ function CommentComposer({
             // height. White with the card's faint border and shadow, and a
             // soft ring when focused rather than the primitive's grey one.
             rows={1}
-            className='max-h-[50vh] min-h-10 resize-none pr-10 text-sm py-[calc((--spacing(10)-1lh-2px)/2)] bg-card shadow-xs border-border focus-visible:border-ring/50 focus-visible:ring-2 focus-visible:ring-ring/20 data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card'
+            className={`max-h-[50vh] min-h-10 resize-none pr-10 text-sm py-[calc((--spacing(10)-1lh-2px)/2)] bg-card shadow-xs border-border ${CONTROL_FOCUS} data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card`}
             onChange={setDraft}
             onKeyDown={(event) => {
               if (sendsOnEnter(event)) {
@@ -4544,7 +4551,7 @@ function CommentEditor({
         aria-label={text('comments.label')}
         value={draft}
         maxLength={LONG_TEXT_LIMIT}
-        className='max-h-[50vh] min-h-10 resize-none text-sm py-[calc((--spacing(10)-1lh-2px)/2)] bg-card shadow-xs border-border focus-visible:border-ring/50 focus-visible:ring-2 focus-visible:ring-ring/20 data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card'
+        className={`max-h-[50vh] min-h-10 resize-none text-sm py-[calc((--spacing(10)-1lh-2px)/2)] bg-card shadow-xs border-border ${CONTROL_FOCUS} data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card`}
         onChange={setDraft}
         mentions={mentions}
         onMentionsChange={setMentions}

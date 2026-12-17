@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MailIcon, MoreHorizontalIcon, Trash2Icon } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import {
   Card,
@@ -128,17 +128,15 @@ export function Invitations(): ReactElement | null {
                   <span className='font-medium break-all'>
                     {invitation.email}
                   </span>
-                  <Badge
-                    variant={
-                      invitation.status === 'expired' ? 'warning' : 'info'
-                    }
+                  <StatusBadge
+                    tone={invitation.status === 'expired' ? 'warning' : 'info'}
                   >
                     {text(
                       invitation.status === 'expired'
                         ? 'invitations.expired'
                         : 'invitations.pending',
                     )}
-                  </Badge>
+                  </StatusBadge>
                 </span>
                 <span className='text-muted-foreground'>
                   {text('invitations.invitedBy', {

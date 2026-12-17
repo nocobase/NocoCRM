@@ -1,3 +1,6 @@
+import { listSeparator, colon } from '#components/crm/punctuation';
+import { InlineDate } from './inline-date.js';
+import { localDay } from './local-day.js';
 import { recordTitle } from './lookups.js';
 import { RecordPicker } from './record-picker.js';
 import { toText } from './api.js';
@@ -10,10 +13,10 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, TriangleAlert } from 'lucide-react';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
-import { Checkbox } from '../ui/checkbox.js';
-import { Textarea } from '../ui/textarea.js';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
+import { Checkbox } from '#components/ui/checkbox';
+import { Textarea } from '#components/ui/textarea';
 import { Choice } from './form.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import {
@@ -27,7 +30,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import { inherited, proposalFor } from './conversion-fields.js';
 import { FollowUpOption } from './follow-up-option.js';
 import { ErrorNotice, LongText, Value } from './common.js';
@@ -100,7 +103,7 @@ export function EditablePreview({
   // Fields the conversion cannot go without (a name): marked while empty.
   required?: readonly string[];
 }): ReactElement | null {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
   const [editing, setEditing] = useState<string | null>(null);
   const [before, setBefore] = useState<unknown>();
@@ -209,23 +212,35 @@ export function EditablePreview({
           className='max-h-60 min-h-16 bg-background'
         />
       );
-    if (field.type === 'number' || field.type === 'date')
+    if (field.type === 'date')
+      return (
+        <InlineDate
+          language={language}
+          defaultOpen
+          aria-label={label}
+          value={localDay(value.slice(0, 10))}
+          placeholder={text('taskTime.pickDate')}
+          onPick={(day) => onChange({ [key]: day || null })}
+          onClear={field.required ? undefined : () => onChange({ [key]: null })}
+          clearLabel={text('clearDate')}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+        />
+      );
+    if (field.type === 'number')
       return (
         <Input
           autoFocus
-          type={field.type}
-          min={field.type === 'number' ? 0 : undefined}
-          step={field.type === 'number' ? '0.01' : undefined}
-          value={field.type === 'date' ? value.slice(0, 10) : value}
+          type='number'
+          min={0}
+          step='0.01'
+          value={value}
           aria-label={label}
           onChange={(event) =>
             onChange({
               [key]:
-                event.target.value === ''
-                  ? null
-                  : field.type === 'number'
-                    ? Number(event.target.value)
-                    : event.target.value,
+                event.target.value === '' ? null : Number(event.target.value),
             })
           }
           onBlur={close}
@@ -571,7 +586,8 @@ export function ConvertDialog({
             />
             <span className='min-w-0'>
               <span className='text-muted-foreground'>
-                {text(`fields.${field}`)}：
+                {text(`fields.${field}`)}
+                {colon(language)}
               </span>
               <Value record={current} field={def(field)} lookup={names} />
               <span className='mx-1 text-muted-foreground'>→</span>
@@ -628,7 +644,9 @@ export function ConvertDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            {text('convert')}：{recordTitle('leads', lead)}
+            {text('convert')}
+            {colon(language)}
+            {recordTitle('leads', lead)}
           </DialogTitle>
           <DialogDescription>{text('conversionHint')}</DialogDescription>
         </DialogHeader>
@@ -761,7 +779,7 @@ export function ConvertDialog({
                   {text('openOpportunities')}
                   {openDeals
                     .map((o) => toText(o.name))
-                    .join(language.startsWith('zh') ? '、' : ', ')}
+                    .join(listSeparator(language))}
                 </span>
               </p>
             )}

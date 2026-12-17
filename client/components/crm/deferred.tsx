@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Spinner } from '../ui/spinner.js';
+import { Spinner } from '#components/ui/spinner';
 
 // A record stays on screen while the selected tab or editor loads.
 export function deferred<P extends object>(

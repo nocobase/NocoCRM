@@ -12,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactElement } from 'react';
 import { z } from 'zod';
 
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import {
   Field,
   FieldDescription,
@@ -164,8 +164,8 @@ export function InviteResults({
         <li key={result.email} className='flex flex-col gap-2 text-sm'>
           <span className='flex flex-wrap items-center gap-2'>
             <span className='font-medium break-all'>{result.email}</span>
-            <Badge
-              variant={
+            <StatusBadge
+              tone={
                 result.outcome === 'existingUser'
                   ? 'muted'
                   : result.emailSent
@@ -180,7 +180,7 @@ export function InviteResults({
                     ? 'invitations.sent'
                     : 'invitations.linkOnly',
               )}
-            </Badge>
+            </StatusBadge>
           </span>
           {result.outcome === 'invited' &&
           !result.emailSent &&

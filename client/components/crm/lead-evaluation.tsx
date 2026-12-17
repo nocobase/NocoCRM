@@ -24,18 +24,22 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { Checkbox } from '../ui/checkbox.js';
+import { Checkbox } from '#components/ui/checkbox';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '../ui/collapsible.js';
+} from '#components/ui/collapsible';
 import { Markdown } from './record-markdown.js';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
-import { Textarea } from '../ui/textarea.js';
-import { Spinner } from '../ui/spinner.js';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
+import { Textarea } from '#components/ui/textarea';
+import { Spinner } from '#components/ui/spinner';
 import { ErrorNotice, LongText, RecordLink, Value } from './common.js';
 import { KindTag } from './kind-tag.js';
 import { markdownLine } from './line-breaks.js';
@@ -46,11 +50,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import { OutcomeBox } from './outcome.js';
 import { useMailSetup } from './mail.js';
 import { Choice } from './choice.js';
-import { Input } from '../ui/input.js';
+import { Input } from '#components/ui/input';
 import { contactTime } from '../../../server/providers/crm/zone-time.js';
 import {
   mergePlanDescription,
@@ -609,9 +613,9 @@ export function VerdictPanel({
               </span>
             )}
             {verdict && (
-              <Badge variant={entry.status === 'pending' ? 'ai' : 'muted'}>
+              <StatusBadge tone={entry.status === 'pending' ? 'ai' : 'muted'}>
                 {label(verdict)}
-              </Badge>
+              </StatusBadge>
             )}
           </>
         )}
@@ -919,11 +923,11 @@ export function VerdictPanel({
                 key={`${approval.topic}-${approval.name}`}
                 className='flex items-center gap-2'
               >
-                <Badge variant='warning'>
+                <StatusBadge tone='warning'>
                   {text(`options.${approval.topic}`, {
                     defaultValue: approval.topic,
                   })}
-                </Badge>
+                </StatusBadge>
                 <span className='min-w-0 flex-1 truncate'>{approval.name}</span>
                 <span className='shrink-0 text-muted-foreground'>
                   {text('fields.approverId')}
@@ -2146,11 +2150,13 @@ function DealContacts({
                 {person.contactName ?? person.name}
               </span>
               {!person.contactId ? (
-                <Badge variant='ai'>{text('evaluation.deal.newContact')}</Badge>
+                <StatusBadge tone='ai'>
+                  {text('evaluation.deal.newContact')}
+                </StatusBadge>
               ) : person.currentRole === null ? (
-                <Badge variant='muted'>
+                <StatusBadge tone='muted'>
                   {text('evaluation.deal.addContact')}
-                </Badge>
+                </StatusBadge>
               ) : null}
               <span>
                 {person.currentRole !== null && (
@@ -2208,9 +2214,9 @@ function DealTerms({
         >
           <KindTag value={term.topic} />
           <span className='min-w-0'>{term.term}</span>
-          <Badge variant={tone[term.status]}>
+          <StatusBadge tone={tone[term.status]}>
             {text(`evaluation.deal.termStatus.${term.status}`)}
-          </Badge>
+          </StatusBadge>
           {term.approval && (
             <span className='text-xs text-muted-foreground'>
               {term.approval}
@@ -2283,11 +2289,11 @@ function ProposedApprovals({
             )}
             <div className='grid min-w-0 flex-1 gap-1'>
               <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
-                <Badge variant='warning'>
+                <StatusBadge tone='warning'>
                   {text(`options.${approval.topic}`, {
                     defaultValue: approval.topic,
                   })}
-                </Badge>
+                </StatusBadge>
                 {id ? (
                   <RecordLink
                     entity='approvals'

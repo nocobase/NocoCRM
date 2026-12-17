@@ -1,7 +1,11 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import { Button } from '#components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 import { useCrmText } from './api.js';
 
 // The calendar's month as its stepper shows it, opening on a click a

@@ -1,6 +1,6 @@
 import { Handshake, ShieldCheck, Tag } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   editsAll,
   fieldLabelKey,

@@ -27,7 +27,7 @@ function: Opportunities
   {
     "key": "deals.pause",
     "title": "Pause an opportunity",
-    "expected": "The deal shows Paused and its reason."
+    "expected": "The deal shows Paused, its reason, and the selected resume date."
   },
   {
     "key": "deals.lost",

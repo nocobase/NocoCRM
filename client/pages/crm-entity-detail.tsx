@@ -1,3 +1,4 @@
+import { listSeparator } from '#components/crm/punctuation';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { FieldIcon } from '../components/crm/field-icons.js';
 import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
@@ -189,7 +190,7 @@ export default function EntityDetail({
   const refresh = useRefresh();
   const navigate = useNavigate();
   const drawer = useRecordDrawer();
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   // The tab the address names (…/contacts), resolved once the page knows
   // which tabs it shows; an address naming another opens the first.
   const [tabSlug, setTab] = useDetailTab();
@@ -766,7 +767,7 @@ export default function EntityDetail({
                 const contactId = toText(c.contactId ?? '');
                 return bareNames[contactId] ?? names[contactId] ?? contactId;
               })
-              .join('、'),
+              .join(listSeparator(language)),
           })}
           busy={moving}
           onCancel={() => {
@@ -824,12 +825,15 @@ export default function EntityDetail({
                   return (
                     <span key={child} className='block text-sm'>
                       <span className='text-foreground'>
-                        {text(`entities.${child}`)}（{n}）：
+                        {text(`entities.${child}`)}
+                        {language.startsWith('zh')
+                          ? '（' + n + '）：'
+                          : ' (' + n + '): '}
                       </span>
                       {shownItems.length
                         ? shownItems.map((r, i) => (
                             <span key={r.id}>
-                              {i > 0 && '、'}
+                              {i > 0 && listSeparator(language)}
                               <RecordLink
                                 entity={child}
                                 record={{

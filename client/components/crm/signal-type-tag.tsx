@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Badge } from '../ui/badge.js';
+import { Badge } from '#components/ui/badge';
 import { useCrmText } from './api.js';
 
 // A signal's kind as a tag, each kind its own colour from the CRM's tag

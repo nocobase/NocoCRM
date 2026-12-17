@@ -31,7 +31,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Badge } from '../ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import {
   Check,
   ChevronDown,
@@ -44,24 +44,28 @@ import {
   User,
 } from 'lucide-react';
 import { TaskSearchChip } from './task-quick.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 import { ApprovalChips } from './approval-quick.js';
 import { TaskLinkChips } from './task-links.js';
 import { TaskTimeField } from './task-time-field.js';
 import { DatePicker } from '../date-picker.js';
 import { format } from 'date-fns';
 import { dateLocale } from './date-locale.js';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
-import { Textarea } from '../ui/textarea.js';
-import { Checkbox } from '../ui/checkbox.js';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
+import { Textarea } from '#components/ui/textarea';
+import { Checkbox } from '#components/ui/checkbox';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../ui/select.js';
+} from '#components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -69,7 +73,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '../ui/dialog.js';
+} from '#components/ui/dialog';
 import {
   useCrmApi,
   useCrmText,
@@ -1096,15 +1100,15 @@ export function RecordForm({
                     </span>
                     {(review?.includes(f.key) ||
                       (lead && review?.includes(lead.key))) && (
-                      <Badge variant='warning'>
+                      <StatusBadge tone='warning'>
                         {text('leadCapture.check')}
-                      </Badge>
+                      </StatusBadge>
                     )}
                     {(changed?.includes(f.key) ||
                       (lead && changed?.includes(lead.key))) && (
-                      <Badge variant='ai'>
+                      <StatusBadge tone='ai'>
                         {text('leadCapture.aiChanged')}
-                      </Badge>
+                      </StatusBadge>
                     )}
                   </label>
                   {lead ? (
@@ -1790,9 +1794,9 @@ function NewContact({
           : 'dealCapture.newContactNeedsCompany',
       )}
     >
-      <Badge variant={company ? 'ai' : 'warning'} className='shrink-0'>
+      <StatusBadge tone={company ? 'ai' : 'warning'} className='shrink-0'>
         {text('dealCapture.newContact')}
-      </Badge>
+      </StatusBadge>
       <span className='shrink-0 font-medium'>{toText(person.name)}</span>
       {details && (
         <span className='truncate text-muted-foreground'>{details}</span>

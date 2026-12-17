@@ -1,10 +1,10 @@
 import { useState, type ReactElement } from 'react';
 import { AiFailure } from './ai-failure.js';
 import { Check, Sparkles, X } from 'lucide-react';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
+import { Spinner } from '#components/ui/spinner';
+import { Textarea } from '#components/ui/textarea';
 import { ErrorNotice } from './common.js';
 import { Row } from './evaluation-row.js';
 import {
@@ -15,7 +15,11 @@ import {
 } from './ai-work.js';
 import { useLatestAiWork } from './ai-work-query.js';
 import { aiStateWords } from './ai-state-words.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import {
   localDate,
   toText,
@@ -195,11 +199,11 @@ export function ReviewPanel({
               />
             </span>
             {review && (
-              <Badge variant={entry.status === 'pending' ? 'ai' : 'muted'}>
+              <StatusBadge tone={entry.status === 'pending' ? 'ai' : 'muted'}>
                 {text(
                   `approvalReview.recommendations.${review.recommendation}`,
                 )}
-              </Badge>
+              </StatusBadge>
             )}
           </>
         )}

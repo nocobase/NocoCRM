@@ -14,7 +14,7 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupTextarea,
-} from '../ui/input-group.js';
+} from '#components/ui/input-group';
 import {
   Select,
   SelectContent,
@@ -24,8 +24,12 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from '../ui/select.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+} from '#components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { toText, useCrmText } from './api.js';
 import type { AskDraft } from './assistant-ask.js';
 

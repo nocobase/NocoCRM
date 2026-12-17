@@ -1,5 +1,5 @@
 import { useId, type ReactElement } from 'react';
-import { Checkbox } from '../ui/checkbox.js';
+import { Checkbox } from '#components/ui/checkbox';
 import { agentRuns, useCrmText, useMetadata } from './api.js';
 import { AgentSentence } from './work-agent.js';
 import { useWorkAgentName } from './work-agent-name.js';

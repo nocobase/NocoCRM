@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type ReactElement,
 } from 'react';
-import { Textarea } from '../ui/textarea.js';
+import { Textarea } from '#components/ui/textarea';
 import { useMetadata } from './api.js';
 
 // A comment's box that @-mentions colleagues: typing @ and the start of a name

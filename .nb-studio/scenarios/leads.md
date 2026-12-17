@@ -37,7 +37,7 @@ function: Leads
   {
     "key": "leads.convert",
     "title": "Convert a qualified lead into a deal",
-    "expected": "The converted lead points to the resulting company, contact and opportunity."
+    "expected": "The converted lead links to the company, contact, and opportunity with the selected expected close date."
   },
   {
     "key": "leads.delete",

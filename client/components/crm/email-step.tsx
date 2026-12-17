@@ -1,3 +1,4 @@
+import { CONTROL_FOCUS } from '#components/crm/focus';
 import { useMailComposer } from './mail-composer.js';
 import {
   plainTextToMailHtml,
@@ -13,15 +14,15 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../ui/select.js';
-import { Spinner } from '../ui/spinner.js';
+} from '#components/ui/select';
+import { Spinner } from '#components/ui/spinner';
 import {
   CrmClientError,
   toText,
@@ -271,8 +272,7 @@ export function EmailStep({
       sendRef.current = null;
     };
   });
-  const field =
-    'w-full rounded-md border bg-background px-2 py-1 text-sm outline-none focus-visible:border-ring/50 focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-60';
+  const field = `w-full rounded-md border bg-background px-2 py-1 text-sm outline-none ${CONTROL_FOCUS} disabled:opacity-60`;
   // Decided, or the reader may not act: the draft as written.
   if (!editable)
     return (

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Badge } from '../ui/badge.js';
+import { Badge } from '#components/ui/badge';
 import { toText, useCrmText } from './api.js';
 
 // An approval's topic says what kind of thing a row is,

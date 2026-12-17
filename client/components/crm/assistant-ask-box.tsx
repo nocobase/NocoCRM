@@ -1,13 +1,13 @@
 import { useDemoMode } from '@nocobase/app-plugin-demo-mode/client';
 import { Sparkles } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '../ui/tooltip.js';
+} from '#components/ui/tooltip';
 import { toText, useCrmText } from './api.js';
 import { useAskDraft, useFocusReturn } from './assistant-ask.js';
 import { AskComposer } from './assistant-ask-composer.js';

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import { Fragment, useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -9,9 +9,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group.js';
-import { Spinner } from '../ui/spinner.js';
+} from '#components/ui/dialog';
+import { RadioGroup, RadioGroupItem } from '#components/ui/radio-group';
+import { Spinner } from '#components/ui/spinner';
 import { ErrorNotice, RecordLink, Value } from './common.js';
 import { FollowUpOption } from './follow-up-option.js';
 import {

@@ -3,15 +3,15 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { RotateCw, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Command,
   CommandGroup,
   CommandItem,
   CommandList,
-} from '../ui/command.js';
-import { Dialog, DialogContent, DialogTitle } from '../ui/dialog.js';
-import { Spinner } from '../ui/spinner.js';
+} from '#components/ui/command';
+import { Dialog, DialogContent, DialogTitle } from '#components/ui/dialog';
+import { Spinner } from '#components/ui/spinner';
 
 import {
   toText,

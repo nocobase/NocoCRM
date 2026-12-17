@@ -7,11 +7,11 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { Sparkles } from 'lucide-react';
-import { Badge } from '../ui/badge.js';
-import { Button } from '../ui/button.js';
-import { Checkbox } from '../ui/checkbox.js';
+import { StatusBadge } from '#components/status-badge';
+import { Button } from '#components/ui/button';
+import { Checkbox } from '#components/ui/checkbox';
 import { FollowUpOption } from './follow-up-option.js';
-import { DialogDescription, DialogFooter } from '../ui/dialog.js';
+import { DialogDescription, DialogFooter } from '#components/ui/dialog';
 import {
   CaptureAdjustSidebar,
   CaptureDialogShell,
@@ -20,7 +20,7 @@ import {
   DuplicateLinks,
   type Turn,
 } from './capture-shell.js';
-import { Spinner } from '../ui/spinner.js';
+import { Spinner } from '#components/ui/spinner';
 import { ErrorNotice } from './common.js';
 import { MergeDialog } from './lead-merge.js';
 import { Choice, RecordForm } from './form.js';
@@ -593,41 +593,41 @@ function CaptureReview({
                     </span>
                     <span className='flex flex-wrap gap-1'>
                       {row.createdId ? (
-                        <Badge variant='success'>
+                        <StatusBadge tone='success'>
                           {text(
                             row.merged
                               ? 'leadCapture.merged'
                               : 'leadCapture.created',
                           )}
-                        </Badge>
+                        </StatusBadge>
                       ) : (
                         <>
                           {Boolean(row.error) && (
-                            <Badge variant='destructive'>
+                            <StatusBadge tone='destructive'>
                               {text('leadCapture.createFailed')}
-                            </Badge>
+                            </StatusBadge>
                           )}
                           {lacking > 0 && (
-                            <Badge variant='destructive'>
+                            <StatusBadge tone='destructive'>
                               {text('leadCapture.missing', { count: lacking })}
-                            </Badge>
+                            </StatusBadge>
                           )}
                           {row.uncertain.length > 0 && (
-                            <Badge variant='warning'>
+                            <StatusBadge tone='warning'>
                               {text('leadCapture.checkCount', {
                                 count: row.uncertain.length,
                               })}
-                            </Badge>
+                            </StatusBadge>
                           )}
                           {row.duplicates.length > 0 && (
-                            <Badge variant='warning'>
+                            <StatusBadge tone='warning'>
                               {text('leadCapture.duplicate')}
-                            </Badge>
+                            </StatusBadge>
                           )}
                           {row.changed.length > 0 && (
-                            <Badge variant='ai'>
+                            <StatusBadge tone='ai'>
                               {text('leadCapture.aiChanged')}
-                            </Badge>
+                            </StatusBadge>
                           )}
                         </>
                       )}
@@ -641,11 +641,11 @@ function CaptureReview({
         <div className='min-w-0'>
           {active.createdId ? (
             <div className='grid place-items-center gap-2 rounded-lg border p-8 text-sm'>
-              <Badge variant='success'>
+              <StatusBadge tone='success'>
                 {text(
                   active.merged ? 'leadCapture.merged' : 'leadCapture.created',
                 )}
-              </Badge>
+              </StatusBadge>
               <Link
                 to={`/leads/${active.createdId}`}
                 target='_blank'

@@ -1,16 +1,16 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FileText, Sparkles } from 'lucide-react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '../ui/dialog.js';
-import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
+} from '#components/ui/dialog';
+import { Spinner } from '#components/ui/spinner';
+import { Textarea } from '#components/ui/textarea';
 import { ErrorNotice } from './common.js';
 import { LengthHint } from './length-hint.js';
 import { fieldLabelKey, useCrmText, type Entity } from './api.js';

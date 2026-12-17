@@ -16,7 +16,7 @@ import {
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { isSafeImagePreview } from '#extensions/nocobase-file-component-ui';
 import { deferred } from './deferred.js';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import {
   localDate,
   toText,

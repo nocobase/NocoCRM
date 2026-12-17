@@ -1,4 +1,4 @@
-import { Badge } from '#components/ui/badge';
+import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import { Checkbox } from '#components/ui/checkbox';
 import { Spinner } from '#components/ui/spinner';
@@ -102,9 +102,9 @@ export function PlanCard({ plan }: { plan: PlanView }): ReactElement {
             time: relativeTime(plan.createdAt, language, now, text('justNow')),
           })}
         </span>
-        <Badge variant={TONES[plan.status]} className='ml-auto'>
+        <StatusBadge tone={TONES[plan.status]} className='ml-auto'>
           {text(`plans.status.${plan.status}`)}
-        </Badge>
+        </StatusBadge>
       </div>
       <h3 className='mt-2 text-sm font-medium break-words'>{plan.title}</h3>
       {plan.summary ? (

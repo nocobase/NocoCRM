@@ -3,6 +3,9 @@ import { cn } from 'cn';
 import { Badge } from '#components/ui/badge';
 
 const tones = {
+  ai: 'bg-primary/10 text-primary dark:bg-primary/20',
+  destructive: 'bg-destructive/10 text-destructive dark:bg-destructive/20',
+  secondary: 'bg-secondary text-secondary-foreground',
   neutral: 'bg-muted text-muted-foreground',
   info: 'bg-primary/8 text-primary dark:bg-primary/15',
   warning: 'bg-(--status-warning-background) text-(--status-warning)',

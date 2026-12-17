@@ -7,9 +7,13 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
-import { Calendar } from '../ui/calendar.js';
-import { Input } from '../ui/input.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import { Calendar } from '#components/ui/calendar';
+import { Input } from '#components/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 import { useCrmText } from './api.js';
 
 const pad = (n: number): string => String(n).padStart(2, '0');

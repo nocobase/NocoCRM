@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Badge } from '../ui/badge.js';
+import { StatusBadge } from '#components/status-badge';
 import { useVerdictLabel } from './verdict-label.js';
 import type { AnyVerdict } from './lead-evaluation.js';
 // A verdict as a tag ("Follow up · Grade A"), purple while it waits.
@@ -11,5 +11,7 @@ export function VerdictBadge({
   pending?: boolean;
 }): ReactElement {
   const label = useVerdictLabel();
-  return <Badge variant={pending ? 'ai' : 'muted'}>{label(verdict)}</Badge>;
+  return (
+    <StatusBadge tone={pending ? 'ai' : 'muted'}>{label(verdict)}</StatusBadge>
+  );
 }

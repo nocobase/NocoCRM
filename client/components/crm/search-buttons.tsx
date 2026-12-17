@@ -1,14 +1,18 @@
 import type { ReactElement } from 'react';
 import { Search } from 'lucide-react';
-import { Button } from '../ui/button.js';
+import { Button } from '#components/ui/button';
 import { toText, useCrmText } from './api.js';
 import { useGlobalSearch, SEARCH_SHORTCUT } from './global-search-state.js';
 import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from '../ui/sidebar.js';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
+} from '#components/ui/sidebar';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 // The search's button at the right of the sidebar's brand (AppSidebar's
 // `action`), with its shortcut on hover; in the phone's sheet it closes the
 // sheet first.

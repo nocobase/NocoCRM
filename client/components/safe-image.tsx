@@ -27,6 +27,13 @@ export function SafeImage({
   if (isSafeImageSource(source))
     return <img src={source} alt={alt} {...props} />;
   if (!source) return null;
+  try {
+    const { protocol } = new URL(source, window.location.href);
+    if (protocol !== 'https:' && protocol !== 'http:')
+      return alt ? <span>{alt}</span> : null;
+  } catch {
+    return alt ? <span>{alt}</span> : null;
+  }
   return (
     <a href={source} target='_blank' rel='noopener noreferrer nofollow'>
       {alt || source}

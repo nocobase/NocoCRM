@@ -1,9 +1,9 @@
 import { createUuid } from '@nocobase/app-client';
 import { useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '../ui/button.js';
-import { DialogFooter } from '../ui/dialog.js';
-import { Spinner } from '../ui/spinner.js';
+import { Button } from '#components/ui/button';
+import { DialogFooter } from '#components/ui/dialog';
+import { Spinner } from '#components/ui/spinner';
 import { ErrorNotice } from './common.js';
 import { RecordForm } from './form.js';
 import { FollowUpOption } from './follow-up-option.js';

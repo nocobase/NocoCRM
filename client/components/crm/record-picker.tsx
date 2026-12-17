@@ -1,10 +1,15 @@
+import { listSeparator } from '#components/crm/punctuation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { AutoLoadMore } from './auto-load.js';
 import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
 import { useEffect, useState, type ReactElement } from 'react';
-import { Button } from '../ui/button.js';
-import { Input } from '../ui/input.js';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.js';
+import { Button } from '#components/ui/button';
+import { Input } from '#components/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#components/ui/popover';
 import {
   PAGE_SIZE,
   toText,
@@ -305,7 +310,7 @@ export function RecordMultiPicker({
   disabled?: boolean;
   onOpenChange?: (open: boolean) => void;
 }): ReactElement {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [known, setKnown] = useState<Record<string, string>>({});
@@ -327,7 +332,9 @@ export function RecordMultiPicker({
         <span
           className={`min-w-0 whitespace-normal ${value.length ? '' : 'text-muted-foreground'}`}
         >
-          {value.length ? value.map(nameOf).join('、') : text('choose')}
+          {value.length
+            ? value.map(nameOf).join(listSeparator(language))
+            : text('choose')}
         </span>
         <ChevronsUpDown className='size-4 shrink-0 opacity-50' />
       </PopoverTrigger>

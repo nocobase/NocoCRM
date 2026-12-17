@@ -1,3 +1,4 @@
+import { listSeparator } from '#components/crm/punctuation';
 import { Markdown } from './record-markdown.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
@@ -18,9 +19,9 @@ import { useRecordDrawer, useRecordLink } from './record-drawer.js';
 
 import { PageBack } from './page-back.js';
 import { type LucideIcon } from 'lucide-react';
-import { Card, CardContent } from '../ui/card.js';
-import { Badge } from '../ui/badge.js';
-import { Alert, AlertDescription } from '../ui/alert.js';
+import { Card, CardContent } from '#components/ui/card';
+import { StatusBadge } from '#components/status-badge';
+import { Alert, AlertDescription } from '#components/ui/alert';
 import { Loading as AppLoading } from '../loading.js';
 import {
   useCrmText,
@@ -235,9 +236,9 @@ export function Status({
   const { text } = useCrmText();
   const status = toText(value ?? '');
   return (
-    <Badge variant={statusTone(status)}>
+    <StatusBadge tone={statusTone(status)}>
       {label ?? text(`options.${toText(status)}`, { defaultValue: status })}
-    </Badge>
+    </StatusBadge>
   );
 }
 export function Metric({
@@ -433,7 +434,7 @@ export function Value({
             .map(
               (id) => meta?.users.find((u) => u.id === id)?.name ?? toText(id),
             )
-            .join('、')}
+            .join(listSeparator(language))}
         </>
       );
     return (
