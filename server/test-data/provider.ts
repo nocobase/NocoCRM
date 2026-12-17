@@ -41,10 +41,42 @@ export default class TestDataProvider extends ServiceProvider<Application> {
       throw new Error('Test data requires Demo Mode to be off.');
     if (config.get<string>('drive.disks.local.driver') !== 'fs')
       throw new Error('Test data requires drive.disks.local.driver=fs.');
+    if (config.get<string>('drive.default') !== 'local')
+      throw new Error('Test data requires the local disk as the default.');
+    for (const key of ['jobs.default', 'queue.default', 'scheduler.jobs']) {
+      const backend = config.get<string>(key);
+      if (backend && backend !== 'memory')
+        throw new Error('Test data requires local memory workers.');
+    }
     const password = config.get<string>('app.testDataPassword');
     if (!password || password.length < 12 || password.length > 128)
       throw new Error(
         'Set QUALITY_SEED_PASSWORD to a private 12–128 character test password.',
+      );
+
+    // The quality runner boots a production build. Check the actual database
+    // target, including SQLite's database alias, independently of NODE_ENV.
+    const db = config.get<{
+      dialect: string;
+      database?: string;
+      filename?: string;
+      host?: string;
+    }>('database.connections.main');
+    const testName =
+      /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i;
+    const sqliteFile = path.parse(db?.database || db?.filename || '');
+    const localTest =
+      config.get<string>('database.default') === 'main' &&
+      db &&
+      (db.dialect === 'sqlite'
+        ? ['.sqlite', '.db'].includes(sqliteFile.ext) &&
+          testName.test(sqliteFile.name)
+        : ['postgres', 'mysql'].includes(db.dialect) &&
+          ['127.0.0.1', '::1', 'localhost'].includes(db.host ?? '') &&
+          testName.test(db.database ?? ''));
+    if (!localTest)
+      throw new Error(
+        'Test data requires a dedicated local test database (quality or quality.sqlite).',
       );
 
     const { seedQualityData } = await import('./quality/seed.js');
