@@ -199,6 +199,10 @@ const wording = {
     ],
     // The AI's answer in the dialog (search-answer.tsx).
     answering: ['The AI is answering…', 'AI 正在回答…'],
+    noAnswer: [
+      'The AI gave no answer. Go back to the results and ask again.',
+      'AI 没有给出回答，请返回搜索结果后重新提问。',
+    ],
     backToResults: ['Back to results', '返回搜索结果'],
     continueAsking: ['Continue asking', '继续追问'],
     askAbout: ['Ask AI: {{text}}', '问 AI：{{text}}'],
@@ -833,6 +837,7 @@ const wording = {
     '没有找到这个省 / 州或国家',
   ],
   loadMore: ['Load more', '加载更多'],
+  loadMoreFailed: ["Couldn't load more.", '无法加载更多。'],
   justNow: ['just now', '刚刚'],
   // The line heading a record's tab, as the Mail tab's does: what the tab
   // lists, by the record's kind.

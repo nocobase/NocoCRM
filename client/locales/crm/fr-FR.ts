@@ -130,6 +130,8 @@ export const crmFrFR: CrmWording = {
     retry: 'Réessayer',
     showAllIn: 'Voir les {{count}} dans {{list}}',
     answering: "L'IA répond…",
+    noAnswer:
+      "L'IA n'a pas répondu. Revenez aux résultats et posez à nouveau la question.",
     backToResults: 'Retour aux résultats',
     continueAsking: 'Continuer la discussion',
     askAbout: "Demander à l'IA : {{text}}",
@@ -539,6 +541,7 @@ export const crmFrFR: CrmWording = {
   regionSearch: 'Rechercher une province ou un pays…',
   regionNoMatch: 'Aucune province ni aucun pays de ce nom',
   loadMore: 'Charger plus',
+  loadMoreFailed: 'Impossible de charger plus.',
   justNow: "à l'instant",
   tabScope: {
     tasks: 'Tâches liées à cette fiche {{entity}}',

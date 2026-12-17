@@ -130,6 +130,8 @@ export const crmIdID: CrmWording = {
     retry: 'Coba lagi',
     showAllIn: 'Semua {{count}} di {{list}}',
     answering: 'AI sedang menjawab…',
+    noAnswer:
+      'AI tidak memberikan jawaban. Kembali ke hasil dan tanyakan lagi.',
     backToResults: 'Kembali ke hasil',
     continueAsking: 'Lanjut bertanya',
     askAbout: 'Tanya AI: {{text}}',
@@ -535,6 +537,7 @@ export const crmIdID: CrmWording = {
   regionSearch: 'Cari provinsi atau negara…',
   regionNoMatch: 'Tidak ada provinsi atau negara dengan nama itu',
   loadMore: 'Muat lebih banyak',
+  loadMoreFailed: 'Tidak dapat memuat lebih banyak.',
   justNow: 'baru saja',
   tabScope: {
     tasks: 'Tugas yang terkait dengan {{entity}} ini',

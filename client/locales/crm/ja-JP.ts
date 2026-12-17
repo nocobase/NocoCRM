@@ -129,6 +129,8 @@ export const crmJaJP: CrmWording = {
     retry: '再試行',
     showAllIn: '{{list}}のすべて（{{count}} 件）',
     answering: 'AI が回答中…',
+    noAnswer:
+      'AI から回答がありませんでした。検索結果に戻って、もう一度質問してください。',
     backToResults: '検索結果に戻る',
     continueAsking: '続けて質問',
     askAbout: 'AI に質問：{{text}}',
@@ -531,6 +533,7 @@ export const crmJaJP: CrmWording = {
   regionSearch: '省・州または国を検索…',
   regionNoMatch: 'その名前の省・州または国は見つかりません',
   loadMore: 'さらに読み込む',
+  loadMoreFailed: 'これ以上読み込めませんでした。',
   justNow: 'たった今',
   tabScope: {
     tasks: 'この{{entity}}に関連するタスク',

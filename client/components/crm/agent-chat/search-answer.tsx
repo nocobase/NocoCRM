@@ -6,6 +6,7 @@ import {
 } from '@nocobase/app-plugin-agents/client/chat';
 import { ArrowLeft, MessageSquarePlus, Sparkles } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { Alert, AlertDescription } from '../../ui/alert.js';
 import { Button } from '../../ui/button.js';
 import { Spinner } from '../../ui/spinner.js';
 import { useCrmText } from '../api.js';
@@ -52,6 +53,14 @@ export function SearchAnswer({
     return content.trim() ? [{ message, content }] : [];
   });
   const name = useAssistantName();
+  // Done without a word written (failed, stopped, or nothing said), or the
+  // question itself refused once the conversation was made (its message
+  // failed to send): said so, rather than waiting on. The conversation or
+  // its messages that cannot be read say why.
+  const refused = messages.pending.some((item) => item.status === 'failed');
+  const ended =
+    refused || (!running && Boolean(conversation?.execution?.outcome));
+  const unread = replies.length ? null : (detail.error ?? messages.error);
   return (
     <div className='flex max-h-[min(70svh,40rem)] flex-col'>
       <div className='flex items-start gap-2 border-b border-border px-4 py-3'>
@@ -61,8 +70,12 @@ export function SearchAnswer({
         </p>
       </div>
       <div className='min-h-24 flex-1 overflow-y-auto px-4 py-3'>
-        {error ? (
-          <ErrorNotice error={error} />
+        {error || unread ? (
+          <ErrorNotice error={error || unread} />
+        ) : ended && !replies.length ? (
+          <Alert variant='destructive' role='alert'>
+            <AlertDescription>{text('globalSearch.noAnswer')}</AlertDescription>
+          </Alert>
         ) : (
           <div className='flex flex-col gap-3'>
             {replies.map(({ message, content }) => (

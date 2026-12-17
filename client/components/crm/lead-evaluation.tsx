@@ -76,7 +76,7 @@ import { useAgentWords } from './work-agent-name.js';
 import { AgentWords } from './work-agent.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
 import { DiscussButton } from './agent-chat/discuss-button.js';
-import { ReviseButton } from './ai-buttons.js';
+import { AiReviseForm, AiWorkCard } from './ai-work.js';
 import { deferred } from './deferred.js';
 
 const ConvertDialog = deferred(
@@ -579,11 +579,9 @@ export function VerdictPanel({
     (u) => u.id === entry.ai.instructedById,
   )?.name;
   return (
-    <section
-      // On the card's own white, waiting or decided. Its fields show focus
-      // as lightly as the inline editor does.
-      className={`@container grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-border p-4 text-sm shadow-xs [&_:is(input,textarea,[role=combobox]):focus-visible]:border-ring/50! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-2! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-ring/20! bg-card`}
-    >
+    // On the card's own white, waiting or decided. Its fields show focus
+    // as lightly as the inline editor does.
+    <AiWorkCard>
       {/* The heading, with asking and deciding at its top right; on a card
           too narrow for both (a phone), they take a row of their own under
           it, from the left, rather than hang at the right of a second row. */}
@@ -804,56 +802,20 @@ export function VerdictPanel({
         <div className='grid gap-3 border-t border-border pt-3'>
           {/* First, redoing it in a sentence: the row stays without a model,
               its button greyed. */}
-          {editable && (
-            <div className='flex'>
-              {/* Redo the card in a sentence: another channel, another time,
+          {/* Redo the card in a sentence: another channel, another time,
               something the AI did not know. Questions that change nothing
-              go to the chat ("Ask AI") instead. */}
-              {editable && (
-                // The words, one line to start and growing, with the review
-                // dialog's adjust button at their right.
-                <form
-                  className='flex min-w-0 flex-1 items-end gap-2'
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (meta?.assistant && instruction.trim()) void revise();
-                  }}
-                >
-                  {/* Grows with what is typed; Enter sends, Shift+Enter starts
-                  a new line. */}
-                  <Textarea
-                    value={instruction}
-                    maxLength={1000}
-                    rows={1}
-                    placeholder={toText(text('evaluation.revisePlaceholder'))}
-                    aria-label={toText(text('evaluation.revise'))}
-                    disabled={Boolean(busy)}
-                    onChange={(event) => setInstruction(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === 'Enter' &&
-                        !event.shiftKey &&
-                        !event.nativeEvent.isComposing
-                      ) {
-                        event.preventDefault();
-                        if (meta?.assistant && instruction.trim())
-                          void revise();
-                      }
-                    }}
-                    // One line as tall as a small button (h-7), whatever the
-                    // theme's scale: its padding is what the line and border
-                    // leave of that height. More lines grow it.
-                    className='max-h-40 min-h-7 resize-none bg-background py-[calc((var(--spacing)*7-1lh-2px)/2)]'
-                  />
-                  <ReviseButton
-                    asks={Boolean(meta?.assistant)}
-                    busy={Boolean(busy)}
-                    revising={busy === 'revise'}
-                    empty={!instruction.trim()}
-                  />
-                </form>
-              )}
-            </div>
+              go to the chat ("Ask AI") instead. Without a model the row
+              stays, its button greyed. */}
+          {editable && (
+            <AiReviseForm
+              value={instruction}
+              onChange={setInstruction}
+              placeholder={toText(text('evaluation.revisePlaceholder'))}
+              asks={Boolean(meta?.assistant)}
+              busy={Boolean(busy)}
+              revising={busy === 'revise'}
+              onRevise={() => void revise()}
+            />
           )}
           <div className='flex flex-wrap items-center justify-end gap-2'>
             {/* At its left: talking it over with the AI, a conversation of
@@ -992,7 +954,7 @@ export function VerdictPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </AiWorkCard>
   );
 }
 

@@ -84,6 +84,10 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
     error?: unknown;
   } | null>(null);
   const pendingRef = useRef<string | null>(null);
+  // The question being answered here, by the token its ask took; none once
+  // the person goes back or the dialog closes. A conversation created after
+  // that, the dialog closed quickly, is discarded as soon as it is known.
+  const askingRef = useRef<object | null>(null);
   // The latest hook value, read when the dialog closes; only an unmount
   // discards, never a change of the hook's identity.
   const answersRef = useRef(answers);
@@ -92,9 +96,11 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
   }, [answers]);
   useEffect(
     () => () => {
+      askingRef.current = null;
       // The dialog closed on an answer not kept.
       if (pendingRef.current)
         answersRef.current.discard(pendingRef.current, true);
+      pendingRef.current = null;
     },
     [],
   );
@@ -132,10 +138,17 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
   const ask = (): void => {
     if (!aiReady || !readiness.agent || !typed) return;
     const question = typed;
+    const token = {};
+    askingRef.current = token;
     setAnswer({ question, id: null });
     answers
       .start(question)
       .then((id) => {
+        // Left before it was created: not kept, so discarded.
+        if (askingRef.current !== token) {
+          answersRef.current.discard(id, true);
+          return;
+        }
         pendingRef.current = id;
         setAnswer((current) =>
           current?.question === question ? { ...current, id } : current,
@@ -169,12 +182,14 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
         error={answer.error}
         onBack={(running) => {
           if (answer.id) answers.discard(answer.id, running);
+          askingRef.current = null;
           pendingRef.current = null;
           setAnswer(null);
         }}
         onContinue={() => {
           if (!answer.id) return;
           const id = answer.id;
+          askingRef.current = null;
           pendingRef.current = null;
           search.setOpen(false);
           search.setValue('');

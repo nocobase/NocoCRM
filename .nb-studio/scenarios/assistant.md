@@ -56,6 +56,16 @@ function: AI assistant
     "expected": "The discarded answer does not appear in conversation history."
   },
   {
+    "key": "assistant.search-no-answer",
+    "title": "Ask the AI from the global search when it cannot answer",
+    "expected": "Instead of a spinner that never stops, the search dialog says the AI gave no answer and offers the way back to the results."
+  },
+  {
+    "key": "assistant.search-close-early",
+    "title": "Close the global search right after asking the AI",
+    "expected": "The question does not appear in conversation history afterwards."
+  },
+  {
     "key": "assistant.plan",
     "title": "Confirm a proposed record change",
     "expected": "The approved steps are reflected in the linked records."

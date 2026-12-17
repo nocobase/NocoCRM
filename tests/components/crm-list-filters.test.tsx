@@ -65,6 +65,7 @@ vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
     users: [person('rep', 'Mia Chen'), person('lee', 'Lee Park')],
     permissions: {
       contacts: { read: { fields: '*' }, create: true },
+      leads: { read: { fields: '*' }, create: true },
     },
     export: false,
   };
@@ -104,16 +105,18 @@ function Location() {
   return <output data-testid='location'>{location.search}</output>;
 }
 
-function renderList(path: string): void {
-  const client = new QueryClient({
+function renderList(
+  path: string,
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
-  render(
+  }),
+): () => void {
+  const { unmount } = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route
-            path='/contacts'
+            path='/:entity'
             element={
               <>
                 <CrmListPage />
@@ -125,6 +128,7 @@ function renderList(path: string): void {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return unmount;
 }
 
 // The list's own reads, by the query they sent.
@@ -218,6 +222,80 @@ describe('a CRM list’s filters', () => {
       expect(lastQuery().get('q')).toBe('');
     });
     expect(screen.getByTestId('location').textContent).toBe('');
+  });
+
+  it('waits for a statistic card’s members before reading its records', async () => {
+    let members: (value: unknown) => void = () => undefined;
+    state.api.mockImplementation((path: string) =>
+      path.startsWith('contacts/statistics')
+        ? new Promise((resolve) => {
+            members = resolve;
+          })
+        : Promise.resolve({
+            data: [contact],
+            meta: { total: 1, page: 1, pageSize: 20, titles: {}, names: {} },
+          }),
+    );
+    renderList('/contacts?metric=inactiveContacts');
+    await waitFor(() =>
+      expect(state.api).toHaveBeenCalledWith('contacts/statistics?'),
+    );
+    // Never unfiltered while the members are on their way.
+    expect(listQueries()).toEqual([]);
+    members({ data: { members: { inactiveContacts: ['c1'] } } });
+    await waitFor(() => expect(lastQuery().get('ids')).toBe('c1'));
+    expect(listQueries().every((query) => query.get('ids') === 'c1')).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['the list', '/contacts', 'contacts'],
+    ['the board', '/leads', 'leads'],
+  ])(
+    'shows %s as loading, not what an earlier visit left, while a card’s members are on their way',
+    async (_, path, entity) => {
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const unmount = renderList(path, client);
+      expect(await screen.findAllByText('Ana Souza')).not.toHaveLength(0);
+      unmount();
+      state.api.mockImplementation((asked: string) =>
+        asked.startsWith(`${entity}/statistics`)
+          ? new Promise(() => undefined)
+          : Promise.resolve({
+              data: [contact],
+              meta: { total: 1, page: 1, pageSize: 20, titles: {}, names: {} },
+            }),
+      );
+      renderList(`${path}?metric=inactiveContacts`, client);
+      await waitFor(() =>
+        expect(state.api).toHaveBeenCalledWith(`${entity}/statistics?`),
+      );
+      expect(screen.queryByText('Ana Souza')).toBeNull();
+    },
+  );
+
+  it('reads only its columns on the board, not the list beside them', async () => {
+    renderList('/leads');
+    await waitFor(() =>
+      expect(
+        state.api.mock.calls.some(([path]) =>
+          String(path).includes('status=new'),
+        ),
+      ).toBe(true),
+    );
+    const reads = state.api.mock.calls
+      .map(([path]) => String(path))
+      .filter((path) => path.startsWith('leads?') && path.includes('page='));
+    // Each column asks with its status; no read without one.
+    expect(reads.length).toBeGreaterThan(0);
+    expect(
+      reads.every((path) =>
+        Boolean(new URLSearchParams(path.split('?')[1]).get('status')),
+      ),
+    ).toBe(true);
   });
 
   it('shows the global search’s found records as a chip of their own', async () => {

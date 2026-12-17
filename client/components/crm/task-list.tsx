@@ -213,6 +213,7 @@ export function TaskCards({
   hasMore,
   loading,
   onLoad,
+  failed = false,
   emptyText,
   recordId,
   ai = {},
@@ -222,6 +223,8 @@ export function TaskCards({
   hasMore: boolean;
   loading: boolean;
   onLoad: () => void;
+  // The next page failed: its end offers to try again (AutoLoadMore).
+  failed?: boolean;
   emptyText?: ReactNode;
   // The record whose tab this is.
   recordId?: string;
@@ -267,7 +270,12 @@ export function TaskCards({
           {card(closed)}
         </>
       ) : null}
-      <AutoLoadMore hasMore={hasMore} loading={loading} onLoad={onLoad} />
+      <AutoLoadMore
+        hasMore={hasMore}
+        loading={loading}
+        onLoad={onLoad}
+        failed={failed}
+      />
     </div>
   ) : (
     <p className='rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground'>

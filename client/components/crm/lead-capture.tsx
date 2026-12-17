@@ -6,27 +6,25 @@ import {
   type SetStateAction,
 } from 'react';
 import { Link } from 'react-router';
-import { FileText, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Badge } from '../ui/badge.js';
 import { Button } from '../ui/button.js';
 import { Checkbox } from '../ui/checkbox.js';
 import { FollowUpOption } from './follow-up-option.js';
+import { DialogDescription, DialogFooter } from '../ui/dialog.js';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog.js';
+  CaptureAdjustSidebar,
+  CaptureDialogShell,
+  CaptureFilledNotice,
+  CapturePasteStep,
+  DuplicateLinks,
+  type Turn,
+} from './capture-shell.js';
 import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
 import { ErrorNotice } from './common.js';
 import { MergeDialog } from './lead-merge.js';
 import { Choice, RecordForm } from './form.js';
-import { LengthHint } from './length-hint.js';
 import {
-  fieldLabelKey,
   toText,
   useCrmApi,
   useCrmText,
@@ -36,7 +34,6 @@ import {
   type Metadata,
 } from './api.js';
 import { captureLabels } from './capture-labels.js';
-import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
 
 // What the server's lead capture returns for one person in the text
 // (server/providers/crm/lead-capture.ts). An adjustment returns every field
@@ -116,44 +113,6 @@ interface ReviewRow {
   revision: number;
 }
 
-export interface Turn {
-  id: string;
-  from: 'user' | 'ai';
-  text: string;
-}
-
-// The conversation that adjusts the captured values, on the capture's side
-// panel (bg-muted/30): the user's words in a bubble on the right, the AI's
-// reply on the left behind its mark.
-export function AdjustTurns({ turns }: { turns: Turn[] }): ReactElement {
-  return (
-    <>
-      {turns.map((turn) =>
-        turn.from === 'user' ? (
-          <p
-            key={turn.id}
-            className='ml-auto max-w-[90%] rounded-lg bg-muted px-3 py-1.5 text-sm whitespace-pre-wrap'
-          >
-            {turn.text}
-          </p>
-        ) : (
-          <p
-            key={turn.id}
-            className='flex max-w-[90%] gap-1.5 text-sm text-muted-foreground'
-          >
-            {/* As tall as one line of the text, so the mark sits on its
-                first line whatever the theme's line height. */}
-            <span className='flex h-[1lh] shrink-0 items-center'>
-              <Sparkles className='size-3.5 text-primary' />
-            </span>
-            <span className='whitespace-pre-wrap'>{turn.text}</span>
-          </p>
-        ),
-      )}
-    </>
-  );
-}
-
 const isEmpty = (value: unknown): boolean =>
   value === undefined || value === null || value === '';
 
@@ -231,45 +190,6 @@ function merge(
   return [...kept, ...added];
 }
 
-// The two ways to enter a new lead, beside the title of both the AI dialog
-// and the lead form, so either can switch to the other.
-export function CaptureTabs({
-  current,
-  disabled,
-  onSwitch,
-}: {
-  current: 'ai' | 'form';
-  disabled?: boolean;
-  onSwitch: () => void;
-}): ReactElement {
-  const { text } = useCrmText();
-  return (
-    <div role='tablist' className='flex w-fit gap-1 rounded-lg bg-muted p-1'>
-      {(['ai', 'form'] as const).map((tab) => (
-        <Button
-          key={tab}
-          type='button'
-          role='tab'
-          aria-selected={tab === current}
-          size='sm'
-          variant={tab === current ? 'secondary' : 'ghost'}
-          // The AI tab reads in the AI colour whether or not it is current.
-          className={`${tab === current ? 'bg-background shadow-sm' : ''} ${
-            tab === 'ai' ? 'text-primary hover:text-primary' : ''
-          }`}
-          disabled={tab !== current && disabled}
-          onClick={() => {
-            if (tab !== current) onSwitch();
-          }}
-        >
-          {tab === 'ai' && <Sparkles />}
-          {text(tab === 'ai' ? 'leadCapture.aiTab' : 'leadCapture.formTab')}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 // "New lead" when the assistant is available: paste what you have and the AI
 // organises it into one lead per person, which the review below shows for
 // checking, completing, adjusting with the AI and creating. "Fill in a form"
@@ -287,7 +207,7 @@ export function LeadCaptureDialog({
   onClose: () => void;
   onForm: () => void;
 }): ReactElement {
-  const { text, language } = useCrmText();
+  const { text } = useCrmText();
   const api = useCrmApi();
   const { data: meta } = useMetadata();
   const pasted = draft;
@@ -335,86 +255,46 @@ export function LeadCaptureDialog({
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
-      }}
+    <CaptureDialogShell
+      entity='leads'
+      busy={busy}
+      width={
+        !rows
+          ? 'sm:max-w-4xl'
+          : rows.length > 1
+            ? 'sm:max-w-7xl'
+            : 'sm:max-w-6xl'
+      }
+      onClose={onClose}
+      onForm={onForm}
     >
-      <DialogContent
-        showCloseButton={false}
-        className={`max-h-[90svh] overflow-y-auto ${
-          !rows
-            ? 'sm:max-w-4xl'
-            : rows.length > 1
-              ? 'sm:max-w-7xl'
-              : 'sm:max-w-6xl'
-        }`}
-      >
-        <DialogHeader>
-          <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-            <DialogTitle>
-              {text('newRecord', { entity: text('entity.leads') })}
-            </DialogTitle>
-            <CaptureTabs current='ai' disabled={busy} onSwitch={onForm} />
-          </div>
-        </DialogHeader>
-        {rows ? (
-          <CaptureReview
-            key={round}
-            rows={rows}
-            setRows={setRows}
-            pasted={pasted}
-            onDraft={onDraft}
-            changedText={pasted.trim() !== '' && pasted !== organised}
-            organiseError={error}
-            onOrganise={() => void organise()}
-            defaultOwner={defaultOwner}
-            busy={busy}
-            setBusy={setBusy}
-            onDone={onClose}
-          />
-        ) : (
-          <div className='grid gap-4'>
-            <ErrorNotice error={error} />
-            <div>
-              <Textarea
-                autoFocus
-                value={pasted}
-                // Sized to its content by the primitive: room for a paste to
-                // start with, scrolling once it passes half the screen.
-                className='max-h-[50svh] min-h-48'
-                maxLength={LONG_TEXT_LIMIT}
-                disabled={busy}
-                placeholder={text('leadCapture.placeholder')}
-                aria-label={text('leadCapture.input')}
-                onChange={(e) => onDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                    e.preventDefault();
-                    void organise();
-                  }
-                }}
-              />
-              <LengthHint length={pasted.length} language={language} />
-            </div>
-            <DialogFooter>
-              <Button variant='outline' disabled={busy} onClick={onClose}>
-                {text('cancel')}
-              </Button>
-              <Button
-                className='bg-primary text-primary-foreground hover:bg-primary/90'
-                disabled={busy || !pasted.trim()}
-                onClick={() => void organise()}
-              >
-                {busy ? <Spinner /> : <Sparkles />}
-                {text(busy ? 'leadCapture.organising' : 'leadCapture.organise')}
-              </Button>
-            </DialogFooter>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+      {rows ? (
+        <CaptureReview
+          key={round}
+          rows={rows}
+          setRows={setRows}
+          pasted={pasted}
+          onDraft={onDraft}
+          changedText={pasted.trim() !== '' && pasted !== organised}
+          organiseError={error}
+          onOrganise={() => void organise()}
+          defaultOwner={defaultOwner}
+          busy={busy}
+          setBusy={setBusy}
+          onDone={onClose}
+        />
+      ) : (
+        <CapturePasteStep
+          value={pasted}
+          onChange={onDraft}
+          placeholder={text('leadCapture.placeholder')}
+          busy={busy}
+          error={error}
+          onOrganise={() => void organise()}
+          onCancel={onClose}
+        />
+      )}
+    </CaptureDialogShell>
   );
 }
 
@@ -824,88 +704,27 @@ function CaptureReview({
             </>
           )}
         </div>
-        {/* The text beside the leads, so each value can be checked
-            against it, and below it the conversation that adjusts them;
-            it stays in view while the form scrolls. */}
-        <aside
-          className={`grid content-start gap-3 rounded-lg border bg-muted/30 p-3 lg:sticky lg:top-0 ${
+        {/* The text beside the leads and the conversation that adjusts
+            them. */}
+        <CaptureAdjustSidebar
+          className={`lg:sticky lg:top-0 ${
             many ? 'md:col-span-2 lg:col-span-1' : ''
           }`}
-        >
-          <div className='grid gap-1.5'>
-            <h3 className='flex items-center gap-1.5 text-sm font-medium'>
-              <FileText className='size-4 text-muted-foreground' />
-              {text('leadCapture.original')}
-            </h3>
-            <Textarea
-              value={pasted}
-              disabled={busy}
-              maxLength={LONG_TEXT_LIMIT}
-              className='max-h-[32svh] min-h-24 bg-background'
-              aria-label={text('leadCapture.original')}
-              onChange={(e) => onDraft(e.target.value)}
-            />
-            <ErrorNotice error={organiseError} />
-            {changedText && (
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-xs text-muted-foreground'>
-                  {text('leadCapture.reorganiseHint')}
-                </span>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  className='shrink-0 text-primary hover:text-primary'
-                  disabled={busy}
-                  onClick={onOrganise}
-                >
-                  {busy && !working ? <Spinner /> : <Sparkles />}
-                  {text('leadCapture.reorganise')}
-                </Button>
-              </div>
-            )}
-          </div>
-          <div className='grid gap-2 pt-3'>
-            <h3 className='flex items-center gap-1.5 text-sm font-medium'>
-              <Sparkles className='size-4 text-primary' />
-              {text('leadCapture.adjustTitle')}
-            </h3>
-            <AdjustTurns turns={turns} />
-            <ErrorNotice error={adjustError} />
-            <Textarea
-              value={instruction}
-              disabled={busy}
-              maxLength={1000}
-              className='min-h-16 bg-background'
-              placeholder={text('leadCapture.adjustPlaceholder')}
-              aria-label={text('leadCapture.adjust')}
-              onChange={(e) => setInstruction(e.target.value)}
-              onKeyDown={(e) => {
-                // Enter sends, Shift+Enter starts a new line.
-                if (
-                  e.key === 'Enter' &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  void adjust();
-                }
-              }}
-            />
-            <Button
-              size='sm'
-              className='justify-self-end bg-primary text-primary-foreground hover:bg-primary/90'
-              disabled={busy || !instruction.trim()}
-              onClick={() => void adjust()}
-            >
-              {working === 'adjust' ? <Spinner /> : <Sparkles />}
-              {text(
-                working === 'adjust'
-                  ? 'leadCapture.adjusting'
-                  : 'leadCapture.adjust',
-              )}
-            </Button>
-          </div>
-        </aside>
+          busy={busy}
+          pasted={pasted}
+          onDraft={onDraft}
+          changedText={changedText}
+          reorganiseHint='leadCapture.reorganiseHint'
+          reorganising={busy && !working}
+          organiseError={organiseError}
+          onOrganise={onOrganise}
+          turns={turns}
+          instruction={instruction}
+          onInstruction={setInstruction}
+          adjusting={working === 'adjust'}
+          adjustError={adjustError}
+          onAdjust={() => void adjust()}
+        />
       </div>
       <DialogFooter>
         <FollowUpOption
@@ -954,68 +773,45 @@ export function CaptureNotice({
 }): ReactElement {
   const { text, language } = useCrmText();
   return (
-    <div className='grid gap-1 rounded-lg bg-primary/10 p-3 text-sm'>
-      <p className='flex gap-2'>
-        <Sparkles className='mt-0.5 size-4 shrink-0 text-primary' />
-        <span>
-          {text('leadCapture.filledNotice')}
-          {/* The fields still required follow on the same line. */}
-          {unfilled.length > 0 && (
-            <>
-              {/* Chinese sentences run on without a space. */}
-              {language.startsWith('zh') ? '' : ' '}
-              <span className='font-medium text-warning'>
-                {text('leadCapture.fillRequired', {
-                  fields: unfilled
-                    .map((key) => text(fieldLabelKey('leads', key)))
-                    .join(language.startsWith('zh') ? '、' : ', '),
-                })}
+    <CaptureFilledNotice
+      entity='leads'
+      filled='leadCapture.filledNotice'
+      unfilled={unfilled}
+    >
+      <DuplicateLinks
+        label='leadCapture.duplicates'
+        items={lead.duplicates}
+        href={(d) => `/${d.entity}/${d.id}`}
+        name={(d) => `${text(`entity.${d.entity}`)} ${d.name}`}
+        extra={(d) => (
+          <>
+            {d.entity !== 'companies' && (
+              <span>
+                {/* Why it is listed: the same person, or only the same
+                    company, which is not merged. */}
+                {language.startsWith('zh') ? '' : ' '}
+                {text(
+                  d.matched?.[0] === 'company'
+                    ? 'leadCapture.sameCompany'
+                    : 'leadCapture.samePerson',
+                )}
               </span>
-            </>
-          )}
-        </span>
-      </p>
-      {lead.duplicates.length > 0 && (
-        <p className='text-warning'>
-          {text('leadCapture.duplicates')}{' '}
-          {lead.duplicates.map((d, index) => (
-            <span key={`${d.entity}:${d.id}`}>
-              {index > 0 && (language.startsWith('zh') ? '、' : ', ')}
-              <Link
-                to={`/${d.entity}/${d.id}`}
-                target='_blank'
-                className='underline underline-offset-2'
+            )}
+            {d.entity === 'leads' && d.mergeable && onMerge ? (
+              <Button
+                type='button'
+                size='xs'
+                variant='outline'
+                className='ml-1.5 align-baseline text-foreground'
+                disabled={mergeBlocked}
+                onClick={() => onMerge(d.id)}
               >
-                {`${text(`entity.${d.entity}`)} ${d.name}`}
-              </Link>
-              {d.entity !== 'companies' && (
-                <span>
-                  {/* Why it is listed: the same person, or only the same
-                      company, which is not merged. */}
-                  {language.startsWith('zh') ? '' : ' '}
-                  {text(
-                    d.matched?.[0] === 'company'
-                      ? 'leadCapture.sameCompany'
-                      : 'leadCapture.samePerson',
-                  )}
-                </span>
-              )}
-              {d.entity === 'leads' && d.mergeable && onMerge ? (
-                <Button
-                  type='button'
-                  size='xs'
-                  variant='outline'
-                  className='ml-1.5 align-baseline text-foreground'
-                  disabled={mergeBlocked}
-                  onClick={() => onMerge(d.id)}
-                >
-                  {text('leadCapture.mergeInto')}
-                </Button>
-              ) : null}
-            </span>
-          ))}
-        </p>
-      )}
-    </div>
+                {text('leadCapture.mergeInto')}
+              </Button>
+            ) : null}
+          </>
+        )}
+      />
+    </CaptureFilledNotice>
   );
 }

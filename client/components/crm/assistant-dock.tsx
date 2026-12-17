@@ -86,7 +86,10 @@ export function AssistantDock(): ReactElement | null {
     readiness.state === 'unavailable' && !demo ? readiness.reason : undefined;
   const draft = useAskDraft(record, readiness.state !== 'ready' && !demo);
   // Focus is in the dock, or its model menu (which lies outside it) is open.
-  const [focused, setFocused] = useState(false);
+  // A dock that cannot ask (no model) only shows why on hover: pressing it
+  // opens nothing and lays no veil over the page.
+  const [dockFocused, setDockFocused] = useState(false);
+  const focused = dockFocused && !unavailable;
   const [modelMenu, setModelMenu] = useState(false);
   // The suggestions show while the box is focused and empty, until Esc.
   const [listOpen, setListOpen] = useState(false);
@@ -114,7 +117,7 @@ export function AssistantDock(): ReactElement | null {
       if (target?.closest?.('[data-dock-veil]')) return;
       if (dockRef.current?.contains(document.activeElement))
         (document.activeElement as HTMLElement | null)?.blur();
-      setFocused(false);
+      setDockFocused(false);
     };
     document.addEventListener('pointerdown', outside, true);
     return () => document.removeEventListener('pointerdown', outside, true);
@@ -156,7 +159,7 @@ export function AssistantDock(): ReactElement | null {
       const sent = draft.send(prompt);
       if (sent) {
         setListOpen(false);
-        setFocused(false);
+        setDockFocused(false);
       }
       return sent;
     },
@@ -201,7 +204,7 @@ export function AssistantDock(): ReactElement | null {
           onClick={() => {
             if (dockRef.current?.contains(document.activeElement))
               (document.activeElement as HTMLElement | null)?.blur();
-            setFocused(false);
+            setDockFocused(false);
           }}
         />
       ) : null}
@@ -223,24 +226,25 @@ export function AssistantDock(): ReactElement | null {
             expanded ? 'max-w-[32rem]' : 'max-w-[22rem]'
           }`}
           onFocus={() => {
+            if (unavailable) return;
             if (quietRef.current) {
               quietRef.current = false;
               return;
             }
             if (!focused) setListOpen(true);
-            setFocused(true);
+            setDockFocused(true);
           }}
           // Pressed while it already holds focus (given back quietly):
           // it opens as a focus would open it.
           onPointerDown={() => {
-            if (focused) return;
+            if (focused || unavailable) return;
             setListOpen(true);
-            setFocused(true);
+            setDockFocused(true);
           }}
           onBlur={(event) => {
             const next = event.relatedTarget;
             if (next) {
-              if (!dockRef.current?.contains(next)) setFocused(false);
+              if (!dockRef.current?.contains(next)) setDockFocused(false);
               return;
             }
             // Focus went to no element: a click on the page, or another
@@ -251,7 +255,7 @@ export function AssistantDock(): ReactElement | null {
                 document.hasFocus() &&
                 !dockRef.current?.contains(document.activeElement)
               )
-                setFocused(false);
+                setDockFocused(false);
             });
           }}
         >

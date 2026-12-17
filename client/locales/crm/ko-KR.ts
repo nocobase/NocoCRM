@@ -129,6 +129,7 @@ export const crmKoKR: CrmWording = {
     retry: '다시 시도',
     showAllIn: '{{list}}에서 {{count}}건 모두 보기',
     answering: 'AI가 답변하는 중…',
+    noAnswer: 'AI가 답변하지 않았습니다. 검색 결과로 돌아가 다시 질문하세요.',
     backToResults: '결과로 돌아가기',
     continueAsking: '계속 질문하기',
     askAbout: 'AI에게 묻기: {{text}}',
@@ -527,6 +528,7 @@ export const crmKoKR: CrmWording = {
   regionSearch: '시/도 또는 국가 검색…',
   regionNoMatch: '해당 이름의 시/도 또는 국가가 없습니다',
   loadMore: '더 불러오기',
+  loadMoreFailed: '더 불러오지 못했습니다.',
   justNow: '방금',
   tabScope: {
     tasks: '이 {{entity}}에 연결된 작업',

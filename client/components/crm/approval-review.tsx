@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { AiFailure } from './ai-failure.js';
 import { Check, Sparkles, X } from 'lucide-react';
 import { Badge } from '../ui/badge.js';
@@ -7,7 +7,13 @@ import { Spinner } from '../ui/spinner.js';
 import { Textarea } from '../ui/textarea.js';
 import { ErrorNotice } from './common.js';
 import { Row } from './evaluation-row.js';
-import { AiStatusWord } from './ai-status-word.js';
+import {
+  AiFeedStatusBadge,
+  AiReviseForm,
+  AiWorkCard,
+  AiWorkStatusChip,
+} from './ai-work.js';
+import { useLatestAiWork } from './ai-work-query.js';
 import { aiStateWords } from './ai-state-words.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 import {
@@ -24,8 +30,7 @@ import { AgentWords } from './work-agent.js';
 import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
 import { DiscussButton } from './agent-chat/discuss-button.js';
-import { ReviseButton, RerunButton, RunButton } from './ai-buttons.js';
-import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
+import { RerunButton, RunButton } from './ai-buttons.js';
 
 // The AI's review of an approval request for its approver
 // (server/providers/crm/approval-review.ts): what is asked against the
@@ -174,10 +179,7 @@ export function ReviewPanel({
       </ul>
     ) : null;
   return (
-    <section
-      // On the card's own white, waiting or decided, as every AI card.
-      className={`@container grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-border p-4 text-sm shadow-xs [&_:is(input,textarea,[role=combobox]):focus-visible]:border-ring/50! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-2! [&_:is(input,textarea,[role=combobox]):focus-visible]:ring-ring/20! bg-card`}
-    >
+    <AiWorkCard>
       {/* The heading, and who decided it or what became of it; in the
           timeline, whose line names it, only the latter, and nothing while
           it waits, the card then opening on its conclusion. */}
@@ -322,41 +324,15 @@ export function ReviewPanel({
       {entry.status === 'pending' && review && (
         <div className='grid gap-3 border-t border-border pt-3'>
           {deciding && (
-            <form
-              className='flex min-w-0 items-end gap-2'
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (meta.assistant && instruction.trim()) revise();
-              }}
-            >
-              <Textarea
-                value={instruction}
-                maxLength={1000}
-                rows={1}
-                placeholder={toText(text('approvalReview.revisePlaceholder'))}
-                aria-label={toText(text('evaluation.revise'))}
-                disabled={Boolean(busy)}
-                onChange={(event) => setInstruction(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === 'Enter' &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    if (meta.assistant && instruction.trim()) revise();
-                  }
-                }}
-                // One line as tall as a small button, growing with more.
-                className='max-h-40 min-h-7 resize-none bg-background py-[calc((var(--spacing)*7-1lh-2px)/2)]'
-              />
-              <ReviseButton
-                asks={Boolean(meta.assistant)}
-                busy={Boolean(busy)}
-                revising={busy === 'revise'}
-                empty={!instruction.trim()}
-              />
-            </form>
+            <AiReviseForm
+              value={instruction}
+              onChange={setInstruction}
+              placeholder={toText(text('approvalReview.revisePlaceholder'))}
+              asks={Boolean(meta.assistant)}
+              busy={Boolean(busy)}
+              revising={busy === 'revise'}
+              onRevise={revise}
+            />
           )}
           <div className='flex flex-wrap items-center justify-end gap-2'>
             <span className='mr-auto flex items-center gap-1'>
@@ -414,7 +390,7 @@ export function ReviewPanel({
           </div>
         </div>
       )}
-    </section>
+    </AiWorkCard>
   );
 }
 
@@ -427,8 +403,7 @@ export function ReviewFeedEntry({
 }: {
   entry: { aiStatus?: unknown; ai?: unknown };
 }): ReactElement | null {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
+  const { text } = useCrmText();
   const ai = (entry.ai ?? {}) as ReviewEntry['ai'];
   const status = toText(entry.aiStatus);
   if (!ai.result) return null;
@@ -443,22 +418,9 @@ export function ReviewFeedEntry({
             )
         : text(`evaluation.statuses.${status}`);
   return (
-    <Badge
-      variant={
-        status === 'pending'
-          ? 'ai'
-          : status === 'accepted'
-            ? 'success'
-            : 'muted'
-      }
-      title={
-        (status === 'accepted' || status === 'dismissed') && ai.decidedAt
-          ? `${meta?.users.find((u) => u.id === ai.decidedById)?.name ?? ''} · ${localDate(ai.decidedAt, language, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE)}`
-          : undefined
-      }
-    >
+    <AiFeedStatusBadge status={status} ai={ai}>
       {words}
-    </Badge>
+    </AiFeedStatusBadge>
   );
 }
 
@@ -476,26 +438,18 @@ export function ReviewStatus({
   wide?: boolean;
 }): ReactElement | null {
   const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
+  const { text } = useCrmText();
   const words = useAgentWords();
   const api = useCrmApi();
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
-  const { data: entry } = useCrmQuery<ReviewEntry | null>(
+  const { data: entry } = useLatestAiWork<ReviewEntry>(
     `approvals/${approvalId}/reviews/latest`,
-    true,
-    { refetchInterval: (data) => (data?.status === 'running' ? 4000 : false) },
   );
   const { data: approval } = useCrmQuery<{ record: Record<string, unknown> }>(
     `approvals/${approvalId}`,
   );
-  const lastStatusRef = useRef(entry?.status);
-  useEffect(() => {
-    if (lastStatusRef.current === 'running' && entry?.status !== 'running')
-      void refresh();
-    lastStatusRef.current = entry?.status;
-  }, [entry?.status, refresh]);
   if (!meta) return null;
   const record = approval?.record;
   // The review is the approver's alone (the server returns none to anyone
@@ -514,9 +468,6 @@ export function ReviewStatus({
       .catch(setError)
       .finally(() => setBusy(false));
   };
-  // On the AI's tint whatever it stands at, its dot saying where; at work,
-  // the AI's state tag's words, as on a list's row (ai-state-tag.tsx).
-  const live = entry?.status === 'running';
   const again = (mayAsk || needsModel) && entry?.status !== 'running';
   // Nothing to show (no review, and not the approver's to ask for one):
   // no empty box to push the row's buttons aside.
@@ -534,58 +485,31 @@ export function ReviewStatus({
           AI's mark, the recommendation and where it stands on one line,
           then asking again; before the first review, a button asks. */}
       {entry ? (
-        <div
-          className={`${wide ? 'flex min-w-0 flex-1' : 'inline-flex max-w-full'} h-7 items-center rounded-lg border text-sm border-transparent bg-primary/10 dark:bg-primary/20 ${live ? 'text-primary' : ''}`}
-        >
-          {/* Only whose it is and where it stands; its hover says what it
-              recommends, why, and where it stands in words. */}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type='button'
-                  onClick={() => onOpen(entry.id)}
-                  aria-label={[
-                    words('approvals', 'name', 'approvalReview.ask'),
-                    review
-                      ? text(
-                          `approvalReview.recommendations.${review.recommendation}`,
-                        )
-                      : '',
-                    standing,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  className={`flex h-full min-w-0 items-center gap-1.5 rounded-l-lg px-2 transition-colors ${
-                    again ? '' : 'rounded-r-lg'
-                  } hover:bg-primary/15 ${wide ? 'flex-1' : ''}`}
-                />
-              }
-            >
-              {entry.status === 'running' ? (
-                <Spinner className='size-3.5 text-primary' />
-              ) : (
-                <Sparkles className='size-3.5 text-primary' />
-              )}
-              <span className='min-w-0 truncate font-medium text-primary'>
-                {live ? (
-                  text(aiStateWords.review.running)
-                ) : (
-                  <AgentWords
-                    inButton
-                    work='approvals'
-                    wordKey='name'
-                    fallback='approvalReview.ask'
-                  />
-                )}
-              </span>
-              {live ? null : <AiStatusWord status={toText(entry.status)} />}
-            </TooltipTrigger>
-            <TooltipContent
-              side='bottom'
-              align='start'
-              className='max-w-80 flex-col items-start gap-1'
-            >
+        <AiWorkStatusChip
+          status={toText(entry.status)}
+          wide={wide}
+          onOpen={() => onOpen(entry.id)}
+          label={[
+            words('approvals', 'name', 'approvalReview.ask'),
+            review
+              ? text(`approvalReview.recommendations.${review.recommendation}`)
+              : '',
+            standing,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          name={
+            <AgentWords
+              inButton
+              work='approvals'
+              wordKey='name'
+              fallback='approvalReview.ask'
+            />
+          }
+          runningName={text(aiStateWords.review.running)}
+          standing={toText(standing)}
+          hint={
+            <>
               {review ? (
                 <p className='font-medium'>
                   {text(
@@ -596,31 +520,27 @@ export function ReviewStatus({
               {review?.summary ? (
                 <p className='line-clamp-3 opacity-90'>{review.summary}</p>
               ) : null}
-              {/* Where it stands, and what a click does, on one line. */}
-              <p className='opacity-80'>
-                {standing}
-                {language.startsWith('zh') ? '，' : ' · '}
-                {text('evaluation.chipHint')}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-          {again ? (
-            <RerunButton
-              asks={mayAsk}
-              busy={busy}
-              onAsk={ask}
-              label={words('approvals', 'rerun', 'approvalReview.again')}
-              hint={
-                <AgentWords
-                  inButton
-                  work='approvals'
-                  wordKey='rerun'
-                  fallback='approvalReview.again'
-                />
-              }
-            />
-          ) : null}
-        </div>
+            </>
+          }
+          again={
+            again ? (
+              <RerunButton
+                asks={mayAsk}
+                busy={busy}
+                onAsk={ask}
+                label={words('approvals', 'rerun', 'approvalReview.again')}
+                hint={
+                  <AgentWords
+                    inButton
+                    work='approvals'
+                    wordKey='rerun'
+                    fallback='approvalReview.again'
+                  />
+                }
+              />
+            ) : null
+          }
+        />
       ) : mayAsk || needsModel ? (
         // Shaped as a lead's first follow-up button (EvaluateButton), and
         // as the chip it gives way to: on the AI's tint, led by its mark.

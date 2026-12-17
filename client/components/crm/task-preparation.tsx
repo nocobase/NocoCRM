@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { AiFailure } from './ai-failure.js';
 import { Check, Sparkles, X, Zap } from 'lucide-react';
-import { Badge } from '../ui/badge.js';
 import { Button } from '../ui/button.js';
 import { Spinner } from '../ui/spinner.js';
-import { Textarea } from '../ui/textarea.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 import { ErrorNotice } from './common.js';
 import { Row } from './evaluation-row.js';
-import { AiStatusWord } from './ai-status-word.js';
+import {
+  AiFeedStatusBadge,
+  AiReviseForm,
+  AiWorkCard,
+  AiWorkStatusChip,
+} from './ai-work.js';
+import { useLatestAiWork } from './ai-work-query.js';
 import { aiStateWords } from './ai-state-words.js';
 import { doesTask } from '../../../server/providers/crm/task-participants.js';
 import {
   localDate,
   toText,
   useCrmApi,
-  useCrmQuery,
   useCrmText,
   useMetadata,
   useRefresh,
@@ -25,8 +28,7 @@ import { useAgentWords } from './work-agent-name.js';
 import { AgentWords } from './work-agent.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
 import { DiscussButton } from './agent-chat/discuss-button.js';
-import { ReviseButton, RerunButton, RunButton } from './ai-buttons.js';
-import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
+import { RerunButton, RunButton } from './ai-buttons.js';
 
 // The AI's preparation of a task for its owner
 // (server/providers/crm/task-preparation.ts): what the task should achieve,
@@ -146,10 +148,7 @@ export function PrepPanel({
       ].filter((step): step is string => Boolean(step))
     : [];
   return (
-    <section
-      // On the card's own white, waiting or decided.
-      className={`@container grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-border p-4 text-sm shadow-xs [&_:is(input,textarea):focus-visible]:border-ring/50! [&_:is(input,textarea):focus-visible]:ring-2! [&_:is(input,textarea):focus-visible]:ring-ring/20! bg-card`}
-    >
+    <AiWorkCard>
       {/* The heading and who decided it; in the timeline, whose line names
           it, what started it instead, the card otherwise opening on its
           conclusion. */}
@@ -280,40 +279,15 @@ export function PrepPanel({
       {entry.status === 'pending' && prep && (
         <div className='grid gap-3 border-t border-border pt-3'>
           {deciding && (
-            <form
-              className='flex min-w-0 items-end gap-2'
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (meta.assistant && instruction.trim()) revise();
-              }}
-            >
-              <Textarea
-                value={instruction}
-                maxLength={1000}
-                rows={1}
-                placeholder={toText(text('taskPrep.revisePlaceholder'))}
-                aria-label={toText(text('evaluation.revise'))}
-                disabled={Boolean(busy)}
-                onChange={(event) => setInstruction(event.target.value)}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === 'Enter' &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing
-                  ) {
-                    event.preventDefault();
-                    if (meta.assistant && instruction.trim()) revise();
-                  }
-                }}
-                className='max-h-40 min-h-7 resize-none bg-background py-[calc((var(--spacing)*7-1lh-2px)/2)]'
-              />
-              <ReviseButton
-                asks={Boolean(meta.assistant)}
-                busy={Boolean(busy)}
-                revising={busy === 'revise'}
-                empty={!instruction.trim()}
-              />
-            </form>
+            <AiReviseForm
+              value={instruction}
+              onChange={setInstruction}
+              placeholder={toText(text('taskPrep.revisePlaceholder'))}
+              asks={Boolean(meta.assistant)}
+              busy={Boolean(busy)}
+              revising={busy === 'revise'}
+              onRevise={revise}
+            />
           )}
           <div className='flex flex-wrap items-center justify-end gap-2'>
             <span className='mr-auto flex items-center gap-1'>
@@ -366,7 +340,7 @@ export function PrepPanel({
           </div>
         </div>
       )}
-    </section>
+    </AiWorkCard>
   );
 }
 
@@ -382,7 +356,7 @@ export function PrepStatus({
   onOpen: (entryId: string) => void;
 }): ReactElement | null {
   const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
+  const { text } = useCrmText();
   const words = useAgentWords();
   const api = useCrmApi();
   const refresh = useRefresh();
@@ -390,17 +364,10 @@ export function PrepStatus({
   const [error, setError] = useState<unknown>();
   const taskId = toText(task.id);
   const mine = Boolean(meta && doesTask(task, meta.userId));
-  const { data: entry } = useCrmQuery<PrepEntry | null>(
+  const { data: entry } = useLatestAiWork<PrepEntry>(
     `tasks/${taskId}/preparations/latest`,
     mine,
-    { refetchInterval: (data) => (data?.status === 'running' ? 4000 : false) },
   );
-  const lastStatusRef = useRef(entry?.status);
-  useEffect(() => {
-    if (lastStatusRef.current === 'running' && entry?.status !== 'running')
-      void refresh();
-    lastStatusRef.current = entry?.status;
-  }, [entry?.status, refresh]);
   if (!meta || !mine) return null;
   // Only an open task with a record to prepare from is theirs to ask
   // about, and asking needs a model.
@@ -420,9 +387,6 @@ export function PrepStatus({
       .catch(setError)
       .finally(() => setBusy(false));
   };
-  // On the AI's tint whatever it stands at, its dot saying where; at work,
-  // the AI's state tag's words, as on a list's row (ai-state-tag.tsx).
-  const live = entry?.status === 'running';
   const again = (mayAsk || needsModel) && entry?.status !== 'running';
   const standing =
     entry?.status === 'running'
@@ -434,75 +398,46 @@ export function PrepStatus({
   return (
     <div className='flex flex-wrap items-center gap-1'>
       {entry ? (
-        <div
-          className={`inline-flex h-7 max-w-full items-center rounded-lg border text-sm border-transparent bg-primary/10 dark:bg-primary/20 ${live ? 'text-primary' : ''}`}
-        >
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type='button'
-                  onClick={() => onOpen(entry.id)}
-                  aria-label={[words('tasks', 'name', 'taskPrep.ask'), standing]
-                    .filter(Boolean)
-                    .join(' · ')}
-                  className={`flex h-full min-w-0 items-center gap-1.5 rounded-l-lg px-2 transition-colors ${
-                    again ? '' : 'rounded-r-lg'
-                  } hover:bg-primary/15`}
-                />
-              }
-            >
-              {entry.status === 'running' ? (
-                <Spinner className='size-3.5 text-primary' />
-              ) : (
-                <Sparkles className='size-3.5 text-primary' />
-              )}
-              <span className='min-w-0 truncate font-medium text-primary'>
-                {live ? (
-                  text(aiStateWords.prep.running)
-                ) : (
+        <AiWorkStatusChip
+          status={toText(entry.status)}
+          onOpen={() => onOpen(entry.id)}
+          label={[words('tasks', 'name', 'taskPrep.ask'), standing]
+            .filter(Boolean)
+            .join(' · ')}
+          name={
+            <AgentWords
+              inButton
+              work='tasks'
+              wordKey='name'
+              fallback='taskPrep.ask'
+            />
+          }
+          runningName={text(aiStateWords.prep.running)}
+          standing={toText(standing)}
+          hint={
+            prep?.summary ? (
+              <p className='line-clamp-3 font-medium'>{prep.summary}</p>
+            ) : null
+          }
+          again={
+            again ? (
+              <RerunButton
+                asks={mayAsk}
+                busy={busy}
+                onAsk={ask}
+                label={words('tasks', 'rerun', 'taskPrep.again')}
+                hint={
                   <AgentWords
                     inButton
                     work='tasks'
-                    wordKey='name'
-                    fallback='taskPrep.ask'
+                    wordKey='rerun'
+                    fallback='taskPrep.again'
                   />
-                )}
-              </span>
-              {live ? null : <AiStatusWord status={toText(entry.status)} />}
-            </TooltipTrigger>
-            <TooltipContent
-              side='bottom'
-              align='start'
-              className='max-w-80 flex-col items-start gap-1'
-            >
-              {prep?.summary ? (
-                <p className='line-clamp-3 font-medium'>{prep.summary}</p>
-              ) : null}
-              <p className='opacity-80'>
-                {standing}
-                {language.startsWith('zh') ? '，' : ' · '}
-                {text('evaluation.chipHint')}
-              </p>
-            </TooltipContent>
-          </Tooltip>
-          {again ? (
-            <RerunButton
-              asks={mayAsk}
-              busy={busy}
-              onAsk={ask}
-              label={words('tasks', 'rerun', 'taskPrep.again')}
-              hint={
-                <AgentWords
-                  inButton
-                  work='tasks'
-                  wordKey='rerun'
-                  fallback='taskPrep.again'
-                />
-              }
-            />
-          ) : null}
-        </div>
+                }
+              />
+            ) : null
+          }
+        />
       ) : (
         // Shaped as a lead's first follow-up button (EvaluateButton).
         <RunButton asks={mayAsk} busy={busy} onAsk={ask}>
@@ -526,30 +461,16 @@ export function PrepFeedEntry({
 }: {
   entry: { aiStatus?: unknown; ai?: unknown };
 }): ReactElement {
-  const { data: meta } = useMetadata();
-  const { text, language } = useCrmText();
+  const { text } = useCrmText();
   const ai = (entry.ai ?? {}) as PrepEntry['ai'];
   const status = toText(entry.aiStatus);
   return (
-    <Badge
-      variant={
-        status === 'pending'
-          ? 'ai'
-          : status === 'accepted'
-            ? 'success'
-            : 'muted'
-      }
-      title={
-        (status === 'accepted' || status === 'dismissed') && ai.decidedAt
-          ? `${meta?.users.find((u) => u.id === ai.decidedById)?.name ?? ''} · ${localDate(ai.decidedAt, language, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE)}`
-          : undefined
-      }
-    >
+    <AiFeedStatusBadge status={status} ai={ai}>
       {text(
         status === 'accepted'
           ? 'taskPrep.written'
           : `evaluation.statuses.${status}`,
       )}
-    </Badge>
+    </AiFeedStatusBadge>
   );
 }

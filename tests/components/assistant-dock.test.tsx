@@ -406,6 +406,34 @@ describe('the assistant dock', () => {
     expect(chatFake.created).toHaveLength(0);
   });
 
+  it('lays no veil over the page when pressed while it cannot ask', async () => {
+    const user = userEvent.setup();
+    state.assistant = false;
+    const { container } = renderDock('/leads');
+    const input = screen.getByRole('textbox', {
+      name: english('agentChat.offline.noModel'),
+    });
+    await user.click(input);
+    fireEvent.pointerDown(input.parentElement as Element);
+    fireEvent.focus(input);
+    expect(container.querySelector('[data-dock-veil]')).toBeNull();
+  });
+
+  it('binds its document listeners once, not again on every key', async () => {
+    const user = userEvent.setup();
+    const added = vi.spyOn(document, 'addEventListener');
+    try {
+      renderDock('/contacts');
+      const focusins = (): number =>
+        added.mock.calls.filter(([type]) => type === 'focusin').length;
+      const before = focusins();
+      await user.type(screen.getByRole('textbox'), 'Who is new');
+      expect(focusins()).toBe(before);
+    } finally {
+      added.mockRestore();
+    }
+  });
+
   it('opens the panel on the question about the record on a demo site, sending nothing', async () => {
     const user = userEvent.setup();
     state.demoSite = true;

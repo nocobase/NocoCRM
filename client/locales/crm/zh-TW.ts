@@ -129,6 +129,7 @@ export const crmZhTW: CrmWording = {
     retry: '重試',
     showAllIn: '在{{list}}中查看全部 {{count}} 筆',
     answering: 'AI 正在回答…',
+    noAnswer: 'AI 沒有給出回答，請返回搜尋結果後重新提問。',
     backToResults: '返回搜尋結果',
     continueAsking: '繼續追問',
     askAbout: '問 AI：{{text}}',
@@ -515,6 +516,7 @@ export const crmZhTW: CrmWording = {
   regionSearch: '搜尋省 / 州或國家…',
   regionNoMatch: '沒有找到這個省 / 州或國家',
   loadMore: '載入更多',
+  loadMoreFailed: '無法載入更多。',
   justNow: '剛剛',
   tabScope: {
     tasks: '關聯到此{{entity}}的任務',

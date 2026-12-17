@@ -106,6 +106,16 @@ function: Records and ownership
     "key": "records.inline-refused",
     "title": "Edit a field in place when the save is refused",
     "expected": "A message under the field says the change was not saved, even when the server's reason has no wording of its own."
+  },
+  {
+    "key": "records.load-more-retry",
+    "title": "Keep reading a long record timeline after a page fails to load",
+    "expected": "The end of the timeline says it couldn't load more with a Try again button, and pressing it once the connection is back shows the older entries."
+  },
+  {
+    "key": "records.refresh-after-delete",
+    "title": "See a related list without a record deleted elsewhere",
+    "expected": "After a related record further down a record's list is deleted and the record is refreshed, the list shows the remaining records only and its count matches."
   }
 ]
 ```

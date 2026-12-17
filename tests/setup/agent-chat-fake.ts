@@ -76,6 +76,12 @@ export const chatFake = {
   // stopped.
   messages: [] as Row[],
   stopped: [] as string[],
+  // How a conversation's last run ended, once it has (none: not told).
+  outcome: undefined as 'completed' | 'cancelled' | 'failed' | undefined,
+  // Messages not yet confirmed (one whose send failed), and a failure to
+  // read the conversation's messages.
+  pending: [] as Row[],
+  messagesError: null as unknown,
   // A conversation's configuration (its models, as "service/model", and the
   // one picked), the default every model with none picked; and the models
   // the CRM picked for a conversation since.
@@ -104,6 +110,9 @@ export const chatFake = {
     this.archived = [];
     this.messages = [];
     this.stopped = [];
+    this.outcome = undefined;
+    this.pending = [];
+    this.messagesError = null;
     this.config = null;
     this.configured = [];
     submissions.records = [];
@@ -298,12 +307,21 @@ export function fakeChatModule(actual: Row): Row {
     }),
     useConversation: (id: string | null) => ({
       data: id
-        ? { id, agent: AI_AGENT, run: null, execution: { status: 'idle' } }
+        ? {
+            id,
+            agent: AI_AGENT,
+            run: null,
+            execution: {
+              status: 'idle',
+              ...(chatFake.outcome ? { outcome: chatFake.outcome } : {}),
+            },
+          }
         : undefined,
     }),
     useConversationMessages: () => ({
       items: chatFake.messages,
-      pending: [],
+      pending: chatFake.pending,
+      error: chatFake.messagesError,
       loaded: true,
       hasMore: false,
       lastSeq: chatFake.messages.length,
