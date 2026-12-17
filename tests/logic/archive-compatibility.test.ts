@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { create, WriteEntry } from 'tar';
 import { expect, it, type TestContext } from 'vitest';
 
@@ -18,36 +19,72 @@ async function archive({ onTestFinished }: TestContext, entries: WriteEntry[]) {
   return file;
 }
 
-it('verifies the digest and contents of a compressed backup without a database', async (context) => {
+function sha256(data: string | Uint8Array) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+// A fixed, poorly compressible file keeps the gzip stream across multiple reads.
+function sampleFile() {
+  const bytes = new Uint8Array(391_819);
+  let block: Uint8Array = Buffer.from('seed');
+  for (let offset = 0; offset < bytes.length; offset += block.length) {
+    block = createHash('sha256').update(block).digest();
+    bytes.set(block.subarray(0, bytes.length - offset), offset);
+  }
+  return bytes;
+}
+
+it('verifies the full backup including gzip data after the tar end marker', async (context) => {
+  const data = sampleFile();
+  const path = 'files/local/sample.bin';
+  const size = data.length;
+  const index = JSON.stringify({ path, size, sha256: sha256(data) }) + '\n';
   const manifest = {
     formatVersion: 1,
     app: { name: 'crm', version: '1.0.0' },
     createdAt: '2026-01-01T00:00:00Z',
     online: false,
     connections: [],
-    disks: [],
+    disks: [
+      {
+        name: 'local',
+        driver: 'fs',
+        mode: 'files',
+        count: 1,
+        size,
+        skippedPaths: [],
+      },
+    ],
     secrets: { fingerprints: [] },
-    indexSha256: createHash('sha256').digest('hex'),
+    indexSha256: sha256(index),
     limitations: [],
   };
   const file = await archive(context, [
-    new WriteEntry({ path: 'index.jsonl' }, ''),
+    new WriteEntry({ path }, data),
+    new WriteEntry({ path: 'index.jsonl' }, index),
     new WriteEntry({ path: 'manifest.json' }, JSON.stringify(manifest)),
   ]);
-  const hash = createHash('sha256')
-    .update(await readFile(file))
-    .digest('hex');
-  const { stdout } = await run('pnpm', [
+  // Legal zero padding beyond the stream buffers makes early closure deterministic.
+  const tar = gunzipSync(await readFile(file));
+  const padded = gzipSync(Buffer.concat([tar, Buffer.alloc(256 * 1024)]));
+  await writeFile(file, padded);
+  const args = [
     'nocobase',
     'backup',
     'verify',
     file,
     '--archive-only',
-    '--sha256',
-    hash,
     '--json',
-  ]);
+  ];
+  const { stdout } = await run('pnpm', [...args, '--sha256', sha256(padded)]);
   expect(JSON.parse(stdout)).toMatchObject({ ok: true });
+
+  // Without an external digest, gzip must still reject a missing CRC and size.
+  await writeFile(file, padded.subarray(0, -8));
+  await expect(run('pnpm', args)).rejects.toMatchObject({
+    code: 1,
+    stdout: expect.stringContaining('BACKUP_INVALID_ARCHIVE'),
+  });
 });
 
 it('skips unrelated entries and merges log streams in time order', async (context) => {

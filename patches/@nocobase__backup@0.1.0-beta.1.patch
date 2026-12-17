@@ -1,8 +1,17 @@
 diff --git a/dist/archive.js b/dist/archive.js
-index 5a77bae2949e3cafa815cc908262abf090795295..7c00f6cc538de538fd255e42f1d1130a723f65b3 100644
+index 5a77bae2949e3cafa815cc908262abf090795295..a69486367d39705fee6bc9dbe1acf1494439ebe9 100644
 --- a/dist/archive.js
 +++ b/dist/archive.js
-@@ -152,69 +152,37 @@ async function unpack(file, directory, signal) {
+@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
+ import { dirname, join } from 'node:path';
+ import { createInterface } from 'node:readline';
+ import { Transform } from 'node:stream';
+-import { pipeline } from 'node:stream/promises';
++import { finished, pipeline } from 'node:stream/promises';
+ import { createGunzip } from 'node:zlib';
+ import { create, list } from 'tar';
+ import { z } from 'zod';
+@@ -152,69 +152,42 @@ async function unpack(file, directory, signal) {
      const paths = new Set();
      const directories = new Set();
      const hash = createHash('sha256');
@@ -98,7 +107,12 @@ index 5a77bae2949e3cafa815cc908262abf090795295..7c00f6cc538de538fd255e42f1d1130a
 -    }
 -    if (writeError)
 -        throw writeError;
-+    }), createGunzip(), async (input) => list({ input, strict: true, onEntry }), { signal });
++    }), createGunzip(), async (input) => {
++        // tar stops at the end marker. Keep gunzip alive to validate its trailer
++        // and hash the entire compressed file, including any tar record padding.
++        await list({ input: input.iterator({ destroyOnReturn: false }), strict: true, onEntry });
++        await finished(input.resume(), { cleanup: true });
++    }, { signal });
      return { paths, sha256: hash.digest('hex') };
  }
  function assertUnique(values) {
