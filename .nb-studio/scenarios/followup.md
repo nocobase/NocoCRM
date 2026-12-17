@@ -45,6 +45,11 @@ function: AI follow-up
     "expected": "No email is sent, no approval is submitted and the suggestion is still waiting."
   },
   {
+    "key": "followup.sendRetry",
+    "title": "Send a deal suggestion's email again after the first send failed",
+    "expected": "The email is sent once, the suggestion is accepted and the opportunity shows the ticked values."
+  },
+  {
     "key": "followup.companyFields",
     "title": "Accept a deal suggestion's company details apart from the deal's own",
     "expected": "The company and the opportunity each change only in the fields ticked for them."
