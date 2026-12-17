@@ -32,6 +32,29 @@ describe('the Docker installer', () => {
     expect(() => execFileSync('sh', ['-n', script])).not.toThrow();
   });
 
+  it.each([
+    ['127.0.0.1', '127.0.0.1'],
+    ['192.0.2.5', '192.0.2.5'],
+    ['0.0.0.0', '127.0.0.1'],
+    ['::', '[::1]'],
+    ['2001:db8::5', '[2001:db8::5]'],
+    ['[::1]', '[::1]'],
+  ])('checks the published address for --host %s', (host, expected) => {
+    const result = spawnSync(
+      'sh',
+      ['-s', '--', '--dry-run', '--host', host, '--port', '13123'],
+      {
+        input: `docker() { echo mock; }
+curl() { return 7; }
+${bundle()}`,
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1', NOCOCRM_HOME: '/nonexistent' },
+      },
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`http://${expected}:13123/api/healthz`);
+  });
+
   it('has every message in every language, with the same placeholders', () => {
     const read = (locale: string): Map<string, string> =>
       readMessages(path.join(installer, 'i18n', `${locale}.sh`));

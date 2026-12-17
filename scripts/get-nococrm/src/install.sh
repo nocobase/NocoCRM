@@ -203,6 +203,16 @@ preflight() {
 
 # --- settings ---------------------------------------------------------------
 
+probe_host() {
+  case "$S_BIND" in
+    0.0.0.0) printf '%s' 127.0.0.1 ;;
+    :: | '[::]') printf '%s' '[::1]' ;;
+    '['*']') printf '%s' "$S_BIND" ;;
+    *:*) printf '%s' "[$S_BIND]" ;;
+    *) printf '%s' "$S_BIND" ;;
+  esac
+}
+
 # port_holder PORT prints what already listens on PORT at the address NocoCRM is published on: the Docker container
 # that holds it, or "-" for another program; nothing when the port is free. NocoCRM's own container holding it does not
 # count, since starting again replaces it. curl exits with 7 only when nothing accepts the connection.
@@ -211,14 +221,8 @@ port_holder() {
     grep -q ":$1->"; then
     return 0
   fi
-  case "$S_BIND" in
-    0.0.0.0) _ph_host=127.0.0.1 ;;
-    ::) _ph_host='[::1]' ;;
-    *:*) _ph_host="[$S_BIND]" ;;
-    *) _ph_host=$S_BIND ;;
-  esac
   _ph_status=0
-  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$_ph_host:$1/" 2>/dev/null ||
+  curl -s -o /dev/null --noproxy '*' --connect-timeout 2 --max-time 3 "http://$(probe_host):$1/" 2>/dev/null ||
     _ph_status=$?
   [ "$_ph_status" -eq 7 ] && return 0
   _ph_name=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep ":$1->" | head -n 1 | cut -d ' ' -f 1)
@@ -445,7 +449,7 @@ wait_http() {
 
 start() {
   step step_start
-  _st_url="http://127.0.0.1:$S_PORT/api/healthz"
+  _st_url="http://$(probe_host):$S_PORT/api/healthz"
   if is_dry_run; then
     plan dry_pull "$S_IMAGE"
     plan dry_pull "$S_POSTGRES"
