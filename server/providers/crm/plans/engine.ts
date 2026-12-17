@@ -337,6 +337,7 @@ export class CrmPlans {
       .where('proposerUserId', '=', actor.id)
       .where('conversationId', '=', source.conversationId)
       .where('status', '=', 'pending')
+      .where('expiresAt', '>=', new Date().toISOString())
       .where('title', '=', input.title.trim().slice(0, 255))
       .execute();
     const steps = JSON.stringify(
@@ -344,6 +345,7 @@ export class CrmPlans {
     );
     for (const row of rows) {
       const plan = await this.load(toText(row.id), actor);
+      if (plan.status !== 'pending') continue;
       if (
         JSON.stringify(
           plan.steps.map((step) => [step.op, step.ref, step.params]),
@@ -675,7 +677,7 @@ export class CrmPlans {
     failure: Row | null,
   ): Promise<PlanView> {
     const now = new Date().toISOString();
-    await this.service.database
+    let update = this.service.database
       .query()
       .updateTable('crmPlans')
       .set({
@@ -685,8 +687,15 @@ export class CrmPlans {
         failure: failure ? JSON.stringify(failure) : null,
         updatedAt: now,
       })
-      .where('id', '=', plan.id)
-      .execute();
+      .where('id', '=', plan.id);
+    // Execution already claimed the plan before closing it as stale or failed.
+    if (status === 'voided')
+      update = update
+        .where('status', '=', 'pending')
+        .where('revision', '=', plan.revision);
+    const result = await update.execute();
+    if (status === 'voided' && Number(result.updatedCount ?? 0) !== 1)
+      throw new CrmError('conflict', 409);
     const closed = await this.load(plan.id, actor);
     await this.tell({ plan: closed, decision: status });
     return closed;
