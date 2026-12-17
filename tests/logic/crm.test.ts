@@ -2084,6 +2084,9 @@ describe('CRM API security and domain rules', () => {
     expect(await list('createdAt')).toMatchObject({
       data: [{ name: 'Plan 10' }],
     });
+    // PostgreSQL cannot order a JSON column in SQL. Blank attachments
+    // tie, so they use the same creation order as the default list.
+    expect(await list('attachments')).toEqual(await list('-createdAt'));
   });
 
   it('keeps retired loss and pause reasons on unrelated edits but rejects newly supplied invalid reasons', async () => {

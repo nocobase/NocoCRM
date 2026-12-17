@@ -885,17 +885,18 @@ export class CrmService {
     const direction = options.sort?.startsWith('-') === false ? 'asc' : 'desc';
     // A sort is by a column the reader may read: ordering by another would
     // leak its values through the order.
-    if (!DATABASE_ORDERS.has(sortField) && !fields.includes(sortField))
+    const displayOrder = !DATABASE_ORDERS.has(sortField);
+    if (displayOrder && !fields.includes(sortField))
       throw new CrmError('invalidInput', 400, 'sort');
     // On a tie, the one created later comes first, then a stable id.
     let ordered = select.orderBy(sortField, direction);
     if (sortField !== 'createdAt')
       ordered = ordered.orderBy('createdAt', 'desc');
     ordered = ordered.orderBy('id', 'asc');
-    // Contact membership is JSON. Keep the matching rows for the same
-    // display ordering and pagination as an unfiltered list.
+    // Checking contact membership already reads the rows. Sort display
+    // values only after filtering. PostgreSQL cannot order JSON in SQL.
     const matching = options.contactId
-      ? (await ordered.execute()).filter(
+      ? (await (displayOrder ? select : ordered).execute()).filter(
           (row) =>
             entity !== 'tasks' &&
             array(row.contacts).some(
@@ -915,7 +916,7 @@ export class CrmService {
       );
     const offset = (page - 1) * pageSize;
     let records: Row[];
-    if (!DATABASE_ORDERS.has(sortField) && total <= ORDER_IN_MEMORY_LIMIT) {
+    if (displayOrder && (matching || total <= ORDER_IN_MEMORY_LIMIT)) {
       const keyed =
         matching ??
         (await select
