@@ -298,6 +298,47 @@ describe('the global search', () => {
     ).toBeTruthy();
   });
 
+  it('discards an answer whose conversation is created after the dialog closed', async () => {
+    const user = userEvent.setup();
+    renderSearch();
+    pressShortcut();
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('combobox'), 'orbit');
+    const ask = await within(dialog).findByText(
+      english('globalSearch.askAbout', { text: 'orbit' }),
+    );
+    // Asked and closed at once: the conversation is created only after.
+    act(() => {
+      fireEvent.click(ask);
+      fireEvent.keyDown(document.activeElement ?? document.body, {
+        key: 'Escape',
+      });
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(chatFake.sent).toHaveLength(1));
+    await waitFor(() => expect(state.requests).toContain('searchAnswers/c1'));
+    expect(chatFake.stopped).toEqual(['c1']);
+  });
+
+  it('says the AI gave no answer when its run ends without one', async () => {
+    const user = userEvent.setup();
+    chatFake.messages = [];
+    chatFake.outcome = 'failed';
+    renderSearch();
+    pressShortcut();
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('combobox'), 'orbit');
+    await user.click(
+      await within(dialog).findByText(
+        english('globalSearch.askAbout', { text: 'orbit' }),
+      ),
+    );
+    expect(
+      await screen.findByText(english('globalSearch.noAnswer')),
+    ).toBeTruthy();
+    expect(screen.queryByText(english('globalSearch.answering'))).toBeNull();
+  });
+
   it('offers the AI disabled with the reason while the chat cannot start, and not at all with the assistant off', async () => {
     const user = userEvent.setup();
     // A demo site takes no question.
