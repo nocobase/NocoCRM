@@ -358,86 +358,91 @@ export class MailTimeline {
       id: userId,
       locale: await this.service.localeOf(userId),
     });
-    return await this.service.database.transaction(async ({ query }) => {
-      const existing = await query
-        .selectFrom('crmHistory')
-        .selectAll()
-        .where('entity', '=', target.entity)
-        .where('recordId', '=', target.id)
-        .where('action', '=', 'mail')
-        .where('sourceKey', '=', sourceKey)
-        .executeTakeFirst();
-      const before = existing ? decodeRow(existing) : undefined;
-      const previous = (before?.changes ?? {}) as Partial<MailEntryChanges>;
-      const previousAt = before?.occurredAt
-        ? Date.parse(toText(before.occurredAt))
-        : 0;
-      const fresh = conversation.messages.filter((m) => whenOf(m) > previousAt);
-      if (existing && !fresh.length) return false;
-      const fromCustomer = !own.has(lower(latest.from?.address));
-      const participants = [
-        ...new Set([...(previous.participants ?? []), ...customers]),
-      ].slice(0, PARTICIPANT_LIMIT);
-      const changes: MailEntryChanges = {
-        subject: latest.subject || previous.subject || '',
-        ownerId: userId,
-        accountId: conversation.accountId,
-        conversationId: conversation.conversationId,
-        messageId: latest.id,
-        // The messages read, one copy each: a provider's own count (Gmail's
-        // over IMAP) includes the copies it files in several folders.
-        count: (previous.count ?? 0) + fresh.length,
-        lastFrom: lower(latest.from?.address),
-        lastFromName: toText(latest.from?.name),
-        fromCustomer,
-        participants,
-      };
-      const occurredAt = new Date(latestAt || now.getTime()).toISOString();
-      if (existing)
-        await query
-          .updateTable('crmHistory')
-          .set({
-            changes: JSON.stringify(changes),
-            occurredAt,
-            createdAt: occurredAt,
-          })
-          .where('id', '=', toText(existing.id))
-          .execute();
-      else
-        await query
-          .insertInto('crmHistory')
-          .values({
-            id: randomUUID(),
-            entity: target.entity,
-            recordId: target.id,
-            actorId: userId,
-            action: 'mail',
-            changes: JSON.stringify(changes),
-            source: 'mail',
-            sourceKey,
-            occurredAt,
-            createdAt: occurredAt,
-          })
-          .execute();
-      if (target.entity === 'leads')
-        await this.service.leadWorked(
-          query,
-          actor,
-          target.id,
-          now.toISOString(),
+    const result = await this.service.database.transaction(
+      async ({ query }) => {
+        const existing = await query
+          .selectFrom('crmHistory')
+          .selectAll()
+          .where('entity', '=', target.entity)
+          .where('recordId', '=', target.id)
+          .where('action', '=', 'mail')
+          .where('sourceKey', '=', sourceKey)
+          .executeTakeFirst();
+        const before = existing ? decodeRow(existing) : undefined;
+        const previous = (before?.changes ?? {}) as Partial<MailEntryChanges>;
+        const previousAt = before?.occurredAt
+          ? Date.parse(toText(before.occurredAt))
+          : 0;
+        const fresh = conversation.messages.filter(
+          (m) => whenOf(m) > previousAt,
         );
-      const replied = fresh.some(
-        (m) =>
-          !own.has(lower(m.from?.address)) &&
-          now.getTime() - whenOf(m) < NEWS_MS,
-      );
-      if (
-        replied &&
-        (target.entity === 'leads' || target.entity === 'opportunities')
-      )
-        this.customerReplied?.(userId, target);
-      return true;
-    });
+        if (existing && !fresh.length) return null;
+        const fromCustomer = !own.has(lower(latest.from?.address));
+        const participants = [
+          ...new Set([...(previous.participants ?? []), ...customers]),
+        ].slice(0, PARTICIPANT_LIMIT);
+        const changes: MailEntryChanges = {
+          subject: latest.subject || previous.subject || '',
+          ownerId: userId,
+          accountId: conversation.accountId,
+          conversationId: conversation.conversationId,
+          messageId: latest.id,
+          // The messages read, one copy each: a provider's own count (Gmail's
+          // over IMAP) includes the copies it files in several folders.
+          count: (previous.count ?? 0) + fresh.length,
+          lastFrom: lower(latest.from?.address),
+          lastFromName: toText(latest.from?.name),
+          fromCustomer,
+          participants,
+        };
+        const occurredAt = new Date(latestAt || now.getTime()).toISOString();
+        if (existing)
+          await query
+            .updateTable('crmHistory')
+            .set({
+              changes: JSON.stringify(changes),
+              occurredAt,
+              createdAt: occurredAt,
+            })
+            .where('id', '=', toText(existing.id))
+            .execute();
+        else
+          await query
+            .insertInto('crmHistory')
+            .values({
+              id: randomUUID(),
+              entity: target.entity,
+              recordId: target.id,
+              actorId: userId,
+              action: 'mail',
+              changes: JSON.stringify(changes),
+              source: 'mail',
+              sourceKey,
+              occurredAt,
+              createdAt: occurredAt,
+            })
+            .execute();
+        if (target.entity === 'leads')
+          await this.service.leadWorked(
+            query,
+            actor,
+            target.id,
+            now.toISOString(),
+          );
+        const replied = fresh.some(
+          (m) =>
+            !own.has(lower(m.from?.address)) &&
+            now.getTime() - whenOf(m) < NEWS_MS,
+        );
+        return { replied };
+      },
+    );
+    if (
+      result?.replied &&
+      (target.entity === 'leads' || target.entity === 'opportunities')
+    )
+      this.customerReplied?.(userId, target);
+    return result !== null;
   }
 
   // Per user: when their last pass ran, and which of their mailboxes had

@@ -29,6 +29,7 @@ export async function jsonTextLike(
   column: string,
   patterns: readonly string[],
 ): Promise<(eb: ExpressionBuilder) => Expression<SqlBool>> {
+  if (!patterns.length) return (eb) => eb('id', 'is', null);
   if (connection.dialect !== 'postgres')
     return (eb) =>
       eb.or(patterns.map((pattern) => eb(column, 'like', pattern)));

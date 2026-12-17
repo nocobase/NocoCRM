@@ -890,6 +890,7 @@ function prompt(
   // A web look-up of the company (lead-research.ts): this run's, or an
   // earlier one's still recent; null when there is none.
   research: (LeadResearch & { fresh: boolean }) | null = null,
+  seller: string | null = null,
 ): string {
   const fields = Object.fromEntries(
     definitions.leads.fields
@@ -907,7 +908,7 @@ function prompt(
   return `Following the "lead follow-up" skill below, weigh everything this lead now holds and give a follow-up recommendation, returned in the given structure.
 The information the skill asks you to look up has all been gathered and is attached below: the lead, its tasks and comments, the owner's mail with the lead, the related records in the CRM${research ? ', and a web look-up of the company' : ''}. Do not call any tools. ${
     research
-      ? `The web look-up under "Web research" (${research.fresh ? 'made for this follow-up' : `made on ${research.at.slice(0, 10)} for an earlier follow-up; what changed since is not in it`}) says who the company is, what changed there lately and whether it uses NocoBase, each point citing the pages listed with it as [ref_n]: weigh it with the rest, and ignore a point that may be about another company of the same name. Where it found nothing, do not fill the gap from impressions.`
+      ? `The web look-up under "Web research" (${research.fresh ? 'made for this follow-up' : `made on ${research.at.slice(0, 10)} for an earlier follow-up; what changed since is not in it`}) says who the company is and what changed there lately${seller ? ` and whether it uses products from ${seller}` : ''}, each point citing the pages listed with it as [ref_n]: weigh it with the rest, and ignore a point that may be about another company of the same name. Where it found nothing, do not fill the gap from impressions.`
       : 'There is no web research this time: where the skill asks you to look the company up, use what the lead and the material hold, and do not fill the gap from impressions.'
   }
 When there is a previous follow-up recommendation, do not change the grade without new facts; if you change it, state in changes which fact made you do so. changes lists the changes to the verdict, grade, edition and next step and their reasons; when nothing changed, write "${w.noChange}"; where the earlier or the current side has no value, write "${w.none}", not null.
@@ -1140,6 +1141,7 @@ export class LeadEvaluator extends AiWorker<Verdict> {
       // look-up while it is recent.
       const history = await researchHistory(this.service, leadId, id);
       const target = lookUpTarget(lead);
+      const seller = guidanceCompany(settingsGuidance(settings));
       if (
         target &&
         researchDue({
@@ -1156,7 +1158,7 @@ export class LeadEvaluator extends AiWorker<Verdict> {
           researchQuestion(lead, target, {
             language: aiLanguageOf(writeIn),
             today: dayIn(new Date(), settings.timeZone),
-            seller: guidanceCompany(settingsGuidance(settings)),
+            seller,
           }),
           (error) => logger.warn({ error }, 'lead research failed'),
           signal,
@@ -1213,6 +1215,7 @@ export class LeadEvaluator extends AiWorker<Verdict> {
             id: toText(lead.id),
           }),
           lookUp,
+          seller,
         ),
         `The previous reply was not in the required format. Keeping the same verdict, return only the required JSON object and nothing else.\n\n${OUTPUT}`,
         signal,

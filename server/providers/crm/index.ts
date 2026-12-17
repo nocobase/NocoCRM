@@ -455,7 +455,10 @@ export default class CrmProvider extends ServiceProvider<Application> {
           state: 'ready',
         }),
         start: async () => {
-          const pass = await sweepSearchAnswers(service);
+          const pass = await sweepSearchAnswers(
+            service,
+            this.app.container.resolve(agentsToken).conversations,
+          );
           return {
             state: 'completed',
             outcome: 'succeeded',

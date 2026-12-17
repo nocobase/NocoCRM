@@ -151,7 +151,6 @@ async function contextOf(
 ): Promise<{
   text: Row;
   names: Record<string, string>;
-  companyName: string | null;
   mail: MailTarget;
   linked: Linked | null;
 }> {
@@ -204,7 +203,6 @@ async function contextOf(
     return {
       text: { task: own, taskComments },
       names: {},
-      companyName: null,
       mail: { addresses: [] },
       linked,
     };
@@ -303,13 +301,8 @@ async function contextOf(
     language,
   );
   const comments = await commentsOf(service, actor, linked.entity, linked.id);
-  const companyName =
-    toText(company?.name ?? '') ||
-    (linked.entity === 'leads' ? toText(record?.company ?? '') : '') ||
-    null;
   return {
     names: tasks.names,
-    companyName,
     mail,
     linked,
     text: {

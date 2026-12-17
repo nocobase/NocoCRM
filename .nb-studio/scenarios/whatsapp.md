@@ -76,6 +76,11 @@ function: WhatsApp
     "title": "A user without a CRM role cannot read WhatsApp conversations",
     "expected": "The user without a CRM role sees no WhatsApp entry, and opening the WhatsApp page address directly shows a no-access page without conversations.",
     "permission": true
+  },
+  {
+    "key": "whatsapp.failed",
+    "title": "Check a failed WhatsApp reply",
+    "expected": "A failed message still shows Failed after a delayed sent receipt arrives."
   }
 ]
 ```

@@ -7,7 +7,9 @@ import {
   leadStalled,
   statistics,
 } from '../../server/providers/crm/statistics.js';
-import { dashboard } from '../../server/providers/crm/dashboard.js';
+import { parseAssistantSetting } from '../../server/providers/crm-agents/assistant-models.js';
+import { jsonTextLike } from '../../server/providers/crm/json-text.js';
+import { agenda, dashboard } from '../../server/providers/crm/dashboard.js';
 import { reports } from '../../server/providers/crm/reports.js';
 import {
   agentOn,
@@ -5302,6 +5304,14 @@ describe('CRM lead evaluation', () => {
   });
 
   it("looks the lead's company up on the web when due", async () => {
+    const settings = await service.settings();
+    const guidance = vi.spyOn(service, 'settings').mockResolvedValue({
+      ...settings,
+      businessGuidance: '- Company: Loomstack',
+    });
+    onTestFinished(() => {
+      guidance.mockRestore();
+    });
     const enabled = vi
       .spyOn(service, 'assistantEnabled')
       .mockResolvedValue(true);
@@ -5369,6 +5379,11 @@ describe('CRM lead evaluation', () => {
       expect(searches[0]).toContain('research.example');
       expect(prompts[0]).toContain('# Web research');
       expect(prompts[0]).toContain('made for this follow-up');
+      expect(prompts[0]).toContain('uses products from Loomstack');
+      guidance.mockResolvedValue({
+        ...settings,
+        businessGuidance: 'No company specified',
+      });
       expect(prompts[0]).toContain('最近招聘数字化经理 [ref_2]');
       expect(prompts[0]).toContain(
         '[ref_1] 调研精工官网 (research.example): https://www.research.example/about',
@@ -5395,6 +5410,7 @@ describe('CRM lead evaluation', () => {
       expect(searches).toHaveLength(1);
       expect(prompts.at(-1)).toContain('for an earlier follow-up');
       expect(prompts.at(-1)).toContain('Put nothing from a web look-up');
+      expect(prompts.at(-1)).not.toContain('whether it uses');
       expect(second.ai.research).toBeUndefined();
       expect(second.ai.researchMiss).toBeUndefined();
       expect(second.ai.result?.enrich.map((item) => item.source)).toEqual([
@@ -12117,7 +12133,11 @@ describe('mail in the timeline', () => {
         draft: true,
       },
     ];
-    const replied = vi.fn();
+    const transactions = vi.spyOn(database, 'transaction');
+    const replied = vi.fn(
+      (_user: string, _target: unknown) =>
+        transactions.mock.settledResults.at(-1)?.type,
+    );
     timeline.customerReplied = replied;
     try {
       // The lead; the contact, its company and its deal.
@@ -12155,6 +12175,7 @@ describe('mail in the timeline', () => {
         'working',
       );
       // The customer wrote on the lead; on the deal only the rep did.
+      expect(replied).toHaveReturnedWith('fulfilled');
       expect(replied.mock.calls.map(([, target]) => target)).toEqual([
         { entity: 'leads', id: lead.id },
       ]);
@@ -12204,6 +12225,7 @@ describe('mail in the timeline', () => {
       // A user without a mailbox has nothing to read.
       expect(await timeline.syncUser('other', new Date())).toBe(0);
     } finally {
+      transactions.mockRestore();
       timeline.customerReplied = undefined;
       mailbox.accounts = {};
       mailbox.messages = [];
@@ -12266,6 +12288,33 @@ describe('tasks', () => {
       ] as never),
     ).toBeUndefined();
   });
+  it('uses the offset at the end of the day when daylight saving starts or ends', async () => {
+    const settings = {
+      ...(await service.settings()),
+      timeZone: 'America/New_York',
+    };
+    const list = vi
+      .spyOn(service, 'list')
+      .mockResolvedValue({ data: [], total: 0, page: 1, pageSize: 5 });
+    try {
+      for (const [at, end] of [
+        ['2026-03-08T06:00:00Z', '2026-03-09T03:59:59.999Z'],
+        ['2026-11-01T05:00:00Z', '2026-11-02T04:59:59.999Z'],
+      ]) {
+        await agenda(
+          service,
+          actor('rep'),
+          'today',
+          {},
+          { settings, now: new Date(at) },
+        );
+        expect(list.mock.calls.at(-1)?.[2]).toMatchObject({ dueTo: end });
+      }
+    } finally {
+      list.mockRestore();
+    }
+  });
+
   it('needs only a title; a date-only task is kept as the end of its day', async () => {
     const plain = await service.save(actor('rep'), 'tasks', {
       name: 'Send the case study',
@@ -15568,6 +15617,28 @@ describe('the attachment cleanup', () => {
     );
     expect(await found('contacts', 'Haoyang')).toContain(contact.id);
   });
+  it('matches no stored settings for an empty JSON pattern list', async () => {
+    const matches = await jsonTextLike(
+      database.connection(),
+      'crmSettings',
+      'value',
+      [],
+    );
+    const settings = database.query().selectFrom('crmSettings').select('id');
+    expect(await settings.executeTakeFirst()).toBeDefined();
+    expect(await settings.where(matches).execute()).toEqual([]);
+  });
+
+  it('falls back to available models for malformed settings', () => {
+    expect(parseAssistantSetting('{')).toEqual({
+      models: [],
+      defaultModel: null,
+    });
+    const setting = { models: ['example/chat'], defaultModel: 'example/chat' };
+    expect(parseAssistantSetting(JSON.stringify(setting))).toEqual(setting);
+    expect(parseAssistantSetting(setting)).toEqual(setting);
+  });
+
   it("keeps a search's AI answer as a conversation, deletes one left and sweeps those left behind", async () => {
     const query = service.database.query();
     const at = new Date('2026-10-01T09:00:00.000Z');
@@ -15585,18 +15656,33 @@ describe('the attachment cleanup', () => {
         .values({ id: `${id}-m`, conversationId: id })
         .execute();
     };
+    const conversations = {
+      delete: vi.fn(async (userId: string, id: string) => {
+        await query
+          .deleteFrom('agConversationMessages')
+          .where('conversationId', '=', id)
+          .execute();
+        await query
+          .deleteFrom('agConversations')
+          .where('id', '=', id)
+          .where('userId', '=', userId)
+          .execute();
+      }),
+    };
     await answer('sa-kept', 'rep');
     await answer('sa-left', 'rep');
-    await answer('sa-closed', 'rep');
+    await answer('sa-closed', 'manager');
     await answer('sa-recent', 'rep');
     await answer('sa-chat', 'rep', 'crm');
     // Going on asking makes it one of the CRM's conversations; not another's.
     expect(await keepSearchAnswer(service, 'manager', 'sa-kept')).toBe(false);
     expect(await keepSearchAnswer(service, 'rep', 'sa-kept')).toBe(true);
     // Leaving it deletes it, but never another's or one kept.
-    await discardSearchAnswer(service, 'manager', 'sa-left');
-    await discardSearchAnswer(service, 'rep', 'sa-kept');
-    await discardSearchAnswer(service, 'rep', 'sa-left');
+    await discardSearchAnswer(service, conversations, 'manager', 'sa-left');
+    await discardSearchAnswer(service, conversations, 'rep', 'sa-kept');
+    expect(conversations.delete).not.toHaveBeenCalled();
+    await discardSearchAnswer(service, conversations, 'rep', 'sa-left');
+    expect(conversations.delete).toHaveBeenCalledWith('rep', 'sa-left');
     const sources = async () =>
       Object.fromEntries(
         (
@@ -15619,7 +15705,11 @@ describe('the attachment cleanup', () => {
       .set({ createdAt: new Date().toISOString() })
       .where('id', '=', 'sa-recent')
       .execute();
-    expect((await sweepSearchAnswers(service)).deleted).toBe(1);
+    expect((await sweepSearchAnswers(service, conversations)).deleted).toBe(1);
+    expect(conversations.delete).toHaveBeenLastCalledWith(
+      'manager',
+      'sa-closed',
+    );
     expect(Object.keys(await sources()).sort()).toEqual([
       'sa-chat',
       'sa-kept',
@@ -16604,10 +16694,15 @@ describe('WhatsApp', () => {
   });
 
   it('records a sent message’s status without going back', async () => {
+    await deliver(
+      delivery({ waId: '4930123456789' }, [text('wamid.status-in', 'Hi')]),
+    );
+    await whatsapp.process();
     const conversation = await database
       .query()
-      .selectFrom('crmWaConversations')
-      .select(['id', 'numberId'])
+      .selectFrom('crmWaMessages')
+      .select(['conversationId', 'numberId'])
+      .where('waMessageId', '=', 'wamid.status-in')
       .executeTakeFirstOrThrow();
     await database
       .query()
@@ -16615,7 +16710,7 @@ describe('WhatsApp', () => {
       .values({
         id: randomUUID(),
         waMessageId: 'wamid.out-1',
-        conversationId: conversation.id,
+        conversationId: conversation.conversationId,
         numberId: conversation.numberId,
         direction: 'out',
         origin: 'crm',
@@ -16644,6 +16739,16 @@ describe('WhatsApp', () => {
         .where('waMessageId', '=', 'wamid.out-1')
         .executeTakeFirst(),
     ).toMatchObject({ status: 'read', pricingCategory: 'service' });
+    await deliver(delivery({}, [], [status('failed'), status('sent')]));
+    await whatsapp.process();
+    expect(
+      await database
+        .query()
+        .selectFrom('crmWaMessages')
+        .select('status')
+        .where('waMessageId', '=', 'wamid.out-1')
+        .executeTakeFirst(),
+    ).toMatchObject({ status: 'failed' });
   });
 
   it('replies from the CRM within the window, as the team, and keeps a refusal as a failed message', async () => {

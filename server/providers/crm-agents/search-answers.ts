@@ -1,3 +1,4 @@
+import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import { toText } from '../crm/schema.js';
 import type { CrmService } from '../crm/service.js';
 import { jsonValue } from '../crm/values.js';
@@ -8,10 +9,10 @@ import { jsonValue } from '../crm/values.js';
 // out). It stays only when the person goes on asking in it, which makes it
 // an ordinary conversation of the source `crm`; otherwise it is deleted
 // when they leave the answer, and one left behind (a window closed on it)
-// by the daily sweep. The Agents plugin has no way to delete a
-// conversation, or to change its source, so its rows are written here, as
-// the demo's conversations are. @temporary(nocobase-official): until the
-// plugin can delete a conversation, or answer once without one.
+// by the daily sweep. The CRM owns the source change. The plugin deletes
+// the conversation and its related data as its owner.
+
+type Conversations = Pick<Agents['conversations'], 'delete'>;
 
 export const SEARCH_SOURCE = 'crm-search';
 // What a kept one becomes: the CRM's own conversations.
@@ -20,22 +21,6 @@ const KEPT_SOURCE = 'crm';
 const STALE_MS = 60 * 60 * 1000;
 // Where answers kept before they changed source were listed.
 const LEGACY_KEPT_ROW = 'search-answers';
-
-async function deleteConversations(
-  service: CrmService,
-  ids: readonly string[],
-): Promise<void> {
-  if (!ids.length) return;
-  const query = service.database.query();
-  await query
-    .deleteFrom('agConversationMessages')
-    .where('conversationId', 'in', [...ids])
-    .execute();
-  await query
-    .deleteFrom('agConversations')
-    .where('id', 'in', [...ids])
-    .execute();
-}
 
 // The person goes on asking: the conversation stays theirs, as one of the
 // CRM's.
@@ -64,6 +49,7 @@ export async function keepSearchAnswer(
 // The person leaves the answer: the conversation goes.
 export async function discardSearchAnswer(
   service: CrmService,
+  conversations: Conversations,
   userId: string,
   conversationId: string,
 ): Promise<void> {
@@ -75,12 +61,13 @@ export async function discardSearchAnswer(
     .where('userId', '=', userId)
     .where('source', '=', SEARCH_SOURCE)
     .executeTakeFirst();
-  if (conversation) await deleteConversations(service, [conversationId]);
+  if (conversation) await conversations.delete(userId, conversationId);
 }
 
 // The daily sweep: every answer nobody kept, left an hour or more.
 export async function sweepSearchAnswers(
   service: CrmService,
+  conversations: Conversations,
   now = new Date(),
 ): Promise<{ deleted: number }> {
   const query = service.database.query();
@@ -108,15 +95,18 @@ export async function sweepSearchAnswers(
   }
   const left = await query
     .selectFrom('agConversations')
-    .select(['id', 'createdAt'])
+    .select(['id', 'userId', 'createdAt'])
     .where('source', '=', SEARCH_SOURCE)
     .execute();
-  const stale = left
-    .filter((conversation) => {
-      const at = Date.parse(toText(conversation.createdAt));
-      return !Number.isNaN(at) && now.getTime() - at >= STALE_MS;
-    })
-    .map((conversation) => toText(conversation.id));
-  await deleteConversations(service, stale);
-  return { deleted: stale.length };
+  let deleted = 0;
+  for (const conversation of left) {
+    const at = Date.parse(toText(conversation.createdAt));
+    if (!Number.isFinite(at) || now.getTime() - at < STALE_MS) continue;
+    await conversations.delete(
+      toText(conversation.userId),
+      toText(conversation.id),
+    );
+    deleted++;
+  }
+  return { deleted };
 }

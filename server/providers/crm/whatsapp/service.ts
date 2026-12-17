@@ -975,7 +975,7 @@ export class WhatsAppService {
   private async status(update: StatusUpdate): Promise<void> {
     const values: Row = {};
     // A later state never goes back (delivered after read).
-    const order = ['sent', 'delivered', 'read'];
+    const order = ['sent', 'delivered', 'read', 'failed'];
     const message = await this.query
       .selectFrom('crmWaMessages')
       .select(['id', 'status'])
@@ -990,12 +990,17 @@ export class WhatsAppService {
     if (update.errorCode) values.errorCode = update.errorCode;
     if (update.pricingCategory) values.pricingCategory = update.pricingCategory;
     if (update.billable !== undefined) values.billable = update.billable;
-    if (Object.keys(values).length)
-      await this.query
-        .updateTable('crmWaMessages')
-        .set(values)
-        .where('id', '=', toText(message.id))
-        .execute();
+    if (!Object.keys(values).length) return;
+    let write = this.query
+      .updateTable('crmWaMessages')
+      .set(values)
+      .where('id', '=', toText(message.id));
+    // Another delivery may have recorded a failure since the read.
+    if (values.status && values.status !== 'failed')
+      write = write.where((eb) =>
+        eb.or([eb('status', 'is', null), eb('status', '!=', 'failed')]),
+      );
+    await write.execute();
   }
 
   // ---- The records a customer's conversation reaches ---------------------
