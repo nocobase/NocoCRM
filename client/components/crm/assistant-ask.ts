@@ -32,6 +32,14 @@ export function useFocusReturn(
 ): void {
   const panelOpen = useChatPanel().open;
   const wasOpenRef = useRef(panelOpen);
+  // The callers pass new functions each render; the latest are read from
+  // here, so the document's listeners are bound once, not on every key.
+  const targetRef = useRef(target);
+  const areaRef = useRef(area);
+  useEffect(() => {
+    targetRef.current = target;
+    areaRef.current = area;
+  });
   // Whether the reader's last press or focus outside the panel was in the
   // box; a box shown with the panel already open was not where it opened.
   const inBoxRef = useRef(false);
@@ -40,7 +48,7 @@ export function useFocusReturn(
       const node = event.target;
       if (!(node instanceof Element)) return;
       if (node.closest(`[${CHAT_PANEL_ATTRIBUTE}]`)) return;
-      inBoxRef.current = Boolean(area()?.contains(node));
+      inBoxRef.current = Boolean(areaRef.current()?.contains(node));
     };
     document.addEventListener('pointerdown', note, true);
     document.addEventListener('focusin', note, true);
@@ -48,9 +56,8 @@ export function useFocusReturn(
       document.removeEventListener('pointerdown', note, true);
       document.removeEventListener('focusin', note, true);
     };
-  }, [area]);
-  // Run again with each render's `target`; it acts only on the render where
-  // the panel has just closed.
+  }, []);
+  // Acts only on the render where the panel has just closed.
   useEffect(() => {
     if (wasOpenRef.current && !panelOpen && inBoxRef.current) {
       const active = document.activeElement;
@@ -60,10 +67,10 @@ export function useFocusReturn(
         !active.isConnected ||
         (typeof active.checkVisibility === 'function' &&
           !active.checkVisibility());
-      if (stranded) target()?.focus();
+      if (stranded) targetRef.current()?.focus();
     }
     wasOpenRef.current = panelOpen;
-  }, [panelOpen, target]);
+  }, [panelOpen]);
 }
 
 // Whether the panel shows: the dock hides then.

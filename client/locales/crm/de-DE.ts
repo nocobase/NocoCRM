@@ -131,6 +131,8 @@ export const crmDeDE: CrmWording = {
     retry: 'Erneut versuchen',
     showAllIn: 'Alle {{count}} in {{list}}',
     answering: 'Die KI antwortet…',
+    noAnswer:
+      'Die KI hat nicht geantwortet. Gehen Sie zurück zu den Ergebnissen und fragen Sie erneut.',
     backToResults: 'Zurück zu den Ergebnissen',
     continueAsking: 'Weiter fragen',
     askAbout: 'KI fragen: {{text}}',
@@ -541,6 +543,7 @@ export const crmDeDE: CrmWording = {
   regionSearch: 'Bundesland/Provinz oder Land suchen…',
   regionNoMatch: 'Kein Bundesland/keine Provinz und kein Land mit diesem Namen',
   loadMore: 'Mehr laden',
+  loadMoreFailed: 'Weitere Einträge konnten nicht geladen werden.',
   justNow: 'gerade eben',
   tabScope: {
     tasks: 'Mit diesem Datensatz ({{entity}}) verknüpfte Aufgaben',

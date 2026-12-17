@@ -130,6 +130,8 @@ export const crmEsES: CrmWording = {
     retry: 'Reintentar',
     showAllIn: 'Ver los {{count}} en {{list}}',
     answering: 'La IA está respondiendo…',
+    noAnswer:
+      'La IA no respondió. Vuelve a los resultados y pregunta de nuevo.',
     backToResults: 'Volver a los resultados',
     continueAsking: 'Seguir preguntando',
     askAbout: 'Preguntar a la IA: {{text}}',
@@ -537,6 +539,7 @@ export const crmEsES: CrmWording = {
   regionSearch: 'Buscar una provincia o un país…',
   regionNoMatch: 'No hay ninguna provincia ni ningún país con ese nombre',
   loadMore: 'Cargar más',
+  loadMoreFailed: 'No se pudo cargar más.',
   justNow: 'ahora mismo',
   tabScope: {
     tasks: 'Tareas vinculadas a este registro de {{entity}}',

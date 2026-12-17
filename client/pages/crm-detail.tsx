@@ -910,6 +910,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
                 hasMore={moreTasks.hasMore}
                 loading={moreTasks.loading}
                 onLoad={() => void moreTasks.loadMore()}
+                failed={moreTasks.failed}
                 emptyText={text('noTasks')}
                 recordId={id}
               />
@@ -3427,7 +3428,8 @@ export function HistoryFeed({
     };
   }, [focus, entryId, focusTone, focusAt, refocused]);
   useEffect(() => {
-    if (focus && !loaded && more.hasMore && !more.loading) void more.loadMore();
+    if (focus && !loaded && more.hasMore && !more.loading && !more.failed)
+      void more.loadMore();
   }, [focus, loaded, more]);
   const allNames = { ...names, ...more.titles };
   // The comments read whole below their line (several lines, or too long for
@@ -4103,6 +4105,7 @@ export function HistoryFeed({
         hasMore={more.hasMore}
         loading={more.loading}
         onLoad={() => void more.loadMore()}
+        failed={more.failed}
       />
       {/* Sent to an entry, room under the timeline for it to come to the
           top however few entries follow it; there is none otherwise. */}

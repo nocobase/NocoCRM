@@ -121,7 +121,7 @@ const ImportDialog = lazy(async () => ({
   default: (await import('../components/crm/import-export.js')).ImportDialog,
 }));
 const CaptureTabs = lazy(async () => ({
-  default: (await import('../components/crm/lead-capture.js')).CaptureTabs,
+  default: (await import('../components/crm/capture-shell.js')).CaptureTabs,
 }));
 const LeadCaptureDialog = lazy(async () => ({
   default: (await import('../components/crm/lead-capture.js'))
@@ -280,6 +280,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     : metricKey && metricIds
       ? { key: metricKey, ids: metricIds }
       : undefined;
+  // Opened from a card, the records wait for the card's members: read
+  // before, they would show unfiltered for a moment. A card the statistics
+  // do not name, or that fail, leaves the records unfiltered as before.
+  const metricPending = Boolean(metricKey) && !foundIds && members.isPending;
   const [month, setMonth] = useState(() =>
     new Date().toISOString().slice(0, 7),
   );
@@ -508,8 +512,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   const query = useQuery({
     queryKey: [...scopeKey, path],
     queryFn: () => api<ListData>(path),
-    // The task list reads its own sections (TaskList).
-    enabled: Boolean(definition) && !(entity === 'tasks' && view === 'list'),
+    // Only the list reads it: the board's columns and the calendar read
+    // their own, and the task list its sections (TaskList).
+    enabled:
+      Boolean(definition) &&
+      view === 'list' &&
+      entity !== 'tasks' &&
+      !metricPending,
     // While the AI works on a row here, look again every few seconds.
     refetchInterval: (q) =>
       Object.values(q.state.data?.meta.ai ?? {}).includes('running')
@@ -553,7 +562,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       }
       return all;
     },
-    enabled: Boolean(definition) && view === 'calendar',
+    enabled: Boolean(definition) && view === 'calendar' && !metricPending,
   });
   // The list and the calendar as the template's list feedback reads them
   // (components/crm/list-feedback.tsx): a statistic chip, or another choice
@@ -687,7 +696,19 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     meta?.assistant === true &&
     capture?.enabled !== false &&
     capture?.triggers[toText(entity)] !== false;
-  const lookup = query.data?.meta.titles ?? {};
+  // The names the records link to: the list's, or on the board its
+  // columns' (the list is not read there).
+  const lookup: Record<string, string> =
+    view === 'board'
+      ? Object.fromEntries(
+          client
+            .getQueriesData<InfiniteData<ListData>>({
+              queryKey: [...scopeKey, `${toText(entity)}/board`],
+            })
+            .flatMap(([, data]) => data?.pages ?? [])
+            .flatMap((p) => Object.entries(p.meta.titles ?? {})),
+        )
+      : (query.data?.meta.titles ?? {});
   const read = meta?.permissions[entity]?.read;
   // A lead's name cell carries "name / company", so the company column would
   // repeat it.
@@ -1104,7 +1125,11 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     >
       {/* Shown in the reason dialog while it is open, not twice. */}
       {invalidating ? null : <ErrorNotice error={error} />}
-      {entity === 'tasks' && view === 'list' ? (
+      {entity === 'tasks' && view === 'list' && metricPending ? (
+        // The task list too waits for the card's members (metricPending);
+        // the list's own query, never read for tasks, reads as loading.
+        <CrmListFeedback state={listState} />
+      ) : entity === 'tasks' && view === 'list' ? (
         // Tasks read as a to-do list, not a table; the records they concern
         // open in a drawer over it.
         <DrawerHost>
@@ -1305,6 +1330,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                 entity={entity}
                 stage={stage}
                 params={columnParams}
+                enabled={!metricPending}
                 droppable={stage !== 'converted'}
                 onDrop={(dragged) => {
                   // The card is about to be re-rendered in another column, so
@@ -1834,6 +1860,7 @@ function BoardColumn({
   entity,
   stage,
   params,
+  enabled,
   droppable,
   onDrop,
   renderCard,
@@ -1841,6 +1868,8 @@ function BoardColumn({
   entity: Entity;
   stage: string;
   params: URLSearchParams;
+  // Held while the page waits for what filters it (a card's members).
+  enabled: boolean;
   droppable: boolean;
   onDrop: (dragged: CrmRecord) => void;
   renderCard: (
@@ -1865,6 +1894,7 @@ function BoardColumn({
       return api<ListData>(`${toText(entity)}?${p.toString()}`);
     },
     initialPageParam: 1,
+    enabled,
     getNextPageParam: (last) =>
       last.meta.page * last.meta.pageSize < last.meta.total
         ? last.meta.page + 1

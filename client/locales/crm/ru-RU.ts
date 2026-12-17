@@ -130,6 +130,7 @@ export const crmRuRU: CrmWording = {
     retry: 'Повторить',
     showAllIn: 'Всего {{count}} в «{{list}}»',
     answering: 'ИИ отвечает…',
+    noAnswer: 'ИИ не ответил. Вернитесь к результатам и спросите снова.',
     backToResults: 'Назад к результатам',
     continueAsking: 'Продолжить диалог',
     askAbout: 'Спросить ИИ: {{text}}',
@@ -535,6 +536,7 @@ export const crmRuRU: CrmWording = {
   regionSearch: 'Найти область или страну…',
   regionNoMatch: 'Области или страны с таким названием нет',
   loadMore: 'Загрузить ещё',
+  loadMoreFailed: 'Не удалось загрузить ещё.',
   justNow: 'только что',
   tabScope: {
     tasks: 'Задачи, связанные с этой записью ({{entity}})',

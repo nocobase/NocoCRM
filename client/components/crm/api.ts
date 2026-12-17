@@ -229,29 +229,53 @@ export function useRecord(entity: Entity | undefined, id: unknown) {
 // A list that arrived with a page (a detail's related records, its history)
 // and grows a page at a time from the endpoint given: the records so far,
 // the server's total, and the titles the extra pages brought with them. The
-// state belongs to the base path, so a different record starts afresh.
+// state belongs to the base path and to the first page it grew from, so a
+// different record, or the first page read again (a refresh), starts afresh
+// rather than keep pages read before it. A page that fails to load says so
+// (`failed`) and is asked for again only by `loadMore`; an answer that
+// arrives after the list started afresh is dropped.
+interface MoreState<T> {
+  base: string | undefined;
+  first: readonly unknown[] | undefined;
+  more: T[];
+  page: number;
+  titles: Record<string, string>;
+  loading: boolean;
+  failed: boolean;
+}
 export function useMore<T = CrmRecord>(
   base: string | undefined,
   initial: { data: T[]; total: number } | undefined,
   pageSize = PAGE_SIZE,
 ) {
   const api = useCrmApi();
-  const [state, setState] = useState<{
-    base: string | undefined;
-    more: T[];
-    page: number;
-    titles: Record<string, string>;
-    loading: boolean;
-  }>({ base, more: [], page: 1, titles: {}, loading: false });
-  const current =
-    state.base === base
-      ? state
-      : { base, more: [], page: 1, titles: {}, loading: false };
-  const records = [...(initial?.data ?? []), ...current.more];
+  const first = initial?.data;
+  const fresh = (): MoreState<T> => ({
+    base,
+    first,
+    more: [],
+    page: 1,
+    titles: {},
+    loading: false,
+    failed: false,
+  });
+  const [state, setState] = useState<MoreState<T>>(fresh);
+  // The same first page: the same array, or none either time (a detail
+  // without the list gives a new empty one each render).
+  const sameFirst =
+    state.first === first || (!state.first?.length && !first?.length);
+  const current = state.base === base && sameFirst ? state : fresh();
+  const records = [...(first ?? []), ...current.more];
   const total = initial?.total ?? records.length;
   const loadMore = async (): Promise<void> => {
     if (!base || current.loading) return;
-    setState({ ...current, loading: true });
+    const asked = { ...current, loading: true, failed: false };
+    setState(asked);
+    // Taken only by the list it was asked for.
+    const settle = (next: MoreState<T>): void =>
+      setState((now) =>
+        now.base === asked.base && now.first === asked.first ? next : now,
+      );
     try {
       const joiner = base.includes('?') ? '&' : '?';
       const next = await api<{
@@ -260,15 +284,16 @@ export function useMore<T = CrmRecord>(
       }>(
         `${base}${joiner}page=${toText(current.page + 1)}&pageSize=${toText(pageSize)}`,
       );
-      setState({
-        base,
+      settle({
+        ...current,
         more: [...current.more, ...next.data],
         page: next.meta.page,
         titles: { ...current.titles, ...(next.meta.titles ?? {}) },
         loading: false,
+        failed: false,
       });
     } catch {
-      setState({ ...current, loading: false });
+      settle({ ...current, loading: false, failed: true });
     }
   };
   return {
@@ -277,6 +302,7 @@ export function useMore<T = CrmRecord>(
     titles: current.titles,
     hasMore: records.length < total,
     loading: current.loading,
+    failed: current.failed,
     loadMore,
   };
 }

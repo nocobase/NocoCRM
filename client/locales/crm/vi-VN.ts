@@ -130,6 +130,7 @@ export const crmViVN: CrmWording = {
     retry: 'Thử lại',
     showAllIn: 'Tất cả {{count}} trong {{list}}',
     answering: 'AI đang trả lời…',
+    noAnswer: 'AI không đưa ra câu trả lời. Hãy quay lại kết quả và hỏi lại.',
     backToResults: 'Quay lại kết quả',
     continueAsking: 'Hỏi tiếp',
     askAbout: 'Hỏi AI: {{text}}',
@@ -533,6 +534,7 @@ export const crmViVN: CrmWording = {
   regionSearch: 'Tìm tỉnh/thành hoặc quốc gia…',
   regionNoMatch: 'Không có tỉnh/thành hoặc quốc gia nào có tên này',
   loadMore: 'Tải thêm',
+  loadMoreFailed: 'Không thể tải thêm.',
   justNow: 'vừa xong',
   tabScope: {
     tasks: 'Công việc liên kết với {{entity}} này',

@@ -605,6 +605,7 @@ export default function EntityDetail({
                 hasMore={moreApprovals.hasMore}
                 loading={moreApprovals.loading}
                 onLoad={() => void moreApprovals.loadMore()}
+                failed={moreApprovals.failed}
               />
             </>
           )}
@@ -641,6 +642,7 @@ export default function EntityDetail({
             hasMore={moreTasks.hasMore}
             loading={moreTasks.loading}
             onLoad={() => void moreTasks.loadMore()}
+            failed={moreTasks.failed}
             emptyText={text('noTasks')}
             recordId={id}
           />
@@ -1550,6 +1552,7 @@ function RelatedList({
             hasMore={more.hasMore}
             loading={more.loading}
             onLoad={() => void more.loadMore()}
+            failed={more.failed}
           />
           {departed.length > 0 && (
             <div className='space-y-3 pt-1'>
@@ -2230,6 +2233,7 @@ function OpportunityContacts({
           hasMore={more.hasMore}
           loading={more.loading}
           onLoad={() => void more.loadMore()}
+          failed={more.failed}
         />
       </div>
       {joining && (
