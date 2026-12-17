@@ -3662,6 +3662,44 @@ describe('CRM API security and domain rules', () => {
       .where('id', 'in', ['mail-older', 'mail-old', 'mail-after'])
       .execute();
   });
+  it('rejects text measures when grouping leads by creation time', async () => {
+    const response = await request(
+      '/leads/summary?groupBy=createdAt&measures=phone',
+      'rep',
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { reason: 'INVALID_INPUT', metadata: { field: 'measures' } },
+    });
+  });
+  it('checks measure access when grouping opportunities by expected close date', async ({
+    onTestFinished,
+  }) => {
+    const set = await authorization.permissionSets.create({
+      key: 'summary-without-amount',
+      grants: [
+        collectionGrant('crmOpportunities', {
+          read: { fields: ['expectedCloseAt'], recordAccess: ['allRecords'] },
+        }),
+      ],
+    });
+    const assignment = await authorization.permissionSets.assign({
+      permissionSet: set.key,
+      subject: { type: 'user', id: 'restricted' },
+    });
+    onTestFinished(async () => {
+      await authorization.permissionSets.revoke(assignment.id);
+      await authorization.permissionSets.delete(set.key);
+    });
+    const path =
+      '/opportunities/summary?groupBy=expectedCloseAt&period=quarter';
+    expect((await request(path, 'restricted')).status).toBe(200);
+    const response = await request(`${path}&measures=amount`, 'restricted');
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      error: { reason: 'FORBIDDEN', metadata: { field: 'amount' } },
+    });
+  });
   it("summarizes records by field and period within the reader's scope, per currency", async () => {
     const company = await service.save(actor('rep'), 'companies', {
       name: 'Summary company',
@@ -3686,6 +3724,7 @@ describe('CRM API security and domain rules', () => {
       { groupBy: 'stage', measures: ['amount'] },
     );
     expect(byStage.total).toBe(3);
+    expect(byStage).not.toHaveProperty('period');
     expect(byStage.truncated).toBe(false);
     // Largest group first; amounts are never added across currencies.
     expect(byStage.groups).toEqual([
@@ -3729,22 +3768,23 @@ describe('CRM API security and domain rules', () => {
       actor('rep'),
       'opportunities',
       { companyId: toText(company.id) },
-      { groupBy: 'expectedCloseAt', period: 'month' },
+      { groupBy: 'expectedCloseAt', measures: ['amount'] },
     );
+    expect(byMonth.period).toBe('month');
+    expect(byMonth.overall).toEqual(byStage.overall);
     expect(byMonth.groups.map((g) => [g.key, g.count])).toEqual([
       ['2026-07', 1],
       ['2026-08', 2],
     ]);
-    expect(
-      (
-        await service.summarize(
-          actor('rep'),
-          'opportunities',
-          { companyId: toText(company.id) },
-          { groupBy: 'expectedCloseAt', period: 'quarter' },
-        )
-      ).groups.map((g) => g.key),
-    ).toEqual(['2026-Q3']);
+    const byQuarter = await service.summarize(
+      actor('rep'),
+      'opportunities',
+      { companyId: toText(company.id) },
+      { groupBy: 'expectedCloseAt', period: 'quarter', measures: ['amount'] },
+    );
+    expect(byQuarter.groups).toEqual([
+      { key: '2026-Q3', count: 3, measures: byStage.overall },
+    ]);
     // Free text cannot be a group, and only numbers add up.
     await expect(
       service.summarize(actor('rep'), 'opportunities', {}, { groupBy: 'name' }),

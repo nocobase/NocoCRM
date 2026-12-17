@@ -131,6 +131,7 @@ export function validateSummary(
 ): SummaryRequest {
   const { groupBy, period } = request;
   const measures = [...new Set(request.measures ?? [])];
+  const result: SummaryRequest = { groupBy, measures };
   if (groupBy !== undefined) {
     const kind = fieldKind(entity, groupBy);
     if (!kind || kind === 'number')
@@ -140,7 +141,7 @@ export function validateSummary(
     const dated = kind === 'date' || kind === 'datetime';
     if (period !== undefined && (!dated || !summaryPeriods.includes(period)))
       throw new CrmError('invalidInput', 400, 'period');
-    if (dated) return { groupBy, period: period ?? 'month', measures };
+    if (dated) result.period = period ?? 'month';
   } else if (period !== undefined)
     throw new CrmError('invalidInput', 400, 'period');
   for (const measure of measures) {
@@ -149,7 +150,7 @@ export function validateSummary(
     if (!readable.includes(measure))
       throw new CrmError('forbidden', 403, measure);
   }
-  return { groupBy, measures };
+  return result;
 }
 
 // The calendar day of a stored value: a date field is already one; an
