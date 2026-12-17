@@ -7,5 +7,5 @@ export const volumes = {
   tasks: 20000,
   approvals: 400,
 };
-export const threads = 2000;
-export const chats = 1000;
+export const threads: number = 2000;
+export const chats: number = 1000;

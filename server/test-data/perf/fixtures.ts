@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Row } from '@nocobase/db';
 import { definitions, type Entity } from '../../providers/crm/schema.js';
-
 import { volumes } from './volumes.js';
+
 export const seed = 1367;
 export const timestamp = '2026-12-17T10:00:00.000Z';
 export const dates = { createdAt: timestamp, updatedAt: timestamp };
