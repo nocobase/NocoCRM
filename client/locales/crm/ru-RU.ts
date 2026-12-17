@@ -551,6 +551,8 @@ export const crmRuRU: CrmWording = {
   },
   detailsGroup: 'Подробности',
   requiredField: 'Обязательное поле',
+  invalidEmail: 'Введите корректный адрес электронной почты',
+  nonNegative: 'Введите ноль или положительное число',
   openWebsite: 'Открыть сайт в новой вкладке',
   openLinkedin: 'Открыть LinkedIn в новой вкладке',
   noTasks: 'Задач пока нет',

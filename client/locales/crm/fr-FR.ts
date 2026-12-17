@@ -555,6 +555,8 @@ export const crmFrFR: CrmWording = {
   },
   detailsGroup: 'Détails',
   requiredField: 'Ce champ est obligatoire',
+  invalidEmail: 'Saisissez une adresse e-mail valide',
+  nonNegative: 'Saisissez zéro ou un nombre positif',
   openWebsite: 'Ouvrir le site web dans un nouvel onglet',
   openLinkedin: 'Ouvrir LinkedIn dans un nouvel onglet',
   noTasks: "Aucune tâche pour l'instant",

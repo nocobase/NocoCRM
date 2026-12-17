@@ -549,6 +549,8 @@ export const crmViVN: CrmWording = {
   },
   detailsGroup: 'Chi tiết',
   requiredField: 'Trường này là bắt buộc',
+  invalidEmail: 'Nhập địa chỉ email hợp lệ',
+  nonNegative: 'Nhập số 0 hoặc số dương',
   openWebsite: 'Mở website trong thẻ mới',
   openLinkedin: 'Mở LinkedIn trong thẻ mới',
   noTasks: 'Chưa có công việc',

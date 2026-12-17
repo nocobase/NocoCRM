@@ -541,6 +541,8 @@ export const crmKoKR: CrmWording = {
   },
   detailsGroup: '세부 정보',
   requiredField: '필수 항목입니다',
+  invalidEmail: '올바른 이메일 주소를 입력하세요',
+  nonNegative: '0 또는 양수를 입력하세요',
   openWebsite: '새 탭에서 웹사이트 열기',
   openLinkedin: '새 탭에서 LinkedIn 열기',
   noTasks: '아직 작업이 없습니다',

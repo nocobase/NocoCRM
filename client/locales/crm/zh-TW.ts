@@ -529,6 +529,8 @@ export const crmZhTW: CrmWording = {
   },
   detailsGroup: '詳情',
   requiredField: '此欄位必填',
+  invalidEmail: '請輸入有效的電子郵件地址',
+  nonNegative: '請輸入 0 或正數',
   openWebsite: '在新視窗開啟官網',
   openLinkedin: '在新視窗開啟 LinkedIn',
   noTasks: '目前沒有任務',

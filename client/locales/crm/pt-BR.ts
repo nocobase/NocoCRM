@@ -552,6 +552,8 @@ export const crmPtBR: CrmWording = {
   },
   detailsGroup: 'Detalhes',
   requiredField: 'Este campo é obrigatório',
+  invalidEmail: 'Insira um endereço de e-mail válido',
+  nonNegative: 'Insira zero ou um número positivo',
   openWebsite: 'Abrir o site em uma nova guia',
   openLinkedin: 'Abrir o LinkedIn em uma nova guia',
   noTasks: 'Nenhuma tarefa ainda',

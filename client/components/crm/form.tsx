@@ -8,7 +8,13 @@ import { RecordMultiPicker, RecordPicker } from './record-picker.js';
 import { FileDropZone } from './attachments.js';
 import { CommentFiles } from './comment-files.js';
 import { ConfirmDialog } from './confirm-dialog.js';
-import { editsAll, fieldLabelKey, toText } from './api.js';
+import { editsAll, errorCode, fieldLabelKey, toText } from './api.js';
+import { useKeyboardFit } from './keyboard-fit.js';
+import {
+  DiscardQuestion,
+  DiscardScope,
+  FORM_SUBMIT_EVENT,
+} from '../discard-guard.js';
 import { approverChoices } from './approver-choices.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import {
@@ -344,6 +350,34 @@ const LEAD_MORE_FIELDS = [
   'attachments',
 ];
 
+// The message under a field, named by its input through aria-describedby.
+const problemId = (key: string): string => `crm-field-${key}-problem`;
+// The server's own test of an address (service.ts), so the form says so
+// under the field before a round trip ends in the same refusal.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Tells the DiscardScope around a form that its save runs or has ended, as
+// FeedbackForm does; a form already gone has no one left to tell.
+function announce(form: HTMLFormElement, phase: 'start' | 'end'): void {
+  if (form.isConnected)
+    form.dispatchEvent(
+      new CustomEvent(FORM_SUBMIT_EVENT, { bubbles: true, detail: { phase } }),
+    );
+}
+const empty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  (typeof value === 'string' && value.trim() === '') ||
+  (Array.isArray(value) && value.length === 0);
+// The same values as far as the user can tell: an emptied field is as
+// unfilled as one never touched.
+function sameValues(a: Data, b: Data): boolean {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(
+    (key) =>
+      (empty(a[key]) && empty(b[key])) ||
+      JSON.stringify(a[key]) === JSON.stringify(b[key]),
+  );
+}
+
 export function RecordForm({
   entity,
   initial = {},
@@ -391,6 +425,11 @@ export function RecordForm({
   const refresh = useRefresh();
   const { text, language } = useCrmText();
   const [error, setError] = useState<unknown>();
+  // What is wrong with a field, said under it in the interface language
+  // (guideline V1): a required field left empty, an address that is not
+  // one, or what the server refused about it. The inputs carry no native
+  // `required`, and the form is `noValidate`, so no browser bubble shows.
+  const [problems, setProblems] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   // A new lead's follow-up by the AI, at once unless unticked.
   const [followUp, setFollowUp] = useState(true);
@@ -435,7 +474,13 @@ export function RecordForm({
               : {}),
     ...initial,
   }));
-  const set = (key: string, value: unknown): void =>
+  const set = (key: string, value: unknown): void => {
+    // Changing a field answers what was said about it.
+    setProblems((current) => {
+      if (!(key in current)) return current;
+      const { [key]: _answered, ...rest } = current;
+      return rest;
+    });
     setInput((current) => ({
       ...current,
       [key]: value,
@@ -453,6 +498,7 @@ export function RecordForm({
           }
         : {}),
     }));
+  };
   // The embedding page keeps the values: every change is reported to it,
   // through whichever callback the page passed last.
   const report = useEffectEvent((next: Data) => embedded?.onChange(next));
@@ -684,6 +730,12 @@ export function RecordForm({
       id: `crm-field-${toText(field.key)}`,
       'aria-label': label,
     };
+    const marked = {
+      'aria-invalid': problems[field.key] ? true : undefined,
+      'aria-describedby': problems[field.key]
+        ? problemId(field.key)
+        : undefined,
+    };
     if (field.type === 'boolean')
       return (
         <Checkbox
@@ -805,10 +857,10 @@ export function RecordForm({
         <div>
           <Textarea
             {...common}
+            {...marked}
             value={toText(value ?? '')}
             rows={4}
             maxLength={LONG_TEXT_LIMIT}
-            required={field.required}
             onChange={(e) => set(field.key, e.target.value)}
           />
           <LengthHint length={toText(value ?? '').length} language={language} />
@@ -976,7 +1028,8 @@ export function RecordForm({
           id={common.id}
           label={label}
           value={toText(value ?? '')}
-          required={field.required}
+          invalid={Boolean(problems[field.key])}
+          describedBy={problems[field.key] ? problemId(field.key) : undefined}
           onChange={(v) => set(field.key, v)}
         />
       );
@@ -1009,6 +1062,7 @@ export function RecordForm({
       <div>
         <Input
           {...common}
+          {...marked}
           type={
             field.type === 'email' || field.type === 'number'
               ? field.type
@@ -1016,7 +1070,6 @@ export function RecordForm({
           }
           value={display}
           maxLength={lengthLimit(field.type)}
-          required={field.required}
           min={field.type === 'number' ? 0 : undefined}
           step={field.type === 'number' ? '0.01' : undefined}
           onChange={(e) =>
@@ -1144,6 +1197,17 @@ export function RecordForm({
                         {names[toText(input[f.key])]}
                       </span>
                     )}
+                  {[lead, f].map((one) =>
+                    one && problems[one.key] ? (
+                      <p
+                        key={one.key}
+                        id={problemId(one.key)}
+                        className='text-sm text-destructive'
+                      >
+                        {problems[one.key]}
+                      </p>
+                    ) : null,
+                  )}
                 </div>
               );
             // The yes / no fields share one cell, in the place of the first,
@@ -1215,31 +1279,83 @@ export function RecordForm({
       </div>
     </>
   );
-  const submit = (e: FormEvent): void => {
+  // What the user would lose by closing: the values as they stand against
+  // those the form opened with.
+  // oxlint-disable-next-line react/hook-use-state -- Keep the values the form opened with for this mount.
+  const [opened] = useState(input);
+  const unsaved = !sameValues(opened, input);
+  const unsavedRef = useRef(unsaved);
+  useLayoutEffect(() => {
+    unsavedRef.current = unsaved;
+  });
+  // Cancel, ×, Esc and the backdrop ask before throwing input away
+  // (guideline T3.9); leaving by navigation asks through the DiscardScope
+  // around the form. A running save is never interrupted.
+  const [leaving, setLeaving] = useState(false);
+  const close = (): void => {
+    if (busy) return;
+    if (unsaved) setLeaving(true);
+    else onClose();
+  };
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const discardQuestion = (
+    <DiscardQuestion
+      open={leaving}
+      onKeep={() => setLeaving(false)}
+      onDiscard={() => {
+        setLeaving(false);
+        onClose();
+      }}
+    />
+  );
+  const keyboardFit = useKeyboardFit();
+  // Each field's problem, in the interface language, before any request.
+  const check = (form: HTMLFormElement | null): Record<string, string> => {
+    const found: Record<string, string> = {};
+    for (const f of fields) {
+      if (tucked(f)) continue;
+      const value = input[f.key];
+      if (f.required && empty(value))
+        found[f.key] = toText(text('requiredField'));
+      else if (
+        f.type === 'email' &&
+        !empty(value) &&
+        !EMAIL.test(toText(value).trim())
+      )
+        found[f.key] = toText(text('invalidEmail'));
+      else if (f.type === 'number' && typeof value === 'number' && value < 0)
+        found[f.key] = toText(text('nonNegative'));
+      else {
+        // Text a field could not read (a half-typed time) says so itself.
+        const element = form?.querySelector(`#crm-field-${f.key}`);
+        if (element instanceof HTMLInputElement && element.validity.customError)
+          found[f.key] = element.validationMessage;
+      }
+    }
+    return found;
+  };
+  const submit = (e: FormEvent<HTMLFormElement>): void => {
+    const form = e.currentTarget;
     void (async () => {
       e.preventDefault();
-      setBusy(true);
       setError(undefined);
+      const found = check(form);
+      setProblems(found);
+      const first = fields.find((f) => found[f.key]);
+      if (first) {
+        // The first field to fix takes the focus, scrolled into view.
+        form.querySelector<HTMLElement>(`#crm-field-${first.key}`)?.focus();
+        return;
+      }
+      setBusy(true);
+      // The save's own navigation (to the record it opened) is not leaving
+      // unsaved input behind.
+      announce(form, 'start');
       const payload = Object.fromEntries(
         fields
           .map((f): [string, unknown] => [f.key, input[f.key]])
           .filter(([, v]) => v !== undefined),
       );
-      // A required select has no native "required" the browser
-      // enforces, so the check happens here, naming the field, rather
-      // than as a server round trip ending in the same message.
-      const missing = fields.find(
-        (f) =>
-          f.required &&
-          (payload[f.key] === undefined ||
-            payload[f.key] === null ||
-            payload[f.key] === ''),
-      );
-      if (missing) {
-        setError({ code: 'requiredField', field: missing.key });
-        setBusy(false);
-        return;
-      }
       try {
         if (onSubmit) await onSubmit(payload);
         else {
@@ -1262,9 +1378,20 @@ export function RecordForm({
         await refresh();
         onClose();
       } catch (err) {
-        setError(err);
+        // A refusal about one field shown on this form is said under it.
+        const { code, field } = errorCode(err);
+        if (field && fields.some((f) => f.key === field && !tucked(f)))
+          setProblems({
+            [field]: toText(
+              text(code === 'required' ? 'requiredField' : `errors.${code}`, {
+                defaultValue: toText(text('errors.invalidInput')),
+              }),
+            ),
+          });
+        else setError(err);
       } finally {
         setBusy(false);
+        announce(form, 'end');
       }
     })();
   };
@@ -1294,7 +1421,7 @@ export function RecordForm({
       <Dialog
         open
         onOpenChange={(open) => {
-          if (!open && !busy) onClose();
+          if (!open) close();
         }}
       >
         <DialogContent
@@ -1335,178 +1462,189 @@ export function RecordForm({
                 : text('newRecord', { entity: text('entity.tasks') })}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={submit} className='space-y-4'>
-            <ErrorNotice error={error} />
-            <div className='space-y-1'>
-              <input
-                autoFocus
-                aria-label={toText(text(fieldLabelKey(entity, 'name')))}
-                placeholder={toText(
-                  text(
-                    entity === 'approvals'
-                      ? 'approvalQuick.titlePlaceholder'
-                      : 'taskQuick.titlePlaceholder',
-                  ),
-                )}
-                maxLength={title ? lengthLimit(title.type) : undefined}
-                className='w-full bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground'
-                value={toText(input.name ?? '')}
-                onChange={(e) => set('name', e.target.value)}
-              />
-              <textarea
-                onPaste={(e) => {
-                  if (!e.clipboardData.files.length) return;
-                  e.preventDefault();
-                  uploadFiles([...e.clipboardData.files]);
-                }}
-                aria-label={toText(text(fieldLabelKey(entity, 'description')))}
-                placeholder={toText(
-                  text(
-                    entity === 'approvals'
-                      ? 'approvalQuick.descriptionPlaceholder'
-                      : 'taskQuick.descriptionPlaceholder',
-                  ),
-                )}
-                maxLength={
-                  description ? lengthLimit(description.type) : undefined
-                }
-                ref={descriptionRef}
-                rows={3}
-                className='w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground'
-                value={toText(input.description ?? '')}
-                onChange={(e) => set('description', e.target.value)}
-              />
-              {/* As a comment's and the Attachments tab's files. */}
-              {arrayValues(input.attachments).length > 0 && (
-                <CommentFiles
-                  ids={arrayValues(input.attachments).map(toText)}
-                  onRemove={(fileId) => removeFile('attachments', fileId)}
-                />
-              )}
-            </div>
-            <div className='flex flex-wrap items-center gap-1.5'>
-              {entity === 'approvals' ? (
-                <ApprovalChips
-                  input={input}
-                  names={{ ...names, ...pickedNames }}
-                  options={topicField ? choices(topicField) : []}
-                  locked={Boolean(initial.opportunityId)}
-                  onChange={(changes) =>
-                    setInput((current) => ({ ...current, ...changes }))
-                  }
-                />
-              ) : (
-                <>
-                  <TaskTimeField
-                    size='sm'
-                    value={{
-                      dueAt: input.dueAt,
-                    }}
-                    onChange={(time) =>
-                      setInput((current) => ({ ...current, ...time }))
-                    }
+          <DiscardScope containerRef={bodyRef} dirty={() => unsavedRef.current}>
+            <div ref={bodyRef}>
+              <form noValidate onSubmit={submit} className='space-y-4'>
+                <ErrorNotice error={error} />
+                <div className='space-y-1'>
+                  <input
+                    autoFocus
+                    aria-label={toText(text(fieldLabelKey(entity, 'name')))}
+                    placeholder={toText(
+                      text(
+                        entity === 'approvals'
+                          ? 'approvalQuick.titlePlaceholder'
+                          : 'taskQuick.titlePlaceholder',
+                      ),
+                    )}
+                    maxLength={title ? lengthLimit(title.type) : undefined}
+                    className='w-full bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground'
+                    value={toText(input.name ?? '')}
+                    onChange={(e) => set('name', e.target.value)}
                   />
-                  {ownerField && entity === 'tasks' && (
-                    <TaskSearchChip
-                      icon={<User />}
-                      label={owner ?? text(fieldLabelKey(entity, 'ownerId'))}
-                      empty={!owner}
-                      placeholder={toText(text('taskQuick.searchPeople'))}
-                      groups={[
-                        {
-                          key: 'users',
-                          options: choices(ownerField).map((c) => ({
-                            id: c.value,
-                            label: c.label,
-                          })),
-                        },
-                      ]}
-                      selected={new Set([toText(input.ownerId ?? '')])}
-                      limit={8}
-                      onPick={(_group, option) => set('ownerId', option.id)}
+                  <textarea
+                    onPaste={(e) => {
+                      if (!e.clipboardData.files.length) return;
+                      e.preventDefault();
+                      uploadFiles([...e.clipboardData.files]);
+                    }}
+                    aria-label={toText(
+                      text(fieldLabelKey(entity, 'description')),
+                    )}
+                    placeholder={toText(
+                      text(
+                        entity === 'approvals'
+                          ? 'approvalQuick.descriptionPlaceholder'
+                          : 'taskQuick.descriptionPlaceholder',
+                      ),
+                    )}
+                    maxLength={
+                      description ? lengthLimit(description.type) : undefined
+                    }
+                    ref={descriptionRef}
+                    rows={3}
+                    className='w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground'
+                    value={toText(input.description ?? '')}
+                    onChange={(e) => set('description', e.target.value)}
+                  />
+                  {/* As a comment's and the Attachments tab's files. */}
+                  {arrayValues(input.attachments).length > 0 && (
+                    <CommentFiles
+                      ids={arrayValues(input.attachments).map(toText)}
+                      onRemove={(fileId) => removeFile('attachments', fileId)}
                     />
                   )}
-                  <TaskLinkChips
-                    input={input}
-                    names={{ ...names, ...pickedNames }}
-                    onChange={(changes) =>
-                      setInput((current) => ({ ...current, ...changes }))
-                    }
-                  />
-                </>
-              )}
-              <input
-                ref={fileInputRef}
-                type='file'
-                multiple
-                hidden
-                onChange={(e) => {
-                  uploadFiles([...(e.target.files ?? [])]);
-                  e.target.value = '';
-                }}
-              />
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon-sm'
-                className='text-muted-foreground'
-                aria-label={toText(text('taskQuick.attach'))}
-                title={toText(text('taskQuick.attach'))}
-                disabled={busy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Paperclip />
-              </Button>
-            </div>
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='outline'
-                disabled={busy}
-                onClick={onClose}
-              >
-                {text('cancel')}
-              </Button>
-              {entity === 'approvals' ? (
-                <>
-                  {/* Saved as a draft, or saved and submitted to its
-                      approver at once. */}
-                  <Button
-                    type='submit'
-                    variant={andThen ? 'outline' : 'default'}
-                    disabled={busy || !complete}
-                    onClick={() => {
-                      thenRef.current = false;
-                    }}
-                  >
-                    {busy ? text('saving') : text('approvalQuick.saveDraft')}
-                  </Button>
-                  {andThen && (
-                    <Button
-                      type='submit'
-                      variant='contrast'
-                      disabled={busy || !complete || !input.approverId}
-                      title={
-                        input.approverId
-                          ? undefined
-                          : toText(text('approvalQuick.approverFirst'))
+                </div>
+                <div className='flex flex-wrap items-center gap-1.5'>
+                  {entity === 'approvals' ? (
+                    <ApprovalChips
+                      input={input}
+                      names={{ ...names, ...pickedNames }}
+                      options={topicField ? choices(topicField) : []}
+                      locked={Boolean(initial.opportunityId)}
+                      onChange={(changes) =>
+                        setInput((current) => ({ ...current, ...changes }))
                       }
-                      onClick={() => {
-                        thenRef.current = true;
-                      }}
-                    >
-                      {busy ? text('saving') : text('approvalQuick.submit')}
+                    />
+                  ) : (
+                    <>
+                      <TaskTimeField
+                        size='sm'
+                        value={{
+                          dueAt: input.dueAt,
+                        }}
+                        onChange={(time) =>
+                          setInput((current) => ({ ...current, ...time }))
+                        }
+                      />
+                      {ownerField && entity === 'tasks' && (
+                        <TaskSearchChip
+                          icon={<User />}
+                          label={
+                            owner ?? text(fieldLabelKey(entity, 'ownerId'))
+                          }
+                          empty={!owner}
+                          placeholder={toText(text('taskQuick.searchPeople'))}
+                          groups={[
+                            {
+                              key: 'users',
+                              options: choices(ownerField).map((c) => ({
+                                id: c.value,
+                                label: c.label,
+                              })),
+                            },
+                          ]}
+                          selected={new Set([toText(input.ownerId ?? '')])}
+                          limit={8}
+                          onPick={(_group, option) => set('ownerId', option.id)}
+                        />
+                      )}
+                      <TaskLinkChips
+                        input={input}
+                        names={{ ...names, ...pickedNames }}
+                        onChange={(changes) =>
+                          setInput((current) => ({ ...current, ...changes }))
+                        }
+                      />
+                    </>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type='file'
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      uploadFiles([...(e.target.files ?? [])]);
+                      e.target.value = '';
+                    }}
+                  />
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon-sm'
+                    className='text-muted-foreground'
+                    aria-label={toText(text('taskQuick.attach'))}
+                    title={toText(text('taskQuick.attach'))}
+                    disabled={busy}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Paperclip />
+                  </Button>
+                </div>
+                <DialogFooter>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={busy}
+                    onClick={close}
+                  >
+                    {text('cancel')}
+                  </Button>
+                  {entity === 'approvals' ? (
+                    <>
+                      {/* Saved as a draft, or saved and submitted to its
+                      approver at once. */}
+                      <Button
+                        type='submit'
+                        variant={andThen ? 'outline' : 'default'}
+                        disabled={busy || !complete}
+                        onClick={() => {
+                          thenRef.current = false;
+                        }}
+                      >
+                        {busy
+                          ? text('saving')
+                          : text('approvalQuick.saveDraft')}
+                      </Button>
+                      {andThen && (
+                        <Button
+                          type='submit'
+                          variant='contrast'
+                          disabled={busy || !complete || !input.approverId}
+                          title={
+                            input.approverId
+                              ? undefined
+                              : toText(text('approvalQuick.approverFirst'))
+                          }
+                          onClick={() => {
+                            thenRef.current = true;
+                          }}
+                        >
+                          {busy ? text('saving') : text('approvalQuick.submit')}
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <Button type='submit' disabled={busy || !complete}>
+                      {busy ? text('saving') : text('taskQuick.add')}
                     </Button>
                   )}
-                </>
-              ) : (
-                <Button type='submit' disabled={busy || !complete}>
-                  {busy ? text('saving') : text('taskQuick.add')}
-                </Button>
-              )}
-            </DialogFooter>
-          </form>
+                </DialogFooter>
+              </form>
+            </div>
+          </DiscardScope>
           {removeConfirm}
+          {discardQuestion}
         </DialogContent>
       </Dialog>
     );
@@ -1515,14 +1653,18 @@ export function RecordForm({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open) close();
       }}
     >
+      {/* The fields scroll between a header and a save bar that stay in
+          place, so Save is always within reach, on a phone too and above
+          its keyboard (mobile.md M6.5), as in a RouteDialog. */}
       <DialogContent
         showCloseButton={false}
-        className='max-h-[90svh] overflow-y-auto sm:max-w-4xl'
+        className='flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl'
+        style={keyboardFit}
       >
-        <DialogHeader>
+        <DialogHeader className='shrink-0 px-6 pt-6 pb-4'>
           <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
             <DialogTitle>
               {text(id ? 'editRecord' : 'newRecord', {
@@ -1542,66 +1684,79 @@ export function RecordForm({
           )}
         </DialogHeader>
         {!meta ? (
-          <Loading />
+          <div className='px-6 pb-6'>
+            <Loading />
+          </div>
         ) : (
-          <form onSubmit={submit} className='space-y-4'>
-            <ErrorNotice error={error} />
-            {typeof notice === 'function' ? notice(unfilled) : notice}
-            {grid}
-            <DialogFooter>
-              {/* A new lead or opportunity: whether the AI follows it up at
+          <DiscardScope containerRef={bodyRef} dirty={() => unsavedRef.current}>
+            <div ref={bodyRef} className='flex min-h-0 flex-1 flex-col'>
+              <form
+                noValidate
+                onSubmit={submit}
+                className='flex min-h-0 flex-1 flex-col'
+              >
+                <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6'>
+                  <ErrorNotice error={error} />
+                  {typeof notice === 'function' ? notice(unfilled) : notice}
+                  {grid}
+                </div>
+                <DialogFooter className='mx-0 mb-0 shrink-0'>
+                  {/* A new lead or opportunity: whether the AI follows it up at
                   once. Not a lead left unassigned, which goes to the pool
                   and waits for whoever claims it. */}
-              {(entity === 'opportunities' ||
-                (entity === 'leads' && Boolean(input.ownerId))) &&
-              !recordId &&
-              !onSubmit ? (
-                <FollowUpOption
-                  checked={followUp}
-                  onChange={setFollowUp}
-                  disabled={busy}
-                  {...(entity === 'opportunities'
-                    ? {
-                        label: 'dealFollowUpNow',
-                        agent: 'opportunities' as const,
-                        trigger: 'opened',
-                      }
-                    : { agent: 'leads' as const, trigger: 'created' })}
-                />
-              ) : null}
-              <Button
-                type='button'
-                variant='outline'
-                disabled={busy}
-                onClick={onClose}
-              >
-                {text('cancel')}
-              </Button>
-              <Button
-                type='submit'
-                variant={andThen ? 'outline' : 'default'}
-                disabled={busy}
-                onClick={() => {
-                  thenRef.current = false;
-                }}
-              >
-                {busy ? text('saving') : (saveLabel ?? text('save'))}
-              </Button>
-              {andThen && (
-                <Button
-                  type='submit'
-                  disabled={busy}
-                  onClick={() => {
-                    thenRef.current = true;
-                  }}
-                >
-                  {busy ? text('saving') : andThen.label}
-                </Button>
-              )}
-            </DialogFooter>
-          </form>
+                  {(entity === 'opportunities' ||
+                    (entity === 'leads' && Boolean(input.ownerId))) &&
+                  !recordId &&
+                  !onSubmit ? (
+                    <FollowUpOption
+                      checked={followUp}
+                      onChange={setFollowUp}
+                      disabled={busy}
+                      {...(entity === 'opportunities'
+                        ? {
+                            label: 'dealFollowUpNow',
+                            agent: 'opportunities' as const,
+                            trigger: 'opened',
+                          }
+                        : { agent: 'leads' as const, trigger: 'created' })}
+                    />
+                  ) : null}
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={busy}
+                    onClick={close}
+                  >
+                    {text('cancel')}
+                  </Button>
+                  <Button
+                    type='submit'
+                    variant={andThen ? 'outline' : 'default'}
+                    disabled={busy}
+                    onClick={() => {
+                      thenRef.current = false;
+                    }}
+                  >
+                    {busy ? text('saving') : (saveLabel ?? text('save'))}
+                  </Button>
+                  {andThen && (
+                    <Button
+                      type='submit'
+                      disabled={busy}
+                      onClick={() => {
+                        thenRef.current = true;
+                      }}
+                    >
+                      {busy ? text('saving') : andThen.label}
+                    </Button>
+                  )}
+                </DialogFooter>
+              </form>
+            </div>
+          </DiscardScope>
         )}
         {removeConfirm}
+        {discardQuestion}
       </DialogContent>
     </Dialog>
   );

@@ -553,6 +553,8 @@ export const crmEsES: CrmWording = {
   },
   detailsGroup: 'Detalles',
   requiredField: 'Este campo es obligatorio',
+  invalidEmail: 'Introduce una dirección de correo válida',
+  nonNegative: 'Introduce cero o un número positivo',
   openWebsite: 'Abrir el sitio web en una pestaña nueva',
   openLinkedin: 'Abrir LinkedIn en una pestaña nueva',
   noTasks: 'Aún no hay tareas',

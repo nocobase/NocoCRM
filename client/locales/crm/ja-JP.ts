@@ -546,6 +546,8 @@ export const crmJaJP: CrmWording = {
   },
   detailsGroup: '詳細',
   requiredField: 'この項目は必須です',
+  invalidEmail: '有効なメールアドレスを入力してください',
+  nonNegative: '0 以上の数値を入力してください',
   openWebsite: 'Web サイトを新しいタブで開く',
   openLinkedin: 'LinkedIn を新しいタブで開く',
   noTasks: 'タスクはまだありません',
