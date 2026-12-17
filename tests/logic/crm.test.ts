@@ -50,7 +50,8 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { driveManagerToken } from '@nocobase/app-server/drive';
-import { type DatabaseManager } from '@nocobase/db';
+import { type DatabaseManager, type FilterAst } from '@nocobase/db';
+import type { Knex } from 'knex';
 import {
   createTestDatabase,
   testDatabaseDialect,
@@ -102,6 +103,7 @@ import {
 } from '../../server/providers/crm/resources.js';
 import {
   CrmService,
+  RELATED_PAGE,
   type CrmMessage,
 } from '../../server/providers/crm/service.js';
 import { createCrmUserRoleScope } from '../../server/providers/crm/user-roles.js';
@@ -956,6 +958,231 @@ describe('CRM API document', () => {
     ).toBe('convertLead');
     // Tasks are neither exported nor imported.
     expect(document.paths?.['/api/tasks/export']).toBeUndefined();
+  });
+});
+
+describe('CRM decision and detail queries', () => {
+  const matches = (field: string, value: string): FilterAst => ({
+    kind: 'filter',
+    version: 1,
+    root: {
+      kind: 'group',
+      logic: 'and',
+      items: [{ kind: 'condition', path: [field], operator: '$eq', value }],
+    },
+  });
+  const reader = async (id: string) => {
+    const user = actor(id);
+    const decisions: NonNullable<Actor['decisions']> = {};
+    for (const entity of entities)
+      decisions[`${entity}.read`] = await conditions(user, entity, 'read');
+    return { ...user, decisions };
+  };
+
+  it('batches pending cards by update scope and keeps handled cards on read-only leads', async () => {
+    const rep = await reader('rep');
+    const read = rep.decisions['leads.read']!;
+    rep.decisions['leads.read'] = {
+      ...read,
+      fields: read.fields.filter((field) => field !== 'source'),
+    };
+    rep.decisions['leads.update'] = {
+      ...read,
+      action: 'update',
+      scope: matches('source', 'website'),
+    };
+    const lead = (source: string) =>
+      service.save(actor('rep'), 'leads', {
+        name: randomUUID(),
+        source,
+      });
+    const editable = await lead('website');
+    const locked = await lead('exhibition');
+    const card = (recordId: string, aiStatus: string) => ({
+      id: randomUUID(),
+      recordId,
+      entity: 'leads',
+      actorId: rep.id,
+      action: 'ai',
+      source: 'ai',
+      aiStatus,
+      ai: JSON.stringify({ kind: 'evaluation' }),
+      changes: JSON.stringify({}),
+      createdAt: new Date().toISOString(),
+    });
+    const first = card(editable.id, 'pending');
+    const hidden = card(locked.id, 'pending');
+    const handled = card(locked.id, 'dismissed');
+    const cards = [first, hidden, handled];
+    const query = database.query();
+    onTestFinished(async () => {
+      await query
+        .deleteFrom('crmHistory')
+        .where(
+          'id',
+          'in',
+          cards.map((c) => c.id),
+        )
+        .execute();
+    });
+    const client = await database.connection().client<Knex>();
+    const list = async () => {
+      let reads = 0;
+      const count = ({ sql }: { sql: string }) => {
+        if (/\bcrm_leads\b/i.test(sql)) reads++;
+      };
+      client.on('query', count);
+      try {
+        const result = await pendingDecisions(service, rep, {
+          state: 'all',
+          pageSize: 100,
+        });
+        return { reads, ids: result.data.map((item) => item.id) };
+      } finally {
+        client.off('query', count);
+      }
+    };
+    await query.insertInto('crmHistory').values(first).execute();
+    const one = await list();
+    expect(one.reads).toBeGreaterThan(0);
+    expect(one.ids).toContain(first.id);
+    await query.insertInto('crmHistory').values([hidden, handled]).execute();
+    const mixed = await list();
+    expect(mixed.reads).toBe(one.reads);
+    expect(mixed.ids).toEqual(expect.arrayContaining([first.id, handled.id]));
+    expect(mixed.ids).not.toContain(hidden.id);
+    rep.decisions['leads.update'] = null;
+    const denied = await list();
+    expect(denied.ids).not.toContain(first.id);
+    expect(denied.ids).toContain(handled.id);
+  });
+
+  it('evaluates independent detail scopes without returning hidden fields or permission markers', async () => {
+    const lead = await service.save(actor('rep'), 'leads', {
+      name: 'Scoped detail',
+    });
+    const user = await reader('manager');
+    const read = user.decisions['leads.read']!;
+    user.decisions['leads.read'] = {
+      ...read,
+      fields: ['id', 'name', 'status'],
+    };
+    user.decisions['leads.update'] = {
+      ...read,
+      action: 'update',
+      scope: matches('ownerId', 'rep'),
+    };
+    user.decisions['leads.delete'] = await conditions(
+      actor('manager'),
+      'leads',
+      'delete',
+    );
+    const detail = await service.detail(user, 'leads', lead.id);
+    expect(detail.record).toEqual({
+      id: lead.id,
+      name: lead.name,
+      status: lead.status,
+    });
+    expect(detail.permissions).toMatchObject({ edit: true, delete: false });
+    user.decisions['leads.read'] = {
+      ...read,
+      scope: matches('ownerId', 'manager'),
+    };
+    await expect(service.detail(user, 'leads', lead.id)).rejects.toMatchObject({
+      code: 'notFound',
+    });
+    await database
+      .query()
+      .updateTable('crmLeads')
+      .set({ status: 'converted' })
+      .where('id', '=', lead.id)
+      .execute();
+    expect(
+      (await service.detail(actor('admin'), 'leads', lead.id)).permissions,
+    ).toMatchObject({ edit: false, delete: false });
+  });
+
+  it('counts every blocker beyond the first page and outside the visible scope', async () => {
+    const manager = actor('manager');
+    const company = await service.save(manager, 'companies', {
+      name: 'Company with hidden records',
+    });
+    const deal = await service.save(manager, 'opportunities', {
+      name: 'Hidden deal',
+      ownerId: 'rep',
+      companyId: company.id,
+    });
+    const approval = await service.save(actor('rep'), 'approvals', {
+      name: 'Hidden approval',
+      opportunityId: deal.id,
+      topic: 'discount',
+      description: 'Terms',
+      approverId: 'manager',
+    });
+    await service.approvalAction(actor('rep'), approval.id, 'submit');
+    const contact = await service.save(manager, 'contacts', {
+      name: 'Visible contact',
+      companyId: company.id,
+    });
+    const query = database.query();
+    const row = await query
+      .selectFrom('crmContacts')
+      .selectAll()
+      .where('id', '=', contact.id)
+      .executeTakeFirstOrThrow();
+    await query
+      .insertInto('crmContacts')
+      .values(
+        Array.from({ length: RELATED_PAGE + 1 }, () => ({
+          ...row,
+          id: randomUUID(),
+        })),
+      )
+      .execute();
+    const all = await service.detail(manager, 'companies', company.id);
+    expect(object(all.related).contacts).toHaveLength(RELATED_PAGE);
+    expect(all.blockers).toEqual({
+      contacts: RELATED_PAGE + 2,
+      opportunities: 1,
+    });
+    const restricted = await reader('manager');
+    for (const entity of ['companies', 'opportunities'] as const)
+      restricted.decisions[`${entity}.delete`] = await conditions(
+        manager,
+        entity,
+        'delete',
+      );
+    for (const child of ['contacts', 'opportunities', 'approvals'] as const) {
+      const key = `${child}.read`;
+      restricted.decisions[key] = {
+        ...restricted.decisions[key]!,
+        scope: matches('id', contact.id),
+      };
+    }
+    const companyView = await service.detail(
+      restricted,
+      'companies',
+      company.id,
+    );
+    expect(companyView.relatedTotals).toMatchObject({
+      contacts: 1,
+      opportunities: 0,
+    });
+    expect(companyView.blockers).toEqual(all.blockers);
+    restricted.decisions['opportunities.read'] = await conditions(
+      manager,
+      'opportunities',
+      'read',
+    );
+    const dealView = await service.detail(restricted, 'opportunities', deal.id);
+    expect(object(dealView.relatedTotals).approvals).toBe(0);
+    expect(dealView.blockers).toEqual({ approvals: 1 });
+    expect(dealView.history).not.toContainEqual(
+      expect.objectContaining({ entity: 'approvals' }),
+    );
+    await expect(
+      service.remove(restricted, 'opportunities', deal.id),
+    ).rejects.toMatchObject({ code: 'relatedRecords' });
   });
 });
 
