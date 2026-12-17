@@ -116,12 +116,12 @@ export async function dashboard(
   ) => {
     const { select, fields } = await service.filtered(actor, entity, filters);
     const required = ['id', 'ownerId', 'createdAt', 'status', ...columns];
-    return (await select
+    return select
       .clearSelect()
       .select(fields.filter((field) => required.includes(field)))
       .orderBy('createdAt', 'desc')
       .orderBy('id', 'asc')
-      .execute()) as CrmRecord[];
+      .execute<CrmRecord>();
   };
   const [
     leadRows,

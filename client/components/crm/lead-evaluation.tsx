@@ -1,3 +1,5 @@
+import { isDeal, useVerdictLabel } from './verdict-label.js';
+export { VerdictBadge } from './verdict-badge.js';
 import { copyText } from '@nocobase/app-client';
 import {
   Fragment,
@@ -194,8 +196,6 @@ export interface DealVerdict {
   }[];
 }
 export type AnyVerdict = Verdict | DealVerdict;
-const isDeal = (verdict: AnyVerdict): verdict is DealVerdict =>
-  ['advance', 'continue', 'pause', 'lose'].includes(verdict.recommendation);
 // The records the AI follows up.
 export type FollowedEntity = 'leads' | 'opportunities';
 
@@ -240,45 +240,6 @@ export interface EvaluationEntry {
     // submitted together, each with what became of it.
     decidedApprovals?: { id: string; name: string; status: string }[];
   };
-}
-
-// "Follow up · Grade A", "Advance to Validation · Likely": the verdict in a
-// few words, for the card and the activity feed.
-function useVerdictLabel(): (verdict: AnyVerdict) => string {
-  const { text } = useCrmText();
-  return (verdict) =>
-    (isDeal(verdict)
-      ? [
-          verdict.recommendation === 'advance' && verdict.stage
-            ? text('evaluation.deal.advanceTo', {
-                stage: text(`options.${verdict.stage}`),
-              })
-            : text(`evaluation.deal.${verdict.recommendation}`),
-          verdict.confidence
-            ? text(`evaluation.deal.confidence.${verdict.confidence}`)
-            : '',
-        ]
-      : [
-          text(`evaluation.${verdict.recommendation}`),
-          verdict.grade
-            ? text('evaluation.grade', { grade: verdict.grade })
-            : '',
-        ]
-    )
-      .filter(Boolean)
-      .join(' · ');
-}
-
-// A verdict as a tag ("Follow up · Grade A"), purple while it waits.
-export function VerdictBadge({
-  verdict,
-  pending = true,
-}: {
-  verdict: AnyVerdict;
-  pending?: boolean;
-}): ReactElement {
-  const label = useVerdictLabel();
-  return <Badge variant={pending ? 'ai' : 'muted'}>{label(verdict)}</Badge>;
 }
 
 // Atop the lead's timeline, where the AI stands on the lead: evaluating it, a

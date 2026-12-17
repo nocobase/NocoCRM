@@ -32,7 +32,7 @@ function: Inbox and overview
   {
     "key": "inbox.decision",
     "title": "Revisit a suggested action",
-    "expected": "The decision view shows the selected suggestion and its record."
+    "expected": "The inbox leaves the record pane empty until the user selects a suggestion or opens a direct link, then shows that suggestion and its record."
   },
   {
     "key": "inbox-personal",

@@ -1,6 +1,7 @@
 import { createAppViteConfig } from '@nocobase/dev-config/vite/app';
 import { loadAppVitePlugins } from '@nocobase/dev-config/vite/plugins';
 import path from 'path';
+import { crmEn, crmZh } from './client/locales/crm/index.js';
 import {
   createDevClientConfigPlugin,
   createDevProxy,
@@ -31,6 +32,26 @@ export default createAppViteConfig(async (environment) => {
     root: __dirname,
     ...(command === 'build' ? { base: env.CDN_BASE_URL?.trim() || './' } : {}),
     plugins: [
+      // The editable CRM dictionary pairs English and Chinese. Evaluate it
+      // at build time so each lazy locale loads only its own strings.
+      {
+        name: 'crm-locale-split',
+        apply: 'build',
+        enforce: 'pre',
+        resolveId(source, importer) {
+          if (source !== './crm/index.js' || !importer) return;
+          if (importer.endsWith('/client/locales/en-US.ts'))
+            return '\0crm:en-US';
+          if (importer.endsWith('/client/locales/zh-CN.ts'))
+            return '\0crm:zh-CN';
+        },
+        load(id) {
+          if (id === '\0crm:en-US')
+            return `export const crmEn = ${JSON.stringify(crmEn)};`;
+          if (id === '\0crm:zh-CN')
+            return `export const crmZh = ${JSON.stringify(crmZh)};`;
+        },
+      },
       ...(await loadAppVitePlugins({ appRoot: __dirname, environment })),
       ...(devClientConfig ? [devClientConfig] : []),
     ],

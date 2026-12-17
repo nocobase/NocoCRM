@@ -1,3 +1,4 @@
+import { markdownLine } from './line-breaks.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
   isEndOfDay,
@@ -6,6 +7,8 @@ import {
 import { toText } from './api.js';
 import { CountryLabel, SubdivisionLabel } from './geography.js';
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -14,7 +17,7 @@ import {
 } from 'react';
 import { Link } from 'react-router';
 import { useRecordDrawer, useRecordLink } from './record-drawer.js';
-import { Markdown } from './markdown.js';
+
 import { PageBack } from './page-back.js';
 import { type LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '../ui/card.js';
@@ -510,6 +513,11 @@ export function Value({
   );
 }
 
+// Keep the Markdown parser out of pages that use only the frame or links.
+const Markdown = lazy(async () => ({
+  default: (await import('./markdown.js')).Markdown,
+}));
+
 // A long text (a description, a message, a comment) is Markdown, rendered as
 // the chat's replies are (single line breaks kept, HTML escaped, images
 // only from this origin), and shows its first four lines and offers the
@@ -573,7 +581,9 @@ export function LongText({ value }: { value: string }): ReactElement {
             </span>
           </button>
         ) : null}
-        <Markdown compact>{value}</Markdown>
+        <Suspense fallback={markdownLine(value)}>
+          <Markdown compact>{value}</Markdown>
+        </Suspense>
       </div>
     </div>
   );

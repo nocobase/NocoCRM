@@ -9,7 +9,7 @@ import { ErrorNotice, Loading } from './common.js';
 import { CrmListFeedback, ListFeedbackActions } from './list-feedback.js';
 import { listStateShowsData, type ListState } from './list-state.js';
 import { ENTITY_ICONS } from './entity-icons.js';
-import { VerdictBadge } from './lead-evaluation.js';
+import { VerdictBadge } from './verdict-badge.js';
 import { relativeTime, toText, useCrmText, type Entity } from './api.js';
 import {
   isDecided,

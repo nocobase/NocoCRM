@@ -90,6 +90,7 @@ export function useDecisions() {
   // The reader's own: a colleague's is handled from the record's page.
   const path = 'decisions?state=all&pageSize=100';
   return useQuery({
+    enabled: scopeKey[1] !== 'anonymous',
     queryKey: [...scopeKey, path],
     queryFn: () =>
       api<{
