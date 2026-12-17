@@ -313,6 +313,16 @@ it('refuses to start the dataset outside an isolated instance', async () => {
   await expect(start({ 'app.testDataPassword': 'short' })).rejects.toThrow(
     /QUALITY_SEED_PASSWORD/,
   );
+  for (const database of [
+    undefined,
+    { dialect: 'sqlite', filename: 'crm.sqlite' },
+    { dialect: 'sqlite', database: 'crm.sqlite', filename: 'quality.sqlite' },
+    { dialect: 'postgres', host: 'prod.example.com', database: 'quality' },
+    { dialect: 'postgres', host: '127.0.0.1', database: 'crm' },
+  ])
+    await expect(
+      start({ 'database.connections.main': database }),
+    ).rejects.toThrow(/local test database/);
   await expect(start({ 'app.testData': 'perf' })).rejects.toThrow(
     /no performance test data/,
   );

@@ -2,28 +2,21 @@
  * The quality dataset (APP_TEST_DATA=quality): the identities on the CRM's
  * permission ladder (identities.ts), a share of every kind of business
  * record for each owner, and the manifest the quality test's dimensions read
- * from application storage (quality/manifest.json). Everything goes through
- * the users plugin and the CRM's own service, as a person's actions would, so
- * the records carry the same history, owners and hooks as real ones.
- *
- * Ids come from the database, so they differ between fresh databases; a
- * repeat start on the same database rebuilds the manifest from the marker row
- * without writing anything. Credentials and record content never enter the
- * manifest: only ids, relationships, synthetic markers and permission lists.
+ * from application storage (quality/manifest.json). Stable IDs are derived
+ * from semantic keys, so adding a record never renumbers the others. Reuse
+ * the original marker's IDs on databases created by earlier versions.
  */
 import { createHash } from 'node:crypto';
 import type { Application } from '@nocobase/app-server/application';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
-import { userManagementServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import { authenticationToken } from '@nocobase/app-plugin-authentication/server';
+import { createCrmUserRoleScope } from '../../providers/crm/user-roles.js';
+import { encodeRow } from '../../providers/crm/values.js';
 import { conditions, crmActor } from '../../providers/crm/authorization.js';
 import { DEMO_MARKER } from '../../providers/crm/demo.js';
 import { crmToken } from '../../providers/crm/index.js';
-import type { Row } from '@nocobase/db';
-import {
-  definitions,
-  toText,
-  type Entity,
-} from '../../providers/crm/schema.js';
+import type { DatabaseConnection, Row } from '@nocobase/db';
+import { definitions, type Entity } from '../../providers/crm/schema.js';
 import {
   deletionChecks,
   type CrmService,
@@ -141,6 +134,42 @@ export async function assertQualityIsolation(
     throw new Error(
       'Quality test data requires a database without the sample data.',
     );
+  if (!state) {
+    // Only the installation administrator may already be present.
+    if (
+      await query
+        .selectFrom('user')
+        .select('id')
+        .orderBy('id', 'asc')
+        .limit(1)
+        .offset(1)
+        .executeTakeFirst()
+    )
+      throw new Error(
+        'Quality test data requires an isolated database without other users.',
+      );
+    for (const table of [
+      'crmHistory',
+      'crmPlans',
+      'crmFiles',
+      'crmSignals',
+      'crmWaNumbers',
+      'crmWaContacts',
+      'crmWaConversations',
+      'crmWaMessages',
+      'mailAccounts',
+      'agConversations',
+      'notificationDispatches',
+      'notificationInAppItems',
+      'notificationDeliveries',
+    ])
+      if (
+        await query.selectFrom(table).select('id').limit(1).executeTakeFirst()
+      )
+        throw new Error(
+          `Quality test data requires an isolated database without other business data (${table}).`,
+        );
+  }
   for (const entity of QUALITY_ENTITIES) {
     const own = allRecords(state)
       .flatMap((owned) => Object.values(owned))
@@ -199,30 +228,62 @@ export function qualityValues(
   return values;
 }
 
-async function createPerson(
-  app: Application,
-  name: string,
-  roles: readonly string[],
-  password: string,
-): Promise<string> {
-  const created = await app.container
-    .resolve(userManagementServiceToken)
-    .create({
-      name: `QUALITY-${QUALITY_SEED}-${name}`,
-      username: name,
-      email: emailOf(name),
-      password,
-      roleScopes: { app: [...roles] },
-    });
-  return toText(created.id);
+const timestamp = '2026-01-12T10:00:00.000Z';
+export function fixtureId(key: string): string {
+  const hex = createHash('sha256')
+    .update(`${QUALITY_SEED}:${key}`)
+    .digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
 async function generate(
   app: Application,
-  crm: CrmService,
+  connection: DatabaseConnection,
   password: string,
 ): Promise<QualityState> {
-  const authz = app.container.resolve(authorizationToken);
+  const { query } = connection;
+  const roles = createCrmUserRoleScope(
+    app.container.resolve(authorizationToken),
+  );
+  const auth = (await app.container
+    .resolve(authenticationToken)
+    .administrationContext()) as {
+    password: { hash(value: string): Promise<string> };
+  };
+  // The managed-user API allocates IDs. Insert only these isolated credential
+  // accounts with the native password hasher and CRM role scope, in the same
+  // transaction as the fixture rows. No invitations or delivery hooks run.
+  async function createPerson(name: string, grants: readonly string[]) {
+    const id = fixtureId(name);
+    const dates = {
+      createdAt: new Date(timestamp),
+      updatedAt: new Date(timestamp),
+    };
+    await query
+      .insertInto('user')
+      .values({
+        id,
+        name: `QUALITY-${QUALITY_SEED}-${name}`,
+        username: name,
+        email: emailOf(name),
+        emailVerified: false,
+        ...dates,
+      })
+      .execute();
+    await query
+      .insertInto('account')
+      .values({
+        id: fixtureId('account:' + name),
+        accountId: id,
+        providerId: 'credential',
+        userId: id,
+        password: await auth.password.hash(password),
+        ...dates,
+      })
+      .execute();
+    await roles.replace(id, [...grants], connection);
+    return id;
+  }
   const state: QualityState = {
     version: 1,
     identities: {},
@@ -232,10 +293,8 @@ async function generate(
   };
   for (const spec of QUALITY_IDENTITIES)
     state.identities[spec.key] = await createPerson(
-      app,
       username(spec.key),
       spec.roles,
-      password,
     );
   for (const [index, operation] of QUALITY_DISPOSABLE_OPERATIONS.entries()) {
     const onUser = operation.includes('/users/');
@@ -244,49 +303,59 @@ async function generate(
       // Acting on another account needs the administrator; ending one's own
       // session needs nothing.
       id: await createPerson(
-        app,
         `quality_disposable_${index}`,
         onUser ? ['root'] : ['member'],
-        password,
       ),
       ...(onUser
         ? {
-            targetId: await createPerson(
-              app,
-              `quality_target_${index}`,
-              ['member'],
-              password,
-            ),
+            targetId: await createPerson(`quality_target_${index}`, ['member']),
           }
         : {}),
     });
   }
   for (const spec of QUALITY_IDENTITIES.filter((spec) => spec.owns)) {
     const ownerId = state.identities[spec.key];
-    const actor = crmActor(authz, { id: ownerId, locale: 'en-US' });
+
     const created: Partial<Record<Entity, string>> = {};
     const spares: Partial<Record<Entity, string>> = {};
     for (const kind of ['', 'spare'])
       for (const entity of QUALITY_ENTITIES) {
-        try {
-          const record = await crm.save(
-            actor,
+        const values = qualityValues(entity, spec.key, ownerId, created, kind);
+        const id = fixtureId(String(values.name));
+        const row = {
+          ...values,
+          id,
+          ownerId,
+          createdById: ownerId,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          ...(entity === 'approvals' ? { status: 'draft' } : {}),
+          ...(entity === 'contacts' ? { employed: true } : {}),
+          ...(entity === 'opportunities' ? { contacts: [] } : {}),
+          ...(entity === 'tasks' ? { internalParticipants: [] } : {}),
+        };
+        await query
+          .insertInto(definitions[entity].table)
+          .values(encodeRow(row))
+          .execute();
+        await query
+          .insertInto('crmHistory')
+          .values({
+            id: fixtureId('created:' + id),
+            actorId: ownerId,
+            recordId: id,
             entity,
-            qualityValues(entity, spec.key, ownerId, created, kind),
-          );
-          (kind ? spares : created)[entity] = toText(record.id);
-        } catch (cause) {
-          throw new Error(
-            `Quality test data could not create ${kind} ${entity} for ${spec.key}.`,
-            { cause },
-          );
-        }
+            action: 'created',
+            changes: JSON.stringify(values),
+            createdAt: timestamp,
+          })
+          .execute();
+        (kind ? spares : created)[entity] = id;
       }
     state.records[spec.key] = created;
     state.spares![spec.key] = spares;
   }
-  await crm.database
-    .query()
+  await query
     .insertInto('crmSettings')
     .values({
       id: QUALITY_MARKER,
@@ -371,7 +440,8 @@ async function manifestOf(
           ownerKey: owner,
           ownerId: state.identities[owner],
           createdById: state.identities[owner],
-          ...(entity !== 'companies' && main.companies
+          ...((entity === 'contacts' || entity === 'opportunities') &&
+          main.companies
             ? { companyId: main.companies }
             : {}),
           ...(entity === 'approvals' && main.opportunities
@@ -454,7 +524,11 @@ export async function seedQualityData(
   const crm = app.container.resolve(crmToken);
   const existing = await readState(crm);
   await assertQualityIsolation(crm, existing);
-  const state = existing ?? (await generate(app, crm, password));
+  const state =
+    existing ??
+    (await crm.database.transaction((connection) =>
+      generate(app, connection, password),
+    ));
   const manifest = await manifestOf(app, crm, state);
   const counts: Record<string, number> = {
     identities: manifest.identities.length,

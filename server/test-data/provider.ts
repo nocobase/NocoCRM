@@ -47,6 +47,30 @@ export default class TestDataProvider extends ServiceProvider<Application> {
         'Set QUALITY_SEED_PASSWORD to a private 12–128 character test password.',
       );
 
+    // The quality runner boots a production build. Check the actual database
+    // target, including SQLite's database alias, independently of NODE_ENV.
+    const db = config.get<{
+      dialect: string;
+      database?: string;
+      filename?: string;
+      host?: string;
+    }>('database.connections.main');
+    const localTest =
+      db?.dialect === 'sqlite'
+        ? /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)\.(?:sqlite|db)$/i.test(
+            path.basename(db.database || db.filename || ''),
+          )
+        : db &&
+          ['postgres', 'mysql'].includes(db.dialect) &&
+          ['127.0.0.1', '::1', 'localhost'].includes(db.host ?? '') &&
+          /^(?:quality(?:[_-][a-z0-9_-]+)?|nbt_[a-z0-9_]+|test_[a-z0-9_]+)$/i.test(
+            db.database ?? '',
+          );
+    if (!localTest)
+      throw new Error(
+        'Test data requires a dedicated local test database (quality or quality.sqlite).',
+      );
+
     const { seedQualityData } = await import('./quality/seed.js');
     const { manifest, ...summary } = await seedQualityData(this.app, password);
     const file = this.app.paths.storage('quality/manifest.json');
