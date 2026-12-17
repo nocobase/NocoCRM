@@ -23,6 +23,7 @@ vi.mock('../../client/components/crm/lead-evaluation.js', () => ({
     entry: { id: string };
     heading: React.ReactNode;
   }) => {
+    // oxlint-disable-next-line react/hook-use-state -- Keep the first value.
     const [first] = useState(entry.id);
     return (
       <div>

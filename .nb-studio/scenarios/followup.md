@@ -38,6 +38,26 @@ function: AI follow-up
     "key": "followup.approval",
     "title": "Request exceptions suggested for a deal",
     "expected": "The selected approvals appear as submitted requests for the opportunity."
+  },
+  {
+    "key": "followup.approvalCancel",
+    "title": "Back out of submitting approvals on a deal suggestion with an email",
+    "expected": "No email is sent, no approval is submitted and the suggestion is still waiting."
+  },
+  {
+    "key": "followup.companyFields",
+    "title": "Accept a deal suggestion's company details apart from the deal's own",
+    "expected": "The company and the opportunity each change only in the fields ticked for them."
+  },
+  {
+    "key": "followup.chatCard",
+    "title": "Wait in a conversation for a suggestion to finish",
+    "expected": "The conversation shows the finished suggestion with all its proposals ticked, without reloading."
+  },
+  {
+    "key": "followup.chatRevise",
+    "title": "Have a suggestion redone from a conversation",
+    "expected": "The conversation shows the redone suggestion with all its proposals ticked and an empty instruction box."
   }
 ]
 ```
