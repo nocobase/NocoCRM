@@ -12446,30 +12446,31 @@ describe('agents and plans', () => {
     });
   });
 
+  const proposeRename = async (id: string) =>
+    (
+      await (
+        await asRun('/plans', ['crm.plans/create'], 'POST', {
+          title: 'Rename the lead',
+          steps: [
+            {
+              op: 'record.update',
+              params: {
+                entity: 'leads',
+                id,
+                values: { name: 'Renamed by plan' },
+              },
+            },
+          ],
+        })
+      ).json()
+    ).data as PlanOutcome['plan'];
+
   it('leaves a plan stale when its record changed since, and voids one on request', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Stale target',
       source: 'website',
     });
-    const propose = async () =>
-      (
-        await (
-          await asRun('/plans', ['crm.plans/create'], 'POST', {
-            title: 'Rename the lead',
-            steps: [
-              {
-                op: 'record.update',
-                params: {
-                  entity: 'leads',
-                  id: lead.id,
-                  values: { name: 'Renamed by plan' },
-                },
-              },
-            ],
-          })
-        ).json()
-      ).data as PlanOutcome['plan'];
-    const plan = await propose();
+    const plan = await proposeRename(lead.id);
     expect(plan.steps[0].check?.changes).toEqual([
       { field: 'name', from: 'Stale target', to: 'Renamed by plan' },
     ]);
@@ -12488,7 +12489,7 @@ describe('agents and plans', () => {
       'Stale target',
     );
 
-    const second = await propose();
+    const second = await proposeRename(lead.id);
     const voided = await (
       await request(`/plans/${second.id}/void`, 'rep', 'POST', {
         revision: second.revision,
@@ -12499,6 +12500,59 @@ describe('agents and plans', () => {
     const listed = await (await request('/plans?status=voided', 'rep')).json();
     expect(listed.data.map((p: { id: string }) => p.id)).toContain(second.id);
   });
+
+  it.each(['stale', 'failed'] as const)(
+    'does not overwrite or announce a late %s result after losing the claim',
+    async (outcome) => {
+      const lead = await service.save(actor('rep'), 'leads', {
+        name: `Late ${outcome}`,
+        source: 'website',
+      });
+      const plan = await proposeRename(lead.id);
+      // Another writer wins during the baseline check, before the step runs.
+      const get = service.get.bind(service);
+      const read = vi
+        .spyOn(service, 'get')
+        .mockImplementationOnce(async (...args) => {
+          await database
+            .query()
+            .updateTable('crmPlans')
+            .set({ status: 'pending' })
+            .where('id', '=', plan.id)
+            .where('status', '=', 'executing')
+            .execute();
+          if (outcome === 'stale') throw new Error('Record unavailable');
+          return get(...args);
+        });
+      // A successful baseline check is followed by the step's own read.
+      if (outcome === 'failed')
+        read.mockRejectedValueOnce(new Error('Step refused'));
+      try {
+        const response = await request(
+          `/plans/${plan.id}/execute`,
+          'rep',
+          'POST',
+          {
+            revision: plan.revision,
+          },
+        );
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { reason: 'CONFLICT' },
+        });
+        expect(read).toHaveBeenCalledTimes(outcome === 'stale' ? 1 : 2);
+      } finally {
+        read.mockRestore();
+      }
+      expect(await plans.get(actor('rep'), plan.id)).toMatchObject({
+        status: 'pending',
+        deciderUserId: null,
+        decidedAt: null,
+        failure: null,
+      });
+      expect(planOutcomes.some((item) => item.plan.id === plan.id)).toBe(false);
+    },
+  );
 
   const proposeLead = async (name: string) => {
     const created = await (
@@ -12517,6 +12571,38 @@ describe('agents and plans', () => {
     ).json();
     return created.data as PlanOutcome['plan'];
   };
+
+  it('returns one pending card for simultaneous identical proposals', async () => {
+    // Both requests must miss the initial lookup before either can insert.
+    const rehearse = plans.rehearse.bind(plans);
+    const ready = Promise.withResolvers<void>();
+    let finished = 0;
+    const rehearsal = vi
+      .spyOn(plans, 'rehearse')
+      .mockImplementation(async (...args) => {
+        const checks = await rehearse(...args);
+        if (++finished === 2) ready.resolve();
+        await ready.promise;
+        return checks;
+      });
+    const propose = () => proposeLead('Simultaneous visitor');
+    try {
+      const [first, second] = await Promise.all([propose(), propose()]);
+      expect(first.status).toBe('pending');
+      expect(second).toEqual(first);
+      const rows = await database
+        .query()
+        .selectFrom('crmPlans')
+        .select(['id', 'status'])
+        .where('proposerUserId', '=', 'rep')
+        .where('conversationId', '=', 'conversation-1')
+        .where('title', '=', first.title)
+        .execute();
+      expect(rows).toEqual([{ id: first.id, status: 'pending' }]);
+    } finally {
+      rehearsal.mockRestore();
+    }
+  });
 
   it.each(['execute', 'revise'] as const)(
     'rejects a void when %s wins after the plan was read',
