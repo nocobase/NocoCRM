@@ -211,7 +211,11 @@ it('leaves an import cut off creating conversations for the administrator to che
       }),
       [...args, '--json'],
     );
-    return run.json() as Record<string, unknown>;
+    // The document, after whatever the servers still running in this
+    // process logged to the same stdout meanwhile.
+    return JSON.parse(
+      run.stdout.slice(run.stdout.lastIndexOf('{\n  "schemaVersion"')),
+    ) as Record<string, unknown>;
   };
   try {
     const setup = await start('setup', false);
