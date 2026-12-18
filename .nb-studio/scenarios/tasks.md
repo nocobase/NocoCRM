@@ -32,7 +32,8 @@ function: Tasks
   {
     "key": "tasks.cancellation-notice",
     "title": "Notify participants when a task is canceled",
-    "expected": "When the owner cancels a task, the other team members on it receive one cancellation notice each. Renaming the canceled task or changing its due date sends no further cancellation or rescheduling notice."
+    "expected": "When the owner cancels a task, the other team members on it receive one cancellation notice each. Renaming the canceled task or changing its due date sends no further cancellation or rescheduling notice.",
+    "permission": true
   },
   {
     "key": "tasks.reopen",

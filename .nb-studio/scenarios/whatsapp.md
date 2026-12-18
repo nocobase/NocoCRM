@@ -37,12 +37,14 @@ function: WhatsApp
   {
     "key": "whatsapp.read",
     "title": "Read a customer conversation",
-    "expected": "The selected thread shows its messages without an unread indicator."
+    "expected": "The selected thread shows its messages without an unread indicator.",
+    "permission": true
   },
   {
     "key": "whatsapp.link",
     "title": "Link a conversation to an existing lead",
-    "expected": "The lead's timeline shows the linked messages."
+    "expected": "The lead's timeline shows the linked messages.",
+    "permission": true
   },
   {
     "key": "whatsapp.convert",
@@ -57,7 +59,8 @@ function: WhatsApp
   {
     "key": "whatsapp.delete",
     "title": "Delete a customer conversation",
-    "expected": "Its messages disappear from the linked timeline."
+    "expected": "Its messages disappear from the linked timeline.",
+    "permission": true
   },
   {
     "key": "whatsapp-connection-admin-only",

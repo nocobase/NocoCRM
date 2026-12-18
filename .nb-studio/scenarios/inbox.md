@@ -7,7 +7,8 @@ function: Inbox and overview
   {
     "key": "inbox.overview",
     "title": "Review the sales workload",
-    "expected": "The overview shows the signed-in user's work and links to the relevant records."
+    "expected": "The overview shows the signed-in user's work and links to the relevant records.",
+    "permission": true
   },
   {
     "key": "inbox.read",
@@ -32,7 +33,8 @@ function: Inbox and overview
   {
     "key": "inbox.decision",
     "title": "Revisit a suggested action",
-    "expected": "The inbox leaves the record pane empty until the user selects a suggestion or opens a direct link, then shows that suggestion and its record."
+    "expected": "The inbox leaves the record pane empty until the user selects a suggestion or opens a direct link, then shows that suggestion and its record.",
+    "permission": true
   },
   {
     "key": "inbox-personal",

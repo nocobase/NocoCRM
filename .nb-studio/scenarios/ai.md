@@ -17,7 +17,8 @@ function: AI administration
   {
     "key": "ai.test",
     "title": "Test a model before saving a model service",
-    "expected": "The model’s row in the service form shows whether it answered the test."
+    "expected": "The model’s row in the service form shows whether it answered the test.",
+    "permission": true
   },
   {
     "key": "ai.remove",
@@ -57,7 +58,8 @@ function: AI administration
   {
     "key": "ai.global-skill",
     "title": "Give a skill to every agent",
-    "expected": "After reopening the skill, Global attachment stays on and Attachments lists the global attachment."
+    "expected": "After reopening the skill, Global attachment stays on and Attachments lists the global attachment.",
+    "permission": true
   },
   {
     "key": "ai.delete",

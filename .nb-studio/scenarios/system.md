@@ -27,12 +27,14 @@ function: System administration
   {
     "key": "system.pause",
     "title": "Pause a schedule",
-    "expected": "The schedule shows that it is disabled."
+    "expected": "The schedule shows that it is disabled.",
+    "permission": true
   },
   {
     "key": "system.resume",
     "title": "Resume a paused schedule",
-    "expected": "The schedule shows that it is enabled."
+    "expected": "The schedule shows that it is enabled.",
+    "permission": true
   },
   {
     "key": "system.template",

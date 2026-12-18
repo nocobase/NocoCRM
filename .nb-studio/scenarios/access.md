@@ -12,7 +12,8 @@ function: Sign-in and page access
   {
     "key": "access.logout",
     "title": "End a CRM session",
-    "expected": "A protected page asks the former user to sign in again."
+    "expected": "A protected page asks the former user to sign in again.",
+    "permission": true
   },
   {
     "key": "access.reset",
@@ -23,12 +24,14 @@ function: Sign-in and page access
   {
     "key": "access.device",
     "title": "Authorize a CLI sign-in",
-    "expected": "The device confirmation page shows the approved request."
+    "expected": "The device confirmation page shows the approved request.",
+    "permission": true
   },
   {
     "key": "access.deny",
     "title": "Decline a CLI sign-in",
-    "expected": "The device request ends without granting access."
+    "expected": "The device request ends without granting access.",
+    "permission": true
   },
   {
     "key": "access-anonymous-redirect",

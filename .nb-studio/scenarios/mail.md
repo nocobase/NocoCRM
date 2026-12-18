@@ -7,7 +7,8 @@ function: Mail
   {
     "key": "mail.timeline",
     "title": "Review earlier mail on a record",
-    "expected": "Earlier messages appear together in the timeline."
+    "expected": "Earlier messages appear together in the timeline.",
+    "permission": true
   },
   {
     "key": "mail.connect",

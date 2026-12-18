@@ -32,7 +32,8 @@ function: Personal settings
   {
     "key": "preferences.sessions",
     "title": "Sign out another session",
-    "expected": "The revoked session no longer appears as active."
+    "expected": "The revoked session no longer appears as active.",
+    "permission": true
   },
   {
     "key": "preferences.alerts",
