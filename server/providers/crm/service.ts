@@ -367,7 +367,13 @@ export class CrmService {
     for (const callback of afterCommit) await callback();
     return result;
   }
-  async saveSettings(actor: Actor, raw: unknown): Promise<CrmSettings> {
+  // With query, written in that transaction (the demo import's, holding its
+  // claim), and the caller tells settingsSaved once it commits.
+  async saveSettings(
+    actor: Actor,
+    raw: unknown,
+    query?: QueryAdapter,
+  ): Promise<CrmSettings> {
     await requireCapability(actor, 'manage', 'settings');
     const input = object(raw);
     // The option lists, which reading the settings returns and which live in
@@ -379,7 +385,7 @@ export class CrmService {
         if (key === 'options') delete input[key];
         else throw new CrmError('invalidInput', 400, key);
       }
-    const current = await this.settings();
+    const current = await this.settings(query);
     const value = { ...current, ...input };
     if (!/^[A-Z]{3}$/.test(value.currency))
       throw new CrmError('invalidInput', 400, 'currency');
@@ -421,25 +427,29 @@ export class CrmService {
       value.nurtureReviewDays > 365
     )
       throw new CrmError('invalidInput', 400, 'nurtureReviewDays');
-    await this.database.transaction(async ({ query }) => {
-      const existing = await query
+    const write = async (q: QueryAdapter): Promise<void> => {
+      const existing = await q
         .selectFrom('crmSettings')
         .select('id')
         .where('id', '=', 'business')
         .executeTakeFirst();
       if (existing)
-        await query
+        await q
           .updateTable('crmSettings')
           .set(encodeRow({ value, updatedAt: new Date() }))
           .where('id', '=', 'business')
           .execute();
       else
-        await query
+        await q
           .insertInto('crmSettings')
           .values(encodeRow({ id: 'business', value, updatedAt: new Date() }))
           .execute();
-    });
-    this.settingsSaved?.(value);
+    };
+    if (query) await write(query);
+    else {
+      await this.database.transaction(({ query: q }) => write(q));
+      this.settingsSaved?.(value);
+    }
     return value;
   }
   async users(actor: Actor): Promise<Row[]> {

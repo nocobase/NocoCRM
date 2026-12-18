@@ -54,6 +54,11 @@ function: Demo mode
     "key": "demo.failed-import-concurrent",
     "title": "Start several servers on one database after a demo import failed",
     "expected": "One server takes back the failed import and imports the demo data again; the others import nothing, and should that server fail again, the next start still recovers it, so the workspace ends with a single copy of the demo records."
+  },
+  {
+    "key": "demo.failed-import-review",
+    "title": "Resume a demo import that stopped while creating conversations",
+    "expected": "Restarts import nothing and the log asks for a check; after the administrator deletes the leftover conversations the confirm command lists and confirms, the next start imports the demo once, with exactly one set of assistant and WhatsApp conversations."
   }
 ]
 ```

@@ -8,7 +8,7 @@ import { crmActor, ROOT_SET } from './crm/authorization.js';
 import { crmToken } from './crm/index.js';
 import { DEMO_MARKER, isImporting, populateDemo } from './crm/demo.js';
 import { whatsappToken } from './crm/whatsapp/service.js';
-import { toText } from './crm/schema.js';
+import { CrmError, toText } from './crm/schema.js';
 
 /**
  * The CRM's sample data, through NocoBase's own mechanism: an installation
@@ -61,17 +61,28 @@ async function buildSampleData(app: Application): Promise<void> {
     : 'en-US';
   const { demoAccounts, demoMailboxes, demoChats, demoInbox } =
     demoServices(app);
-  await populateDemo(
-    crm,
-    authz,
-    crmActor(authz, { id: owner, locale: language }),
-    demoAccounts,
-    language,
-    demoMailboxes,
-    demoChats,
-    app.container.resolve(whatsappToken),
-    { strict: true, inbox: demoInbox },
-  );
+  try {
+    await populateDemo(
+      crm,
+      authz,
+      crmActor(authz, { id: owner, locale: language }),
+      demoAccounts,
+      language,
+      demoMailboxes,
+      demoChats,
+      app.container.resolve(whatsappToken),
+      { strict: true, inbox: demoInbox },
+    );
+  } catch (error) {
+    // A start does not take such an import over by itself; the log tells
+    // the administrator what to do (cli/commands/sample-data/confirm.ts).
+    if (error instanceof CrmError && error.code === 'demoNeedsReview')
+      throw new Error(
+        'An earlier sample data import stopped while creating WhatsApp or assistant conversations it had not recorded yet, so it is not imported again by itself. Run "nocobase app sample-data confirm --dry-run" to see what to check, delete the demo conversations it lists that are left over, then run "nocobase app sample-data confirm --force" and start the application again.',
+        { cause: error },
+      );
+    throw error;
+  }
 }
 
 // The administrator the installation made (users.initialAdmin), else the

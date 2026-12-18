@@ -18,13 +18,19 @@ import {
   CrmService,
   type CrmMessage,
 } from '../../../server/providers/crm/service.js';
-import { defaultSettings } from '../../../server/providers/crm/schema.js';
+import {
+  defaultSettings,
+  type CrmSettings,
+} from '../../../server/providers/crm/schema.js';
 import {
   DEMO_MARKER,
   cleanupDemoArtifacts,
+  confirmDemoReview,
   demoAccountsIn,
+  demoReview,
   populateDemo,
   type DemoImportOptions,
+  type Manifest,
 } from '../../../server/providers/crm/demo.js';
 import type {} from '@nocobase/app-server/application';
 import { mailServiceToken } from '@nocobase/app-plugin-mail/server';
@@ -697,6 +703,267 @@ describe('demo dataset', () => {
       },
       240000,
     );
+
+    // Cut off while creating what is committed apart from the claim and
+    // recorded in it only after (Manifest.creating): no import takes it
+    // over by itself, so nothing is imported twice, until an administrator
+    // has checked and confirmed it.
+    const count = async (table: string) =>
+      (await database.query().selectFrom(table).select('id').execute()).length;
+
+    it('stops for a check after an import was cut off creating WhatsApp conversations, and imports once when confirmed', async () => {
+      const numbersBefore = await count('crmWaNumbers');
+      const conversationsBefore = await count('crmWaConversations');
+      const leadsBefore = await allLeads();
+      const filesBefore = await files();
+      // The WhatsApp step stores its first file; from then on the database
+      // fails every transaction: the checkpoint recording what it created,
+      // the rollback and the write marking the manifest failed.
+      const store = whatsapp.storeFile.bind(whatsapp);
+      const stored = vi
+        .spyOn(whatsapp, 'storeFile')
+        .mockImplementation(async (file) => {
+          const id = await store(file);
+          down = true;
+          return id;
+        });
+      try {
+        await expect(importDemo('en-US')).rejects.toThrow(
+          'Database unavailable',
+        );
+      } finally {
+        stored.mockRestore();
+        down = false;
+      }
+      const kept = (await readMarker()) as Marker & Partial<Manifest>;
+      expect(kept).toMatchObject({ importing: true, creating: 'whatsapp' });
+      expect(kept.whatsapp).toBeUndefined();
+      const numbers = await count('crmWaNumbers');
+      expect(numbers).toBeGreaterThan(numbersBefore);
+      const conversations = await count('crmWaConversations');
+
+      // Restarted once it stands still: refused for a check, the manifest
+      // and the database as they were.
+      await age(11);
+      await expect(
+        importDemo('en-US', failAt(0.05, 'Should not import')),
+      ).rejects.toMatchObject({ code: 'demoNeedsReview' });
+      expect(await readMarker()).toEqual(kept);
+      expect(await count('crmWaNumbers')).toBe(numbers);
+      expect(await count('crmWaConversations')).toBe(conversations);
+      expect(await allLeads()).toBe(leadsBefore + leadsOf(kept).length);
+
+      // The check lists the demo numbers it did not record; confirming
+      // adds them to the manifest, and the next import takes everything
+      // back before importing once.
+      const review = await demoReview(service);
+      expect(review).toMatchObject({ step: 'whatsapp', running: false });
+      expect(review?.whatsappNumbers).toHaveLength(numbers - numbersBefore);
+      expect(await confirmDemoReview(service)).toEqual(review);
+      expect(await readMarker()).toMatchObject({ failed: true });
+      expect(await demoReview(service)).toBeUndefined();
+      await importDemo('en-US');
+      const finished = await readDemoManifest();
+      expect(await count('crmWaNumbers')).toBe(
+        numbersBefore + finished.whatsapp!.numberIds.length,
+      );
+      const ofImport = await database
+        .query()
+        .selectFrom('crmWaConversations')
+        .select('id')
+        .where('numberId', 'in', finished.whatsapp!.numberIds)
+        .execute();
+      expect(ofImport.length).toBeGreaterThan(0);
+      expect(await count('crmWaConversations')).toBe(
+        conversationsBefore + ofImport.length,
+      );
+      expect(await allLeads()).toBe(leadsBefore + leadsOf(finished).length);
+      await discardDemo();
+      expect(await count('crmWaNumbers')).toBe(numbersBefore);
+      expect(await count('crmWaConversations')).toBe(conversationsBefore);
+      expect(await files()).toEqual(filesBefore);
+    }, 240000);
+
+    it('stops for a check after an import was cut off creating conversations with the assistant, and imports once when confirmed', async () => {
+      const q = database.query();
+      const conversations = async () =>
+        (
+          await q
+            .selectFrom('agConversations')
+            .select('id')
+            .where('userId', '=', 'admin')
+            .execute()
+        ).map((row) => toText(row.id));
+      const before = await conversations();
+      const { demoAccounts, demoMailboxes } = demoPlugins();
+      const created: string[] = [];
+      let failing = true;
+      // The first conversation is created; from then on the database fails
+      // every transaction, as above.
+      const chats = {
+        async create(userId: string) {
+          const id = randomUUID();
+          await q
+            .insertInto('agConversations')
+            .values({ id, userId, source: 'crm' })
+            .execute();
+          created.push(id);
+          if (failing) down = true;
+          return id;
+        },
+        async remove(ids: readonly string[]) {
+          await q
+            .deleteFrom('agConversations')
+            .where('id', 'in', [...ids])
+            .execute();
+        },
+      };
+      const tryImport = (options: DemoImportOptions = {}) =>
+        populateDemo(
+          service,
+          service.authz,
+          actor('admin'),
+          demoAccounts,
+          'en-US',
+          demoMailboxes,
+          chats,
+          whatsapp,
+          options,
+        );
+      try {
+        await expect(tryImport()).rejects.toThrow('Database unavailable');
+      } finally {
+        down = false;
+      }
+      const kept = (await readMarker()) as Marker & Partial<Manifest>;
+      expect(kept).toMatchObject({ importing: true, creating: 'chats' });
+      expect(kept.chats).toBeUndefined();
+      const left = [...created];
+      expect(left.length).toBeGreaterThan(0);
+
+      // Still moving on: neither imported again nor confirmed.
+      await expect(tryImport()).rejects.toMatchObject({ code: 'demoExists' });
+      expect(await demoReview(service)).toMatchObject({ running: true });
+      expect(await confirmDemoReview(service)).toBeUndefined();
+      // Restarted once it stands still: refused for a check, no second
+      // conversation, the manifest kept.
+      await age(11);
+      await expect(tryImport()).rejects.toMatchObject({
+        code: 'demoNeedsReview',
+      });
+      expect(await readMarker()).toEqual(kept);
+      expect((await conversations()).length).toBe(before.length + left.length);
+
+      // The check lists the conversations it did not record; the
+      // administrator deletes them, confirms, and the next import runs.
+      const review = await demoReview(service);
+      expect(review).toMatchObject({ step: 'chats', running: false });
+      // (The test database's conversations have no title to list them by;
+      // tests/logic/sample-data-recovery.test.ts lists the real ones.)
+      await chats.remove(left);
+      expect(await confirmDemoReview(service)).toEqual(review);
+      failing = false;
+      await tryImport();
+      const finished = await readDemoManifest();
+      expect(finished.chats?.length).toBeGreaterThan(0);
+      expect((await conversations()).length).toBe(
+        before.length + finished.chats!.length,
+      );
+      await cleanupDemoArtifacts(
+        service,
+        finished,
+        demoMailboxes,
+        chats,
+        whatsapp,
+      );
+      expect((await conversations()).sort()).toEqual([...before].sort());
+    }, 240000);
+
+    it('lets an instance whose claim another took over put back none of the settings', async () => {
+      const keys = [
+        'currency',
+        'timeZone',
+        'aiLanguage',
+        'businessGuidance',
+        'leadPoolRecall',
+      ] as const;
+      const pick = (settings: CrmSettings) =>
+        Object.fromEntries(keys.map((key) => [key, settings[key]]));
+      const original = pick(await service.settings());
+      // At their defaults, so the import sets the demo's.
+      await service.saveSettings(actor('admin'), pick(service.defaults));
+      // A fails at its first checkpoint and stands still just before the
+      // transaction writing the settings back (holding no lock), long
+      // enough for its claim to count as abandoned.
+      const caller = new AsyncLocalStorage<string>();
+      const held = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      let failed = false;
+      pause = async () => {
+        if (
+          caller.getStore() !== 'A' ||
+          !failed ||
+          !/saveSettings/u.test(new Error().stack ?? '')
+        )
+          return;
+        failed = false;
+        held.resolve();
+        await resume.promise;
+      };
+      let a: Promise<string> | undefined;
+      try {
+        a = caller.run('A', () =>
+          importDemo('en-US', {
+            progress: async (fraction) => {
+              if (fraction !== 0.05) return;
+              failed = true;
+              throw new Error('A failed');
+            },
+          }).then(
+            () => 'imported',
+            (error: { code?: string; message: string }) =>
+              error.code ?? error.message,
+          ),
+        );
+        await held.promise;
+        const set = await service.settings();
+        expect(set.currency).toBe('CNY');
+        expect(set.businessGuidance).not.toBe('');
+        await age(11);
+
+        // B, another instance (its own copy of the module, which knows
+        // nothing of A's import), takes it over and imports; the settings
+        // stay the demo's.
+        const { populateDemo: populateElsewhere } = (await import(
+          // @ts-expect-error A query names a second copy of the module.
+          '../../../server/providers/crm/demo.js?instance=b'
+        )) as typeof import('../../../server/providers/crm/demo.js');
+        const { demoAccounts, demoMailboxes, demoChats } = demoPlugins();
+        await populateElsewhere(
+          service,
+          service.authz,
+          actor('admin'),
+          demoAccounts,
+          'en-US',
+          demoMailboxes,
+          demoChats,
+          whatsapp,
+        );
+        const imported = await service.settings();
+
+        // A goes on: its settings put back nowhere.
+        resume.resolve();
+        expect(await a).toBe('A failed');
+        expect(await service.settings()).toEqual(imported);
+        expect(pick(imported)).toEqual(pick(set));
+      } finally {
+        resume.resolve();
+        await a;
+        pause = undefined;
+      }
+      await discardDemo();
+      await service.saveSettings(actor('admin'), original);
+    }, 240000);
   });
 
   it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {

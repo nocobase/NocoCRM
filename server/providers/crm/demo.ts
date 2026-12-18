@@ -271,6 +271,12 @@ export interface Manifest {
   // The business guidance the import wrote, which removal takes back while
   // it is unchanged; absent when it wrote none.
   guidance?: string;
+  // Set on a claim while the import creates its WhatsApp conversations or
+  // its conversations with the assistant, which are committed apart from
+  // the claim and recorded in it only after: a claim left with it may have
+  // missed some, so no import takes it over by itself (demoNeedsReview)
+  // until an administrator has checked them (confirmDemoReview).
+  creating?: 'whatsapp' | 'chats';
 }
 
 // The marker an import claims before it writes anything, until its manifest
@@ -385,6 +391,11 @@ export async function populateDemo(
     // read it a round earlier, are refused as beside an import under way.
     const read = markerText(claimed.value);
     const left = parseManifest(claimed.value);
+    // Cut off while creating what the claim records only after, so it may
+    // be missing some of it: taking it back could leave those beside a
+    // second dataset. It stays as it is until an administrator has
+    // checked (confirmDemoReview).
+    if (left?.creating) throw new CrmError('demoNeedsReview', 409);
     const taken = await writeMarker(
       service,
       (row) => markerText(row.value) === read && abandoned(row),
@@ -426,15 +437,16 @@ export async function populateDemo(
       ),
     );
   } catch (error) {
-    // The settings it changed go back while the claim is still this
-    // import's: renewed just before, no other import takes it over first.
-    if (
-      claim.settings &&
-      (await writeMarker(service, holds(claim.attempt), undefined).catch(
-        () => false,
-      ))
-    )
-      await service.saveSettings(actor, claim.settings).catch(() => undefined);
+    // The settings it changed go back only while the claim is still this
+    // import's, checked in the transaction writing them: one another
+    // import has taken over keeps that import's settings.
+    if (claim.settings)
+      await saveSettingsUnderClaim(
+        service,
+        claim.attempt,
+        actor,
+        claim.settings,
+      ).catch(() => false);
     // The import's own error is what the administrator reads: a rollback
     // that fails as well does not replace it. Unless something it recorded
     // could not be taken back, the marker goes, so the import can be tried
@@ -502,7 +514,8 @@ async function populate(
   await populateSignals(context, projects);
   // The company's WhatsApp numbers, with conversations as the webhook would
   // have kept them (demo-whatsapp.ts).
-  if (whatsapp)
+  if (whatsapp) {
+    await context.creating('whatsapp');
     await populateDemoWhatsApp(
       query,
       whatsapp,
@@ -519,14 +532,19 @@ async function populate(
         manifest.whatsapp = part;
       },
     );
-
+    delete manifest.creating;
+  }
   await progress(65);
 
   await populateMail(context, projects, mailboxes);
   await progress(90);
   await populateNotifications(context, projects);
   await progress(95);
-  await populateChats(context, projects, chats);
+  if (chats) {
+    await context.creating('chats');
+    await populateChats(context, projects, chats);
+    delete manifest.creating;
+  }
   await progress(99);
   // The manifest makes the import repeat-safe and records exactly which rows
   // it created, so removal can find them again.
@@ -622,10 +640,11 @@ async function prepareDemo(
   ) as Partial<Pick<CrmSettings, DemoSetting>>;
   const settingsSet = Object.keys(adopted) as DemoSetting[];
   if (settingsSet.length) {
+    if (!(await saveSettingsUnderClaim(service, claim.attempt, actor, adopted)))
+      throw new CrmError('demoExists', 409);
     claim.settings = Object.fromEntries(
       settingsSet.map((key) => [key, before[key]]),
     );
-    await service.saveSettings(actor, adopted);
   }
   const settings = await service.settings();
   const timeZone = settings.timeZone || DEFAULT_TIME_ZONE;
@@ -720,6 +739,14 @@ async function prepareDemo(
     await options.progress?.(percent / 100);
   };
   await progress(5);
+  // Before the step creating what is committed apart from the claim, the
+  // claim says so (Manifest.creating); the next checkpoint, which records
+  // what it created, clears it.
+  const creating = async (step: 'whatsapp' | 'chats'): Promise<void> => {
+    manifest.creating = step;
+    if (!(await writeMarker(service, holds(claim.attempt), checkpoint())))
+      throw new CrmError('demoExists', 409);
+  };
   const track = (entity: string, record: Row): Row => {
     if (!manifest.records.some((r) => r.id === record.id))
       manifest.records.push({
@@ -857,6 +884,7 @@ async function prepareDemo(
     saver,
     mutate,
     progress,
+    creating,
     manifest,
     companyOwner,
     leadOwner,
@@ -3540,6 +3568,9 @@ async function rollBack(
   { release = false } = {},
 ): Promise<void> {
   setDemoMailLanguage(undefined);
+  // This process's own manifest knows everything its steps created, even
+  // one cut short (Manifest.creating), so the claim it leaves keeps none.
+  const { creating: _creating, ...known } = manifest;
   let held = true;
   try {
     held = await underClaim(service, attempt, async (connection) => {
@@ -3553,7 +3584,7 @@ async function rollBack(
       await writeMarker(
         service,
         holds(attempt),
-        JSON.stringify({ ...manifest, importing: true, failed: true, attempt }),
+        JSON.stringify({ ...known, importing: true, failed: true, attempt }),
       ).catch(() => undefined);
     throw error;
   }
@@ -3581,6 +3612,140 @@ async function removeMedia(
 ): Promise<void> {
   if (manifest.whatsapp?.fileIds?.length)
     await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+}
+
+// A claim an import left while creating what it records only after
+// (Manifest.creating), which no import takes over by itself: what an
+// administrator checks before confirming it. Undefined when there is none.
+export interface DemoReview {
+  // The step it was cut off in.
+  step: 'whatsapp' | 'chats';
+  // Still moving on: an import may be running it.
+  running: boolean;
+  // Demo WhatsApp numbers the claim does not record. Only an import makes
+  // a demo number and no finished one is there, so confirming adds them to
+  // the claim, to be removed with their conversations.
+  whatsappNumbers: { id: string; phone: string }[];
+  // The importer's conversations with the assistant titled as the demo's
+  // that the claim does not record. A person may have one of their own so
+  // titled, so they are only listed, for the administrator to delete the
+  // demo's left over in Conversations.
+  conversations: { id: string; title: string }[];
+}
+
+export async function demoReview(
+  service: CrmService,
+  query: QueryAdapter = service.database.query(),
+): Promise<DemoReview | undefined> {
+  const row = await query
+    .selectFrom('crmSettings')
+    .select(['value', 'updatedAt'])
+    .where('id', '=', DEMO_MARKER)
+    .executeTakeFirst();
+  const manifest = row ? parseManifest(row.value) : undefined;
+  if (!row || !manifest?.creating) return undefined;
+  const recorded = [
+    ...(manifest.whatsapp?.numberIds ?? []),
+    ...(manifest.whatsapp?.numberId ? [manifest.whatsapp.numberId] : []),
+  ];
+  const numbers = (
+    await query
+      .selectFrom('crmWaNumbers')
+      .select(['id', 'displayPhone'])
+      .where('mode', '=', 'demo')
+      .execute()
+  ).filter((number) => !recorded.includes(toText(number.id)));
+  const titles = demoContent(manifest.language ?? 'zh-CN').projects.chats.map(
+    (chat) => chat.title,
+  );
+  const conversations = manifest.ownerId
+    ? (
+        await query
+          .selectFrom('agConversations')
+          .selectAll()
+          .where('userId', '=', manifest.ownerId)
+          .where('source', '=', 'crm')
+          .execute()
+      ).filter(
+        (chat) =>
+          titles.includes(toText(chat.title)) &&
+          !manifest.chats?.includes(toText(chat.id)),
+      )
+    : [];
+  return {
+    step: manifest.creating,
+    running: !abandoned(row),
+    whatsappNumbers: numbers.map((number) => ({
+      id: toText(number.id),
+      phone: toText(number.displayPhone),
+    })),
+    conversations: conversations.map((chat) => ({
+      id: toText(chat.id),
+      title: toText(chat.title),
+    })),
+  };
+}
+
+// The administrator has checked what demoReview lists: the claim records
+// the demo WhatsApp numbers it missed, with their customers, and is marked
+// failed, so the next import takes it back and imports again. Says what was
+// confirmed; undefined when nothing waited, or an import is running it.
+export async function confirmDemoReview(
+  service: CrmService,
+): Promise<DemoReview | undefined> {
+  try {
+    return await service.database.transaction(async ({ query }) => {
+      await lockMarker(query, (row) =>
+        Boolean(abandoned(row) && parseManifest(row.value)?.creating),
+      );
+      const review = await demoReview(service, query);
+      const row = await query
+        .selectFrom('crmSettings')
+        .select('value')
+        .where('id', '=', DEMO_MARKER)
+        .executeTakeFirstOrThrow();
+      const { creating: _creating, ...manifest } = parseManifest(row.value)!;
+      const extra = review!.whatsappNumbers.map((number) => number.id);
+      const customers = extra.length
+        ? (
+            await query
+              .selectFrom('crmWaConversations')
+              .select('waContactId')
+              .where('numberId', 'in', extra)
+              .execute()
+          ).map((conversation) => toText(conversation.waContactId))
+        : [];
+      const whatsapp: DemoWhatsAppManifest | undefined = extra.length
+        ? {
+            numberIds: [...(manifest.whatsapp?.numberIds ?? []), ...extra],
+            ...(manifest.whatsapp?.numberId
+              ? { numberId: manifest.whatsapp.numberId }
+              : {}),
+            customerIds: [
+              ...new Set([
+                ...(manifest.whatsapp?.customerIds ?? []),
+                ...customers,
+              ]),
+            ],
+            // Left out, removal reads every file the numbers' messages
+            // hold, the missed numbers' among them (removeDemoWhatsApp).
+          }
+        : manifest.whatsapp;
+      await setMarker(
+        query,
+        JSON.stringify({
+          ...manifest,
+          ...(whatsapp ? { whatsapp } : {}),
+          importing: true,
+          failed: true,
+        }),
+      );
+      return review;
+    });
+  } catch (error) {
+    if (error instanceof MarkerLost) return undefined;
+    throw error;
+  }
 }
 
 // The marker belongs to this round of importing.
@@ -3679,6 +3844,24 @@ async function underClaim(
     if (error instanceof MarkerLost) return false;
     throw error;
   }
+}
+
+// Writes business settings in one transaction holding this round's claim,
+// so an import whose claim another took over (it stood still too long, then
+// went on) changes none of them, whatever that import set; says whether it
+// wrote them.
+async function saveSettingsUnderClaim(
+  service: CrmService,
+  attempt: string,
+  actor: Actor,
+  settings: Partial<CrmSettings>,
+): Promise<boolean> {
+  let saved: CrmSettings | undefined;
+  const held = await underClaim(service, attempt, async ({ query }) => {
+    saved = await service.saveSettings(actor, settings, query);
+  });
+  if (held && saved) service.settingsSaved?.(saved);
+  return held;
 }
 
 // Deletes the rows a manifest records, with their history and queued
