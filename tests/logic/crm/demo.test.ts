@@ -1,6 +1,17 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { definitions, toText } from '../../../server/providers/crm/schema.js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { demoMailLanguage } from '../../../server/providers/crm/demo-mail.js';
 import { roleKey } from '../../../server/providers/crm/authorization.js';
 import {
@@ -13,6 +24,7 @@ import {
   cleanupDemoArtifacts,
   demoAccountsIn,
   populateDemo,
+  type DemoImportOptions,
 } from '../../../server/providers/crm/demo.js';
 import type {} from '@nocobase/app-server/application';
 import {
@@ -159,6 +171,328 @@ describe('demo dataset', () => {
         .executeTakeFirst(),
     ).toBeUndefined();
     expect(await assigned()).toBe(true);
+  });
+
+  // A failed import's recovery (populateDemo, rollBack): the tests below
+  // fail an import part-way, and the steps that take it back.
+  describe('after a failed import', () => {
+    type Marker = {
+      importing?: boolean;
+      failed?: boolean;
+      attempt?: string;
+      records: { entity: string; id: string }[];
+    };
+    const readMarker = async (): Promise<Marker | undefined> => {
+      const row = await database
+        .query()
+        .selectFrom('crmSettings')
+        .select('value')
+        .where('id', '=', DEMO_MARKER)
+        .executeTakeFirst();
+      return row
+        ? ((typeof row.value === 'string'
+            ? JSON.parse(row.value)
+            : row.value) as Marker)
+        : undefined;
+    };
+    const leadsOf = (marker: Marker | undefined): string[] =>
+      (marker?.records ?? [])
+        .filter((r) => r.entity === 'leads')
+        .map((r) => r.id);
+    const leads = (ids: string[]) =>
+      database
+        .query()
+        .selectFrom('crmLeads')
+        .select('id')
+        .where('id', 'in', ids.length ? ids : ['none'])
+        .execute();
+    const allLeads = async () =>
+      (await database.query().selectFrom('crmLeads').select('id').execute())
+        .length;
+    const managers = async () =>
+      (
+        await service.authz.permissionSets.listAssignments(
+          roleKey('sales-manager'),
+        )
+      ).filter((a) => a.subject.type === 'user' && a.subject.id === 'admin');
+    const files = async () =>
+      (await database.query().selectFrom('crmFiles').select('id').execute())
+        .map((f) => toText(f.id))
+        .sort();
+    const failAt = (at: number, message: string): DemoImportOptions => ({
+      progress: async (fraction) => {
+        if (fraction === at) throw new Error(message);
+      },
+    });
+    const age = (minutes: number) =>
+      database
+        .query()
+        .updateTable('crmSettings')
+        .set({ updatedAt: new Date(Date.now() - minutes * 60 * 1000) })
+        .where('id', '=', DEMO_MARKER)
+        .execute();
+
+    // The rollback's own step fails once, right after the import does:
+    // taking back the role, or the records' transaction, which comes
+    // straight after it; and with marked, the write marking the manifest
+    // failed, the transaction after the role.
+    let replace: (typeof service.authz.permissionSets)['replaceSubjectAssignments'];
+    let roleSpy: MockInstance<
+      (typeof service.authz.permissionSets)['replaceSubjectAssignments']
+    >;
+    let transactionSpy: MockInstance<typeof service.database.transaction>;
+    beforeEach(() => {
+      const permissionSets = service.authz.permissionSets;
+      replace = permissionSets.replaceSubjectAssignments.bind(permissionSets);
+      roleSpy = vi.spyOn(permissionSets, 'replaceSubjectAssignments');
+      transactionSpy = vi.spyOn(service.database, 'transaction');
+    });
+    afterEach(() => {
+      roleSpy.mockRestore();
+      transactionSpy.mockRestore();
+    });
+    const faults = {
+      role: 'Role not taken back',
+      records: 'Records not deleted',
+      marked: 'Role not taken back',
+    } as const;
+    const arm = (fault: keyof typeof faults) => {
+      if (fault === 'records')
+        roleSpy.mockImplementationOnce(async (input) => {
+          await replace(input);
+          transactionSpy.mockRejectedValueOnce(new Error(faults.records));
+        });
+      else
+        roleSpy.mockImplementationOnce(async () => {
+          if (fault === 'marked')
+            transactionSpy.mockRejectedValueOnce(new Error('Marker not saved'));
+          throw new Error(faults[fault]);
+        });
+    };
+    // An import that fails at its last checkpoint, its rollback failing as
+    // fault says.
+    const failWith = (fault: keyof typeof faults) =>
+      importDemo('en-US', {
+        progress: async (fraction) => {
+          if (fraction !== 0.99) return;
+          arm(fault);
+          throw new Error('Final checkpoint failed');
+        },
+      });
+    // A retry that runs: what was left is gone before it writes anything,
+    // and it stops at its first checkpoint, leaving nothing.
+    const retryTakesBack = async (left: string[]) => {
+      await expect(
+        importDemo('en-US', {
+          progress: async (fraction) => {
+            if (fraction !== 0.05) return;
+            expect(await leads(left)).toEqual([]);
+            throw new Error('Retried');
+          },
+        }),
+      ).rejects.toThrow('Retried');
+      expect(await readMarker()).toBeUndefined();
+      expect(await managers()).toEqual([]);
+      expect(await leads(left)).toEqual([]);
+    };
+
+    it('reports the import error and can be imported again at once when removing its media fails', async () => {
+      // The media cannot be removed at all (the storage gone, say): the
+      // import's own error still reaches the administrator.
+      const removal = vi
+        .spyOn(whatsapp, 'removeDemoFiles')
+        .mockRejectedValue(new Error('Storage not configured'));
+      let leftMedia: string[];
+      try {
+        await expect(
+          importDemo('en-US', failAt(0.99, 'Final checkpoint failed')),
+        ).rejects.toThrow('Final checkpoint failed');
+        expect(removal).toHaveBeenCalledTimes(1);
+      } finally {
+        leftMedia = [...(removal.mock.calls[0]?.[0] ?? [])];
+        removal.mockRestore();
+      }
+      expect(leftMedia.length).toBeGreaterThan(0);
+      // The media left behind goes, for the tests after.
+      await whatsapp.removeDemoFiles(leftMedia);
+      expect(await readMarker()).toBeUndefined();
+      expect(await managers()).toEqual([]);
+      // Not refused as an import under way: this one runs, and fails on
+      // its own first checkpoint.
+      await expect(
+        importDemo('en-US', failAt(0.05, 'Retried')),
+      ).rejects.toThrow('Retried');
+      expect(await readMarker()).toBeUndefined();
+    }, 120000);
+
+    it.each([
+      ['taking back the manager role', 'role'],
+      ['deleting the records', 'records'],
+    ] as const)(
+      'keeps the manifest while %s fails, and the next import takes the rest back first',
+      async (_what, fault) => {
+        expect(await managers()).toEqual([]);
+        const filesBefore = await files();
+        await expect(failWith(fault)).rejects.toThrow(
+          'Final checkpoint failed',
+        );
+        const first = await readMarker();
+        expect(first?.failed).toBe(true);
+        const left = leadsOf(first);
+        expect(left.length).toBeGreaterThan(0);
+        expect(await leads(left)).toHaveLength(left.length);
+        expect(await managers()).toHaveLength(fault === 'role' ? 1 : 0);
+
+        // Retried while the same step still fails: that step's error,
+        // nothing new written, and the same manifest kept again.
+        arm(fault);
+        await expect(
+          importDemo('en-US', failAt(0.05, 'Should not import')),
+        ).rejects.toThrow(faults[fault]);
+        const again = await readMarker();
+        expect(again).toMatchObject({ failed: true, records: first!.records });
+        expect(await leads(left)).toHaveLength(left.length);
+
+        // Retried at once: the leftover goes before anything new is
+        // written.
+        await retryTakesBack(left);
+        expect(await files()).toEqual(filesBefore);
+      },
+      240000,
+    );
+
+    it('keeps the manifest when marking it failed fails as well', async () => {
+      // Taking back the role fails, and so does the write marking the
+      // manifest failed: the import's own error still reaches the
+      // administrator, and the claim stays as its last step left it.
+      await expect(failWith('marked')).rejects.toThrow(
+        'Final checkpoint failed',
+      );
+      const kept = await readMarker();
+      expect(kept).toMatchObject({ importing: true });
+      expect(kept?.failed).toBeFalsy();
+      const left = leadsOf(kept);
+      expect(left.length).toBeGreaterThan(0);
+      expect(await leads(left)).toHaveLength(left.length);
+      expect(await managers()).toHaveLength(1);
+      // Such a claim is one under way until it stands still for ten
+      // minutes; then it is taken over and taken back like any cut off.
+      await expect(
+        importDemo('en-US', failAt(0.05, 'Should not import')),
+      ).rejects.toMatchObject({ code: 'demoExists' });
+      await age(11);
+      await retryTakesBack(left);
+    }, 240000);
+
+    it.each([
+      ['while the other imports', 'importing'],
+      ['after the other failed again', 'failed'],
+    ] as const)(
+      'refuses an instance that read the failed manifest before another took it over, %s',
+      async (_when, moment) => {
+        // A failed import whose records could not be deleted.
+        await expect(failWith('records')).rejects.toThrow(
+          'Final checkpoint failed',
+        );
+        const failed = await readMarker();
+        expect(failed?.failed).toBe(true);
+        const firstLeads = leadsOf(failed);
+        const leadsBefore = await allLeads();
+
+        // B, another instance on the same database, reads that manifest
+        // and stands still before going on.
+        const caller = new AsyncLocalStorage<string>();
+        const read = Promise.withResolvers<void>();
+        const resume = Promise.withResolvers<void>();
+        const realQuery = service.database.query.bind(service.database);
+        let held = false;
+        const pause = (builder: object): object =>
+          new Proxy(builder, {
+            get(target, key) {
+              const value: unknown = Reflect.get(target, key);
+              if (typeof value !== 'function') return value;
+              if (key === 'executeTakeFirst')
+                return async () => {
+                  const row: unknown = await value.call(target);
+                  read.resolve();
+                  await resume.promise;
+                  return row;
+                };
+              return (...args: unknown[]) => {
+                const next: unknown = value.apply(target, args);
+                return next && typeof next === 'object' ? pause(next) : next;
+              };
+            },
+          });
+        const querySpy = vi
+          .spyOn(service.database, 'query')
+          .mockImplementation(() => {
+            const query = realQuery();
+            if (held || caller.getStore() !== 'B') return query;
+            held = true;
+            return pause(query) as typeof query;
+          });
+        let b: Promise<string> | undefined;
+        try {
+          b = caller.run('B', () =>
+            importDemo('en-US', failAt(0.05, 'B imported')).then(
+              () => 'imported',
+              (error: { code?: string; message: string }) =>
+                error.code ?? error.message,
+            ),
+          );
+          await read.promise;
+
+          // A takes the manifest over, takes it back and imports; B goes on
+          // while A imports, or once A has failed again and left a manifest
+          // of its own.
+          let outcome: string | undefined;
+          await expect(
+            importDemo('en-US', {
+              progress: async (fraction) => {
+                if (moment === 'importing' && fraction === 0.05) {
+                  expect(await leads(firstLeads)).toEqual([]);
+                  resume.resolve();
+                  outcome = await b;
+                  throw new Error('A stopped');
+                }
+                if (moment === 'failed' && fraction === 0.99) {
+                  arm('role');
+                  throw new Error('A failed again');
+                }
+              },
+            }),
+          ).rejects.toThrow(
+            moment === 'importing' ? 'A stopped' : 'A failed again',
+          );
+          if (moment === 'failed') {
+            const second = await readMarker();
+            expect(second?.failed).toBe(true);
+            expect(second?.attempt).not.toBe(failed?.attempt);
+            resume.resolve();
+            outcome = await b;
+            // A's manifest stays as A left it, and it records every demo
+            // lead there is: B wrote none of its own.
+            expect(await readMarker()).toEqual(second);
+            expect(await allLeads()).toBe(
+              leadsBefore - firstLeads.length + leadsOf(second).length,
+            );
+            expect(await leads(firstLeads)).toEqual([]);
+            await retryTakesBack(leadsOf(second));
+          }
+          expect(outcome).toBe('demoExists');
+        } finally {
+          resume.resolve();
+          await b;
+          querySpy.mockRestore();
+        }
+        expect(await readMarker()).toBeUndefined();
+        expect(await leads(firstLeads)).toEqual([]);
+        expect(await allLeads()).toBe(leadsBefore - firstLeads.length);
+        expect(await managers()).toEqual([]);
+      },
+      240000,
+    );
   });
 
   it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {

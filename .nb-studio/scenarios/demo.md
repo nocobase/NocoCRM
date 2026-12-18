@@ -44,6 +44,16 @@ function: Demo mode
     "key": "demo.failed-import",
     "title": "Recover from a failed demo import",
     "expected": "The failed import leaves no demo mailbox, assistant conversation or WhatsApp media in the workspace."
+  },
+  {
+    "key": "demo.failed-import-retry",
+    "title": "Retry a demo import right after it fails",
+    "expected": "The administrator reads the import's own error, even when its media could not be removed, and the next import starts at once without a second copy of the demo records or a Sales Manager role left from the failed one."
+  },
+  {
+    "key": "demo.failed-import-concurrent",
+    "title": "Start several servers on one database after a demo import failed",
+    "expected": "One server takes back the failed import and imports the demo data again; the others import nothing, and should that server fail again, the next start still recovers it, so the workspace ends with a single copy of the demo records."
   }
 ]
 ```

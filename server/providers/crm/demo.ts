@@ -3535,7 +3535,8 @@ const holds =
   (value: unknown): boolean =>
     markerState(value).attempt === attempt;
 
-const markerLost = Symbol('demo marker lost');
+// Thrown inside writeMarker's transaction to roll it back.
+class MarkerLost extends Error {}
 
 // Writes the marker (removes it, with the demo mail, for null) only while it
 // is still as `owns` says, and says whether it did. The row is written first,
@@ -3550,18 +3551,18 @@ async function writeMarker(
 ): Promise<boolean> {
   try {
     return await service.database.transaction(async ({ query }) => {
-      const held = await query
+      // Its count is not read: MySQL counts only rows the write changed.
+      await query
         .updateTable('crmSettings')
         .set({ updatedAt: new Date() })
         .where('id', '=', DEMO_MARKER)
         .execute();
-      if (!Number(held.updatedCount ?? 0)) throw markerLost;
       const row = await query
         .selectFrom('crmSettings')
         .select('value')
         .where('id', '=', DEMO_MARKER)
         .executeTakeFirst();
-      if (!row || !owns(row.value)) throw markerLost;
+      if (!row || !owns(row.value)) throw new MarkerLost();
       if (value === null)
         await query
           .deleteFrom('crmSettings')
@@ -3576,7 +3577,7 @@ async function writeMarker(
       return true;
     });
   } catch (error) {
-    if (error === markerLost) return false;
+    if (error instanceof MarkerLost) return false;
     throw error;
   }
 }
