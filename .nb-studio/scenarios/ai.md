@@ -15,6 +15,11 @@ function: AI administration
     "expected": "The saved service lists the selected models."
   },
   {
+    "key": "ai.test",
+    "title": "Test a model before saving a model service",
+    "expected": "The model’s row in the service form shows whether it answered the test."
+  },
+  {
     "key": "ai.remove",
     "title": "Remove an unused model service",
     "expected": "The provider disappears from the services list."
@@ -48,6 +53,11 @@ function: AI administration
     "key": "ai.import",
     "title": "Import a packaged skill",
     "expected": "The imported skill appears in the library."
+  },
+  {
+    "key": "ai.global-skill",
+    "title": "Give a skill to every agent",
+    "expected": "After reopening the skill, Global attachment stays on and Attachments lists the global attachment."
   },
   {
     "key": "ai.delete",

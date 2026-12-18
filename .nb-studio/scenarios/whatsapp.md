@@ -31,8 +31,8 @@ function: WhatsApp
   },
   {
     "key": "whatsapp.health",
-    "title": "Recheck a failing connection",
-    "expected": "The page shows the latest health result."
+    "title": "Retry failed WhatsApp deliveries",
+    "expected": "The connection page confirms the retry and its health summary refreshes."
   },
   {
     "key": "whatsapp.read",

@@ -36,8 +36,8 @@ function: System administration
   },
   {
     "key": "system.template",
-    "title": "Customize a notification template",
-    "expected": "The saved template preview contains the edited text."
+    "title": "Preview a CRM notification",
+    "expected": "The notification kind’s preview shows the rendered title and body in the selected language."
   },
   {
     "key": "system.channel",
