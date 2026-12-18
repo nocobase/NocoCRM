@@ -6,7 +6,7 @@ import { ServiceProvider } from '@nocobase/service-provider';
 import { demoServices } from '../routes/demo-services.js';
 import { crmActor, ROOT_SET } from './crm/authorization.js';
 import { crmToken } from './crm/index.js';
-import { DEMO_MARKER, populateDemo } from './crm/demo.js';
+import { DEMO_MARKER, isImporting, populateDemo } from './crm/demo.js';
 import { whatsappToken } from './crm/whatsapp/service.js';
 import { toText } from './crm/schema.js';
 
@@ -34,14 +34,18 @@ export default class SampleDataProvider extends ServiceProvider<Application> {
 
 async function buildSampleData(app: Application): Promise<void> {
   const crm = app.container.resolve(crmToken);
-  // A dataset already there (an earlier import) is the sample.
+  // A dataset an earlier import finished is the sample. One under way, cut
+  // off or failed is not: populateDemo takes over one cut off or failed,
+  // and refuses (demoExists) beside one another instance runs. A refused or
+  // failed run is left unrecorded, so a later start looks again rather
+  // than skipping a sample that never finished.
   const present = await crm.database
     .query()
     .selectFrom('crmSettings')
-    .select('id')
+    .select('value')
     .where('id', '=', DEMO_MARKER)
     .executeTakeFirst();
-  if (present) return;
+  if (present && !isImporting(present.value)) return;
   const authz = app.container.resolve(authorizationToken);
   const owner = await initialAdministrator(app);
   if (!owner)

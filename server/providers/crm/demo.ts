@@ -237,6 +237,9 @@ const reached = (percent: number): void => {
 // What an import wrote so far, for taking it back should it fail: its
 // records, and the settings it changed with the values they had.
 interface Claim {
+  // The round of importing this is: the marker carries it while the import
+  // holds it, and every write to the marker checks it (writeMarker).
+  attempt: string;
   manifest?: Manifest;
   settings?: Partial<Pick<CrmSettings, DemoSetting>>;
 }
@@ -271,19 +274,34 @@ export interface Manifest {
 }
 
 // The marker an import claims before it writes anything, until its manifest
-// replaces it.
-function isImporting(value: unknown): boolean {
-  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
-  return object(parsed).importing === true;
+// replaces it. A finished import's manifest is the only marker that is not
+// one: the sample data counts only that as built (sample-data.ts).
+export function isImporting(value: unknown): boolean {
+  return markerState(value).importing === true;
 }
 
-// A claim no import holds any more: last moved on ten minutes ago or more
-// and not run by this process, as when the server was stopped mid-import
-// (one that fails takes its claim back). It counts as none: nothing shows
-// it under way, and a new import takes back what it recorded (each step
-// keeps it in the claim) and claims the marker again.
+function markerState(value: unknown): {
+  importing?: boolean;
+  failed?: boolean;
+  attempt?: string;
+} {
+  const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+  return object(parsed);
+}
+
+// The marker as stored, to tell whether it changed since it was read.
+const markerText = (value: unknown): string =>
+  typeof value === 'string' ? value : JSON.stringify(value);
+
+// A claim no import holds any more. One whose rollback could not take back
+// the role or the records is marked failed, keeping its manifest, and is
+// taken over at once. Otherwise one last moved on ten minutes ago or more
+// and not run by this process, as when the server was stopped mid-import.
+// Either way a new import takes the marker over (populateDemo), takes back
+// what it recorded (each step keeps it in the claim) and imports again.
 const STALE_IMPORT_MS = 10 * 60 * 1000;
 function abandoned(row: Row): boolean {
+  if (markerState(row.value).failed === true) return true;
   if (!isImporting(row.value) || importPercent !== undefined) return false;
   const at = Date.parse(toText(row.updatedAt));
   return !Number.isNaN(at) && Date.now() - at >= STALE_IMPORT_MS;
@@ -334,39 +352,61 @@ export async function populateDemo(
 ): Promise<void> {
   await requireCapability(actor, 'manage', 'settings');
   // The marker is claimed before anything is written, so a second import
-  // started beside this one (a double click, another administrator) is
-  // refused at once instead of writing a second dataset that no manifest
-  // records. An import that fails takes back what it wrote.
+  // started beside this one (a double click, another administrator, another
+  // instance on the same database) is refused at once instead of writing a
+  // second dataset that no manifest records. An import that fails takes
+  // back what it wrote.
+  const claim: Claim = { attempt: randomUUID() };
+  const fresh = JSON.stringify({
+    version: 8,
+    importing: true,
+    attempt: claim.attempt,
+    records: [],
+  });
   const query = service.database.query();
   const claimed = await query
     .selectFrom('crmSettings')
     .select(['value', 'updatedAt'])
     .where('id', '=', DEMO_MARKER)
     .executeTakeFirst();
-  if (claimed && abandoned(claimed)) {
-    // An import cut off: what its claim recorded goes first, as a removal
-    // would take it, so the new one does not write a second dataset.
-    await cleanupDemoArtifacts(
+  if (!claimed) {
+    try {
+      await query
+        .insertInto('crmSettings')
+        .values({ id: DEMO_MARKER, value: fresh, updatedAt: new Date() })
+        .execute();
+    } catch {
+      throw new CrmError('demoExists', 409);
+    }
+  } else if (abandoned(claimed)) {
+    // An import cut off, or one whose rollback did not finish. Of several
+    // instances finding it together, only one takes it over: the one whose
+    // write finds the marker still as it was read. The others, and one that
+    // read it a round earlier, are refused as beside an import under way.
+    const read = markerText(claimed.value);
+    const left = parseManifest(claimed.value);
+    const taken = await writeMarker(
       service,
-      parseManifest(claimed.value),
-      mailboxes,
-      chats,
-      whatsapp,
+      (value) => markerText(value) === read,
+      JSON.stringify({
+        ...(left ?? { version: 8, records: [] }),
+        importing: true,
+        failed: false,
+        attempt: claim.attempt,
+      }),
     );
-  }
-  try {
-    await query
-      .insertInto('crmSettings')
-      .values({
-        id: DEMO_MARKER,
-        value: JSON.stringify({ version: 8, importing: true, records: [] }),
-        updatedAt: new Date(),
-      })
-      .execute();
-  } catch {
+    if (!taken) throw new CrmError('demoExists', 409);
+    // What it recorded goes first, as a removal would take it, so this
+    // import does not write a second dataset. Should the role or the
+    // records still not go back, this stops with that error and the
+    // manifest stays, marked failed, for the next try.
+    if (left)
+      await rollBack(service, claim.attempt, left, mailboxes, chats, whatsapp);
+    if (!(await writeMarker(service, holds(claim.attempt), fresh)))
+      throw new CrmError('demoExists', 409);
+  } else {
     throw new CrmError('demoExists', 409);
   }
-  const claim: Claim = {};
   reached(0);
   try {
     // Quietly: the dataset's assignments, comments and approvals notify
@@ -388,13 +428,24 @@ export async function populateDemo(
   } catch (error) {
     if (claim.settings)
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
-    await cleanupDemoArtifacts(
-      service,
-      claim.manifest,
-      mailboxes,
-      chats,
-      whatsapp,
-    );
+    // The import's own error is what the administrator reads: a rollback
+    // that fails as well does not replace it. Unless the role or the records
+    // could not be taken back, the marker goes, so the import can be tried
+    // again at once.
+    if (claim.manifest)
+      await rollBack(
+        service,
+        claim.attempt,
+        claim.manifest,
+        mailboxes,
+        chats,
+        whatsapp,
+        { release: true },
+      ).catch(() => undefined);
+    else
+      await writeMarker(service, holds(claim.attempt), null).catch(
+        () => undefined,
+      );
     throw error;
   } finally {
     importPercent = undefined;
@@ -472,11 +523,14 @@ async function populate(
   await progress(99);
   // The manifest makes the import repeat-safe and records exactly which rows
   // it created, so removal can find them again.
-  await query
-    .updateTable('crmSettings')
-    .set({ value: JSON.stringify(manifest), updatedAt: new Date() })
-    .where('id', '=', DEMO_MARKER)
-    .execute();
+  if (
+    !(await writeMarker(
+      service,
+      holds(claim.attempt),
+      JSON.stringify(manifest),
+    ))
+  )
+    throw new CrmError('demoExists', 409);
   reached(100);
 }
 
@@ -620,14 +674,20 @@ async function prepareDemo(
   // taken back by the next (populateDemo).
   const progress = async (percent: number): Promise<void> => {
     reached(percent);
-    await query
-      .updateTable('crmSettings')
-      .set({
-        value: JSON.stringify({ ...manifest, importing: true }),
-        updatedAt: new Date(),
-      })
-      .where('id', '=', DEMO_MARKER)
-      .execute();
+    // Another instance took the claim over (it stood still too long):
+    // this import stops rather than overwrite that one's manifest.
+    if (
+      !(await writeMarker(
+        service,
+        holds(claim.attempt),
+        JSON.stringify({
+          ...manifest,
+          importing: true,
+          attempt: claim.attempt,
+        }),
+      ))
+    )
+      throw new CrmError('demoExists', 409);
     await options.progress?.(percent / 100);
   };
   await progress(5);
@@ -3389,7 +3449,9 @@ export async function restoreDemoImporter(service: CrmService, value: unknown) {
 }
 
 // A failed or abandoned sample import shares its database with real records.
-// Only the manifest's own artifacts can be taken back here.
+// Only the manifest's own artifacts can be taken back here: the importer's
+// manager role and the rows, then the media. Removes the marker whatever it
+// holds; an import taking back its own uses rollBack instead.
 export async function cleanupDemoArtifacts(
   service: CrmService,
   manifest: Manifest | undefined,
@@ -3399,21 +3461,124 @@ export async function cleanupDemoArtifacts(
 ) {
   setDemoMailLanguage(undefined);
   if (manifest) {
-    await restoreDemoImporter(service, manifest);
-    if (mailboxes)
-      for (const { userId, accountId } of manifest.mailAccounts ?? [])
-        await mailboxes.remove(userId, accountId).catch(() => undefined);
-    if (chats && manifest.chats?.length)
-      await chats.remove(manifest.chats).catch(() => undefined);
-    await deleteRecords(service, manifest);
-    if (manifest.whatsapp?.fileIds?.length)
-      await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+    await takeBack(service, manifest, mailboxes, chats);
+    await removeMedia(manifest, whatsapp);
   }
   await service.database
     .query()
     .deleteFrom('crmSettings')
     .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
     .execute();
+}
+
+// An import taking back what its manifest records, while the marker is its
+// own (attempt). The role and the rows are what matter: should either fail,
+// the manifest stays, marked failed, and this throws that error, so the
+// next import takes them back before writing anything, rather than keeping
+// a role it would read as the importer's own or writing a second dataset
+// beside the first. Should marking it fail too, the claim stays as it was,
+// and is taken over once it stands still long enough (abandoned). Media that
+// cannot be removed (lost, or its storage gone) does not stop it, so with
+// release the marker goes and the import can be tried again at once.
+async function rollBack(
+  service: CrmService,
+  attempt: string,
+  manifest: Manifest,
+  mailboxes?: DemoMailboxes,
+  chats?: DemoChats,
+  whatsapp?: WhatsAppService,
+  { release = false } = {},
+): Promise<void> {
+  setDemoMailLanguage(undefined);
+  try {
+    await takeBack(service, manifest, mailboxes, chats);
+  } catch (error) {
+    await writeMarker(
+      service,
+      holds(attempt),
+      JSON.stringify({ ...manifest, importing: true, failed: true, attempt }),
+    ).catch(() => undefined);
+    throw error;
+  }
+  await removeMedia(manifest, whatsapp).catch(() => undefined);
+  if (release) await writeMarker(service, holds(attempt), null);
+}
+
+// The importer's manager role and the rows a manifest records; the demo
+// mailboxes and conversations as far as they go.
+async function takeBack(
+  service: CrmService,
+  manifest: Manifest,
+  mailboxes?: DemoMailboxes,
+  chats?: DemoChats,
+): Promise<void> {
+  await restoreDemoImporter(service, manifest);
+  if (mailboxes)
+    for (const { userId, accountId } of manifest.mailAccounts ?? [])
+      await mailboxes.remove(userId, accountId).catch(() => undefined);
+  if (chats && manifest.chats?.length)
+    await chats.remove(manifest.chats).catch(() => undefined);
+  await deleteRecords(service, manifest);
+}
+
+async function removeMedia(
+  manifest: Manifest,
+  whatsapp?: WhatsAppService,
+): Promise<void> {
+  if (manifest.whatsapp?.fileIds?.length)
+    await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
+}
+
+// The marker belongs to this round of importing.
+const holds =
+  (attempt: string) =>
+  (value: unknown): boolean =>
+    markerState(value).attempt === attempt;
+
+const markerLost = Symbol('demo marker lost');
+
+// Writes the marker (removes it, with the demo mail, for null) only while it
+// is still as `owns` says, and says whether it did. The row is written first,
+// which holds it until the transaction ends (a row lock on PostgreSQL and
+// MySQL, the database's on SQLite), so the check and the write that follows
+// see the same marker: of instances writing at once, each finds the marker
+// as the one before left it.
+async function writeMarker(
+  service: CrmService,
+  owns: (value: unknown) => boolean,
+  value: string | null,
+): Promise<boolean> {
+  try {
+    return await service.database.transaction(async ({ query }) => {
+      const held = await query
+        .updateTable('crmSettings')
+        .set({ updatedAt: new Date() })
+        .where('id', '=', DEMO_MARKER)
+        .execute();
+      if (!Number(held.updatedCount ?? 0)) throw markerLost;
+      const row = await query
+        .selectFrom('crmSettings')
+        .select('value')
+        .where('id', '=', DEMO_MARKER)
+        .executeTakeFirst();
+      if (!row || !owns(row.value)) throw markerLost;
+      if (value === null)
+        await query
+          .deleteFrom('crmSettings')
+          .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
+          .execute();
+      else
+        await query
+          .updateTable('crmSettings')
+          .set({ value, updatedAt: new Date() })
+          .where('id', '=', DEMO_MARKER)
+          .execute();
+      return true;
+    });
+  } catch (error) {
+    if (error === markerLost) return false;
+    throw error;
+  }
 }
 
 // Deletes the rows a manifest records, with their history and queued
