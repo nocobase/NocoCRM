@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { demoCounts } from '../helpers/demo-counts.js';
 import { demoAdminUsername, setDemoLocale } from './support/demo-mode.js';
 
 // Destructive lifecycle verification is restricted to the isolated local copy.
@@ -92,8 +93,9 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
   const after = (
     await (await context.request.get(`${api}/leads?pageSize=100`)).json()
   ).data;
-  const expectedLeadCount = 46;
-  expect(after).toHaveLength(expectedLeadCount);
+  // The Chinese dataset, as the reset regenerates it.
+  const expected = demoCounts('zh-CN');
+  expect(after).toHaveLength(expected.crmLeads);
   expect(after.every((row: { id: string }) => !before.includes(row.id))).toBe(
     true,
   );
@@ -139,13 +141,7 @@ test('reset regenerates the existing story, preserves sessions and leaves busine
     .toBe('ready');
   const secondCounts = (await status()).counts;
   expect(secondCounts).toEqual(firstCounts);
-  expect(secondCounts).toMatchObject({
-    crmLeads: expectedLeadCount,
-    crmCompanies: 28,
-    crmContacts: 54,
-    crmOpportunities: 64,
-    crmApprovals: 7,
-  });
+  expect(secondCounts).toMatchObject(expected);
   expect((await sales.get(`${api}/leads`)).status()).toBe(200);
   expect(failures).toEqual([]);
   await page.screenshot({

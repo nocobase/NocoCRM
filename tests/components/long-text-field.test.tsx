@@ -8,7 +8,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const { FoldingText, LongTextField } =
   await import('../../client/components/crm/long-text-field.js');
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const long = `第一段介绍。\n\n${'很长的公司介绍。'.repeat(40)}\n\n最后一句。`;
 
@@ -149,24 +153,19 @@ describe('FoldingText', () => {
     );
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
-    try {
-      render(<FoldingText value={long} />);
-      const text = screen.getByText('最后一句。').closest('[aria-expanded]')!;
-      expect(text.getAttribute('aria-expanded')).toBe('false');
-      await userEvent.click(text);
-      await vi.waitFor(() =>
-        expect(text.getAttribute('aria-expanded')).toBe('true'),
-      );
-      await userEvent.click(text);
-      await vi.waitFor(() =>
-        expect(text.getAttribute('aria-expanded')).toBe('false'),
-      );
-      await userEvent.dblClick(text);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(text.getAttribute('aria-expanded')).toBe('false');
-    } finally {
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
-    }
+    render(<FoldingText value={long} />);
+    const text = screen.getByText('最后一句。').closest('[aria-expanded]')!;
+    expect(text.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(text);
+    await vi.waitFor(() =>
+      expect(text.getAttribute('aria-expanded')).toBe('true'),
+    );
+    await userEvent.click(text);
+    await vi.waitFor(() =>
+      expect(text.getAttribute('aria-expanded')).toBe('false'),
+    );
+    await userEvent.dblClick(text);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(text.getAttribute('aria-expanded')).toBe('false');
   });
 });

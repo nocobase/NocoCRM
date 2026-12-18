@@ -6,7 +6,7 @@ import { approvalLifecycle } from '../../server/lifecycles/approvals.js';
 // The approvals' lifecycle (server/lifecycles/approvals.ts) on the library's
 // test kit: a memory store and a fake clock, so its rules are checked
 // without a database. CrmService checks permissions before firing
-// (crm.test.ts covers those); these are the rules any caller meets.
+// (tests/logic/crm/approvals.test.ts covers those); these are the rules any caller meets.
 
 const refusal = (promise: Promise<unknown>) =>
   promise.then(

@@ -1,44 +1,31 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { crmEn, crmZh } from '../../client/locales/crm/index.js';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // A country and its province are picked from lists that narrow as the name
 // is typed, and cleared with a button; Taiwan, Hong Kong and Macao are named
 // as parts of China, by the CRM's own words rather than the browser's.
 
-const state = vi.hoisted(() => ({ language: 'en-US' }));
-
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmText: () => ({
-    text: (key: string, values?: Record<string, unknown>): string => {
-      const value = key
-        .split('.')
-        .reduce<unknown>(
-          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
-          state.language === 'zh-CN' ? crmZh : crmEn,
-        );
-      if (typeof value === 'string') return value;
-      return values && 'defaultValue' in values
-        ? String(values.defaultValue)
-        : key;
-    },
-    language: state.language,
-  }),
-  useCrmQuery: (path: string, enabled = true) =>
-    enabled && path === 'geography/subdivisions?country=CN'
-      ? {
-          data: [
-            { value: 'CN-32', label: 'Jiangsu' },
-            { value: 'CN-33', label: 'Zhejiang' },
-            { value: 'CN-44', label: 'Guangdong' },
-          ],
-        }
-      : { data: undefined },
-}));
+// A country's provinces, as the geography route answers them.
+const api = vi.fn((call: ApiCall): unknown =>
+  call.method === 'GET' &&
+  call.path === 'geography/subdivisions' &&
+  call.query?.country === 'CN'
+    ? {
+        data: [
+          { value: 'CN-32', label: 'Jiangsu' },
+          { value: 'CN-33', label: 'Zhejiang' },
+          { value: 'CN-44', label: 'Guangdong' },
+        ],
+      }
+    : undefined,
+);
+// A country's name is the CRM's own only for a few (regionNames), read with
+// the browser's name as the default; the others are deliberately absent.
+const answers = { api, strictTranslations: false };
 
 const { CountryChoice, CountryLabel, SubdivisionChoice } =
   await import('../../client/components/crm/geography.js');
@@ -46,28 +33,28 @@ const { CountryChoice, CountryLabel, SubdivisionChoice } =
 const codes = ['CN', 'DE', 'HK', 'MO', 'TW', 'US'];
 
 beforeEach(() => {
-  state.language = 'en-US';
+  api.mockClear();
 });
-afterEach(cleanup);
 
 describe('country names', () => {
-  it('names Taiwan, Hong Kong and Macao as parts of China', () => {
-    const { container } = render(
+  it('names Taiwan, Hong Kong and Macao as parts of China', async () => {
+    const { container } = await renderCrm(
       <>
         <CountryLabel code='TW' />|<CountryLabel code='HK' />|
         <CountryLabel code='MO' />|<CountryLabel code='DE' />
       </>,
+      answers,
     );
     expect(container.textContent).toBe(
       'Taiwan, China|Hong Kong, China|Macao, China|Germany',
     );
     cleanup();
-    state.language = 'zh-CN';
-    const { container: zh } = render(
+    const { container: zh } = await renderCrm(
       <>
         <CountryLabel code='TW' />|<CountryLabel code='HK' />|
         <CountryLabel code='MO' />|<CountryLabel code='DE' />
       </>,
+      { ...answers, locale: 'zh-CN' },
     );
     expect(zh.textContent).toBe('中国台湾|中国香港|中国澳门|德国');
   });
@@ -76,13 +63,14 @@ describe('country names', () => {
 describe('CountryChoice', () => {
   it('narrows the countries as a name is typed and picks one', async () => {
     const onChange = vi.fn();
-    render(
+    await renderCrm(
       <CountryChoice
         label='Country'
         value=''
         codes={codes}
         onChange={onChange}
       />,
+      answers,
     );
     const input = screen.getByRole('combobox', { name: 'Country' });
     await userEvent.type(input, 'chin');
@@ -101,14 +89,14 @@ describe('CountryChoice', () => {
 
   it('shows the chosen country and clears it', async () => {
     const onChange = vi.fn();
-    state.language = 'zh-CN';
-    render(
+    await renderCrm(
       <CountryChoice
         label='Country'
         value='HK'
         codes={codes}
         onChange={onChange}
       />,
+      { ...answers, locale: 'zh-CN' },
     );
     expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue(
       '中国香港',
@@ -121,25 +109,28 @@ describe('CountryChoice', () => {
 describe('SubdivisionChoice', () => {
   it('waits for a country, then searches its provinces', async () => {
     const onChange = vi.fn();
-    const { rerender } = render(
-      <SubdivisionChoice
-        label='Province'
-        value=''
-        country=''
-        onChange={onChange}
-      />,
-    );
+    // The form the choice sits in, whose country is chosen after it.
+    function Form() {
+      const [country, setCountry] = useState('');
+      return (
+        <>
+          <button type='button' onClick={() => setCountry('CN')}>
+            China
+          </button>
+          <SubdivisionChoice
+            label='Province'
+            value=''
+            country={country}
+            onChange={onChange}
+          />
+        </>
+      );
+    }
+    await renderCrm(<Form />, answers);
     const empty = screen.getByRole('combobox', { name: 'Province' });
     expect(empty).toBeDisabled();
     expect(empty).toHaveAttribute('placeholder', 'Select a country first');
-    rerender(
-      <SubdivisionChoice
-        label='Province'
-        value=''
-        country='CN'
-        onChange={onChange}
-      />,
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'China' }));
     const input = screen.getByRole('combobox', { name: 'Province' });
     await userEvent.type(input, 'zhe');
     expect(

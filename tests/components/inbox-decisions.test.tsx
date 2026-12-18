@@ -1,56 +1,27 @@
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
-import { renderWithApp } from '@nocobase/app-testing/client';
-import { renderHook, screen, waitFor, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import metadataJson from '../../package.json' with { type: 'json' };
-import enUS from '../../client/locales/en-US.js';
-import { crmZh } from '../../client/locales/crm/index.js';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
+import type { Metadata } from '../../client/components/crm/api.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The AI's suggestions waiting on the reader are a category of the inbox's
 // To do view: listed there, counted on To do, chosen into the address and
 // decided in the detail pane; the old Waiting on me address leads there.
 
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  decisions: {} as unknown,
-  plans: [] as unknown[],
-  can: true,
-  wide: true,
-  // Whether there is a model to ask (the workspace's `assistant`).
-  assistant: true,
-  request: vi.fn(),
-}));
-
-vi.mock('@nocobase/app-plugin-authentication/client', () => ({
-  useAuthentication: () => ({
-    session: { user: { id: 'rep' } },
-    isPending: false,
-  }),
-}));
-vi.mock(
-  '@nocobase/app-plugin-authorization/client',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('@nocobase/app-plugin-authorization/client')
-    >()),
-    useCan: () => ({ can: state.can }),
-  }),
-);
+// The cards stand in for the verdict and review panels and the record's
+// pane (tested on their own: record-pages, plan-card, approval-review-card),
+// each naming the card it was opened at.
 vi.mock('../../client/components/crm/lead-evaluation.js', () => ({
   VerdictPanel: ({ entry }: { entry: { id: string } }) => (
     <p>panel {entry.id}</p>
   ),
 }));
-// The detail pane is the record's left column opened at the AI's card; here
-// it names the card it was opened at.
+// The detail pane is the record's left column opened at the AI's card.
 vi.mock('../../client/pages/crm-detail.js', () => ({
   RecordPane: ({ focus }: { focus: string }) => <p>panel {focus}</p>,
 }));
@@ -59,40 +30,6 @@ vi.mock('../../client/components/crm/approval-review.js', () => ({
     <p>review {entry.id}</p>
   ),
 }));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'rep',
-    get assistant() {
-      return state.assistant;
-    },
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [{ id: 'rep', name: '赵敏', roles: [], disabled: false }],
-    permissions: { leads: { update: { fields: '*', all: false } } },
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useRefresh: () => () => Promise.resolve(),
-    useCrmScopeKey: () => ['crm', 'rep', 'zh-CN'],
-    useMetadata: () => ({ data: metadata }),
-    useCrmText: () => ({
-      text: (key: string): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            crmZh,
-          );
-        return typeof value === 'string' ? value : key;
-      },
-      language: 'zh-CN',
-    }),
-  };
-});
-
 const { default: InboxPage } = await import('../../client/pages/inbox.js');
 const { default: DecisionsRedirect } =
   await import('../../client/pages/crm-decisions.js');
@@ -119,39 +56,62 @@ const entry = (id: string, name: string, status = 'pending') => ({
   ai: { result: { recommendation: 'follow', summary: `${name} 的建议` } },
 });
 
-beforeEach(async () => {
-  state.can = true;
-  state.wide = true;
-  state.assistant = true;
-  state.api.mockReset();
-  state.decisions = {
+// The suggestions waiting, as the decisions API counts them.
+let decisions: unknown = {};
+let plans: unknown[] = [];
+// Whether the reader holds the suggestions' page grant.
+let can = true;
+// Whether the screen is wide enough to open a suggestion beside the list.
+let wide = true;
+// Whether there is a model to ask (the workspace's `assistant`).
+let assistant = true;
+// The in-app notification plugin's own items none, what the CRM knows of
+// them nothing, and the suggestions waiting as the decisions API counts
+// them.
+const api = vi.fn((call: ApiCall): unknown => {
+  const { path } = call;
+  if (path === 'notificationInApp/unreadCount') return { data: { count: 0 } };
+  if (path === 'notificationInApp/messages') return { data: [], meta: {} };
+  if (path === 'notices') return { data: [] };
+  if (path === 'decisions') return decisions;
+  if (path === 'plans') return { data: plans, meta: { total: plans.length } };
+  return undefined;
+});
+const asked = (path: string) =>
+  api.mock.calls.filter(([call]) => call.path === path);
+
+const matchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+beforeEach(() => {
+  can = true;
+  wide = true;
+  assistant = true;
+  api.mockClear();
+  decisions = {
     data: [entry('e1', '周晓'), entry('e2', '林悦', 'accepted')],
     meta: { page: 1, pageSize: 100, total: 2, pending: 1 },
   };
-  state.api.mockImplementation(async (path: string) =>
-    path.startsWith('plans')
-      ? { data: state.plans, meta: { total: state.plans.length } }
-      : state.decisions,
-  );
-  state.plans = [];
-  window.matchMedia = ((query: string) => ({
-    matches: state.wide,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  })) as unknown as typeof window.matchMedia;
+  plans = [];
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: wide,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+});
+afterEach(() => {
+  if (matchMedia) Object.defineProperty(window, 'matchMedia', matchMedia);
+  else Reflect.deleteProperty(window, 'matchMedia');
 });
 
-const json = (body: unknown) =>
-  new Response(JSON.stringify(body), {
-    headers: { 'content-type': 'application/json' },
-  });
-
 // The in-app notification plugin's inbox page in a started application
-// (since template 2.0.0-beta.7): its own items none, what the CRM knows of
-// them nothing, and the suggestions waiting as the decisions API counts them.
+// (since template 2.0.0-beta.7), in Chinese, for 赵敏, who may update their
+// own leads.
 async function renderAt(path: string): Promise<void> {
-  await renderWithApp(
+  await renderCrm(
     <Routes>
       <Route
         path='/inbox'
@@ -167,23 +127,35 @@ async function renderAt(path: string): Promise<void> {
     {
       plugins: [notificationInApp({ inboxRoute: false, headerButton: false })],
       route: path,
-      locale: 'en-US',
-      namespace: metadataJson.name,
-      namespaces: {
-        [metadataJson.name]: { 'en-US': async () => ({ default: enUS }) },
-      },
+      locale: 'zh-CN',
+      // The plugin's page reads the application's own keys (its back link,
+      // the list feedback) through the application namespace, which the
+      // fixture renders the CRM's namespace in place of.
       strictTranslations: false,
-      fetch: (request) => {
-        const url = new URL(request.url);
-        if (url.pathname.endsWith('/unreadCount'))
-          return json({ data: { count: 0 } });
-        if (url.pathname.endsWith('/notificationInApp/messages'))
-          return json({ data: [], meta: {} });
-        if (url.pathname.endsWith('/notices')) return json({ data: [] });
-        if (url.pathname.endsWith('/decisions'))
-          return json(state.can ? state.decisions : { error: {} });
-        return json({ data: {} });
+      api,
+      metadata: {
+        assistant,
+        users: [
+          {
+            id: 'rep',
+            name: '赵敏',
+            roles: [],
+            disabled: false,
+            canApprove: false,
+          },
+        ],
+        permissions: {
+          leads: { update: { fields: '*', all: false } },
+        } as unknown as Metadata['permissions'],
       },
+      grants: can
+        ? [
+            {
+              resource: { type: 'page', id: 'crm-decisions' },
+              actions: ['access'],
+            },
+          ]
+        : [],
     },
   );
 }
@@ -198,10 +170,7 @@ describe("The inbox's AI suggestions", () => {
     // The CRM's tab over the list, named as the plugin's view (the CRM's
     // locale overrides), open, first, with the one waiting counted.
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      'AI suggestions1',
-      'Notifications',
-    ]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['AI 建议1', '通知']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     // The handled ones under those waiting, without asking; no type filter
     // to pick, no mine/team switch, no keyboard hints.
@@ -245,15 +214,15 @@ describe("The inbox's AI suggestions", () => {
     expect(screen.queryByText('panel e1')).toBeNull();
     await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
-    await userEvent.click(screen.getByRole('tab', { name: /Notifications/u }));
+    await userEvent.click(screen.getByRole('tab', { name: /通知/u }));
     await waitFor(() =>
       expect(screen.getByTestId('where').textContent).toBe('/inbox?view=all'),
     );
-    expect(screen.getByRole('tab', { name: /Notifications/u })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /通知/u })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    await userEvent.click(screen.getByRole('tab', { name: /AI suggestions/u }));
+    await userEvent.click(screen.getByRole('tab', { name: /AI 建议/u }));
     await waitFor(() =>
       expect(screen.getByTestId('where').textContent).toContain('view=todo'),
     );
@@ -264,21 +233,23 @@ describe("The inbox's AI suggestions", () => {
     await waitFor(() =>
       expect(screen.getByTestId('where').textContent).toContain('view=todo'),
     );
-    expect(
-      screen.getByRole('tab', { name: /AI suggestions/u }),
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /AI 建议/u })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('stays on a notification an address picks', async () => {
     await renderAt('/inbox?item=n1');
-    expect(
-      await screen.findByRole('tab', { name: /Notifications/u }),
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: /通知/u })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByTestId('where').textContent).toBe('/inbox?item=n1');
   });
 
   it('opens nothing by itself on a narrow screen', async () => {
-    state.wide = false;
+    wide = false;
     await renderAt('/inbox?view=todo');
     expect(await screen.findByText('周晓')).toBeTruthy();
     expect(screen.getByTestId('where').textContent).toBe('/inbox?view=todo');
@@ -287,7 +258,7 @@ describe("The inbox's AI suggestions", () => {
   // An approval's review handled says what became of it, as a lead's does:
   // here the applicant withdrew the approval, which voided the review.
   it("says an approval's review was withdrawn", async () => {
-    state.decisions = {
+    decisions = {
       data: [
         entry('e1', '周晓'),
         {
@@ -321,36 +292,37 @@ describe("The inbox's AI suggestions", () => {
   });
 
   it('shows what the AI suggested without a model to ask, as an external demo does', async () => {
-    state.assistant = false;
+    assistant = false;
     await renderAt('/inbox?view=todo');
     const item = await screen.findByText('周晓');
     expect(screen.queryByText('panel e1')).toBeNull();
     await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: /AI suggestions/u }),
-    ).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: /AI 建议/u })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     expect(await screen.findByText('林悦')).toBeTruthy();
   });
 
   it('is notifications alone without the page grant', async () => {
-    state.can = false;
+    can = false;
     await renderAt('/inbox?view=todo');
     expect(
-      await screen.findByRole('button', { name: /Mark all as read/u }),
+      await screen.findByRole('button', { name: /全部标为已读/u }),
     ).toBeTruthy();
     expect(screen.queryByText('周晓')).toBeNull();
     // Notifications alone, so no tabs.
     expect(screen.queryByRole('tab')).toBeNull();
     // The suggestions are never asked for.
-    expect(state.api.mock.calls).toEqual([]);
+    expect(asked('decisions')).toEqual([]);
   });
 
   it('opens on the notifications without the page grant', async () => {
-    state.can = false;
+    can = false;
     await renderAt('/inbox');
     expect(
-      await screen.findByRole('button', { name: /Mark all as read/u }),
+      await screen.findByRole('button', { name: /全部标为已读/u }),
     ).toBeTruthy();
     expect(screen.getByTestId('where').textContent).toBe('/inbox');
   });
@@ -368,12 +340,32 @@ describe("The inbox's AI suggestions", () => {
   it("groups the notifications as the plugin does, today's then the earlier ones, after the suggestions", async () => {
     const { useCrmInboxRegistry } =
       await import('../../client/components/crm/inbox-decisions.js');
-    const { result } = renderHook(() => useCrmInboxRegistry());
-    expect(result.current.registry.categories.map((c) => c.id)).toEqual([
-      'crm-decisions',
-      'today',
-      'info',
-    ]);
+    function Categories(): ReactElement {
+      const { registry } = useCrmInboxRegistry();
+      return (
+        <output aria-label='Categories'>
+          {registry.categories.map((c) => c.id).join(' ')}
+        </output>
+      );
+    }
+    await renderCrm(<Categories />, {
+      api,
+      locale: 'zh-CN',
+      grants: [
+        {
+          resource: { type: 'page', id: 'crm-decisions' },
+          actions: ['access'],
+        },
+      ],
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText('Categories').textContent).toContain(
+        'crm-decisions',
+      ),
+    );
+    expect(screen.getByLabelText('Categories').textContent).toBe(
+      'crm-decisions today info',
+    );
   });
 });
 
@@ -419,7 +411,7 @@ const plan = (status = 'pending') => ({
 // conversation and on the records they change, never in the inbox.
 describe('The inbox and the changes suggested in conversations', () => {
   it('lists none of them, waiting or not', async () => {
-    state.plans = [plan(), { ...plan('executed'), id: 'p2' }];
+    plans = [plan(), { ...plan('executed'), id: 'p2' }];
     await renderAt('/inbox?view=todo');
     const item = await screen.findByText('周晓');
     expect(screen.queryByText('panel e1')).toBeNull();
@@ -427,8 +419,6 @@ describe('The inbox and the changes suggested in conversations', () => {
     expect(await screen.findByText('panel e1')).toBeTruthy();
     expect(screen.queryByText('新增展会线索周晓')).toBeNull();
     // Nor are they asked for.
-    expect(
-      state.api.mock.calls.filter(([path]) => String(path).startsWith('plans')),
-    ).toEqual([]);
+    expect(asked('plans')).toEqual([]);
   });
 });

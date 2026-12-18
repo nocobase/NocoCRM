@@ -1,18 +1,11 @@
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect, it, vi } from 'vitest';
 import { ConcurrentAbortError } from '@nocobase/concurrency';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   concurrencyServiceToken,
   type ConcurrencyService,
 } from '@nocobase/app-plugin-concurrency/server';
-import { createStandaloneServer } from '../../server/standalone.js';
 import concurrency from '../../server/config/concurrency.js';
-import { register } from 'tsx/esm/api';
-
-// Application change: the CRM's seeds import its TypeScript server code
-// (see tests/logic/authorization-assignment-safety.test.ts).
-register();
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 class BusinessConsumer {
   public constructor(private readonly service: ConcurrencyService) {}
@@ -21,30 +14,7 @@ class BusinessConsumer {
   }
 }
 
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
-    // Application change: a developer's SMTP_PASSWORD (.env.local) makes the
-    // system mailer's channel, which then needs its provider; a local one
-    // that is never used here (as tests/logic/authorization-assignment-safety.test.ts).
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
-});
+const test = createStandaloneAppTest();
 
 test('explicit ttl keeps local Lock and Executor mutually exclusive until actual release', async ({
   app,

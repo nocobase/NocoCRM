@@ -1,31 +1,22 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
+import { useMetadata } from '../../client/components/crm/api.js';
 import { RecordForm } from '../../client/components/crm/form.js';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
-import { crmEn, crmZh } from '../../client/locales/crm/index.js';
+import { definitions } from '../../server/providers/crm/schema.js';
 import { csvCell, parseCsv } from '../../client/components/crm/csv.js';
-// The task form's search chips read through React Query.
-const withQueries = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={new QueryClient()}>
-    {children}
-  </QueryClientProvider>
-);
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  refresh: vi.fn(),
-  locale: 'en',
+import {
+  crmMetadata,
+  crmText,
+  renderCrm,
+  type CrmLocale,
+} from '../helpers/crm-client.js';
+
+const zh = await crmText('zh-CN');
+const state = {
+  locale: 'en-US' as CrmLocale,
   assistant: false,
   // Further people, such as an approver, for the tests that need them.
   extraUsers: [] as {
@@ -35,85 +26,81 @@ const state = vi.hoisted(() => ({
     disabled: boolean;
     canApprove: boolean;
   }[],
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useCrmScopeKey: () => ['test'],
-    useRefresh: () => state.refresh,
-    // A picker names its preset value through one record read.
-    useRecord: (entity: string, id: unknown) => ({
-      data:
-        entity && id
-          ? {
-              record: { id, name: id === 'lead-a' ? 'Lead A' : String(id) },
-              titles: {},
-              names: {},
-            }
-          : undefined,
-    }),
-    useCrmQuery: () => ({
-      data: [{ value: 'CN-11', label: 'Beijing' }],
-    }),
-    useCrmText: () => ({
-      text: (key: string): string => {
-        const value = key
-          .split('.')
-          .reduce<unknown>(
-            (node, part) => (node as Record<string, unknown>)?.[part],
-            state.locale === 'zh' ? crmZh : crmEn,
-          );
-        return typeof value === 'string' ? value : key;
-      },
-      language: state.locale === 'zh' ? 'zh-CN' : 'en-US',
-    }),
-    useMetadata: () => ({
-      data: {
-        userId: 'rep',
-        assign: false,
-        assistant: state.assistant,
-        settings: defaultSettings,
-        definitions,
-        users: [
-          {
-            id: 'rep',
-            name: 'Representative',
-            roles: ['sales-representative'],
-            disabled: false,
-            canApprove: false,
-          },
-          ...state.extraUsers,
-        ],
-        permissions: Object.fromEntries(
-          Object.keys(definitions).map((entity) => [
-            entity,
-            { create: { fields: '*' }, update: { fields: '*' } },
-          ]),
-        ),
-      },
-    }),
-  };
+  // What a save answers: the saved record, or a refusal.
+  reply: { data: { id: 'saved' } } as unknown,
+};
+// A refusal as the server sends it: a failure, or one about a field.
+const failure = () =>
+  Response.json({ error: { message: 'failed' } }, { status: 500 });
+const refusal = (field: string) =>
+  Response.json({ code: 'invalidInput', field }, { status: 400 });
+// The API as the forms ask it: a picker's preset record by id, a place's
+// subdivisions, and every save answering with the test's reply.
+const api = vi.fn((call: ApiCall): unknown => {
+  const { method, path, query } = call;
+  if (method !== 'GET') return state.reply;
+  if (path === 'workspace') return undefined;
+  if (query?.ids) {
+    const id = String(query.ids);
+    return {
+      data: [{ id, name: id === 'lead-a' ? 'Lead A' : id }],
+      meta: { total: 1, page: 1, pageSize: 1, titles: {}, names: {} },
+    };
+  }
+  return { data: [{ value: 'CN-11', label: 'Beijing' }] };
 });
-vi.mock('../../client/components/crm/common.js', () => ({
-  Loading: () => null,
-  ErrorNotice: ({ error }: { error?: unknown }) =>
-    error ? <p role='alert'>Could not save</p> : null,
-}));
+// The calls that would change a record.
+const writes = () =>
+  api.mock.calls.map(([call]) => call).filter((call) => call.method !== 'GET');
+// A form opens over a page that has read the workspace already, as its
+// defaults (the owner, the currency) come from it.
+function AfterWorkspace({ children }: { children: ReactElement }) {
+  return useMetadata().data ? children : null;
+}
+const render = async (ui: ReactElement) => {
+  const view = await renderCrm(<AfterWorkspace>{ui}</AfterWorkspace>, {
+    api,
+    // Option values without a word of the CRM's (a currency's code, a
+    // headcount band) read as themselves through their defaultValue.
+    strictTranslations: false,
+    locale: state.locale,
+    metadata: {
+      assistant: state.assistant,
+      settings: crmMetadata().settings,
+      users: [
+        {
+          id: 'rep',
+          name: 'Representative',
+          roles: ['sales-representative'],
+          disabled: false,
+          canApprove: false,
+        },
+        ...state.extraUsers,
+      ],
+      permissions: Object.fromEntries(
+        Object.keys(definitions).map((entity) => [
+          entity,
+          { create: { fields: '*' }, update: { fields: '*' } },
+        ]),
+      ) as never,
+    },
+  });
+  // The form shows once the workspace has been read.
+  await waitFor(() => expect(document.querySelector('form')).not.toBeNull());
+  return view;
+};
 beforeEach(() => {
-  state.api.mockReset();
-  state.refresh.mockReset();
-  state.locale = 'en';
+  api.mockClear();
+  state.locale = 'en-US';
   state.assistant = false;
   state.extraUsers = [];
+  state.reply = { data: { id: 'saved' } };
 });
 describe('CRM forms and file interchange', () => {
   it('lets the AI follow a new lead up at once, unless unticked', async () => {
     state.assistant = true;
-    state.api.mockResolvedValue({ data: { id: 'saved', name: 'Ada' } });
-    render(<RecordForm entity='leads' onClose={vi.fn()} />);
+    state.reply = { data: { id: 'saved', name: 'Ada' } };
+    await render(<RecordForm entity='leads' onClose={vi.fn()} />);
     const option = screen.getByRole('checkbox', {
       name: 'AI follows up at once',
     });
@@ -128,16 +115,17 @@ describe('CRM forms and file interchange', () => {
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith(
-        'leads?followUp=false',
-        'POST',
-        expect.objectContaining({ name: 'Ada' }),
-      ),
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'leads',
+        query: { followUp: 'false' },
+        json: expect.objectContaining({ name: 'Ada' }),
+      }),
     );
   });
 
-  it('offers no follow-up while the AI is off', () => {
-    render(<RecordForm entity='leads' onClose={vi.fn()} />);
+  it('offers no follow-up while the AI is off', async () => {
+    await render(<RecordForm entity='leads' onClose={vi.fn()} />);
     expect(
       screen.queryByRole('checkbox', { name: 'AI follows up at once' }),
     ).toBeNull();
@@ -146,14 +134,16 @@ describe('CRM forms and file interchange', () => {
   it('saves a lead, refreshes lists and closes', async () => {
     const onClose = vi.fn();
     const onSaved = vi.fn();
-    state.api.mockResolvedValue({ data: { id: 'saved', name: 'Ada' } });
-    render(<RecordForm entity='leads' onClose={onClose} onSaved={onSaved} />);
+    state.reply = { data: { id: 'saved', name: 'Ada' } };
+    await render(
+      <RecordForm entity='leads' onClose={onClose} onSaved={onSaved} />,
+    );
     await userEvent.type(screen.getByLabelText('Name'), 'Ada');
     // Source has no default: saving without one is refused on the client.
     await userEvent.click(
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
-    expect(state.api).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     expect(screen.getByText('This field is required')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Source' }));
     await userEvent.click(
@@ -163,27 +153,32 @@ describe('CRM forms and file interchange', () => {
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith(
-        'leads',
-        'POST',
-        expect.objectContaining({
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'leads',
+        json: expect.objectContaining({
           name: 'Ada',
           ownerId: 'rep',
           source: 'website',
         }),
-      ),
+      }),
     );
     // A new lead is new; the server sets that, the form does not ask.
-    expect(state.api.mock.calls[0][2]).not.toHaveProperty('status');
+    expect(writes()[0]?.json).not.toHaveProperty('status');
     expect(
       screen.queryByRole('combobox', { name: 'Status' }),
     ).not.toBeInTheDocument();
-    expect(state.refresh).toHaveBeenCalled();
+    // The lists refresh: the workspace is read again.
+    await waitFor(() =>
+      expect(
+        api.mock.calls.filter(([call]) => call.path === 'workspace'),
+      ).toHaveLength(2),
+    );
     expect(onClose).toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledWith({ id: 'saved', name: 'Ada' });
   });
-  it("asks an opportunity's amount as one field, its currency leading the number", () => {
-    render(<RecordForm entity='opportunities' onClose={vi.fn()} />);
+  it("asks an opportunity's amount as one field, its currency leading the number", async () => {
+    await render(<RecordForm entity='opportunities' onClose={vi.fn()} />);
     const amount = screen.getByLabelText('Amount');
     const currency = screen.getByRole('combobox', { name: 'Currency' });
     // One label, Amount; the currency sits in the same block, before it.
@@ -197,8 +192,8 @@ describe('CRM forms and file interchange', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
-  it("puts a contact's yes / no fields side by side in one cell", () => {
-    render(<RecordForm entity='contacts' onClose={vi.fn()} />);
+  it("puts a contact's yes / no fields side by side in one cell", async () => {
+    await render(<RecordForm entity='contacts' onClose={vi.fn()} />);
     const employed = screen.getByRole('checkbox', { name: /^Employed/ });
     const primary = screen.getByRole('checkbox', { name: /^Primary contact/ });
     // The grid's cell that holds the box.
@@ -212,8 +207,8 @@ describe('CRM forms and file interchange', () => {
     expect(cell(employed)).toBe(cell(primary));
   });
   // Editing keeps the whole form, a task opened from a lead keeps its lead.
-  it('keeps a lead task linked in the whole form when editing it', () => {
-    render(
+  it('keeps a lead task linked in the whole form when editing it', async () => {
+    await render(
       <RecordForm
         entity='tasks'
         id='task-a'
@@ -224,12 +219,10 @@ describe('CRM forms and file interchange', () => {
     expect(screen.getByRole('combobox', { name: 'Lead' })).toBeInTheDocument();
   });
   it('creates a task from a title and chips', async () => {
-    state.locale = 'en';
-    state.api.mockResolvedValue({ data: { id: 'saved', name: 'Call back' } });
+    state.locale = 'en-US';
+    state.reply = { data: { id: 'saved', name: 'Call back' } };
     const onClose = vi.fn();
-    render(<RecordForm entity='tasks' onClose={onClose} />, {
-      wrapper: withQueries,
-    });
+    await render(<RecordForm entity='tasks' onClose={onClose} />);
     const add = screen.getByRole('button', { name: 'Add' });
     expect(add).toBeDisabled();
     for (const chip of ['Time', 'Record', 'Participants'])
@@ -242,16 +235,16 @@ describe('CRM forms and file interchange', () => {
     });
     await userEvent.click(add);
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith(
-        'tasks',
-        'POST',
-        expect.objectContaining({
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'tasks',
+        json: expect.objectContaining({
           name: 'Call back',
           description: 'About the quote',
           // Whoever sells owns what they create.
           ownerId: 'rep',
         }),
-      ),
+      }),
     );
     expect(onClose).toHaveBeenCalled();
   });
@@ -267,9 +260,9 @@ describe('CRM forms and file interchange', () => {
         canApprove: true,
       },
     ];
-    state.api.mockResolvedValue({ data: { id: 'ap-1', name: 'Discount' } });
+    state.reply = { data: { id: 'ap-1', name: 'Discount' } };
     const run = vi.fn().mockResolvedValue(undefined);
-    render(
+    await render(
       <RecordForm
         entity='approvals'
         initial={{ opportunityId: 'deal-1' }}
@@ -277,7 +270,6 @@ describe('CRM forms and file interchange', () => {
         andThen={{ label: 'Save and submit', run }}
         onClose={vi.fn()}
       />,
-      { wrapper: withQueries },
     );
     const draft = screen.getByRole('button', { name: 'Save draft' });
     const submit = screen.getByRole('button', { name: 'Submit' });
@@ -303,27 +295,24 @@ describe('CRM forms and file interchange', () => {
     expect(submit).toBeEnabled();
     await userEvent.click(submit);
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith(
-        'approvals',
-        'POST',
-        expect.objectContaining({
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'approvals',
+        json: expect.objectContaining({
           name: '15% discount',
           topic: 'discount',
           opportunityId: 'deal-1',
           approverId: 'mgr',
         }),
-      ),
+      }),
     );
     await waitFor(() => expect(run).toHaveBeenCalled());
   });
   it('shows a task time as a date and a 24-hour time of day, with no end', async () => {
-    state.locale = 'en';
+    state.locale = 'en-US';
     const dueAt = new Date(2026, 8, 24, 14, 30).toISOString();
-    render(
+    await render(
       <RecordForm entity='tasks' initial={{ dueAt }} onClose={vi.fn()} />,
-      {
-        wrapper: withQueries,
-      },
     );
     const time = screen.getByRole('button', { name: 'Time' });
     expect(time).toHaveTextContent('2026-09-24 14:30');
@@ -341,10 +330,10 @@ describe('CRM forms and file interchange', () => {
     expect(screen.queryByLabelText('End time')).not.toBeInTheDocument();
   });
   it('renders Chinese labels and keeps a failed submission editable', async () => {
-    state.locale = 'zh';
-    state.api.mockRejectedValue(new Error('failed'));
+    state.locale = 'zh-CN';
+    state.reply = failure();
     const onClose = vi.fn();
-    render(
+    await render(
       <RecordForm
         entity='leads'
         initial={{ source: 'website' }}
@@ -358,14 +347,16 @@ describe('CRM forms and file interchange', () => {
       screen.getByRole('button', { name: '保存', exact: true }),
     );
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Could not save'),
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        zh.text('errors.serverError'),
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText('姓名')).toHaveValue('新线索');
   });
   it('opens a lead the AI captured prefilled, marking its doubts', async () => {
-    state.api.mockResolvedValue({ data: { id: 'captured' } });
-    render(
+    state.reply = { data: { id: 'captured' } };
+    await render(
       <RecordForm
         entity='leads'
         initial={{ name: 'Zhou Li', source: 'exhibition' }}
@@ -382,15 +373,18 @@ describe('CRM forms and file interchange', () => {
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
     await waitFor(() =>
-      expect(state.api).toHaveBeenCalledWith(
-        'leads',
-        'POST',
-        expect.objectContaining({ name: 'Zhou Li', source: 'exhibition' }),
-      ),
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'leads',
+        json: expect.objectContaining({
+          name: 'Zhou Li',
+          source: 'exhibition',
+        }),
+      }),
     );
   });
   it('tells an AI-filled form which required fields are still empty', async () => {
-    render(
+    await render(
       <RecordForm
         entity='leads'
         initial={{ name: 'Wang Lei' }}
@@ -408,7 +402,7 @@ describe('CRM forms and file interchange', () => {
     expect(screen.getByText('Still needed:')).toBeInTheDocument();
   });
   it('opens a new lead with the main fields, the rest behind More', async () => {
-    render(
+    await render(
       <RecordForm
         entity='leads'
         initial={{ city: 'Hangzhou' }}
@@ -423,7 +417,7 @@ describe('CRM forms and file interchange', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fewer fields' }));
     expect(screen.queryByLabelText('Website')).not.toBeInTheDocument();
   });
-  it('preserves CSV text and neutralizes spreadsheet formulas', () => {
+  it('preserves CSV text and neutralizes spreadsheet formulas', async () => {
     const values = [
       'Jane, Doe',
       'A "quoted" company',
@@ -439,7 +433,7 @@ describe('CRM forms and file interchange', () => {
 });
 describe('record form feedback, leaving and phone layout', () => {
   it('says what is missing under the field in the interface language, with no browser bubble', async () => {
-    const { container } = render(
+    const { container } = await render(
       <RecordForm entity='companies' onClose={vi.fn()} />,
     );
     const form = container.ownerDocument.querySelector('form');
@@ -453,7 +447,7 @@ describe('record form feedback, leaving and phone layout', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
-    expect(state.api).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     const name = screen.getByLabelText('Name');
     expect(name).toHaveAttribute('aria-invalid', 'true');
     expect(name).toHaveAccessibleDescription('This field is required');
@@ -463,8 +457,8 @@ describe('record form feedback, leaving and phone layout', () => {
     expect(name).not.toHaveAccessibleDescription('This field is required');
   });
   it('says it in Chinese under a Chinese interface', async () => {
-    state.locale = 'zh';
-    render(<RecordForm entity='companies' onClose={vi.fn()} />);
+    state.locale = 'zh-CN';
+    await render(<RecordForm entity='companies' onClose={vi.fn()} />);
     await userEvent.click(
       screen.getByRole('button', { name: '保存', exact: true }),
     );
@@ -473,7 +467,7 @@ describe('record form feedback, leaving and phone layout', () => {
     );
   });
   it('checks an email address and shows a refusal about a field under it', async () => {
-    render(
+    await render(
       <RecordForm
         entity='contacts'
         initial={{ name: 'Ada', companyId: 'co-1' }}
@@ -485,12 +479,12 @@ describe('record form feedback, leaving and phone layout', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
-    expect(state.api).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     expect(email).toHaveAccessibleDescription('Enter a valid email address');
     await userEvent.clear(email);
     await userEvent.type(email, 'ada@example.com');
     // A refusal shaped as the server's, naming the field it is about.
-    state.api.mockRejectedValue({ code: 'invalidInput', field: 'phone' });
+    state.reply = refusal('phone');
     await userEvent.click(
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
@@ -503,7 +497,7 @@ describe('record form feedback, leaving and phone layout', () => {
   });
   it('asks before Esc or Cancel throws input away, and keeps it on "Keep editing"', async () => {
     const onClose = vi.fn();
-    render(<RecordForm entity='companies' onClose={onClose} />);
+    await render(<RecordForm entity='companies' onClose={onClose} />);
     await userEvent.type(screen.getByLabelText('Name'), 'Acme');
     await userEvent.keyboard('{Escape}');
     expect(
@@ -523,7 +517,7 @@ describe('record form feedback, leaving and phone layout', () => {
   });
   it('closes an untouched form, or one changed back, without asking', async () => {
     const onClose = vi.fn();
-    render(<RecordForm entity='companies' onClose={onClose} />);
+    await render(<RecordForm entity='companies' onClose={onClose} />);
     await userEvent.type(screen.getByLabelText('Name'), 'A');
     await userEvent.clear(screen.getByLabelText('Name'));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -532,9 +526,7 @@ describe('record form feedback, leaving and phone layout', () => {
   });
   it('asks before a new task with a title is closed', async () => {
     const onClose = vi.fn();
-    render(<RecordForm entity='tasks' onClose={onClose} />, {
-      wrapper: withQueries,
-    });
+    await render(<RecordForm entity='tasks' onClose={onClose} />);
     await userEvent.type(screen.getByLabelText('Title'), 'Call back');
     await userEvent.keyboard('{Escape}');
     expect(
@@ -542,8 +534,8 @@ describe('record form feedback, leaving and phone layout', () => {
     ).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
-  it('keeps Save in a bar outside the scrolling fields', () => {
-    render(<RecordForm entity='companies' onClose={vi.fn()} />);
+  it('keeps Save in a bar outside the scrolling fields', async () => {
+    await render(<RecordForm entity='companies' onClose={vi.fn()} />);
     expect(screen.getByLabelText('Name').closest('.overflow-y-auto')).not.toBe(
       null,
     );
@@ -556,7 +548,7 @@ describe('record form feedback, leaving and phone layout', () => {
 });
 describe('record form review fixes', () => {
   it('refuses a number the field cannot read instead of saving it empty', async () => {
-    render(
+    await render(
       <RecordForm
         entity='companies'
         initial={{ name: 'Acme', source: 'website' }}
@@ -572,12 +564,12 @@ describe('record form review fixes', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Save', exact: true }),
     );
-    expect(state.api).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     expect(revenue).toHaveAccessibleDescription('Enter a number');
     expect(revenue).toHaveFocus();
   });
   it('focuses a picker left empty and ties its message to it', async () => {
-    render(
+    await render(
       <RecordForm
         entity='companies'
         initial={{ name: 'Acme' }}
@@ -604,13 +596,15 @@ describe('record form review fixes', () => {
         AI
       </button>
     );
-    const { unmount } = render(
+    const { unmount } = await render(
       <RecordForm entity='companies' tabs={tabs} onClose={vi.fn()} />,
     );
     await userEvent.click(screen.getByRole('button', { name: 'AI' }));
     expect(onSwitch).toHaveBeenCalledTimes(1);
     unmount();
-    render(<RecordForm entity='companies' tabs={tabs} onClose={vi.fn()} />);
+    await render(
+      <RecordForm entity='companies' tabs={tabs} onClose={vi.fn()} />,
+    );
     await userEvent.type(screen.getByLabelText('Name'), 'Acme');
     await userEvent.click(screen.getByRole('button', { name: 'AI' }));
     await userEvent.click(
@@ -627,7 +621,7 @@ describe('record form review fixes', () => {
   it('counts an unticked AI follow-up as a change', async () => {
     state.assistant = true;
     const onClose = vi.fn();
-    render(<RecordForm entity='opportunities' onClose={onClose} />);
+    await render(<RecordForm entity='opportunities' onClose={onClose} />);
     await userEvent.click(
       screen.getByRole('checkbox', {
         name: 'AI follows up the opportunity at once',
@@ -640,26 +634,23 @@ describe('record form review fixes', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
   it('says under the quick task what is missing or refused', async () => {
-    render(
+    await render(
       <RecordForm
         entity='tasks'
         initial={{ ownerId: null }}
         onClose={vi.fn()}
       />,
-      { wrapper: withQueries },
     );
     await userEvent.type(screen.getByLabelText('Title'), 'Call back');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(state.api).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
     expect(
       screen.getByText('Owner: This field is required'),
     ).toBeInTheDocument();
   });
   it('shows a refusal of a quick task field under the chips', async () => {
-    state.api.mockRejectedValue({ code: 'invalidInput', field: 'dueAt' });
-    render(<RecordForm entity='tasks' onClose={vi.fn()} />, {
-      wrapper: withQueries,
-    });
+    state.reply = refusal('dueAt');
+    await render(<RecordForm entity='tasks' onClose={vi.fn()} />);
     await userEvent.type(screen.getByLabelText('Title'), 'Call back');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(
@@ -675,7 +666,7 @@ describe('record form review fixes', () => {
       ownerId: 'rep',
       source: 'website',
     };
-    const { unmount } = render(
+    const { unmount } = await render(
       <RecordForm
         entity='companies'
         id='co-1'
@@ -686,7 +677,7 @@ describe('record form review fixes', () => {
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
     unmount();
-    render(
+    await render(
       <RecordForm
         entity='companies'
         id='co-1'

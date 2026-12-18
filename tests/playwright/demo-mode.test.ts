@@ -150,6 +150,8 @@ test('plugin settings remain readable in English and on a narrow dark screen', a
   );
   expect(login.status()).toBe(200);
   await setDemoLocale(context.request, origin!, 'en-US');
+  // The CRM's colour scheme is the browser's own (client/theme/), unlike the
+  // language, which the visitor's preferences on the server decide.
   await context.addInitScript(() =>
     localStorage.setItem('nocobase:main:theme:color-scheme', 'dark'),
   );

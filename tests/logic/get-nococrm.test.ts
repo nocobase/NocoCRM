@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error The bundler is a plain ES module without types.
@@ -100,6 +101,32 @@ ${bundle()}`,
     );
     expect([...read].sort()).toEqual([...written].sort());
   });
+
+  it.each([
+    [0, 'Stopped and removed the containers of nococrm', 'Could not stop'],
+    [1, 'Could not stop the containers of nococrm.', 'Stopped and removed'],
+  ])(
+    'reports what --uninstall did when docker compose down exits %i',
+    (exitCode, reported, notReported) => {
+      const home = mkdtempSync(path.join(tmpdir(), 'nococrm-uninstall-'));
+      try {
+        writeFileSync(path.join(home, 'compose.yml'), '');
+        const result = spawnSync('sh', ['-s', '--', '--uninstall'], {
+          input: `docker() { case "$1" in compose) return ${exitCode} ;; *) return 0 ;; esac; }
+${bundle()}`,
+          encoding: 'utf8',
+          env: { ...process.env, NO_COLOR: '1', NOCOCRM_HOME: home },
+        });
+        const output = result.stdout + result.stderr;
+        expect(result.status).toBe(0);
+        expect(output).toContain(reported);
+        expect(output).not.toContain(notReported);
+        expect(output).toContain('The settings and the data are kept');
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('prints its help and refuses options it does not know', () => {
     const help = run('--help');

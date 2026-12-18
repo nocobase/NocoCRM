@@ -1,18 +1,16 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { register } from 'tsx/esm/api';
 import { expect, vi } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
-import { createStandaloneServer } from '../../server/standalone.js';
 import { crmToken } from '../../server/providers/crm/index.js';
 import { definitions, entities } from '../../server/providers/crm/schema.js';
 import { objectNames } from '../../server/routes/schemas/records.js';
 import { seedPerformanceData } from '../../server/test-data/perf/seed.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 // Only replace the sizes, before the startup provider loads the generators.
 // Keep all four approval states and cross the 250-row insert boundary.
@@ -34,13 +32,10 @@ vi.mock(import('../../server/test-data/perf/volumes.js'), async (original) => {
       };
 });
 
-register();
-
 const origin = 'http://127.0.0.1:13999';
 const password = randomUUID();
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
+const test = createStandaloneAppTest({
+  persistent: true,
   config: {
     app: {
       publicOrigin: origin,

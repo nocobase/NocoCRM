@@ -1,100 +1,99 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { HistoryFeed } from '../../client/components/crm/timeline/history-feed.js';
+import { crmText, renderCrm } from '../helpers/crm-client.js';
 
 // A record's timeline sent to an entry not on its first page
 // (HistoryFeed in client/pages/crm-detail.tsx) reads the next pages until
 // the entry arrives; a page that fails stops it there, with the way to try
 // again, rather than asking again and again.
 
-const state = vi.hoisted(() => ({ api: vi.fn() }));
+const { text } = await crmText();
 
-// The paging hook asks through the application's API client.
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  useService: () => ({
-    request: (input: { path: string }) => state.api(input.path),
-    // The signed-in user, for the query scope.
-    useSession: {
-      subscribe: () => () => undefined,
-      get: () => ({ data: { user: { id: 'rep' } } }),
-    },
-  }),
-}));
-vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useCan: () => ({ can: true, isPending: false, error: undefined }),
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'rep',
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [],
-    permissions: {},
-  };
+// Whether the timeline's later pages can be read; the second page holds
+// the entry asked for.
+let historyUp = false;
+const api = vi.fn((call: ApiCall): unknown => {
+  if (call.method !== 'GET' || call.path !== 'leads/l1/history')
+    return undefined;
+  if (!historyUp)
+    return Response.json({ error: { message: 'offline' } }, { status: 503 });
   return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useRefresh: () => () => Promise.resolve(),
-    useCrmScopeKey: () => ['crm', 'rep', 'en-US'],
-    useMetadata: () => ({ data: metadata }),
-    useCrmText: () => ({
-      text: (key: string) => key,
-      language: 'en-US',
-    }),
+    data: Array.from({ length: 29 }, (_, index) => ({
+      id: `h${String(index + 2)}`,
+      action: 'create',
+      createdAt: '2026-11-01T00:00:00.000Z',
+    })),
+    meta: { page: 2 },
   };
 });
 
-const { HistoryFeed } =
-  await import('../../client/components/crm/timeline/history-feed.js');
+beforeEach(() => {
+  historyUp = false;
+  api.mockClear();
+});
 
 describe('a timeline sent to an entry further down', () => {
   it('stops at a page that failed, offering to try again', async () => {
-    state.api.mockRejectedValue(new Error('offline'));
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <HistoryFeed
-            entity='leads'
-            id='l1'
-            record={{ id: 'l1', name: 'Zhou Wei' }}
-            initial={{
-              data: [
-                {
-                  id: 'h1',
-                  action: 'create',
-                  createdAt: '2026-12-01T00:00:00.000Z',
-                },
-              ],
-              total: 30,
-            }}
-            names={{}}
-            focusId='h25'
-          />
-        </MemoryRouter>
-      </QueryClientProvider>,
+    // What bringing the entry into view measures, which jsdom lacks; taken
+    // back after the test.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
     );
-    expect(
-      (await screen.findAllByRole('alert')).some((node) =>
-        node.textContent?.includes('loadMoreFailed'),
-      ),
-    ).toBe(true);
-    // Given time to ask again by itself, it does not.
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    document.elementFromPoint = () => null;
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    });
+    await renderCrm(
+      <HistoryFeed
+        entity='leads'
+        id='l1'
+        record={{ id: 'l1', name: 'Zhou Wei' }}
+        initial={{
+          data: [
+            {
+              id: 'h1',
+              action: 'create',
+              createdAt: '2026-12-01T00:00:00.000Z',
+            },
+          ],
+          total: 30,
+        }}
+        names={{}}
+        focusId='h25'
+      />,
+      // An entry's action is worded only where it has its own words
+      // (events.<action>), read with a default otherwise.
+      { api, strictTranslations: false },
+    );
     const pages = (): number =>
-      state.api.mock.calls.filter(([path]) =>
-        String(path).startsWith('leads/l1/history?'),
-      ).length;
-    await waitFor(() => expect(pages()).toBe(1));
+      api.mock.calls.filter(([call]) => call.path === 'leads/l1/history')
+        .length;
+    // Stopped at the failed page with the way to try again, having asked
+    // for it once.
+    const retry = await screen.findByRole('button', {
+      name: text('globalSearch.retry'),
+    });
+    expect(retry.closest('[role="alert"]')?.textContent).toContain(
+      text('loadMoreFailed'),
+    );
+    expect(pages()).toBe(1);
+    // Tried again once the page can be read: the entry asked for arrives.
+    historyUp = true;
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(document.getElementById('feed-h25')).not.toBeNull(),
+    );
+    expect(pages()).toBe(2);
+    expect(
+      screen.queryByRole('button', { name: text('globalSearch.retry') }),
+    ).toBe(null);
   });
 });

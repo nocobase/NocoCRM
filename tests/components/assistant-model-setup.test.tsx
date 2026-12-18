@@ -1,7 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { crmEn } from '../../client/locales/crm/index.js';
+import { crmMetadata, crmText, renderCrm } from '../helpers/crm-client.js';
 
 // The models the assistant's conversations may answer with, on its page
 // (client/components/crm/assistant-model-setup.tsx): every model while
@@ -9,37 +11,37 @@ import { crmEn } from '../../client/locales/crm/index.js';
 // the company's ask box at the bottom of pages (assistantDock), saved
 // through the settings route only once switched.
 
-function english(key: string, options?: Record<string, unknown>): string {
-  let value: unknown = crmEn;
-  for (const part of key.split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  if (typeof value !== 'string') return key;
-  return value.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
-    String(options?.[name] ?? ''),
-  );
-}
+const { text: english } = await crmText();
 
-const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  setting: {
-    models: [] as string[],
-    defaultModel: null as string | null,
-    offered: [] as string[],
-  },
-  dock: true,
-}));
+// The company's choice saved before, and its ask box's switch.
+let setting = {
+  models: [] as string[],
+  defaultModel: null as string | null,
+  offered: [] as string[],
+};
+let dock = true;
+const api = vi.fn((call: ApiCall): unknown => {
+  if (call.method === 'GET' && call.path === 'aiAgents/assistant/models')
+    return { data: setting };
+  if (call.method === 'PUT') return { data: call.json };
+  return undefined;
+});
+// The writes sent, as method, path and body.
+const writes = () =>
+  api.mock.calls
+    .map(([call]) => call)
+    .filter((call) => call.method !== 'GET')
+    .map(({ method, path, json }) => [path, method, json]);
+const render = (ui: ReactElement) =>
+  renderCrm(ui, {
+    api,
+    metadata: {
+      settings: { ...crmMetadata().settings, assistantDock: dock },
+    },
+  });
 
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmText: () => ({ text: english, language: 'en-US' }),
-  useCrmQuery: () => ({ data: state.setting, isFetching: false }),
-  useMetadata: () => ({ data: { settings: { assistantDock: state.dock } } }),
-  useCrmApi: () => state.api,
-  useRefresh: () => () => Promise.resolve(),
-}));
-
+// The chat models the Agents plugin's model services offer, which this
+// test does not register the plugin for.
 vi.mock(
   '../../client/components/crm/agent-chat/ask.js',
   async (importOriginal) => ({
@@ -67,16 +69,17 @@ const { AssistantModelSetup } =
   await import('../../client/components/crm/assistant-model-setup.js');
 
 beforeEach(() => {
-  state.api.mockReset();
-  state.api.mockResolvedValue({});
-  state.setting = { models: [], defaultModel: null, offered: [] };
-  state.dock = true;
+  api.mockClear();
+  setting = { models: [], defaultModel: null, offered: [] };
+  dock = true;
 });
 
-it('offers every model while none is picked, the first the automatic default', () => {
-  render(<AssistantModelSetup />);
+it('offers every model while none is picked, the first the automatic default', async () => {
+  await render(<AssistantModelSetup />);
   expect(
-    screen.getByRole('combobox', { name: english('agents.setup.chatModels') }),
+    await screen.findByRole('combobox', {
+      name: english('agents.setup.chatModels'),
+    }),
   ).toHaveAttribute('placeholder', english('agents.setup.allModels'));
   expect(
     screen.getByRole('combobox', { name: english('agents.setup.startModel') }),
@@ -90,9 +93,11 @@ it('offers every model while none is picked, the first the automatic default', (
 
 it('saves the models picked and the default among them', async () => {
   const user = userEvent.setup();
-  render(<AssistantModelSetup />);
+  await render(<AssistantModelSetup />);
   await user.click(
-    screen.getByRole('combobox', { name: english('agents.setup.chatModels') }),
+    await screen.findByRole('combobox', {
+      name: english('agents.setup.chatModels'),
+    }),
   );
   await user.click(
     await screen.findByRole('option', { name: /Ollama Cloud · GLM 5\.4/ }),
@@ -106,22 +111,31 @@ it('saves the models picked and the default among them', async () => {
   );
   await user.click(screen.getByRole('button', { name: english('save') }));
   await waitFor(() =>
-    expect(state.api).toHaveBeenCalledWith('aiAgents/assistant/models', 'PUT', {
-      models: ['ollama-cloud/glm-5.4'],
-      defaultModel: 'ollama-cloud/glm-5.4',
-    }),
+    expect(writes()).toContainEqual([
+      'aiAgents/assistant/models',
+      'PUT',
+      {
+        models: ['ollama-cloud/glm-5.4'],
+        defaultModel: 'ollama-cloud/glm-5.4',
+      },
+    ]),
   );
 });
 
 it('lets a default outside those picked go back to automatic', async () => {
   // Saved: both picked, DeepSeek the default.
-  state.setting = {
+  setting = {
     models: ['deepseek/deepseek-flash', 'ollama-cloud/glm-5.4'],
     defaultModel: 'deepseek/deepseek-flash',
     offered: ['deepseek/deepseek-flash', 'ollama-cloud/glm-5.4'],
   };
   const user = userEvent.setup();
-  render(<AssistantModelSetup />);
+  await render(<AssistantModelSetup />);
+  await waitFor(() =>
+    expect(document.querySelectorAll('[data-slot=combobox-chip]')).toHaveLength(
+      2,
+    ),
+  );
   // DeepSeek taken out of those picked, by its chip's remove button.
   const chip = [
     ...document.querySelectorAll<HTMLElement>('[data-slot=combobox-chip]'),
@@ -129,35 +143,40 @@ it('lets a default outside those picked go back to automatic', async () => {
   await user.click(within(chip!).getByRole('button'));
   await user.click(screen.getByRole('button', { name: english('save') }));
   await waitFor(() =>
-    expect(state.api).toHaveBeenCalledWith('aiAgents/assistant/models', 'PUT', {
-      models: ['ollama-cloud/glm-5.4'],
-      defaultModel: null,
-    }),
+    expect(writes()).toContainEqual([
+      'aiAgents/assistant/models',
+      'PUT',
+      { models: ['ollama-cloud/glm-5.4'], defaultModel: null },
+    ]),
   );
 });
 
 it('switches the ask box at the bottom of pages off alone', async () => {
   const user = userEvent.setup();
-  render(<AssistantModelSetup />);
-  const dock = screen.getByRole('switch', {
+  await render(<AssistantModelSetup />);
+  const dockSwitch = await screen.findByRole('switch', {
     name: english('fields.assistantDock'),
   });
-  expect(dock).toBeChecked();
-  await user.click(dock);
+  expect(dockSwitch).toBeChecked();
+  await user.click(dockSwitch);
   await user.click(screen.getByRole('button', { name: english('save') }));
   await waitFor(() =>
-    expect(state.api).toHaveBeenCalledWith('systemSettings', 'PUT', {
-      assistantDock: false,
-    }),
+    expect(writes()).toContainEqual([
+      'systemSettings',
+      'PUT',
+      { assistantDock: false },
+    ]),
   );
   // The models, unchanged, are not sent.
-  expect(state.api).toHaveBeenCalledTimes(1);
+  expect(writes()).toHaveLength(1);
 });
 
-it('shows the ask box off as the company switched it', () => {
-  state.dock = false;
-  render(<AssistantModelSetup />);
+it('shows the ask box off as the company switched it', async () => {
+  dock = false;
+  await render(<AssistantModelSetup />);
   expect(
-    screen.getByRole('switch', { name: english('fields.assistantDock') }),
+    await screen.findByRole('switch', {
+      name: english('fields.assistantDock'),
+    }),
   ).not.toBeChecked();
 });

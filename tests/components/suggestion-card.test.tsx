@@ -1,27 +1,23 @@
-import { render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { crmZh } from '../../client/locales/crm/index.js';
+import type { ApiCall } from '@nocobase/app-testing/client';
+import { act, screen } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // An AI agent's suggestion in a conversation is its own card, the one the
 // record's timeline and the inbox show; a card replaced since says so.
 
-const state = vi.hoisted(() => ({
-  data: {} as Record<string, unknown>,
-  // Each query's poll, by its path.
-  polls: {} as Record<string, ((data: unknown) => number | false) | undefined>,
-}));
-
+// The cards' panels stand in for the verdict, review and preparation
+// panels (tested on their own): each says which entry it draws, and the
+// verdict's remembers the one it was first drawn for, as its own state
+// does, to show when a card is drawn afresh.
 vi.mock('../../client/components/crm/lead-evaluation.js', () => ({
-  // Remembers the card it was first drawn for, as a panel's own state does.
   VerdictPanel: ({
     entry,
     heading,
   }: {
     entry: { id: string };
-    heading: React.ReactNode;
+    heading: ReactNode;
   }) => {
     // oxlint-disable-next-line react/hook-use-state -- Keep the first value.
     const [first] = useState(entry.id);
@@ -42,63 +38,33 @@ vi.mock('../../client/components/crm/approval-review.js', () => ({
 vi.mock('../../client/components/crm/task-preparation.js', () => ({
   PrepPanel: ({ entry }: { entry: { id: string } }) => <p>prep {entry.id}</p>,
 }));
-vi.mock('../../client/components/crm/common.js', () => ({
-  RecordLink: ({ record }: { record: { name: string } }) => (
-    <a href='#record'>{record.name}</a>
-  ),
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const lookup = (key: string): unknown =>
-    key
-      .split('.')
-      .reduce<unknown>(
-        (node, part) => (node as Record<string, unknown>)?.[part],
-        crmZh,
-      );
-  const text = (key: string, options: Record<string, unknown> = {}): string => {
-    const value = lookup(key);
-    return typeof value === 'string'
-      ? value.replace(/\{\{(\w+)\}\}/gu, (_, name: string) =>
-          String(options[name] ?? ''),
-        )
-      : key;
-  };
-  return {
-    ...actual,
-    useCrmText: () => ({ text, language: 'zh-CN' }),
-    useCrmQuery: (
-      path: string,
-      _enabled?: boolean,
-      options: { refetchInterval?: (data: unknown) => number | false } = {},
-    ) => {
-      state.polls[path] = options.refetchInterval;
-      return { isLoading: false, data: state.data[path] };
-    },
-  };
-});
 
 const { SuggestionCard } =
   await import('../../client/components/crm/agent-chat/suggestion-card.js');
 
-function renderCard(node: React.ReactNode): void {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>{node}</MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
+// What GET answers, by path.
+let data: Record<string, unknown> = {};
+const api = vi.fn((call: ApiCall): unknown =>
+  call.method === 'GET' && call.path in data
+    ? { data: data[call.path] }
+    : undefined,
+);
+const reads = (path: string) =>
+  api.mock.calls.filter(([call]) => call.path === path).length;
 
-const entry = (id: string, revises?: string) => ({
+const renderCard = (node: ReactNode) =>
+  renderCrm(<>{node}</>, { api, locale: 'zh-CN' });
+
+const entry = (id: string, revises?: string, status = 'pending') => ({
   id,
-  status: 'pending',
+  status,
   createdAt: '2026-10-16T06:00:00.000Z',
   ai: revises ? { revises } : {},
 });
 
 beforeEach(() => {
-  state.data = {
+  api.mockClear();
+  data = {
     'leads/lead-1': {
       record: { id: 'lead-1', name: '杜楠', company: '振华重工' },
       permissions: { edit: true, delete: false, approve: false },
@@ -109,66 +75,65 @@ beforeEach(() => {
     },
   };
 });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('a suggestion in a conversation', () => {
-  it("is the record's own card, named as its record is everywhere", () => {
-    state.data['leads/lead-1/evaluations/latest'] = entry('e1');
-    renderCard(
+  it("is the record's own card, named as its record is everywhere", async () => {
+    data['leads/lead-1/evaluations/latest'] = entry('e1');
+    await renderCard(
       <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />,
     );
-    expect(screen.getByText('verdict e1')).toBeTruthy();
+    expect(await screen.findByText('verdict e1')).toBeTruthy();
     // Named as a lead is everywhere: the person and the company.
     expect(screen.getByRole('link', { name: '杜楠 / 振华重工' })).toBeTruthy();
   });
 
-  it('stays shown once redone, and says when it was replaced otherwise', () => {
-    state.data['leads/lead-1/evaluations/latest'] = entry('e2', 'e1');
-    renderCard(
+  it('stays shown once redone, and says when it was replaced otherwise', async () => {
+    data['leads/lead-1/evaluations/latest'] = entry('e2', 'e1');
+    await renderCard(
       <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />,
     );
-    expect(screen.getByText('verdict e2')).toBeTruthy();
+    expect(await screen.findByText('verdict e2')).toBeTruthy();
   });
 
-  it('says a card replaced since by another is no longer the one', () => {
-    state.data['leads/lead-1/evaluations/latest'] = entry('e3');
-    renderCard(
+  it('says a card replaced since by another is no longer the one', async () => {
+    data['leads/lead-1/evaluations/latest'] = entry('e3');
+    await renderCard(
       <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />,
     );
-    expect(screen.getByText(/这条建议已被新的建议替换/u)).toBeTruthy();
+    expect(await screen.findByText(/这条建议已被新的建议替换/u)).toBeTruthy();
   });
 
   // Asked for or redone here, the card is read again while the AI works,
   // and the one that replaces it is drawn afresh.
-  it('is read again while the AI works, and drawn afresh once redone', () => {
+  it('is read again while the AI works, and drawn afresh once redone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const path = 'leads/lead-1/evaluations/latest';
-    state.data[path] = entry('e1');
-    const card = (
-      <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />
+    data[path] = entry('e1', undefined, 'running');
+    await renderCard(
+      <SuggestionCard entity='leads' recordId='lead-1' entryId='e1' />,
     );
-    const view = render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>{card}</MemoryRouter>
-      </QueryClientProvider>,
-    );
-    const poll = state.polls[path];
-    expect(poll?.({ status: 'running' })).toBe(4000);
-    expect(poll?.({ status: 'pending' })).toBe(false);
-    expect(screen.getByText('drawn for e1')).toBeTruthy();
-    state.data[path] = entry('e2', 'e1');
-    view.rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>{card}</MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByText('verdict e2')).toBeTruthy();
+    expect(await screen.findByText('drawn for e1')).toBeTruthy();
+    expect(reads(path)).toBe(1);
+    // Running: read again four seconds on, finding the card that replaces
+    // it, which is drawn afresh.
+    data[path] = entry('e2', 'e1');
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(await screen.findByText('verdict e2')).toBeTruthy();
     expect(screen.getByText('drawn for e2')).toBeTruthy();
+    expect(reads(path)).toBe(2);
+    // Waiting on the person: not read again.
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(reads(path)).toBe(2);
   });
 
-  it("shows an approval's review as its approver's card", () => {
-    state.data['approvals/ap-1/reviews/latest'] = entry('r1');
-    renderCard(
+  it("shows an approval's review as its approver's card", async () => {
+    data['approvals/ap-1/reviews/latest'] = entry('r1');
+    await renderCard(
       <SuggestionCard entity='approvals' recordId='ap-1' entryId='r1' />,
     );
-    expect(screen.getByText('review r1')).toBeTruthy();
+    expect(await screen.findByText('review r1')).toBeTruthy();
   });
 });

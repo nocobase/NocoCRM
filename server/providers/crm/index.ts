@@ -458,11 +458,22 @@ export default class CrmProvider extends ServiceProvider<Application> {
           const pass = await sweepSearchAnswers(
             service,
             this.app.container.resolve(agentsToken).conversations,
+            new Date(),
+            (error, conversationId) => {
+              if (this.app.container.has(loggingToken))
+                this.app.container
+                  .resolve(loggingToken)
+                  .getLogger('crm-search-answers')
+                  .warn(
+                    { err: error, conversationId },
+                    'search answer not swept',
+                  );
+            },
           );
           return {
             state: 'completed',
             outcome: 'succeeded',
-            result: { deleted: pass.deleted },
+            result: { deleted: pass.deleted, failed: pass.failed },
           };
         },
       });

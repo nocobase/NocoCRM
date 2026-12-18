@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { register } from 'tsx/esm/api';
 import { expect, vi } from 'vitest';
 import {
   agentsToken,
@@ -11,18 +10,11 @@ import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
-import { createAppTest } from '@nocobase/app-testing/server';
 import { demoServices } from '../../server/routes/demo-services.js';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-// CRM seeds import TypeScript modules with .js specifiers.
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
+const test = createStandaloneAppTest({
   config: {
-    app: { publicOrigin: 'http://localhost' },
     secrets: { keys: [{ version: 1, key: 'a'.repeat(64) }] },
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
   },

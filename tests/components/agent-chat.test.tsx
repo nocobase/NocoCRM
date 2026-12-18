@@ -1,34 +1,20 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiClientError } from '@nocobase/app-client';
-import { I18nRuntime } from '@nocobase/i18n';
-import { I18nProvider } from '@nocobase/i18n/client';
+import type { ApiCall } from '@nocobase/app-testing/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import locales from '../../client/locales/index.js';
 import { chatFake } from '../setup/agent-chat-fake.js';
-import { crmZh } from '../../client/locales/crm/index.js';
-import {
-  definitions,
-  defaultSettings,
-} from '../../server/providers/crm/schema.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The conversations with the assistant (the Agents plugin's native chat with
 // the CRM's scope): the list beside the one open, a new one, the composer's
 // keys, and the plans the assistant proposed placed among its messages.
 
 const state = vi.hoisted(() => ({
-  api: vi.fn(),
-  root: false,
   send: vi.fn(),
   archive: vi.fn(),
   agents: [] as unknown[],
@@ -44,6 +30,8 @@ const state = vi.hoisted(() => ({
   assistant: true,
 }));
 
+// The Agents plugin's chat is not registered here: its hooks answer from
+// `state` and the shared stand-in (tests/setup/agent-chat-fake.ts).
 vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => {
   const actual =
     await importOriginal<
@@ -137,61 +125,38 @@ vi.mock('@nocobase/app-plugin-agents/client/chat', async (importOriginal) => {
   };
 });
 
-vi.mock(
-  '@nocobase/app-plugin-authorization/client',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('@nocobase/app-plugin-authorization/client')
-    >()),
-    useCan: () => ({ can: state.root }),
-  }),
+// The CRM's API: the plans of the conversations; the workspace from the
+// fixture's metadata below.
+const api = vi.fn(({ method, path }: ApiCall) =>
+  method === 'GET' && path === 'plans'
+    ? { data: state.plans, meta: { total: state.plans.length } }
+    : undefined,
 );
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  useToaster: () => ({ show: vi.fn(), close: vi.fn() }),
-}));
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../../client/components/crm/api.js')>();
-  const metadata = {
-    userId: 'root',
-    settings: { ...defaultSettings, timeZone: 'Asia/Shanghai' },
-    definitions,
-    users: [{ id: 'root', name: 'Root', roles: [], disabled: false }],
-    permissions: {},
-  };
-  const lookup = (key: string): unknown =>
-    key
-      .split('.')
-      .reduce<unknown>(
-        (node, part) => (node as Record<string, unknown>)?.[part],
-        crmZh,
-      );
-  const text = (key: string, options: Record<string, unknown> = {}): string => {
-    const value =
-      'count' in options
-        ? (lookup(`${key}_other`) ?? lookup(key))
-        : lookup(key);
-    if (typeof value !== 'string') return key;
-    return value.replace(/\{\{(\w+)\}\}/gu, (_, name: string) =>
-      String(options[name] ?? ''),
-    );
-  };
-  return {
-    ...actual,
-    useCrmApi: () => state.api,
-    useCrmScopeKey: () => ['crm', 'root', 'zh-CN'],
-    useMetadata: () => ({
-      data: {
-        ...metadata,
-        assistant: state.assistant,
-        assistantModels: state.assistantModels,
-      },
-      isLoading: false,
-    }),
-    useCrmText: () => ({ text, language: 'zh-CN' }),
-  };
+const root = { id: 'root', name: 'Root' };
+const metadata = () => ({
+  userId: 'root',
+  users: [
+    {
+      id: 'root',
+      name: 'Root',
+      roles: [],
+      disabled: false,
+      canApprove: false,
+    },
+  ],
+  assistant: state.assistant,
+  // Not switched off by an administrator.
+  chat: state.assistant,
+  assistantModels: state.assistantModels,
 });
+const crm = (ui: ReactElement, route = '/') =>
+  renderCrm(ui, {
+    api,
+    route,
+    locale: 'zh-CN',
+    user: root,
+    metadata: metadata(),
+  });
 
 const { default: AgentChatPage } =
   await import('../../client/pages/crm-agent-chat/index.js');
@@ -259,8 +224,9 @@ function Where(): ReactElement {
   );
 }
 
-let runtime: I18nRuntime;
-beforeEach(async () => {
+const matchMedia = window.matchMedia;
+beforeEach(() => {
+  chatFake.reset();
   state.agents = [agent];
   state.assistantModels = undefined;
   state.assistant = true;
@@ -271,70 +237,61 @@ beforeEach(async () => {
   state.plans = [];
   state.send.mockReset();
   state.archive.mockReset();
-  state.api.mockReset();
-  state.api.mockImplementation(async (path: string) =>
-    path.startsWith('plans')
-      ? { data: state.plans, meta: { total: state.plans.length } }
-      : { data: {} },
-  );
+  api.mockClear();
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia;
-  runtime = new I18nRuntime({
-    defaultLocale: 'en-US',
-    locales: ['en-US', 'zh-CN'],
-    applicationNamespace: 'test-app',
-  });
-  runtime.registerApplicationNamespace('test-app', locales);
-  await runtime.init('en-US');
+});
+afterEach(() => {
+  window.matchMedia = matchMedia;
+  chatFake.reset();
 });
 
+const page = () => (
+  <Routes>
+    <Route
+      path='/agent-chat'
+      element={
+        <>
+          <AgentChatPage />
+          <Where />
+        </>
+      }
+    >
+      <Route path=':conversationId' element={null} />
+    </Route>
+    <Route path='/' element={<p>Overview page</p>} />
+  </Routes>
+);
 // Rendered again with the same router and cache, as the page is when the
-// chat's hooks answer anew.
-function renderAt(path: string): { rerender: () => void } {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+// chat's hooks answer anew; ready once the workspace is read and the page
+// shows its heading or composer.
+async function renderAt(path: string): Promise<{ rerender: () => void }> {
+  const result = await crm(page(), path);
+  await waitFor(() => {
+    expect(api).toHaveBeenCalledWith({ method: 'GET', path: 'workspace' });
+    expect(
+      screen.queryAllByRole('heading').length +
+        screen.queryAllByRole('textbox').length,
+    ).toBeGreaterThan(0);
   });
-  const tree = () => (
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <I18nProvider runtime={runtime}>
-          <Routes>
-            <Route
-              path='/agent-chat'
-              element={
-                <>
-                  <AgentChatPage />
-                  <Where />
-                </>
-              }
-            >
-              <Route path=':conversationId' element={null} />
-            </Route>
-            <Route path='/' element={<p>Overview page</p>} />
-          </Routes>
-        </I18nProvider>
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
-  const result = render(tree());
-  return { rerender: () => result.rerender(tree()) };
+  return { rerender: () => result.rerender(page()) };
 }
 
 describe('the agent conversations', () => {
   it('collapses into the side panel, back to the overview when it was opened first', async () => {
-    renderAt('/agent-chat');
+    await renderAt('/agent-chat');
     expect(screen.getByRole('heading', { name: '全部对话' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '收起' }));
     expect(await screen.findByText('Overview page')).toBeTruthy();
     expect(chatFake.opened.at(-1)).toEqual({});
   });
 
-  it('starts with an empty state holding the only way to a new one', () => {
-    renderAt('/agent-chat');
+  it('starts with an empty state holding the only way to a new one', async () => {
+    await renderAt('/agent-chat');
     expect(screen.getByText('还没有对话')).toBeTruthy();
     // A link drawn as a button: the only one, in the empty state.
     const start = screen.getAllByRole('button', { name: '新建对话' });
@@ -344,18 +301,20 @@ describe('the agent conversations', () => {
 
   it('offers the archived ones from the empty state once every conversation is archived', async () => {
     state.archived = [conversation('c9', '旧对话')];
-    renderAt('/agent-chat');
+    await renderAt('/agent-chat');
     expect(screen.getByText('还没有对话')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: '显示已归档' }));
-    expect(screen.getByTestId('where').textContent).toBe(
-      '/agent-chat?archived=1',
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe(
+        '/agent-chat?archived=1',
+      ),
     );
     expect(screen.getByRole('link', { name: /旧对话/u })).toBeTruthy();
   });
 
-  it('lists the conversations, none open until one is picked', () => {
+  it('lists the conversations, none open until one is picked', async () => {
     state.open = [conversation('c1', '展会线索'), conversation('c2', '月报')];
-    renderAt('/agent-chat');
+    await renderAt('/agent-chat');
     const list = screen.getByRole('navigation', { name: '对话' });
     expect(within(list).getAllByRole('link')).toHaveLength(2);
     expect(screen.getByText('选择一个对话，或新建一个')).toBeTruthy();
@@ -363,10 +322,12 @@ describe('the agent conversations', () => {
 
   it('says when nothing is archived and hides the archived list again', async () => {
     state.open = [conversation('c1', '展会线索')];
-    renderAt('/agent-chat?archived=1');
+    await renderAt('/agent-chat?archived=1');
     expect(screen.getByText('没有已归档的对话')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: '隐藏已归档' }));
-    expect(screen.getByTestId('where').textContent).toBe('/agent-chat');
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/agent-chat'),
+    );
   });
 
   it('places the plans of a conversation among its messages, by time', async () => {
@@ -401,7 +362,7 @@ describe('the agent conversations', () => {
         titles: {},
       },
     ];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     const card = await screen.findByRole('region', { name: '新增线索周晓' });
     const asked = screen.getByText('把周晓加成线索');
     const answered = screen.getByText('计划已提出，等你确认。');
@@ -426,11 +387,9 @@ describe('the agent conversations', () => {
     // The reply has its place (and its seq) from the moment it begins.
     const reply = message(2, 'assistant', '', '2026-10-10T07:00:01.000Z');
     state.messages = [asked, { ...reply, parts: [] }];
-    const view = renderAt('/agent-chat/c1');
+    const view = await renderAt('/agent-chat/c1');
     await waitFor(() =>
-      expect(
-        state.api.mock.calls.some(([path]) => String(path).startsWith('plans')),
-      ).toBe(true),
+      expect(api.mock.calls.some(([call]) => call.path === 'plans')).toBe(true),
     );
     state.plans = [
       {
@@ -476,7 +435,7 @@ describe('the agent conversations', () => {
 
   it('sends on Enter, never on Shift+Enter or while composing', async () => {
     state.open = [conversation('c1', '展会线索')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     const box = screen.getByRole('textbox', { name: '问任何问题…' });
     await userEvent.type(box, '本周新线索有几条');
     fireEvent.keyDown(box, { key: 'Enter', isComposing: true, keyCode: 229 });
@@ -498,7 +457,7 @@ describe('the agent conversations', () => {
       (_input: unknown, options?: { onSuccess?: () => void }) =>
         options?.onSuccess?.(),
     );
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     // Behind the conversation's "…" menu.
     await userEvent.click(screen.getByRole('button', { name: '对话操作' }));
     await userEvent.click(
@@ -508,11 +467,13 @@ describe('the agent conversations', () => {
       { id: 'c1', archived: true },
       expect.anything(),
     );
-    expect(screen.getByTestId('where').textContent).toBe('/agent-chat');
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe('/agent-chat'),
+    );
   });
 
-  it('starts a first conversation without the empty list or a second way to start one', () => {
-    renderAt('/agent-chat/new');
+  it('starts a first conversation without the empty list or a second way to start one', async () => {
+    await renderAt('/agent-chat/new');
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByText('没有已归档的对话')).toBeNull();
     expect(screen.queryByRole('button', { name: '新建对话' })).toBeNull();
@@ -548,62 +509,52 @@ describe('the agent conversations', () => {
       ['crm', 'root', 'zh-CN', 'plans?pageSize=100'],
       state.plans,
     );
-    render(
+    await crm(
+      // Its own cache, to hold the inbox's query beforehand.
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/agent-chat/new']}>
-          <I18nProvider runtime={runtime}>
-            <Routes>
-              <Route path='/agent-chat' element={<AgentChatPage />}>
-                <Route path=':conversationId' element={null} />
-              </Route>
-            </Routes>
-          </I18nProvider>
-        </MemoryRouter>
+        <Routes>
+          <Route path='/agent-chat' element={<AgentChatPage />}>
+            <Route path=':conversationId' element={null} />
+          </Route>
+        </Routes>
       </QueryClientProvider>,
+      '/agent-chat/new',
     );
-    expect(screen.getByRole('textbox', { name: '问任何问题…' })).toBeTruthy();
+    expect(
+      await screen.findByRole('textbox', { name: '问任何问题…' }),
+    ).toBeTruthy();
     expect(screen.queryByText('别处的计划')).toBeNull();
   });
 
   it('says a conversation that is gone does not exist on its page', async () => {
     state.missing = ['gone'];
     state.open = [conversation('c1', '展会线索')];
-    renderAt('/agent-chat/gone');
+    await renderAt('/agent-chat/gone');
     expect(await screen.findByText('这个对话不存在。')).toBeTruthy();
   });
 
   it('starts afresh in the panel when its remembered conversation is gone', async () => {
     state.missing = ['gone'];
     const missing = vi.fn();
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <MemoryRouter>
-          <I18nProvider runtime={runtime}>
-            <Conversation
-              conversationId='gone'
-              agents={[agent] as never}
-              onCreated={vi.fn()}
-              onArchived={vi.fn()}
-              onRestored={vi.fn()}
-              onMissing={missing}
-              inPanel
-            />
-          </I18nProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
+    await crm(
+      <Conversation
+        conversationId='gone'
+        agents={[agent] as never}
+        onCreated={vi.fn()}
+        onArchived={vi.fn()}
+        onRestored={vi.fn()}
+        onMissing={missing}
+        inPanel
+      />,
     );
     await waitFor(() => expect(missing).toHaveBeenCalled());
     expect(screen.queryByText('这个对话不存在。')).toBeNull();
   });
 
-  it('points to the models when the assistant is not there', () => {
+  it('points to the models when the assistant is not there', async () => {
     state.assistant = false;
     state.open = [conversation('c1', '展会线索')];
-    renderAt('/agent-chat/new');
+    await renderAt('/agent-chat/new');
     expect(screen.getByText('还没有 Agent')).toBeTruthy();
     expect(screen.getByRole('button', { name: '配置模型' })).toHaveAttribute(
       'href',
@@ -616,7 +567,7 @@ describe('the agent conversations', () => {
     // imported conversation still reads as the assistant's, not as "Agent".
     state.assistant = false;
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     // Named over what it does, under the conversation's title.
     expect(
       await screen.findByText(/^销售专家 · 懂销售的 AI 助手/u),
@@ -634,7 +585,7 @@ describe('the agent conversations', () => {
       selectedModel: { modelService: 'ollama', model: 'deepseek-r1:8b' },
     };
     state.open = [conversation('c1', '华住评审会的折扣怎么谈')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     await waitFor(() =>
       expect(chatFake.configured).toEqual([
         {
@@ -662,7 +613,7 @@ describe('the agent conversations', () => {
       selectedModel: { modelService: 'qwen', model: 'qwen-max' },
     };
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     const picker = await screen.findByRole('combobox', { name: '模型' });
     expect(picker).toHaveTextContent('Qwen Max');
     expect(chatFake.configured).toEqual([]);
@@ -702,7 +653,7 @@ describe('the agent conversations', () => {
       selectedModel: { modelService: 'qwen', model: 'qwen-max' },
     };
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     // Moved to the one offered, which the conversation already allows.
     await waitFor(() =>
       expect(chatFake.configured).toEqual([
@@ -724,7 +675,7 @@ describe('the agent conversations', () => {
     // The conversation reads as online; the assistant is not listed.
     state.assistant = false;
     state.open = [conversation('c1', '顺丰这条线索怎么跟')];
-    renderAt('/agent-chat/c1');
+    await renderAt('/agent-chat/c1');
     await userEvent.type(
       await screen.findByRole('textbox', { name: '问任何问题…' }),
       'hi',

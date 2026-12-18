@@ -1,39 +1,10 @@
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
-import { register } from 'tsx/esm/api';
 import { expect, vi } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import { messageBrokerServiceToken } from '@nocobase/app-server/message-broker';
 import { databaseManagerToken } from '@nocobase/db';
 import type { BrokerMessage } from '@nocobase/message-broker';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-// The CRM's seeds import its TypeScript server sources (as tests/logic/member-role.test.ts).
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
-    // Application change: a developer's SMTP_PASSWORD (.env.local) makes the
-    // system mailer's channel, which then needs its provider; a local one
-    // that is never used here (as tests/logic/member-role.test.ts).
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
-});
+const test = createStandaloneAppTest();
 
 test('the template composes an in-memory broker with the outbox and inbox', async ({
   app,

@@ -14,6 +14,24 @@ import { jsonValue } from '../crm/values.js';
 
 type Conversations = Pick<Agents['conversations'], 'delete'>;
 
+// Deletes one conversation as its owner. One already gone (a second
+// discard, or the sweep beside it) counts as done rather than failed:
+// false then, true when this call deleted it.
+async function deleteConversation(
+  conversations: Conversations,
+  userId: string,
+  conversationId: string,
+): Promise<boolean> {
+  try {
+    await conversations.delete(userId, conversationId);
+    return true;
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === 'CONVERSATION_NOT_FOUND')
+      return false;
+    throw error;
+  }
+}
+
 export const SEARCH_SOURCE = 'crm-search';
 // What a kept one becomes: the CRM's own conversations.
 const KEPT_SOURCE = 'crm';
@@ -61,15 +79,19 @@ export async function discardSearchAnswer(
     .where('userId', '=', userId)
     .where('source', '=', SEARCH_SOURCE)
     .executeTakeFirst();
-  if (conversation) await conversations.delete(userId, conversationId);
+  if (conversation)
+    await deleteConversation(conversations, userId, conversationId);
 }
 
-// The daily sweep: every answer nobody kept, left an hour or more.
+// The daily sweep: every answer nobody kept, left an hour or more. One that
+// cannot be deleted is reported to `failed` and left for the next pass; the
+// rest are still swept.
 export async function sweepSearchAnswers(
   service: CrmService,
   conversations: Conversations,
   now = new Date(),
-): Promise<{ deleted: number }> {
+  failed?: (error: unknown, conversationId: string) => void,
+): Promise<{ deleted: number; failed: number }> {
   const query = service.database.query();
   // Answers kept while they kept their source, listed in a settings row,
   // become the CRM's conversations first.
@@ -99,14 +121,20 @@ export async function sweepSearchAnswers(
     .where('source', '=', SEARCH_SOURCE)
     .execute();
   let deleted = 0;
+  let failures = 0;
   for (const conversation of left) {
     const at = Date.parse(toText(conversation.createdAt));
     if (!Number.isFinite(at) || now.getTime() - at < STALE_MS) continue;
-    await conversations.delete(
-      toText(conversation.userId),
-      toText(conversation.id),
-    );
-    deleted++;
+    const id = toText(conversation.id);
+    try {
+      if (
+        await deleteConversation(conversations, toText(conversation.userId), id)
+      )
+        deleted++;
+    } catch (error) {
+      failures++;
+      failed?.(error, id);
+    }
   }
-  return { deleted };
+  return { deleted, failed: failures };
 }

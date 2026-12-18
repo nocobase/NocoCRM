@@ -1,9 +1,6 @@
 // @vitest-environment node
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 import { randomUUID } from 'node:crypto';
-import { expect } from 'vitest';
-import { register } from 'tsx/esm/api';
-import { createAppTest } from '@nocobase/app-testing/server';
+import { expect, onTestFinished } from 'vitest';
 import {
   signIn,
   DEFAULT_ADMIN_CREDENTIALS,
@@ -15,34 +12,10 @@ import {
 } from '@nocobase/app-plugin-authentication';
 import { authorizationToken } from '@nocobase/app-plugin-authorization';
 import { PermissionSetSubjectNotAllowedError } from '@nocobase/authorization/permission-sets';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-register();
 const createOperationKey = () => `${Date.now()}.${randomUUID()}`;
-const test = createAppTest({
-  scope: 'test',
-  createServer: createStandaloneServer,
-  config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: { secret: 'test-auth-secret-at-least-32-characters' },
-    // Application change: a developer's SMTP_PASSWORD (.env.local) makes the
-    // system mailer's channel, which then needs its provider; a local one
-    // that is never used here (as tests/logic/authorization-assignment-safety.test.ts).
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
-  },
-});
+const test = createStandaloneAppTest();
 const json = (body: unknown, method = 'POST') => ({
   method,
   headers: {
@@ -150,6 +123,15 @@ test('saved roles control direct API access while account basics remain usable',
   const grants = [
     { resource: { type: 'user', id: '*' }, actions: [{ action: 'read' }] },
   ];
+  // The application is shared by this file's tests: both sets go back to
+  // what they were, whatever order the tests run in.
+  for (const key of ['member', 'crm-sales-representative']) {
+    const saved = await sets.get(key);
+    if (!saved) throw new Error(`Permission set ${key} is missing`);
+    onTestFinished(async () => {
+      await sets.update(key, saved);
+    });
+  }
   await sets.update('member', { key: 'member', grants });
   // CRM role options are fixed; use an existing, explicitly managed sales role.
   await sets.update('crm-sales-representative', {

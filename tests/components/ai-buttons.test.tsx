@@ -1,44 +1,29 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { crmZh } from '../../client/locales/crm/index.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // The buttons asking the AI to work on a card or its chip: without a model
 // they stay, greyed, their hover saying why, and asking nothing.
-
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useCrmText: () => ({
-    text: (key: string): string => {
-      const value = key
-        .split('.')
-        .reduce<unknown>(
-          (node, part) => (node as Record<string, unknown>)?.[part],
-          crmZh,
-        );
-      return typeof value === 'string' ? value : key;
-    },
-    language: 'zh-CN',
-  }),
-}));
 
 const { RunButton, RerunButton } =
   await import('../../client/components/crm/ai-buttons.js');
 
 const reason = '还没有配置 AI 模型，请联系管理员。';
+// The buttons in the CRM's Chinese, as a Chinese reader has them.
+const render = (ui: ReactElement) => renderCrm(ui, { locale: 'zh-CN' });
 
 describe('a button asking the AI', () => {
   it('runs it the first time when there is a model', async () => {
     const ask = vi.fn();
-    render(
+    await render(
       <RunButton asks busy={false} onAsk={ask}>
         运行 线索跟进
       </RunButton>,
     );
-    const button = screen.getByRole('button', { name: '运行 线索跟进' });
+    const button = await screen.findByRole('button', { name: '运行 线索跟进' });
     expect(button.getAttribute('aria-disabled')).toBeNull();
     await userEvent.click(button);
     expect(ask).toHaveBeenCalledOnce();
@@ -46,12 +31,12 @@ describe('a button asking the AI', () => {
 
   it('stays greyed without a model, its hover saying why', async () => {
     const ask = vi.fn();
-    render(
+    await render(
       <RunButton asks={false} busy={false} onAsk={ask}>
         运行 线索跟进
       </RunButton>,
     );
-    const button = screen.getByRole('button', { name: '运行 线索跟进' });
+    const button = await screen.findByRole('button', { name: '运行 线索跟进' });
     expect(button.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(button);
     expect(ask).not.toHaveBeenCalled();
@@ -61,7 +46,7 @@ describe('a button asking the AI', () => {
 
   it('runs it again at the chip, or says why it cannot', async () => {
     const ask = vi.fn();
-    const { unmount } = render(
+    const { unmount } = await render(
       <RerunButton
         asks
         busy={false}
@@ -71,12 +56,12 @@ describe('a button asking the AI', () => {
       />,
     );
     await userEvent.click(
-      screen.getByRole('button', { name: '重新运行线索跟进' }),
+      await screen.findByRole('button', { name: '重新运行线索跟进' }),
     );
     expect(ask).toHaveBeenCalledOnce();
     unmount();
 
-    render(
+    await render(
       <RerunButton
         asks={false}
         busy={false}
@@ -85,7 +70,9 @@ describe('a button asking the AI', () => {
         hint='重新运行线索跟进'
       />,
     );
-    const again = screen.getByRole('button', { name: '重新运行线索跟进' });
+    const again = await screen.findByRole('button', {
+      name: '重新运行线索跟进',
+    });
     expect(again.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(again);
     expect(ask).toHaveBeenCalledOnce();

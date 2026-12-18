@@ -1,45 +1,21 @@
 // @vitest-environment node
-import { ephemeralDatabase } from '../setup/ephemeral-database.js';
-import { register } from 'tsx/esm/api';
 import { expect } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { demoDataToken } from '@nocobase/app-plugin-demo-mode/server/tokens';
-import { createStandaloneServer } from '../../server/standalone.js';
 import { existingCrmDemo } from '../../server/providers/crm/demo-presentation.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-register();
 // This username used to trigger the extra dataset-administrator path at boot.
 const initialAdmin = { ...DEFAULT_ADMIN_CREDENTIALS, username: 'admin' };
-const test = createAppTest({
-  createServer: createStandaloneServer,
-  connections: ['main'],
+const test = createStandaloneAppTest({
   config: {
-    ...ephemeralDatabase,
-    app: { publicOrigin: 'http://localhost' },
-    auth: {
-      secret: 'test-auth-secret-at-least-32-characters',
-      trustedOrigins: ['http://localhost'],
-    },
     users: { initialAdmin },
     demoMode: { enabled: true },
     secrets: { keys: [{ version: 1, key: 'a'.repeat(64) }] },
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
   },
 });
 

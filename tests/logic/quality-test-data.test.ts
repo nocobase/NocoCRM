@@ -2,14 +2,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { register } from 'tsx/esm/api';
 import { expect, it } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
 } from '@nocobase/app-plugin-authentication/testing';
-import { createStandaloneServer } from '../../server/standalone.js';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { crmActor } from '../../server/providers/crm/authorization.js';
 import { crmToken } from '../../server/providers/crm/index.js';
@@ -26,9 +23,7 @@ import {
   seedQualityData,
   type QualityManifest,
 } from '../../server/test-data/quality/seed.js';
-
-// The CRM's seeds import its TypeScript server code with `.js` specifiers.
-register();
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
 function relatedWrite(
   entry: QualityManifest['protected'][number],
@@ -60,11 +55,10 @@ function relatedWrite(
 
 const origin = 'http://127.0.0.1:13999';
 const password = randomUUID();
-const test = createAppTest({
+const test = createStandaloneAppTest({
   // Keep the intercepted AI job dispatch and changed records local to one test.
   scope: 'test',
-  createServer: createStandaloneServer,
-  connections: ['main'],
+  persistent: true,
   config: {
     // Exercise authorized configuration previews against the isolated store.
     config: { store: { type: 'database' } },
@@ -73,25 +67,10 @@ const test = createAppTest({
       testData: 'quality',
       testDataPassword: password,
     },
-    auth: {
-      secret: 'test-auth-secret-at-least-32-characters',
-      trustedOrigins: [origin, 'http://localhost'],
-    },
+    auth: { trustedOrigins: [origin, 'http://localhost'] },
     // Reach the number eligibility check instead of failing on missing encryption keys.
     secrets: { keys: [{ version: 1, key: randomBytes(32).toString('hex') }] },
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
-    notification: {
-      channels: {
-        'system-email': {
-          type: 'smtp',
-          host: 'localhost',
-          port: 465,
-          secure: true,
-          auth: { user: 'test@example.test', pass: 'test-password' },
-          from: 'test@example.test',
-        },
-      },
-    },
   },
 });
 

@@ -1,8 +1,6 @@
 // @vitest-environment node
-import { register } from 'tsx/esm/api';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
-import { createAppTest } from '@nocobase/app-testing/server';
 import {
   DEFAULT_ADMIN_CREDENTIALS,
   signIn,
@@ -12,15 +10,10 @@ import locales from '../../server/locales/index.js';
 import { crmActor } from '../../server/providers/crm/authorization.js';
 import { entityGrant } from '../../server/providers/crm/resources.js';
 import { randomUUID } from 'node:crypto';
-import { createStandaloneServer } from '../../server/standalone.js';
+import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
-// CRM seeds import TypeScript server modules using .js specifiers.
-register();
-
-const test = createAppTest({
-  createServer: createStandaloneServer,
+const test = createStandaloneAppTest({
   config: {
-    app: { publicOrigin: 'http://localhost' },
     secrets: { keys: [{ version: 1, key: 'a'.repeat(64) }] },
     spa: {
       indexPath: fileURLToPath(new URL('../../index.html', import.meta.url)),

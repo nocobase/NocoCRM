@@ -8,12 +8,13 @@ import {
 import { fieldChoices } from '../../client/components/crm/field-choices.js';
 import { readImportCsv } from '../../client/components/crm/import-csv.js';
 import { mergePick } from '../../client/components/crm/lead-merge-picks.js';
+import { crmText } from '../helpers/crm-client.js';
 
 // The rules shared by a record's form and its in-place editing, the CSV
 // import's reading of a file, and the owner a lead merge sends.
 
-const text = (key: string, options?: { defaultValue?: string }): string =>
-  options?.defaultValue ?? key;
+// The CRM's real wording, as a form passes it.
+const { text } = await crmText();
 
 const meta = {
   userId: 'rep',

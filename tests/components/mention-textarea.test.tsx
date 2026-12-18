@@ -1,7 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useMetadata } from '../../client/components/crm/api.js';
+import { MentionTextarea } from '../../client/components/crm/mention-textarea.js';
+import { mentionsIn } from '../../client/components/crm/mentions.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
 // A comment's box lists colleagues on @ and remembers whom a pick names; only
 // those whose "@Name" the text still holds are sent with the comment.
@@ -24,19 +28,10 @@ const users = [
   { id: 'norole', name: 'Liu Guest', disabled: false, roles: [] },
 ];
 
-vi.mock('../../client/components/crm/api.js', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('../../client/components/crm/api.js')
-  >()),
-  useMetadata: () => ({ data: { userId: 'me', users } }),
-}));
-
-const { MentionTextarea } =
-  await import('../../client/components/crm/mention-textarea.js');
-const { mentionsIn } = await import('../../client/components/crm/mentions.js');
-
 let sent: { text: string; mentions: string[] } | undefined;
 function Box(): ReactElement {
+  // Whether the colleagues have been read, which the list is drawn from.
+  const { data: meta } = useMetadata();
   const [text, setText] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
   return (
@@ -56,18 +51,29 @@ function Box(): ReactElement {
       >
         Add
       </button>
+      {meta ? <span role='status'>Colleagues read</span> : null}
     </>
   );
 }
 
-afterEach(() => {
-  cleanup();
+// The writer and their colleagues, as GET /workspace gives them.
+const renderBox = async () => {
+  await renderCrm(<Box />, {
+    metadata: {
+      userId: 'me',
+      users: users.map((user) => ({ ...user, canApprove: false })),
+    },
+  });
+  await screen.findByRole('status');
+};
+
+beforeEach(() => {
   sent = undefined;
 });
 
 describe('MentionTextarea', () => {
   it('lists active colleagues with a role, other than the writer, on @', async () => {
-    render(<Box />);
+    await renderBox();
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Comment' }),
       'Hi @L',
@@ -79,7 +85,7 @@ describe('MentionTextarea', () => {
   // Chinese text runs on without a space before the @, at the end or in the
   // middle of what is written; an email address is no mention.
   it('lists them after Chinese text and in the middle, not inside an email address', async () => {
-    render(<Box />);
+    await renderBox();
     const box = screen.getByRole('textbox', { name: 'Comment' });
     await userEvent.type(box, '请@L');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -102,7 +108,7 @@ describe('MentionTextarea', () => {
   });
 
   it('writes the picked name and sends whom the text still names', async () => {
-    render(<Box />);
+    await renderBox();
     const box = screen.getByRole('textbox', { name: 'Comment' });
     await userEvent.type(box, 'Ask @wa');
     await userEvent.keyboard('{Enter}');
@@ -125,7 +131,7 @@ describe('MentionTextarea', () => {
   });
 
   it('closes the list on Escape without leaving the box', async () => {
-    render(<Box />);
+    await renderBox();
     const box = screen.getByRole('textbox', { name: 'Comment' });
     await userEvent.type(box, '@');
     expect(screen.getByRole('listbox')).toBeTruthy();

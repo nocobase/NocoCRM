@@ -11,7 +11,7 @@ import { renderWithApp } from '@nocobase/app-testing/client';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, Outlet, Routes, useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FORM_SUBMIT_EVENT } from '../../client/components/discard-guard';
 import { FeedbackForm } from '../../client/components/feedback-form';
@@ -34,7 +34,11 @@ function deferred<T>() {
 }
 
 // Each case hands the page the save it should run.
-let save: () => Promise<boolean> = () => Promise.resolve(true);
+const saved = () => Promise.resolve(true);
+let save: () => Promise<boolean> = saved;
+beforeEach(() => {
+  save = saved;
+});
 
 function Location() {
   return <output data-testid='location'>{useLocation().pathname}</output>;
