@@ -10,7 +10,7 @@ import {
   leadPlaces,
   leadTasks,
 } from './demo-schedule.js';
-import type { QueryAdapter, Row } from '@nocobase/db';
+import type { DatabaseConnection, QueryAdapter, Row } from '@nocobase/db';
 import { parameterIdentity } from '@nocobase/lifecycle';
 import { randomUUID } from 'node:crypto';
 import { LIFECYCLE_PARAMETER_SCOPE } from '../lifecycles.js';
@@ -387,7 +387,7 @@ export async function populateDemo(
     const left = parseManifest(claimed.value);
     const taken = await writeMarker(
       service,
-      (value) => markerText(value) === read,
+      (row) => markerText(row.value) === read && abandoned(row),
       JSON.stringify({
         ...(left ?? { version: 8, records: [] }),
         importing: true,
@@ -426,10 +426,17 @@ export async function populateDemo(
       ),
     );
   } catch (error) {
-    if (claim.settings)
+    // The settings it changed go back while the claim is still this
+    // import's: renewed just before, no other import takes it over first.
+    if (
+      claim.settings &&
+      (await writeMarker(service, holds(claim.attempt), undefined).catch(
+        () => false,
+      ))
+    )
       await service.saveSettings(actor, claim.settings).catch(() => undefined);
     // The import's own error is what the administrator reads: a rollback
-    // that fails as well does not replace it. Unless the role or the records
+    // that fails as well does not replace it. Unless something it recorded
     // could not be taken back, the marker goes, so the import can be tried
     // again at once.
     if (claim.manifest)
@@ -476,7 +483,7 @@ async function populate(
   );
   const { owner, query, progress, manifest, text, at, contacts, leads } =
     context;
-  await service.mutate(owner, async (prepared, q) => {
+  await context.mutate(owner, async (prepared, q) => {
     const save = context.saver(prepared, q);
     await populateCompanies(context, q, save);
     await populateLeads(context, q, save);
@@ -646,13 +653,45 @@ async function prepareDemo(
     records: [],
   };
   claim.manifest = manifest;
+  // What the import writes is committed with the claim that records it:
+  // locked and checked to be still this import's first, so an import whose
+  // claim another took over writes nothing more, and written before the
+  // commit, so nothing committed is missing from it should everything
+  // after fail.
+  const checkpoint = (): string =>
+    JSON.stringify({ ...manifest, importing: true, attempt: claim.attempt });
+  const mutate = async <T>(
+    who: Actor,
+    work: (prepared: Actor, q: QueryAdapter) => Promise<T>,
+  ): Promise<T> => {
+    try {
+      return await service.mutate(who, async (prepared, q) => {
+        await lockMarker(q, holds(claim.attempt));
+        const result = await work(prepared, q);
+        await setMarker(q, checkpoint());
+        return result;
+      });
+    } catch (error) {
+      if (error instanceof MarkerLost) throw new CrmError('demoExists', 409);
+      throw error;
+    }
+  };
   if (importerManager) {
-    await authz.permissionSets.replaceSubjectAssignments({
-      subject: { type: 'user', id: actor.id },
-      managedPermissionSets: [managerSet],
-      permissionSets: [managerSet],
-    });
     manifest.importerManager = true;
+    const granted = await underClaim(
+      service,
+      claim.attempt,
+      (connection) =>
+        authz.permissionSets
+          .withTransaction(connection)
+          .replaceSubjectAssignments({
+            subject: { type: 'user', id: actor.id },
+            managedPermissionSets: [managerSet],
+            permissionSets: [managerSet],
+          }),
+      checkpoint(),
+    );
+    if (!granted) throw new CrmError('demoExists', 409);
   }
   const actorFor = (id: string): Actor => ({
     id,
@@ -676,17 +715,7 @@ async function prepareDemo(
     reached(percent);
     // Another instance took the claim over (it stood still too long):
     // this import stops rather than overwrite that one's manifest.
-    if (
-      !(await writeMarker(
-        service,
-        holds(claim.attempt),
-        JSON.stringify({
-          ...manifest,
-          importing: true,
-          attempt: claim.attempt,
-        }),
-      ))
-    )
+    if (!(await writeMarker(service, holds(claim.attempt), checkpoint())))
       throw new CrmError('demoExists', 409);
     await options.progress?.(percent / 100);
   };
@@ -826,6 +855,7 @@ async function prepareDemo(
     track,
     historyAt,
     saver,
+    mutate,
     progress,
     manifest,
     companyOwner,
@@ -1641,6 +1671,7 @@ async function populateActivities(
 
 async function populateApprovals({
   service,
+  mutate,
   text,
   owner,
   managerActor,
@@ -1656,7 +1687,7 @@ async function populateApprovals({
     day: number,
     submitDay: number,
   ): Promise<Row> =>
-    service.mutate(who, async (prepared, q) => {
+    mutate(who, async (prepared, q) => {
       const save = saver(prepared, q);
       const record = await save('approvals', input, day);
       // Demo data starts no AI review (Actor.quiet).
@@ -1699,7 +1730,7 @@ async function populateApprovals({
     -6,
     -6,
   );
-  await service.mutate(owner, async (prepared, q) => {
+  await mutate(owner, async (prepared, q) => {
     await service.approvalAction(
       { ...prepared, quiet: true },
       toText(paymentTerms.id),
@@ -1740,7 +1771,7 @@ async function populateApprovals({
   );
   // One of the importer's still a draft, on their Li Auto deal at proposal:
   // the overview's approvals to submit.
-  await service.mutate(owner, (prepared, q) =>
+  await mutate(owner, (prepared, q) =>
     saver(prepared, q)(
       'approvals',
       {
@@ -1766,6 +1797,7 @@ async function populateApprovals({
 
 async function populateProjects({
   service,
+  mutate,
   text,
   project,
   owner,
@@ -1809,7 +1841,7 @@ async function populateProjects({
   await progress(45);
   type ProjectCompany = typeof project.hworld.company;
   type ProjectPerson = (typeof project.hworld.people)[number];
-  return service.mutate(owner, async (prepared, q) => {
+  return mutate(owner, async (prepared, q) => {
     const save = saver(prepared, q);
     const comment = commentIn(q);
     const company = async (
@@ -2276,7 +2308,7 @@ async function populateProjects({
 }
 
 async function submitProjectApprovals(
-  { service, owner, managerActor, at, historyAt, project }: DemoContext,
+  { service, mutate, owner, managerActor, at, historyAt, project }: DemoContext,
   projects: Projects,
   raise: Approvals['raise'],
 ) {
@@ -2307,7 +2339,7 @@ async function submitProjectApprovals(
     -10,
     -10,
   );
-  await service.mutate(managerActor, async (prepared, q) => {
+  await mutate(managerActor, async (prepared, q) => {
     await service.approvalAction(
       { ...prepared, quiet: true },
       toText(gacApproval.id),
@@ -3103,6 +3135,7 @@ async function populateNotifications(
   {
     query,
     service,
+    mutate,
     actor,
     text,
     options,
@@ -3151,7 +3184,7 @@ async function populateNotifications(
       [],
       projects.gacNote,
     );
-    await service.mutate(managerActor, async (prepared, q) => {
+    await mutate(managerActor, async (prepared, q) => {
       track(
         'tasks',
         await service.save(
@@ -3438,10 +3471,18 @@ async function populateChats(
 
 // A dedicated Demo Mode clear removes all business rows, including visitor additions.
 // Its importer stays outside that dataset, so undo only the role this import granted.
-export async function restoreDemoImporter(service: CrmService, value: unknown) {
+export async function restoreDemoImporter(
+  service: CrmService,
+  value: unknown,
+  connection?: DatabaseConnection,
+) {
   const manifest = parseManifest(value);
   if (!manifest?.importerManager || !manifest.ownerId) return;
-  await service.authz.permissionSets.replaceSubjectAssignments({
+  await (
+    connection
+      ? service.authz.permissionSets.withTransaction(connection)
+      : service.authz.permissionSets
+  ).replaceSubjectAssignments({
     subject: { type: 'user', id: manifest.ownerId },
     managedPermissionSets: [roleKey('sales-manager')],
     permissionSets: [],
@@ -3450,8 +3491,9 @@ export async function restoreDemoImporter(service: CrmService, value: unknown) {
 
 // A failed or abandoned sample import shares its database with real records.
 // Only the manifest's own artifacts can be taken back here: the importer's
-// manager role and the rows, then the media. Removes the marker whatever it
-// holds; an import taking back its own uses rollBack instead.
+// manager role, the rows, the demo mailboxes and conversations, then the
+// media. Removes the marker whatever it holds; an import taking back its own
+// uses rollBack instead.
 export async function cleanupDemoArtifacts(
   service: CrmService,
   manifest: Manifest | undefined,
@@ -3461,7 +3503,11 @@ export async function cleanupDemoArtifacts(
 ) {
   setDemoMailLanguage(undefined);
   if (manifest) {
-    await takeBack(service, manifest, mailboxes, chats);
+    await restoreDemoImporter(service, manifest);
+    await service.database.transaction(({ query }) =>
+      deleteRecords(query, manifest),
+    );
+    await removeLinked(manifest, mailboxes, chats);
     await removeMedia(manifest, whatsapp);
   }
   await service.database
@@ -3472,12 +3518,16 @@ export async function cleanupDemoArtifacts(
 }
 
 // An import taking back what its manifest records, while the marker is its
-// own (attempt). The role and the rows are what matter: should either fail,
-// the manifest stays, marked failed, and this throws that error, so the
-// next import takes them back before writing anything, rather than keeping
-// a role it would read as the importer's own or writing a second dataset
-// beside the first. Should marking it fail too, the claim stays as it was,
-// and is taken over once it stands still long enough (abandoned). Media that
+// own (attempt). The importer's manager role and the rows go in one
+// transaction holding the claim, so an import whose claim another has taken
+// over changes neither (it stops with demoExists), and a failure leaves
+// both as they were. Then the demo mailboxes and conversations, of which
+// only those removed or already gone count. Should any of that fail, the
+// manifest stays, marked failed, and this throws that error, so the next
+// import takes it back before writing anything, rather than keeping a role
+// it would read as the importer's own or writing a second dataset beside
+// the first. Should marking it fail too, the claim stays as it was, and is
+// taken over once it stands still long enough (abandoned). Media that
 // cannot be removed (lost, or its storage gone) does not stop it, so with
 // release the marker goes and the import can be tried again at once.
 async function rollBack(
@@ -3490,35 +3540,39 @@ async function rollBack(
   { release = false } = {},
 ): Promise<void> {
   setDemoMailLanguage(undefined);
+  let held = true;
   try {
-    await takeBack(service, manifest, mailboxes, chats);
+    held = await underClaim(service, attempt, async (connection) => {
+      await restoreDemoImporter(service, manifest, connection);
+      await deleteRecords(connection.query, manifest);
+    });
+    if (!held) throw new CrmError('demoExists', 409);
+    await removeLinked(manifest, mailboxes, chats);
   } catch (error) {
-    await writeMarker(
-      service,
-      holds(attempt),
-      JSON.stringify({ ...manifest, importing: true, failed: true, attempt }),
-    ).catch(() => undefined);
+    if (held)
+      await writeMarker(
+        service,
+        holds(attempt),
+        JSON.stringify({ ...manifest, importing: true, failed: true, attempt }),
+      ).catch(() => undefined);
     throw error;
   }
   await removeMedia(manifest, whatsapp).catch(() => undefined);
   if (release) await writeMarker(service, holds(attempt), null);
 }
 
-// The importer's manager role and the rows a manifest records; the demo
-// mailboxes and conversations as far as they go.
-async function takeBack(
-  service: CrmService,
+// The demo mailboxes and assistant conversations a manifest records. Their
+// services count one already gone as removed (demo-services.ts); any other
+// failure is thrown.
+async function removeLinked(
   manifest: Manifest,
   mailboxes?: DemoMailboxes,
   chats?: DemoChats,
 ): Promise<void> {
-  await restoreDemoImporter(service, manifest);
   if (mailboxes)
     for (const { userId, accountId } of manifest.mailAccounts ?? [])
-      await mailboxes.remove(userId, accountId).catch(() => undefined);
-  if (chats && manifest.chats?.length)
-    await chats.remove(manifest.chats).catch(() => undefined);
-  await deleteRecords(service, manifest);
+      await mailboxes.remove(userId, accountId);
+  if (chats && manifest.chats?.length) await chats.remove(manifest.chats);
 }
 
 async function removeMedia(
@@ -3532,48 +3586,93 @@ async function removeMedia(
 // The marker belongs to this round of importing.
 const holds =
   (attempt: string) =>
-  (value: unknown): boolean =>
-    markerState(value).attempt === attempt;
+  (row: Row): boolean =>
+    markerState(row.value).attempt === attempt;
 
-// Thrown inside writeMarker's transaction to roll it back.
+// Thrown inside a transaction holding the marker to roll it back.
 class MarkerLost extends Error {}
 
-// Writes the marker (removes it, with the demo mail, for null) only while it
-// is still as `owns` says, and says whether it did. The row is written first,
-// which holds it until the transaction ends (a row lock on PostgreSQL and
-// MySQL, the database's on SQLite), so the check and the write that follows
-// see the same marker: of instances writing at once, each finds the marker
-// as the one before left it.
+// Locks the marker for the rest of the transaction, before reading it, so
+// whatever the transaction goes on to do sees the marker as it stays until
+// the commit (a row lock on PostgreSQL and MySQL, the database's on
+// SQLite): of instances doing so at once, each finds it as the one before
+// left it. Throws MarkerLost when it is gone or not as owns says.
+async function lockMarker(
+  query: QueryAdapter,
+  owns: (row: Row) => boolean,
+): Promise<void> {
+  // Writes the row without changing it; its count is not read (MySQL
+  // counts only rows a write changed).
+  await query
+    .updateTable('crmSettings')
+    .set({ id: DEMO_MARKER })
+    .where('id', '=', DEMO_MARKER)
+    .execute();
+  const row = await query
+    .selectFrom('crmSettings')
+    .select(['value', 'updatedAt'])
+    .where('id', '=', DEMO_MARKER)
+    .executeTakeFirst();
+  if (!row || !owns(row)) throw new MarkerLost();
+}
+
+// Writes the locked marker: a new value, its removal with the demo mail
+// (null), or only its time (undefined), which keeps a claim from counting
+// as abandoned for another ten minutes.
+async function setMarker(
+  query: QueryAdapter,
+  value: string | null | undefined,
+): Promise<void> {
+  if (value === null)
+    await query
+      .deleteFrom('crmSettings')
+      .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
+      .execute();
+  else
+    await query
+      .updateTable('crmSettings')
+      .set(
+        value === undefined
+          ? { updatedAt: new Date() }
+          : { value, updatedAt: new Date() },
+      )
+      .where('id', '=', DEMO_MARKER)
+      .execute();
+}
+
+// Writes the marker (setMarker) only while it is as owns says, and says
+// whether it did.
 async function writeMarker(
   service: CrmService,
-  owns: (value: unknown) => boolean,
-  value: string | null,
+  owns: (row: Row) => boolean,
+  value: string | null | undefined,
 ): Promise<boolean> {
   try {
     return await service.database.transaction(async ({ query }) => {
-      // Its count is not read: MySQL counts only rows the write changed.
-      await query
-        .updateTable('crmSettings')
-        .set({ updatedAt: new Date() })
-        .where('id', '=', DEMO_MARKER)
-        .execute();
-      const row = await query
-        .selectFrom('crmSettings')
-        .select('value')
-        .where('id', '=', DEMO_MARKER)
-        .executeTakeFirst();
-      if (!row || !owns(row.value)) throw new MarkerLost();
-      if (value === null)
-        await query
-          .deleteFrom('crmSettings')
-          .where('id', 'in', [DEMO_MARKER, DEMO_MAIL_ROW])
-          .execute();
-      else
-        await query
-          .updateTable('crmSettings')
-          .set({ value, updatedAt: new Date() })
-          .where('id', '=', DEMO_MARKER)
-          .execute();
+      await lockMarker(query, owns);
+      await setMarker(query, value);
+      return true;
+    });
+  } catch (error) {
+    if (error instanceof MarkerLost) return false;
+    throw error;
+  }
+}
+
+// Runs work in one transaction holding this round's claim, which it renews
+// (or replaces with value) before the commit; says whether the claim was
+// still this round's, and did nothing when it was not.
+async function underClaim(
+  service: CrmService,
+  attempt: string,
+  work: (connection: DatabaseConnection) => Promise<unknown>,
+  value?: string,
+): Promise<boolean> {
+  try {
+    return await service.database.transaction(async (connection) => {
+      await lockMarker(connection.query, holds(attempt));
+      await work(connection);
+      await setMarker(connection.query, value);
       return true;
     });
   } catch (error) {
@@ -3586,7 +3685,7 @@ async function writeMarker(
 // messages, in dependency order: a failed import's own, and in the tests,
 // a finished one's.
 async function deleteRecords(
-  service: CrmService,
+  q: QueryAdapter,
   manifest: Manifest,
 ): Promise<void> {
   const byEntity = new Map<string, string[]>();
@@ -3596,90 +3695,87 @@ async function deleteRecords(
     byEntity.set(record.entity, list);
   }
   const all = manifest.records.map((r) => r.id);
-  await service.database.transaction(async ({ query: q }) => {
-    if (all.length) {
-      await q.deleteFrom('crmHistory').where('recordId', 'in', all).execute();
-    }
-    // The companies' signals (company-signals.ts) go with them.
-    const companies = byEntity.get('companies') ?? [];
-    if (companies.length)
+  if (all.length) {
+    await q.deleteFrom('crmHistory').where('recordId', 'in', all).execute();
+  }
+  // The companies' signals (company-signals.ts) go with them.
+  const companies = byEntity.get('companies') ?? [];
+  if (companies.length)
+    await q
+      .deleteFrom('crmSignals')
+      .where('companyId', 'in', companies)
+      .execute();
+  if (companies.length)
+    await q
+      .deleteFrom('crmSignalChecks')
+      .where('companyId', 'in', companies)
+      .execute();
+  // The approvals' lifecycle log (server/lifecycles/approvals.ts) goes
+  // with them, and so do the rule each froze and the rule each move ran
+  // under (keyed by the library's identities, under the CRM's scope).
+  const approvals = byEntity.get('approvals') ?? [];
+  if (approvals.length) {
+    await q
+      .deleteFrom('lifecycleParameterSnapshots')
+      .where(
+        'id',
+        'in',
+        approvals.map((id) =>
+          parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
+        ),
+      )
+      .execute();
+    await q
+      .deleteFrom('lifecycleParameterUsages')
+      .where(
+        'recordKey',
+        'in',
+        approvals.map((id) =>
+          parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
+        ),
+      )
+      .execute();
+    await q
+      .deleteFrom('lifecycleEffectRuns')
+      .where('lifecycle', '=', 'approvals')
+      .where('recordId', 'in', approvals)
+      .execute();
+    await q
+      .deleteFrom('lifecycleTransitions')
+      .where('lifecycle', '=', 'approvals')
+      .where('recordId', 'in', approvals)
+      .execute();
+  }
+  for (const [entity, table] of [
+    ['tasks', 'crmTasks'],
+    ['approvals', 'crmApprovals'],
+    ['opportunities', 'crmOpportunities'],
+    ['contacts', 'crmContacts'],
+    ['leads', 'crmLeads'],
+    ['companies', 'crmCompanies'],
+  ] as const) {
+    const ids = byEntity.get(entity) ?? [];
+    if (ids.length) await q.deleteFrom(table).where('id', 'in', ids).execute();
+  }
+  if (manifest.whatsapp) await removeDemoWhatsApp(q, manifest.whatsapp);
+  // A WhatsApp customer someone linked to a demo lead or contact is
+  // unlinked again, its record gone.
+  for (const [entity, column] of [
+    ['leads', 'leadId'],
+    ['contacts', 'contactId'],
+  ] as const) {
+    const ids = byEntity.get(entity) ?? [];
+    if (ids.length)
       await q
-        .deleteFrom('crmSignals')
-        .where('companyId', 'in', companies)
+        .updateTable('crmWaContacts')
+        .set({
+          state: 'unlinked',
+          leadId: null,
+          contactId: null,
+          matchedBy: null,
+          updatedAt: new Date().toISOString(),
+        })
+        .where(column, 'in', ids)
         .execute();
-    if (companies.length)
-      await q
-        .deleteFrom('crmSignalChecks')
-        .where('companyId', 'in', companies)
-        .execute();
-    // The approvals' lifecycle log (server/lifecycles/approvals.ts) goes
-    // with them, and so do the rule each froze and the rule each move ran
-    // under (keyed by the library's identities, under the CRM's scope).
-    const approvals = byEntity.get('approvals') ?? [];
-    if (approvals.length) {
-      await q
-        .deleteFrom('lifecycleParameterSnapshots')
-        .where(
-          'id',
-          'in',
-          approvals.map((id) =>
-            parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
-          ),
-        )
-        .execute();
-      await q
-        .deleteFrom('lifecycleParameterUsages')
-        .where(
-          'recordKey',
-          'in',
-          approvals.map((id) =>
-            parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
-          ),
-        )
-        .execute();
-      await q
-        .deleteFrom('lifecycleEffectRuns')
-        .where('lifecycle', '=', 'approvals')
-        .where('recordId', 'in', approvals)
-        .execute();
-      await q
-        .deleteFrom('lifecycleTransitions')
-        .where('lifecycle', '=', 'approvals')
-        .where('recordId', 'in', approvals)
-        .execute();
-    }
-    for (const [entity, table] of [
-      ['tasks', 'crmTasks'],
-      ['approvals', 'crmApprovals'],
-      ['opportunities', 'crmOpportunities'],
-      ['contacts', 'crmContacts'],
-      ['leads', 'crmLeads'],
-      ['companies', 'crmCompanies'],
-    ] as const) {
-      const ids = byEntity.get(entity) ?? [];
-      if (ids.length)
-        await q.deleteFrom(table).where('id', 'in', ids).execute();
-    }
-    if (manifest.whatsapp) await removeDemoWhatsApp(q, manifest.whatsapp);
-    // A WhatsApp customer someone linked to a demo lead or contact is
-    // unlinked again, its record gone.
-    for (const [entity, column] of [
-      ['leads', 'leadId'],
-      ['contacts', 'contactId'],
-    ] as const) {
-      const ids = byEntity.get(entity) ?? [];
-      if (ids.length)
-        await q
-          .updateTable('crmWaContacts')
-          .set({
-            state: 'unlinked',
-            leadId: null,
-            contactId: null,
-            matchedBy: null,
-            updatedAt: new Date().toISOString(),
-          })
-          .where(column, 'in', ids)
-          .execute();
-    }
-  });
+  }
 }

@@ -90,19 +90,32 @@ it('leaves a failed sample import to one instance, and recovers it at the next s
       })
       .execute();
 
-    // A takes it over and stands still taking back the role, which then
-    // fails.
+    // A takes it over and stands still just before the transaction that
+    // takes back the role (underClaim, demo.ts), holding no lock, as a
+    // process paused there would; taking back the role then fails.
+    const database = Object.getPrototypeOf(crm.database) as {
+      transaction: (...args: unknown[]) => Promise<unknown>;
+    };
+    const transaction = database.transaction;
     const sets = Object.getPrototypeOf(crm.authz.permissionSets) as {
       replaceSubjectAssignments: (input: unknown) => Promise<void>;
     };
     const entered = Promise.withResolvers<void>();
-    vi.spyOn(sets, 'replaceSubjectAssignments').mockImplementationOnce(
-      async () => {
+    let paused = false;
+    vi.spyOn(database, 'transaction').mockImplementation(async function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      if (!paused && /underClaim/u.test(new Error().stack ?? '')) {
+        paused = true;
         entered.resolve();
         await release.promise;
-        throw new Error('Role not taken back');
-      },
-    );
+        vi.spyOn(sets, 'replaceSubjectAssignments').mockRejectedValueOnce(
+          new Error('Role not taken back'),
+        );
+      }
+      return transaction.apply(this, args);
+    });
     const first = start('a');
     await Promise.race([
       entered.promise,

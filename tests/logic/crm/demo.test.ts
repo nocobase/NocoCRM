@@ -27,6 +27,7 @@ import {
   type DemoImportOptions,
 } from '../../../server/providers/crm/demo.js';
 import type {} from '@nocobase/app-server/application';
+import { mailServiceToken } from '@nocobase/app-plugin-mail/server';
 import {
   actor,
   database,
@@ -35,6 +36,7 @@ import {
   service,
   whatsapp,
   startCrmServer,
+  appContainer,
 } from '../../helpers/crm-server.js';
 import {
   demoPlugins,
@@ -233,21 +235,47 @@ describe('demo dataset', () => {
         .execute();
 
     // The rollback's own step fails once, right after the import does:
-    // taking back the role, or the records' transaction, which comes
-    // straight after it; and with marked, the write marking the manifest
-    // failed, the transaction after the role.
-    let replace: (typeof service.authz.permissionSets)['replaceSubjectAssignments'];
-    let roleSpy: MockInstance<
-      (typeof service.authz.permissionSets)['replaceSubjectAssignments']
-    >;
+    // taking back the role, or deleting the records in the same
+    // transaction; and with marked, the write marking the manifest failed,
+    // the transaction after. The role is spied on the service's class, as
+    // the rollback takes it back through a copy bound to its transaction.
+    type PermissionSets = typeof service.authz.permissionSets;
+    let roleSpy: MockInstance<PermissionSets['replaceSubjectAssignments']>;
     let transactionSpy: MockInstance<typeof service.database.transaction>;
+    let failLeadDeletes = 0;
+    // Every transaction fails while the database is down; pause runs
+    // before each, to hold one caller back.
+    let down = false;
+    let pause: (() => Promise<void>) | undefined;
     beforeEach(() => {
-      const permissionSets = service.authz.permissionSets;
-      replace = permissionSets.replaceSubjectAssignments.bind(permissionSets);
-      roleSpy = vi.spyOn(permissionSets, 'replaceSubjectAssignments');
-      transactionSpy = vi.spyOn(service.database, 'transaction');
+      const sets = Object.getPrototypeOf(
+        service.authz.permissionSets,
+      ) as PermissionSets;
+      roleSpy = vi.spyOn(sets, 'replaceSubjectAssignments');
+      const transaction = service.database.transaction.bind(service.database);
+      transactionSpy = vi
+        .spyOn(service.database, 'transaction')
+        .mockImplementation(async (work) => {
+          if (down) throw new Error('Database unavailable');
+          await pause?.();
+          return transaction((connection) => {
+            const query = connection.query;
+            const deleteFrom = query.deleteFrom.bind(query);
+            query.deleteFrom = ((table: string) => {
+              if (table === 'crmLeads' && failLeadDeletes > 0) {
+                failLeadDeletes -= 1;
+                throw new Error(faults.records);
+              }
+              return deleteFrom(table as never);
+            }) as typeof query.deleteFrom;
+            return work(connection);
+          });
+        });
     });
     afterEach(() => {
+      failLeadDeletes = 0;
+      down = false;
+      pause = undefined;
       roleSpy.mockRestore();
       transactionSpy.mockRestore();
     });
@@ -257,11 +285,7 @@ describe('demo dataset', () => {
       marked: 'Role not taken back',
     } as const;
     const arm = (fault: keyof typeof faults) => {
-      if (fault === 'records')
-        roleSpy.mockImplementationOnce(async (input) => {
-          await replace(input);
-          transactionSpy.mockRejectedValueOnce(new Error(faults.records));
-        });
+      if (fault === 'records') failLeadDeletes = 1;
       else
         roleSpy.mockImplementationOnce(async () => {
           if (fault === 'marked')
@@ -341,7 +365,8 @@ describe('demo dataset', () => {
         const left = leadsOf(first);
         expect(left.length).toBeGreaterThan(0);
         expect(await leads(left)).toHaveLength(left.length);
-        expect(await managers()).toHaveLength(fault === 'role' ? 1 : 0);
+        // Nothing went back: the role and the records go together.
+        expect(await managers()).toHaveLength(1);
 
         // Retried while the same step still fails: that step's error,
         // nothing new written, and the same manifest kept again.
@@ -382,6 +407,185 @@ describe('demo dataset', () => {
       ).rejects.toMatchObject({ code: 'demoExists' });
       await age(11);
       await retryTakesBack(left);
+    }, 240000);
+
+    it('records every committed batch, so an import whose rollback cannot reach the database is taken back whole', async () => {
+      const before = await allLeads();
+      // The first batch of records commits; from then on the database
+      // fails every transaction: the next checkpoint, the rollback and
+      // the write marking the manifest failed.
+      const mutate = service.mutate.bind(service);
+      const batch = vi.spyOn(service, 'mutate');
+      try {
+        await expect(
+          importDemo('en-US', {
+            progress: async (fraction) => {
+              if (fraction !== 0.05) return;
+              batch.mockImplementationOnce(async (...args) => {
+                const result = await mutate(...args);
+                down = true;
+                return result;
+              });
+            },
+          }),
+        ).rejects.toThrow('Database unavailable');
+      } finally {
+        batch.mockRestore();
+        down = false;
+      }
+      // The claim left records the leads the batch committed with it.
+      const kept = await readMarker();
+      expect(kept).toMatchObject({ importing: true });
+      const left = leadsOf(kept);
+      expect(left.length).toBeGreaterThan(0);
+      expect(await allLeads()).toBe(before + left.length);
+      // Taken over once it stands still: the leads go before the import.
+      await age(11);
+      await retryTakesBack(left);
+      expect(await allLeads()).toBe(before);
+    }, 240000);
+
+    it('keeps the manifest of conversations it could not remove, and the retry removes them', async () => {
+      const q = database.query();
+      const conversations = async () =>
+        (
+          await q
+            .selectFrom('agConversations')
+            .select('id')
+            .where('userId', '=', 'admin')
+            .execute()
+        ).map((row) => toText(row.id));
+      const before = await conversations();
+      const { demoAccounts, demoMailboxes, demoChats } = demoPlugins();
+      const created: string[] = [];
+      const chats = {
+        async create(userId: string) {
+          const id = randomUUID();
+          await q
+            .insertInto('agConversations')
+            .values({ id, userId, source: 'crm' })
+            .execute();
+          created.push(id);
+          return id;
+        },
+        remove: vi.fn(async (_ids: readonly string[]) => {
+          throw new Error('Conversations not removed');
+        }),
+      };
+      const tryImport = (options: DemoImportOptions = {}) =>
+        populateDemo(
+          service,
+          service.authz,
+          actor('admin'),
+          demoAccounts,
+          'en-US',
+          demoMailboxes,
+          chats,
+          whatsapp,
+          options,
+        );
+      await expect(
+        tryImport(failAt(0.99, 'Final checkpoint failed')),
+      ).rejects.toThrow('Final checkpoint failed');
+      expect(chats.remove).toHaveBeenCalledWith(created);
+      const first = [...created];
+      expect(await readMarker()).toMatchObject({ failed: true, chats: first });
+      // The retry removes them first, then imports its own: the
+      // conversations left are the ones its manifest records.
+      chats.remove.mockImplementation((ids) => demoChats!.remove(ids));
+      await tryImport();
+      const finished = await readDemoManifest();
+      const now = await conversations();
+      expect(now.filter((id) => first.includes(id))).toEqual([]);
+      expect(now.length - before.length).toBe(finished.chats?.length);
+      expect(finished.chats?.length).toBeGreaterThan(0);
+      await discardDemo();
+    }, 240000);
+
+    it('counts a mailbox already gone as removed, and fails on any other error', async () => {
+      const { demoMailboxes } = demoPlugins();
+      const mail = appContainer.resolve(mailServiceToken);
+      const removal = vi.spyOn(mail, 'removeAccount');
+      try {
+        removal.mockRejectedValueOnce(
+          Object.assign(new Error('Mail account was not found.'), {
+            reason: 'MAIL_ACCOUNT_NOT_FOUND',
+          }),
+        );
+        await expect(
+          demoMailboxes!.remove('admin', 'gone'),
+        ).resolves.toBeUndefined();
+        removal.mockRejectedValueOnce(new Error('Mail storage unavailable'));
+        await expect(demoMailboxes!.remove('admin', 'kept')).rejects.toThrow(
+          'Mail storage unavailable',
+        );
+      } finally {
+        removal.mockRestore();
+      }
+    });
+
+    it('lets an instance whose claim another took over change nothing, not even the role the other granted', async () => {
+      // A failed import whose records could not be deleted, with the
+      // manager role it granted.
+      await expect(failWith('records')).rejects.toThrow(
+        'Final checkpoint failed',
+      );
+      const failed = await readMarker();
+      expect(failed?.failed).toBe(true);
+      const firstLeads = leadsOf(failed);
+      const leadsBefore = (await allLeads()) - firstLeads.length;
+      expect(await managers()).toHaveLength(1);
+
+      // A takes it over, then stands still before taking it back, long
+      // enough for its claim to count as abandoned.
+      const caller = new AsyncLocalStorage<string>();
+      const held = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      let transactions = 0;
+      pause = async () => {
+        if (caller.getStore() !== 'A' || ++transactions !== 2) return;
+        held.resolve();
+        await resume.promise;
+      };
+      let a: Promise<string> | undefined;
+      try {
+        a = caller.run('A', () =>
+          importDemo('en-US', failAt(0.05, 'A imported')).then(
+            () => 'imported',
+            (error: { code?: string; message: string }) =>
+              error.code ?? error.message,
+          ),
+        );
+        await held.promise;
+        expect(await readMarker()).toMatchObject({
+          importing: true,
+          failed: false,
+        });
+        await age(11);
+
+        // B takes it over, takes it back and imports, granting the
+        // manager role again.
+        await importDemo('en-US');
+        const imported = await readDemoManifest();
+        expect(imported.importerManager).toBe(true);
+        expect(await managers()).toHaveLength(1);
+
+        // A goes on: refused, the role, the records and the manifest as B
+        // left them.
+        resume.resolve();
+        expect(await a).toBe('demoExists');
+        expect(await managers()).toHaveLength(1);
+        expect(await readMarker()).toEqual(imported);
+        expect(await allLeads()).toBe(leadsBefore + leadsOf(imported).length);
+        expect(await leads(firstLeads)).toEqual([]);
+      } finally {
+        resume.resolve();
+        await a;
+        pause = undefined;
+      }
+      await discardDemo();
+      expect(await managers()).toEqual([]);
+      expect(await allLeads()).toBe(leadsBefore);
     }, 240000);
 
     it.each([

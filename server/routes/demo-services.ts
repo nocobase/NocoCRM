@@ -90,10 +90,22 @@ export function demoServices(app: Application): {
                 await new Promise((resolve) => setTimeout(resolve, 2000));
               }
           },
+          // One already gone, or already on its way out, counts as removed;
+          // any other failure reaches the import's rollback, which keeps
+          // its manifest for the next try (demo.ts).
           async remove(userId, accountId) {
-            await app.container
-              .resolve(mailServiceToken)
-              .removeAccount({ actorId: userId }, accountId);
+            try {
+              await app.container
+                .resolve(mailServiceToken)
+                .removeAccount({ actorId: userId }, accountId);
+            } catch (error) {
+              const reason = (error as { reason?: unknown } | null)?.reason;
+              if (
+                reason !== 'MAIL_ACCOUNT_NOT_FOUND' &&
+                reason !== 'MAIL_ACCOUNT_REMOVING'
+              )
+                throw error;
+            }
           },
         }
       : undefined;
