@@ -8,6 +8,7 @@ import {
   type CrmSettings,
   type Entity,
 } from './schema.js';
+import { aggregateIso } from './aggregate-time.js';
 import { lastExchanges, upcomingTasks } from './exchanges.js';
 import type { CrmService, ListOptions } from './service.js';
 
@@ -104,7 +105,7 @@ export async function statistics(
     // here and the risks there agree. "Contacted" means an exchange: a task
     // completed, a note, mail (exchanges.ts).
     const query = service.database.query();
-    const last = await lastExchanges(query, 'leads');
+    const last = await lastExchanges(service.database, 'leads');
     const upcoming = await upcomingTasks(query, 'leads', now);
     // A lead in the lead pool waits for someone to claim it, which its own
     // count says; it is no one's to contact or to have let go quiet.
@@ -158,7 +159,7 @@ export async function statistics(
   // (exchanges.ts), from its creation when it has had none.
   const exchanges =
     entity === 'companies' || entity === 'opportunities'
-      ? await lastExchanges(service.database.query(), entity)
+      ? await lastExchanges(service.database, entity)
       : new Map<string, number>();
   const month = today.slice(0, 7);
   const inMonth = (value: unknown): boolean =>
@@ -220,7 +221,13 @@ export async function statistics(
           .execute()
       : [];
     const recent = new Set(
-      moves.filter((m) => inMonth(m.lastMove)).map((m) => m.recordId),
+      moves
+        .filter((m) =>
+          inMonth(
+            aggregateIso(service.database.connection().dialect, m.lastMove),
+          ),
+        )
+        .map((m) => m.recordId),
     );
     const churnedThisMonth = churned.filter((r) => recent.has(r.id));
     // Card order: how big the book is, what needs doing, which way it moves.

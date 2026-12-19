@@ -505,7 +505,7 @@ describe('overview reports', () => {
       .execute();
     await service.editComment(actor('rep'), toText(parent.id), 'Updated');
     const last = async () =>
-      (await lastExchanges(database.query(), 'leads')).get(lead.id);
+      (await lastExchanges(database, 'leads')).get(lead.id);
     expect(await comments()).toBe(before + 1);
     expect(await last()).toBeGreaterThan(Date.parse(earlier));
     await service.removeComment(actor('rep'), toText(parent.id));

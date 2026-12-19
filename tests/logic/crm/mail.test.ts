@@ -292,7 +292,7 @@ describe('mail in the timeline', () => {
       });
       // The deal's last contact is that mail.
       expect(
-        (await lastExchanges(database.query(), 'opportunities')).get(deal.id),
+        (await lastExchanges(database, 'opportunities')).get(deal.id),
       ).toBe(Date.parse(ago(20)));
       // The next message of the conversation updates its entry, not a new one.
       mailbox.messages.push({

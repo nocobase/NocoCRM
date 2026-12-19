@@ -1,4 +1,5 @@
 import { driveManagerToken } from '@nocobase/app-server/drive';
+import { aggregateIso } from '../aggregate-time.js';
 import { usedFiles } from '../file-sweep.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { servedLocale } from '../served-locale.js';
@@ -2042,7 +2043,11 @@ export class WhatsAppService {
     for (const row of counts) {
       const personId = whose.get(toText(row.conversationId)) ?? '';
       const before = tally.get(personId) ?? { count: 0, last: null };
-      const last = row.last == null ? null : toText(row.last);
+      // An aggregate's time, decoded for the dialect (aggregate-time.ts).
+      const last = aggregateIso(
+        this.service.database.connection().dialect,
+        row.last,
+      );
       tally.set(personId, {
         count: before.count + Number(row.count),
         last: before.last && last && before.last > last ? before.last : last,

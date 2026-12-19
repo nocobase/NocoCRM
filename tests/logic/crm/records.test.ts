@@ -1707,9 +1707,7 @@ describe('tasks', () => {
       source: 'website',
     });
     const id = toText(lead.id);
-    expect((await lastExchanges(database.query(), 'leads')).has(id)).toBe(
-      false,
-    );
+    expect((await lastExchanges(database, 'leads')).has(id)).toBe(false);
     const ahead = new Date(Date.now() + 86_400_000).toISOString();
     await service.save(actor('rep'), 'tasks', {
       name: 'Call back',
@@ -1718,12 +1716,10 @@ describe('tasks', () => {
     });
     expect((await upcomingTasks(database.query(), 'leads')).has(id)).toBe(true);
     // Planned is not contact.
-    expect((await lastExchanges(database.query(), 'leads')).has(id)).toBe(
-      false,
-    );
+    expect((await lastExchanges(database, 'leads')).has(id)).toBe(false);
     await service.addComment(actor('rep'), 'leads', id, 'Spoke on the phone.');
-    expect(
-      (await lastExchanges(database.query(), 'leads')).get(id),
-    ).toBeGreaterThan(Date.now() - 60_000);
+    expect((await lastExchanges(database, 'leads')).get(id)).toBeGreaterThan(
+      Date.now() - 60_000,
+    );
   });
 });
