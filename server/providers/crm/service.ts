@@ -19,6 +19,22 @@ import {
   type SummaryRequest,
 } from './summary.js';
 import { asEntity, toText } from './schema.js';
+import {
+  CUSTOM_FIELDS_SETTING,
+  checkCustomFields,
+  customChoiceLikes,
+  customFieldEntities,
+  customFieldsFor,
+  deleteCustomField,
+  hasCustomFields,
+  holdsCustomFields,
+  mergeCustomValues,
+  readCustomFields,
+  type CustomFieldEntity,
+  type CustomFieldHolder,
+  type CustomFieldSettings,
+} from './custom-fields.js';
+import { upsertCrmSetting } from './upsert-setting.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -111,6 +127,9 @@ export interface ListOptions {
   pool?: string;
   // Tasks a user runs or takes part in: their own agenda.
   involvedId?: string;
+  // Companies or contacts by their select custom fields: a JSON object of
+  // field keys and the choice each must hold (custom-fields.ts).
+  custom?: string;
   // The order rows come in: a column this reader may read, a leading minus
   // for descending; the default is newest first by creation. The columns a
   // list page's headers sort by are ordered by what the page shows
@@ -366,6 +385,158 @@ export class CrmService {
     });
     for (const callback of afterCommit) await callback();
     return result;
+  }
+  // The custom fields of companies and contacts (custom-fields.ts).
+  async customFields(
+    query: QueryAdapter = this.database.query(),
+  ): Promise<CustomFieldSettings> {
+    const row = await query
+      .selectFrom('crmSettings')
+      .select('value')
+      .where('id', '=', CUSTOM_FIELDS_SETTING)
+      .executeTakeFirst();
+    return readCustomFields(row?.value);
+  }
+  // The custom fields of the objects whose values the reader may read,
+  // turned on, for an agent naming the keys of a record's `customFields`;
+  // refused to one who may read neither object.
+  async readableCustomFields(actor: Actor): Promise<CustomFieldSettings> {
+    const all = await this.customFields();
+    const result: CustomFieldSettings = { companies: [], contacts: [] };
+    let any = false;
+    for (const entity of customFieldEntities) {
+      try {
+        const access = await conditions(actor, entity, 'read');
+        if (!outputFields(entity, access).includes('customFields')) continue;
+      } catch {
+        continue;
+      }
+      any = true;
+      result[entity] = all[entity].filter((f) => !f.archived && !f.deleted);
+    }
+    if (!any) throw new CrmError('forbidden', 403);
+    return result;
+  }
+  // Saves the custom fields of the objects given; an object left out keeps
+  // its own. Checked against what was kept inside the row's lock, so two
+  // administrators saving at once cannot drop each other's fields.
+  async saveCustomFields(
+    actor: Actor,
+    raw: unknown,
+  ): Promise<CustomFieldSettings> {
+    await requireCapability(actor, 'manage', 'settings');
+    const input = object(raw);
+    for (const key of Object.keys(input))
+      if (!hasCustomFields(key)) throw new CrmError('invalidInput', 400, key);
+    let failure: CrmError | undefined;
+    await upsertCrmSetting(this.database, CUSTOM_FIELDS_SETTING, (current) => {
+      const kept = readCustomFields(current);
+      try {
+        for (const entity of customFieldEntities)
+          if (entity in input)
+            kept[entity] = checkCustomFields(input[entity], kept[entity]);
+      } catch (error) {
+        failure = new CrmError(
+          'invalidCustomFields',
+          400,
+          error instanceof Error ? error.message : undefined,
+        );
+      }
+      return kept;
+    });
+    if (failure) throw failure;
+    return this.customFields();
+  }
+  // The records of an object holding a value of one custom field, by id
+  // with their values. The LIKE narrows to rows naming the key at all.
+  private async customFieldHolders(
+    entity: CustomFieldHolder,
+    key: string,
+    query: QueryAdapter,
+  ): Promise<{ id: string; values: Record<string, unknown> }[]> {
+    const table = definitions[entity].table;
+    const naming = await jsonTextLike(
+      this.database.connection(),
+      table,
+      'customFields',
+      [`%${key.replace(/[%\\]/g, '')}%`],
+    );
+    const rows = await query
+      .selectFrom(table)
+      .select(['id', 'customFields'])
+      .where((eb) => naming(eb))
+      .execute();
+    return rows.flatMap((row) => {
+      const values = jsonValue(row.customFields);
+      return values &&
+        typeof values === 'object' &&
+        !Array.isArray(values) &&
+        key in values
+        ? [{ id: toText(row.id), values: values as Record<string, unknown> }]
+        : [];
+    });
+  }
+  // How many records a custom field holds a value on: what deleting it
+  // clears, said before it is deleted.
+  async customFieldUsage(
+    actor: Actor,
+    entity: string,
+    key: string,
+  ): Promise<number> {
+    await requireCapability(actor, 'manage', 'settings');
+    if (!hasCustomFields(entity)) throw new CrmError('notFound', 404);
+    const field = (await this.customFields())[entity].find(
+      (f) => f.key === key && !f.deleted,
+    );
+    if (!field) throw new CrmError('notFound', 404);
+    // Its object's records, and the leads holding it until they convert.
+    const query = this.database.query();
+    return (
+      (await this.customFieldHolders(entity, key, query)).length +
+      (await this.customFieldHolders('leads', key, query)).length
+    );
+  }
+  // A custom field deleted: marked so in the definitions, where the
+  // history's lines still find its label, and its values cleared from
+  // every record, together.
+  async deleteCustomField(
+    actor: Actor,
+    entity: string,
+    key: string,
+  ): Promise<CustomFieldSettings> {
+    await requireCapability(actor, 'manage', 'settings');
+    if (!hasCustomFields(entity)) throw new CrmError('notFound', 404);
+    await this.database.transaction(async (connection) => {
+      const query = connection.query;
+      const all = await this.customFields(query);
+      let next: CustomFieldSettings[CustomFieldEntity];
+      try {
+        next = deleteCustomField(all[entity], key);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : undefined;
+        if (reason === 'key') throw new CrmError('notFound', 404);
+        throw new CrmError('invalidCustomFields', 400, reason);
+      }
+      await query
+        .updateTable('crmSettings')
+        .set({ value: JSON.stringify({ ...all, [entity]: next }) })
+        .where('id', '=', CUSTOM_FIELDS_SETTING)
+        .execute();
+      for (const table of [entity, 'leads'] as const)
+        for (const holder of await this.customFieldHolders(table, key, query)) {
+          const { [key]: _cleared, ...rest } = holder.values;
+          await query
+            .updateTable(definitions[table].table)
+            .set(
+              encodeRow({
+                customFields: Object.keys(rest).length ? rest : null,
+              }),
+            )
+            .where('id', '=', holder.id)
+            .execute();
+        }
+    });
+    return this.customFields();
   }
   async saveSettings(actor: Actor, raw: unknown): Promise<CrmSettings> {
     await requireCapability(actor, 'manage', 'settings');
@@ -713,6 +884,30 @@ export class CrmService {
         eb.or([eb('ownerId', '=', id), eb('approverId', '=', id)]),
       );
     }
+    // A select custom field holding a choice; a field the object does not
+    // have, or not a select one, is ignored as any filter the list does not
+    // offer is, and so is every one for a reader who may not read the
+    // custom fields, whom a filter would tell their values.
+    if (
+      options.custom &&
+      holdsCustomFields(entity) &&
+      fields.includes('customFields')
+    ) {
+      const wanted = jsonValue(options.custom);
+      const fields = customFieldsFor(await this.customFields(query), entity);
+      if (wanted && typeof wanted === 'object' && !Array.isArray(wanted))
+        for (const [key, choice] of Object.entries(wanted)) {
+          const field = fields.find((f) => f.key === key);
+          if (field?.type !== 'select' || typeof choice !== 'string') continue;
+          const holding = await jsonTextLike(
+            this.database.connection(),
+            definition.table,
+            'customFields',
+            customChoiceLikes(key, choice),
+          );
+          select = select.where((eb) => holding(eb));
+        }
+    }
     if (options.ids !== undefined) {
       const ids = options.ids.split(',').filter(Boolean);
       select = ids.length
@@ -724,6 +919,27 @@ export class CrmService {
     if (options.search) {
       const term = toText(options.search.slice(0, 200));
       const searchFields = SEARCH_FIELDS.filter((f) => fields.includes(f));
+      // A company's and a contact's custom fields, for a reader who may
+      // read them: a word in their JSON text (an id, a code, a choice).
+      const inCustom = async (
+        text: string,
+      ): Promise<((eb: ExpressionBuilder) => Expression<SqlBool>) | null> => {
+        const bare = text.replace(/["\\]/g, '');
+        // Not what every value's key starts with (`cf_…`).
+        if (
+          !holdsCustomFields(entity) ||
+          !fields.includes('customFields') ||
+          bare.length < 2 ||
+          'cf'.startsWith(bare.toLowerCase())
+        )
+          return null;
+        return jsonTextLike(
+          this.database.connection(),
+          definitions[entity].table,
+          'customFields',
+          [`%${bare}%`],
+        );
+      };
       // A number typed as people write it (138 0000 5217, +86 …) finds the
       // number as it is kept, as one term.
       const phone = /^[\d\s+().-]{5,}$/.test(term.trim())
@@ -735,8 +951,13 @@ export class CrmService {
           searchFields,
           term.trim(),
         );
+        const custom = await inCustom(term.trim());
         select = select.where((eb) =>
-          eb.or([eb('phone', 'like', `%${phone}%`), ...holding(eb)]),
+          eb.or([
+            eb('phone', 'like', `%${phone}%`),
+            ...holding(eb),
+            ...(custom ? [custom(eb)] : []),
+          ]),
         );
       } else {
         // Otherwise word by word, in any order: every word matches one of
@@ -759,9 +980,11 @@ export class CrmService {
             searchFields,
             word,
           );
+          const custom = await inCustom(word);
           select = select.where((eb) =>
             eb.or([
               ...holding(eb),
+              ...(custom ? [custom(eb)] : []),
               ...(companies.length ? [eb('companyId', 'in', companies)] : []),
             ]),
           );
@@ -1278,6 +1501,7 @@ export class CrmService {
       );
     const supplied = object(raw);
     const known = new Set(definitions[entity].fields.map((f) => f.key));
+    if (holdsCustomFields(entity)) known.add('customFields');
     if (Object.keys(supplied).some((f) => !known.has(f)))
       throw new CrmError('invalidInput');
     const access = await conditions(
@@ -1314,6 +1538,25 @@ export class CrmService {
       updatedAt: now,
       createdById: previous?.createdById ?? actor.id,
     };
+
+    // A change to the custom fields names only the fields it sets; the
+    // record keeps the rest (custom-fields.ts).
+    if (holdsCustomFields(entity) && supplied.customFields !== undefined) {
+      const merged = mergeCustomValues(
+        customFieldsFor(await this.customFields(tx), entity),
+        previous?.customFields,
+        supplied.customFields,
+      );
+      if ('error' in merged)
+        throw new CrmError(
+          merged.error,
+          400,
+          merged.key ? `customFields.${merged.key}` : 'customFields',
+        );
+      input.customFields = Object.keys(merged.values).length
+        ? merged.values
+        : null;
+    }
 
     const write = {
       service: this,

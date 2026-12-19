@@ -1,4 +1,5 @@
 import { companySignalsToken } from './company-signals.js';
+import { customFieldLines } from './custom-fields.js';
 import {
   keptResearch,
   RESEARCH_FRESH_MS,
@@ -311,6 +312,7 @@ export async function dealPeople(
   forMail = false,
 ) {
   const links: unknown[] = Array.isArray(deal.contacts) ? deal.contacts : [];
+  const custom = (await service.customFields()).contacts;
   const people = await Promise.all(
     links.map(async (value) => {
       const link = object(value);
@@ -322,6 +324,8 @@ export async function dealPeople(
         name: forMail ? (contact.name ?? null) : contact.name,
         jobTitle: contact.jobTitle ?? null,
         role: roles[toText(link.role)] ?? toText(link.role),
+        // The administrator's own fields, "Label: value" each.
+        customFields: customFieldLines(custom, contact.customFields),
         ...(forMail
           ? {
               primary: Boolean(link.primary),

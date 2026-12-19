@@ -560,6 +560,7 @@ export const crmDeDE: CrmWording = {
   nonNegative: 'Geben Sie null oder eine positive Zahl ein',
   invalidNumber: 'Geben Sie eine Zahl ein',
   openWebsite: 'Website in neuem Tab öffnen',
+  openLink: 'Link in neuem Tab öffnen',
   openLinkedin: 'LinkedIn in neuem Tab öffnen',
   noTasks: 'Noch keine Aufgaben',
   noTasksOnDay: 'Keine Aufgaben an diesem Tag',
@@ -1511,8 +1512,10 @@ export const crmDeDE: CrmWording = {
   editValue: 'Diesen Wert bearbeiten',
   copiedValue: 'Kopiert',
   refresh: 'Aktualisieren',
-  moreFields: 'Mehr: {{fields}}',
-  fewerFields: 'Weniger Felder',
+  moreGroups: {
+    company: { more: 'Weitere Firmendaten', fewer: 'Firmendaten ausblenden' },
+    contact: { more: 'Weitere Kontaktdaten', fewer: 'Kontaktdaten ausblenden' },
+  },
   showLess: 'Weniger anzeigen',
   prompts: {
     analyzeSales:
@@ -1982,6 +1985,7 @@ export const crmDeDE: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Benutzerdefinierte Felder',
     reports: 'Berichte',
     inbox: 'Posteingang',
     conversations: 'Alle Unterhaltungen',
@@ -2006,6 +2010,7 @@ export const crmDeDE: CrmWording = {
     usage: 'Nutzung',
   },
   settingsCards: {
+    customFields: 'Ihre eigenen Felder für Unternehmen und Kontakte.',
     general:
       'Zeitzone, Währung und KI-Sprache, mit denen das CRM arbeitet, und die Erinnerungen, die es sendet.',
     approvalFlow:
@@ -2587,6 +2592,65 @@ export const crmDeDE: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Benutzerdefinierte Felder',
+    description:
+      'Ihre eigenen Felder für Unternehmen und Kontakte: angezeigt im Datensatz und in seinem Formular, und von der KI gelesen.',
+    add: 'Feld hinzufügen',
+    edit: 'Feld bearbeiten',
+    label: 'Feldname',
+    type: 'Feldtyp',
+    options: 'Auswahlwerte',
+    optionsHint: 'Einer pro Zeile.',
+    required: 'Pflichtfeld',
+    requiredHint:
+      'Die Formulare verlangen es, und eine Bearbeitung kann es nicht leeren. Datensätze, die das CRM selbst anlegt, etwa das Unternehmen eines umgewandelten Leads, dürfen es leer lassen.',
+    status: 'Status',
+    on: 'Aktiv',
+    off: 'Inaktiv',
+    turnOn: 'Aktivieren',
+    turnOff: 'Deaktivieren',
+    moveUp: 'Nach oben',
+    moveDown: 'Nach unten',
+    actions: 'Feldaktionen',
+    empty: 'Noch keine benutzerdefinierten Felder.',
+    typeLocked:
+      'Der Typ eines Felds kann nach dem Hinzufügen nicht mehr geändert werden.',
+    offHint:
+      'Ein deaktiviertes Feld wird überall ausgeblendet; seine Werte bleiben erhalten und kehren zurück, wenn Sie es wieder aktivieren.',
+    drag: 'Zum Sortieren ziehen',
+    delete: 'Löschen',
+    deleteTitle: '„{{name}}“ löschen?',
+    deleteHint:
+      '{{count}} Datensätze haben einen Wert in diesem Feld. Beim Löschen werden diese Werte ebenfalls entfernt; das kann nicht rückgängig gemacht werden. Der Verlauf zeigt den Feldnamen weiterhin an.',
+    deleteHintEmpty:
+      'Kein Datensatz hat einen Wert in diesem Feld. Das Löschen kann nicht rückgängig gemacht werden; der Verlauf zeigt den Feldnamen weiterhin an.',
+    types: {
+      text: 'Text',
+      textarea: 'Langer Text',
+      number: 'Zahl',
+      date: 'Datum',
+      select: 'Einfachauswahl',
+      multi: 'Mehrfachauswahl',
+      url: 'Link',
+    },
+    errors: {
+      builtInLabel:
+        'Ein Standardfeld hat bereits diesen Namen. Wählen Sie einen anderen.',
+      field: 'Das Feld konnte nicht gespeichert werden.',
+      key: 'Das Feld konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      label: 'Geben Sie einen Namen mit höchstens 255 Zeichen ein.',
+      type: 'Wählen Sie einen Typ.',
+      options:
+        'Geben Sie 1 bis 100 Auswahlwerte mit je höchstens 255 Zeichen ein.',
+      duplicateLabel: 'Ein anderes Feld hat bereits diesen Namen.',
+      typeChanged:
+        'Der Typ eines Felds kann nach dem Hinzufügen nicht mehr geändert werden.',
+      removed:
+        'Ein Feld kann nicht entfernt werden; deaktivieren Sie es stattdessen.',
+      tooMany: 'Ein Objekt hat höchstens 30 benutzerdefinierte Felder.',
+    },
+  },
   approvalFlow: {
     title: 'Genehmigungsprozess',
     description:
@@ -2885,6 +2949,8 @@ export const crmDeDE: CrmWording = {
     merged: 'Leads zusammengeführt',
   },
   errors: {
+    invalidCustomFields:
+      'Die benutzerdefinierten Felder konnten nicht gespeichert werden.',
     demoReadOnly:
       'Der Demomodus ist aktiviert. Daten können nicht geändert werden.',
     serverError: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',

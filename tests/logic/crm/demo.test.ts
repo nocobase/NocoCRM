@@ -8,6 +8,7 @@ import {
   type CrmMessage,
 } from '../../../server/providers/crm/service.js';
 import { defaultSettings } from '../../../server/providers/crm/schema.js';
+import { jsonValue } from '../../../server/providers/crm/values.js';
 import {
   DEMO_MARKER,
   cleanupDemoArtifacts,
@@ -387,7 +388,50 @@ describe('demo dataset', () => {
     expect(users.find((u) => u.username === 'liming')?.name).toBe('李明');
     for (const account of demoAccountsIn('en-US'))
       expect(users.some((u) => u.username === account.username)).toBe(true);
+    // Its custom fields, one of each type, turned off, in English and
+    // filled on its companies and contacts; none named after a chat app.
+    const fields = await service.customFields();
+    expect(fields.companies.map((f) => [f.label, f.type])).toEqual([
+      ['Tax ID', 'text'],
+      ['Relationship background', 'textarea'],
+      ['Annual IT budget (CNY k)', 'number'],
+      ['First contact date', 'date'],
+      ['Account tier', 'select'],
+      ['Modules of interest', 'multi'],
+      ['RFP link', 'url'],
+    ]);
+    expect(fields.contacts.map((f) => f.label)).toContain('Preferred name');
+    expect(
+      [...fields.companies, ...fields.contacts].every((f) => f.archived),
+    ).toBe(true);
+    const valuesOf = async (table: 'crmCompanies' | 'crmContacts') =>
+      (
+        await database
+          .query()
+          .selectFrom(table)
+          .select('customFields')
+          .execute()
+      ).map((row) => jsonValue(row.customFields) as Record<string, unknown>);
+    const companyValues = await valuesOf('crmCompanies');
+    expect(companyValues.every((v) => v && v.cf_dmco0005)).toBe(true);
+    // A background for every company but one nobody there has been met at.
+    expect(companyValues.filter((v) => !v.cf_dmco0002).length).toBeLessThan(
+      companyValues.length / 5,
+    );
+    expect(
+      companyValues.filter((v) =>
+        /^91\d{6}[0-9A-Z]{10}$/u.test(toText(v.cf_dmco0001)),
+      ).length,
+    ).toBeGreaterThan(companyValues.length / 2);
+    const contactValues = await valuesOf('crmContacts');
+    expect(contactValues.every((v) => v && v.cf_dmct0004)).toBe(true);
+    expect(JSON.stringify([fields, companyValues, contactValues])).not.toMatch(
+      /\p{Script=Han}|WeChat/u,
+    );
     await discardDemo();
+    // Taken back with the dataset.
+    const after = await service.customFields();
+    expect([...after.companies, ...after.contacts]).toEqual([]);
     await service.saveSettings(actor('admin'), { businessGuidance: '' });
   }, 120000);
 });

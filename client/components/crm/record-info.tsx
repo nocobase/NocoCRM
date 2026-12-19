@@ -36,12 +36,18 @@ export function WebsiteField({
   record,
   editable,
   label,
+  onSave,
 }: {
   entity?: Entity;
-  field?: 'website' | 'linkedin';
+  // The website, the LinkedIn address, or a custom link field's key
+  // (custom-fields.tsx), shown as LinkedIn's is: its address without the
+  // scheme.
+  field?: string;
   record: CrmRecord;
   editable: boolean;
   label: string;
+  // Saves it instead of the record's own field (a custom field's value).
+  onSave?: (value: unknown) => Promise<void>;
 }): ReactElement {
   const { text } = useCrmText();
   const [editing, setEditing] = useState(false);
@@ -55,7 +61,7 @@ export function WebsiteField({
     try {
       const link = new URL(href ?? '');
       const site = link.host.replace(/^www\./, '');
-      if (field !== 'linkedin') return site;
+      if (field === 'website') return site;
       let path = link.pathname.replace(/\/+$/, '');
       try {
         path = decodeURIComponent(path);
@@ -73,6 +79,7 @@ export function WebsiteField({
         entity={entity}
         record={record}
         field={{ key: field, type: 'url' }}
+        onSave={onSave}
         editable={editable}
         label={label}
         hint
@@ -115,7 +122,7 @@ export function WebsiteField({
         rel='noopener noreferrer'
         title={url}
         data-copy={url}
-        aria-label={`${toText(label)}: ${toText(text(field === 'linkedin' ? 'openLinkedin' : 'openWebsite'))}`}
+        aria-label={`${toText(label)}: ${toText(text(field === 'linkedin' ? 'openLinkedin' : field === 'website' ? 'openWebsite' : 'openLink'))}`}
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <span className='min-w-0 truncate'>{host}</span>
@@ -325,11 +332,14 @@ function RowLabel({ label }: { label: string }): ReactElement {
 export function InfoRow({
   label,
   field,
+  fieldType,
   children,
 }: {
   label: string;
   // The field it shows, for its icon (components/crm/field-icons.tsx).
   field: string;
+  // A custom field's type, for its icon instead of its key's.
+  fieldType?: string;
   children: ReactNode;
 }): ReactElement {
   return (
@@ -337,7 +347,7 @@ export function InfoRow({
     // (whole in a tooltip then), so every row keeps one height.
     <div className='grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2'>
       <dt className='flex min-w-0 items-center gap-1.5 px-2 py-1.5 text-sm text-muted-foreground'>
-        <FieldIcon field={field} />
+        <FieldIcon field={field} type={fieldType} />
         <RowLabel label={label} />
       </dt>
       <dd className='min-w-0 text-sm'>

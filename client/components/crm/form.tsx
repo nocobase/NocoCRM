@@ -14,6 +14,11 @@ import { FileDropZone } from './attachments.js';
 import { CommentFiles } from './comment-files.js';
 import { ConfirmDialog } from './confirm-dialog.js';
 import { editsAll, errorCode, fieldLabelKey, toText } from './api.js';
+import {
+  customChoices,
+  customFieldAsField,
+  customFieldsOf,
+} from './custom-field-values.js';
 import { fieldChoices } from './field-choices.js';
 import { useKeyboardFit } from './keyboard-fit.js';
 import { scrollWithinView } from './scroll-within-view.js';
@@ -24,7 +29,6 @@ import {
 } from '../discard-guard.js';
 import { CountryChoice, SubdivisionChoice } from './geography.js';
 import {
-  Fragment,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -43,7 +47,6 @@ import { TaskTimeField } from './task-time-field.js';
 import { Button } from '#components/ui/button';
 import { Input } from '#components/ui/input';
 import { Textarea } from '#components/ui/textarea';
-import { Checkbox } from '#components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -74,8 +77,13 @@ export { Choice };
 
 // A new lead's fields that wait behind "More": the person's LinkedIn, the
 // company's particulars and attachments, usually filled later or by research.
-const LEAD_MORE_FIELDS = [
-  'linkedin',
+// Where a More group's button stands among a form's fields.
+const MORE_PREFIX = 'more:';
+
+// A new lead's less-needed fields, in two groups under More: the
+// company's and the contact's (each with its custom fields).
+const LEAD_MORE_CONTACT = ['linkedin'];
+const LEAD_MORE_COMPANY = [
   'employees',
   'currency',
   'annualRevenue',
@@ -86,7 +94,6 @@ const LEAD_MORE_FIELDS = [
   'city',
   'address',
   'companyDescription',
-  'attachments',
 ];
 
 // The message under a field, named by its input through aria-describedby.
@@ -184,6 +191,13 @@ export function RecordForm({
   const api = useCrmApi();
   const refresh = useRefresh();
   const { text, language } = useCrmText();
+  // The administrator's own fields (custom-fields.tsx), edited under their
+  // keys beside the CRM's fields and sent together as `customFields`.
+  const custom = customFieldsOf(meta, entity);
+  const customByKey = new Map(custom.map((f) => [f.key, f]));
+  // A field's name: the CRM's translation, or a custom field's own label.
+  const labelOf = (key: string): string =>
+    customByKey.get(key)?.label ?? toText(text(fieldLabelKey(entity, key)));
   const [error, setError] = useState<unknown>();
   // What is wrong with a field, said under it in the interface language
   // (guideline V1): a required field left empty, an address that is not
@@ -221,7 +235,7 @@ export function RecordForm({
       : entity === 'companies'
         ? { status: 'prospect', currency: meta?.settings.currency ?? 'USD' }
         : entity === 'contacts'
-          ? { employed: true, primary: false, gender: 'unknown' }
+          ? { gender: 'unknown' }
           : entity === 'opportunities'
             ? {
                 stage: 'contact',
@@ -233,6 +247,10 @@ export function RecordForm({
                 { status: 'open' }
               : {}),
     ...initial,
+    // A record's custom values, one under each field's key.
+    ...(initial.customFields && typeof initial.customFields === 'object'
+      ? (initial.customFields as Data)
+      : {}),
   }));
   // Several fields at once (a chip's picks), each change answering what was
   // said about that field.
@@ -329,6 +347,12 @@ export function RecordForm({
       : listed;
     // A task's description says what its title means, so it comes right under
     // the title.
+    // The custom fields last, where the reader may write them.
+    const customFields =
+      writable &&
+      (writable.fields === '*' || writable.fields.includes('customFields'))
+        ? custom.map(customFieldAsField)
+        : [];
     const fields =
       entity === 'tasks'
         ? [
@@ -336,7 +360,7 @@ export function RecordForm({
             ...own.filter((f) => f.key === 'description'),
             ...own.filter((f) => f.key !== 'name' && f.key !== 'description'),
           ]
-        : own;
+        : [...own, ...customFields];
     return { fields, ownerOptional };
   };
   const { fields, ownerOptional } = formFields();
@@ -345,7 +369,8 @@ export function RecordForm({
   // A new lead opens with the fields a salesperson fills first; the rest
   // wait behind "More" unless they already hold a value (the AI filled
   // them, or the user did), or the AI marked or changed them.
-  const [showMore, setShowMore] = useState(false);
+  // The More groups opened (a new lead's: 'company', 'contact').
+  const [openMore, setOpenMore] = useState<string[]>([]);
   // A new task opens quick, laid out like Clarify's task dialog: a title and
   // a description over chips (task-quick.tsx); so does a new approval, its
   // chips the topic, the deal and the approver (approval-quick.tsx).
@@ -442,21 +467,48 @@ export function RecordForm({
         ),
       ),
   );
-  const moreFields = entity === 'leads' ? LEAD_MORE_FIELDS : [];
-  const tucked = (f: Field): boolean =>
-    !id &&
-    !showMore &&
-    moreFields.includes(f.key) &&
+  // A new lead's form starts short: its less-needed fields, and the
+  // contact's and company's custom ones, wait in two More groups.
+  const moreGroups: { key: string; keys: string[] }[] =
+    entity === 'leads' && !id
+      ? [
+          {
+            key: 'company',
+            keys: [
+              ...LEAD_MORE_COMPANY,
+              ...customFieldsOf(meta, entity, { from: 'companies' }).map(
+                (f) => f.key,
+              ),
+            ],
+          },
+          {
+            key: 'contact',
+            keys: [
+              ...LEAD_MORE_CONTACT,
+              ...customFieldsOf(meta, entity, { from: 'contacts' }).map(
+                (f) => f.key,
+              ),
+            ],
+          },
+        ]
+      : [];
+  const groupOf = (f: Field) => moreGroups.find((g) => g.keys.includes(f.key));
+  // The fields a group holds, open or not, listed after its button: never
+  // a required one, nor one the form opened with or the AI filled.
+  const behindMore = (f: Field): boolean =>
+    Boolean(groupOf(f)) &&
     !f.required &&
     !filledAtOpen.has(f.key) &&
     !review?.includes(f.key) &&
-    !changed?.includes(f.key) &&
+    !changed?.includes(f.key);
+  // Hidden while its group is closed, unless something was typed into it.
+  const tucked = (f: Field): boolean =>
+    behindMore(f) &&
+    !openMore.includes(groupOf(f)?.key ?? '') &&
     (input[f.key] === undefined ||
       input[f.key] === null ||
       input[f.key] === '' ||
       (Array.isArray(input[f.key]) && !(input[f.key] as unknown[]).length));
-  const tuckable =
-    !id && fields.some((f) => moreFields.includes(f.key) && !f.required);
   const unfilled = review
     ? fields
         .filter(
@@ -469,12 +521,14 @@ export function RecordForm({
         .map((f) => f.key)
     : [];
   const names = titles ?? {};
-  const choices = (field: Field): { value: string; label: string }[] =>
-    fieldChoices(entity, field, meta, text);
+  const choices = (field: Field): { value: string; label: string }[] => {
+    const own = customByKey.get(field.key);
+    return own ? customChoices(own) : fieldChoices(entity, field, meta, text);
+  };
   const fieldInput = (field: Field): ReactElement => {
     const editor = fieldEditor(entity, field);
     const value = input[field.key];
-    const label = text(fieldLabelKey(entity, toText(field.key)));
+    const label = labelOf(toText(field.key));
     const common = {
       id: `crm-field-${toText(field.key)}`,
       'aria-label': label,
@@ -485,12 +539,20 @@ export function RecordForm({
         ? problemId(field.key)
         : undefined,
     };
+    // A yes / no is picked as any other choice, its label above it, so it
+    // lines up with the fields beside it. A new record's starts unpicked:
+    // a required one (a contact's employment) must be picked, and one left
+    // unpicked is not sent (a contact is then not the primary one).
     if (field.type === 'boolean')
       return (
-        <Checkbox
-          {...common}
-          checked={Boolean(value)}
-          onCheckedChange={(v) => set(field.key, v)}
+        <Choice
+          label={label}
+          value={value === true ? 'true' : value === false ? 'false' : ''}
+          onChange={(v) => set(field.key, v === '' ? undefined : v === 'true')}
+          choices={[
+            { value: 'true', label: toText(text('yes')) },
+            { value: 'false', label: toText(text('no')) },
+          ]}
         />
       );
     if (field.type === 'country')
@@ -745,7 +807,17 @@ export function RecordForm({
           do. */}
       <div className={`@container ${LIGHT_FOCUS}`}>
         <div className='grid grid-cols-1 gap-x-4 gap-y-3 @xl:grid-cols-2 @2xl:grid-cols-3'>
-          {fields.map((field) => {
+          {[
+            ...fields.filter((f) => !behindMore(f)),
+            ...moreGroups.flatMap((group): Field[] => [
+              { key: `${MORE_PREFIX}${group.key}`, type: 'text' },
+              ...fields.filter((f) => behindMore(f) && groupOf(f) === group),
+            ]),
+          ].map((field) => {
+            // A group's button (Fewer once open) before the fields it
+            // opens, so it stays where it was.
+            if (field.key.startsWith(MORE_PREFIX))
+              return moreToggle(field.key.slice(MORE_PREFIX.length));
             if (tucked(field)) return null;
             // An opportunity's amount and currency are one thing: one
             // field labelled Amount, the currency picker leading the
@@ -766,119 +838,82 @@ export function RecordForm({
               fields.some((f) => f.key === moneyKey)
             )
               return null;
-            const block = (f: Field, lead?: Field): ReactElement =>
-              f.type === 'boolean' ? (
-                // A yes / no reads as "[x] Employed": the box leads and
-                // the text is the label, dropped to the input line so it
-                // sits level with the neighbouring controls: an empty line
-                // where their labels are, then the box on their inputs' line.
-                <div className='space-y-1.5'>
-                  <span
-                    aria-hidden
-                    className='invisible block text-sm font-medium'
-                  >
-                    &nbsp;
-                  </span>
-                  <div className='flex min-h-8 items-center'>
-                    <label
-                      htmlFor={`crm-field-${toText(f.key)}`}
-                      className='flex cursor-pointer items-center gap-2 text-sm font-medium'
-                    >
-                      {fieldInput(f)}
-                      {text(fieldLabelKey(entity, toText(f.key)))}
-                    </label>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  data-field={f.key}
-                  className={
-                    unfilled.includes(f.key) ||
-                    (lead && unfilled.includes(lead.key))
-                      ? '-m-1.5 space-y-1.5 rounded-lg bg-warning/10 p-1.5 ring-1 ring-warning/40 dark:bg-warning/20'
-                      : 'space-y-1.5'
-                  }
-                >
-                  {/* A row of its own, so the block's spacing holds under a
+            const block = (f: Field, lead?: Field): ReactElement => (
+              <div
+                data-field={f.key}
+                className={
+                  unfilled.includes(f.key) ||
+                  (lead && unfilled.includes(lead.key))
+                    ? '-m-1.5 space-y-1.5 rounded-lg bg-warning/10 p-1.5 ring-1 ring-warning/40 dark:bg-warning/20'
+                    : 'space-y-1.5'
+                }
+              >
+                {/* A row of its own, so the block's spacing holds under a
                     tag as it does under plain text. */}
-                  <label
-                    htmlFor={`crm-field-${toText(f.key)}`}
-                    className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium'
-                  >
-                    <span>
-                      {text(fieldLabelKey(entity, toText(f.key)))}
-                      {f.required && (
-                        <span className='ml-1 text-destructive'>*</span>
-                      )}
-                    </span>
-                    {(review?.includes(f.key) ||
-                      (lead && review?.includes(lead.key))) && (
-                      <StatusBadge tone='warning'>
-                        {text('leadCapture.check')}
-                      </StatusBadge>
+                <label
+                  htmlFor={`crm-field-${toText(f.key)}`}
+                  className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium'
+                >
+                  <span>
+                    {labelOf(toText(f.key))}
+                    {f.required && (
+                      <span className='ml-1 text-destructive'>*</span>
                     )}
-                    {(changed?.includes(f.key) ||
-                      (lead && changed?.includes(lead.key))) && (
-                      <StatusBadge tone='ai'>
-                        {text('leadCapture.aiChanged')}
-                      </StatusBadge>
-                    )}
-                  </label>
-                  {lead ? (
-                    <div className='flex gap-2'>
-                      <div className='shrink-0' data-field={lead.key}>
-                        {fieldInput(lead)}
-                      </div>
-                      <div className='min-w-0 flex-1'>{fieldInput(f)}</div>
+                  </span>
+                  {(review?.includes(f.key) ||
+                    (lead && review?.includes(lead.key))) && (
+                    <StatusBadge tone='warning'>
+                      {text('leadCapture.check')}
+                    </StatusBadge>
+                  )}
+                  {(changed?.includes(f.key) ||
+                    (lead && changed?.includes(lead.key))) && (
+                    <StatusBadge tone='ai'>
+                      {text('leadCapture.aiChanged')}
+                    </StatusBadge>
+                  )}
+                </label>
+                {lead ? (
+                  <div className='flex gap-2'>
+                    <div className='shrink-0' data-field={lead.key}>
+                      {fieldInput(lead)}
                     </div>
-                  ) : (
-                    fieldInput(f)
+                    <div className='min-w-0 flex-1'>{fieldInput(f)}</div>
+                  </div>
+                ) : (
+                  fieldInput(f)
+                )}
+                {f.type === 'relation' &&
+                  Boolean(input[f.key]) &&
+                  names[toText(input[f.key])] && (
+                    <span className='sr-only'>
+                      {names[toText(input[f.key])]}
+                    </span>
                   )}
-                  {f.type === 'relation' &&
-                    Boolean(input[f.key]) &&
-                    names[toText(input[f.key])] && (
-                      <span className='sr-only'>
-                        {names[toText(input[f.key])]}
-                      </span>
-                    )}
-                  {[lead, f].map((one) =>
-                    one && problems[one.key] ? (
-                      <p
-                        key={one.key}
-                        id={problemId(one.key)}
-                        className='text-sm text-destructive'
-                      >
-                        {problems[one.key]}
-                      </p>
-                    ) : null,
-                  )}
-                </div>
-              );
-            // The yes / no fields share one cell, in the place of the first,
-            // side by side: each alone took a cell, and a row ended half
-            // empty with one box on the next.
-            const flags = fields.filter(
-              (f) => f.type === 'boolean' && !tucked(f),
+                {[lead, f].map((one) =>
+                  one && problems[one.key] ? (
+                    <p
+                      key={one.key}
+                      id={problemId(one.key)}
+                      className='text-sm text-destructive'
+                    >
+                      {problems[one.key]}
+                    </p>
+                  ) : null,
+                )}
+              </div>
             );
-            if (field.type === 'boolean') {
-              if (field !== flags[0]) return null;
-              return (
-                <div key={field.key} className='flex flex-wrap gap-x-6'>
-                  {flags.map((f) => (
-                    <Fragment key={f.key}>{block(f)}</Fragment>
-                  ))}
-                </div>
-              );
-            }
             if (pairedCurrency)
               return <div key={field.key}>{block(field, pairedCurrency)}</div>;
             return (
               <div
                 key={field.key}
                 className={
-                  ['textarea', 'contacts', 'files', 'multi'].includes(
-                    field.type,
-                  ) ||
+                  ['textarea', 'contacts', 'files'].includes(field.type) ||
+                  // People picked, their names a row of chips; a choice of
+                  // a few words (a custom multi field) keeps one column,
+                  // its chips wrapping inside it.
+                  (field.type === 'multi' && field.relation === 'users') ||
                   // What to do reads as one line across the form.
                   (entity === 'tasks' && field.key === 'name')
                     ? 'col-span-full'
@@ -892,37 +927,36 @@ export function RecordForm({
               </div>
             );
           })}
-          {tuckable && (showMore || fields.some(tucked)) && (
-            <div className='col-span-full'>
-              <Button
-                type='button'
-                variant='ghost'
-                size='sm'
-                // The fields it names end in an ellipsis where the form is
-                // narrower than their list.
-                className='-ml-2.5 max-w-[calc(100%+0.625rem)] text-muted-foreground'
-                onClick={() => setShowMore((shown) => !shown)}
-              >
-                {showMore ? <ChevronUp /> : <ChevronDown />}
-                <span className='truncate'>
-                  {showMore
-                    ? text('fewerFields')
-                    : text('moreFields', {
-                        fields: fields
-                          .filter(tucked)
-                          .map((f) =>
-                            text(fieldLabelKey(entity, toText(f.key))),
-                          )
-                          .join(language.startsWith('zh') ? '、' : ', '),
-                      })}
-                </span>
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </>
   );
+  const moreToggle = (group: string): ReactElement | null => {
+    const held = fields.filter(
+      (f) => behindMore(f) && groupOf(f)?.key === group,
+    );
+    const open = openMore.includes(group);
+    if (!held.length || (!open && !held.some(tucked))) return null;
+    return (
+      <div key={`${MORE_PREFIX}${group}`} className='col-span-full'>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='-ml-2.5 text-muted-foreground'
+          aria-expanded={open}
+          onClick={() =>
+            setOpenMore((shown) =>
+              open ? shown.filter((g) => g !== group) : [...shown, group],
+            )
+          }
+        >
+          {open ? <ChevronUp /> : <ChevronDown />}
+          {text(`moreGroups.${group}.${open ? 'fewer' : 'more'}`)}
+        </Button>
+      </div>
+    );
+  };
   // What the user would lose by closing: the values as they stand against
   // those the form opened with.
   // oxlint-disable-next-line react/hook-use-state -- Keep the values the form opened with for this mount.
@@ -1040,11 +1074,21 @@ export function RecordForm({
       // The save's own navigation (to the record it opened) is not leaving
       // unsaved input behind.
       announce(form, 'start');
-      const payload = Object.fromEntries(
-        fields
-          .map((f): [string, unknown] => [f.key, input[f.key]])
-          .filter(([, v]) => v !== undefined),
+      const entries = fields
+        .map((f): [string, unknown] => [f.key, input[f.key]])
+        .filter(([, v]) => v !== undefined);
+      // The custom fields go as one change, an empty one clearing its value.
+      const customEntries = fields
+        .filter((f) => customByKey.has(f.key))
+        .map((f): [string, unknown] => [
+          f.key,
+          empty(input[f.key]) ? null : input[f.key],
+        ]);
+      const payload: Data = Object.fromEntries(
+        entries.filter(([key]) => !customByKey.has(key)),
       );
+      if (customEntries.length)
+        payload.customFields = Object.fromEntries(customEntries);
       try {
         if (onSubmit) await onSubmit(payload);
         else {
@@ -1068,7 +1112,11 @@ export function RecordForm({
         onClose();
       } catch (err) {
         // A refusal about one field shown on this form is said under it.
-        const { code, field } = errorCode(err);
+        const { code, field: refused } = errorCode(err);
+        // A custom field is refused as `customFields.<key>`.
+        const field = refused?.startsWith('customFields.')
+          ? refused.slice('customFields.'.length)
+          : refused;
         if (field && fields.some((f) => f.key === field && !tucked(f)))
           setProblems({
             [field]: toText(
@@ -1305,7 +1353,7 @@ export function RecordForm({
                           id={problemId(key)}
                           className='text-sm text-destructive'
                         >
-                          {text(fieldLabelKey(entity, key))}: {message}
+                          {labelOf(key)}: {message}
                         </p>
                       ))}
                   </div>

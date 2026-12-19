@@ -544,6 +544,7 @@ export const crmKoKR: CrmWording = {
   nonNegative: '0 또는 양수를 입력하세요',
   invalidNumber: '숫자를 입력하세요',
   openWebsite: '새 탭에서 웹사이트 열기',
+  openLink: '새 탭에서 링크 열기',
   openLinkedin: '새 탭에서 LinkedIn 열기',
   noTasks: '아직 작업이 없습니다',
   noTasksOnDay: '이 날에는 작업이 없습니다',
@@ -1464,8 +1465,10 @@ export const crmKoKR: CrmWording = {
   editValue: '이 값 편집',
   copiedValue: '복사됨',
   refresh: '새로고침',
-  moreFields: '더 보기: {{fields}}',
-  fewerFields: '필드 줄이기',
+  moreGroups: {
+    company: { more: '회사 정보 더 보기', fewer: '회사 정보 접기' },
+    contact: { more: '연락처 정보 더 보기', fewer: '연락처 정보 접기' },
+  },
   showLess: '간단히 보기',
   prompts: {
     analyzeSales:
@@ -1922,6 +1925,7 @@ export const crmKoKR: CrmWording = {
     },
   },
   navigation: {
+    customFields: '사용자 지정 필드',
     reports: '보고서',
     inbox: '수신함',
     conversations: '모든 대화',
@@ -1946,6 +1950,7 @@ export const crmKoKR: CrmWording = {
     usage: '사용량',
   },
   settingsCards: {
+    customFields: '회사와 연락처에 직접 추가한 필드입니다.',
     general: 'CRM이 사용하는 시간대, 통화, AI 언어와 CRM이 보내는 알림입니다.',
     approvalFlow: '누가 승인할 수 있는지, 그리고 승인이 거치는 상태입니다.',
     demoEnvironment: '데모 사이트의 가상 데이터를 생성, 삭제, 초기화합니다.',
@@ -2507,6 +2512,60 @@ export const crmKoKR: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: '사용자 지정 필드',
+    description:
+      '회사와 연락처에 직접 필드를 추가합니다. 레코드와 양식에 표시되며 AI도 읽습니다.',
+    add: '필드 추가',
+    edit: '필드 편집',
+    label: '필드 이름',
+    type: '필드 유형',
+    options: '선택지',
+    optionsHint: '한 줄에 하나씩 입력합니다.',
+    required: '필수',
+    requiredHint:
+      '양식에서 입력을 요구하며, 편집할 때 비울 수 없습니다. 리드 전환으로 만들어진 회사처럼 CRM이 직접 만드는 레코드는 비워 둘 수 있습니다.',
+    status: '상태',
+    on: '사용',
+    off: '사용 안 함',
+    turnOn: '사용',
+    turnOff: '사용 안 함',
+    moveUp: '위로 이동',
+    moveDown: '아래로 이동',
+    actions: '필드 작업',
+    empty: '아직 사용자 지정 필드가 없습니다.',
+    typeLocked: '필드 유형은 추가한 뒤에 바꿀 수 없습니다.',
+    offHint:
+      '사용하지 않는 필드는 어디에도 표시되지 않습니다. 값은 보관되며 다시 사용하면 돌아옵니다.',
+    drag: '끌어서 순서 변경',
+    delete: '삭제',
+    deleteTitle: '‘{{name}}’을(를) 삭제할까요?',
+    deleteHint:
+      '레코드 {{count}}개에 이 필드의 값이 있습니다. 삭제하면 해당 값도 함께 지워지며 되돌릴 수 없습니다. 변경 기록에는 필드 이름이 계속 표시됩니다.',
+    deleteHintEmpty:
+      '이 필드에 값이 있는 레코드가 없습니다. 삭제하면 되돌릴 수 없으며, 변경 기록에는 필드 이름이 계속 표시됩니다.',
+    types: {
+      text: '텍스트',
+      textarea: '긴 텍스트',
+      number: '숫자',
+      date: '날짜',
+      select: '단일 선택',
+      multi: '다중 선택',
+      url: '링크',
+    },
+    errors: {
+      builtInLabel: '기본 필드와 이름이 같습니다. 다른 이름을 입력하세요.',
+      field: '필드를 저장하지 못했습니다.',
+      key: '필드를 저장하지 못했습니다. 페이지를 새로 고친 뒤 다시 시도하세요.',
+      label: '255자 이내로 이름을 입력하세요.',
+      type: '유형을 선택하세요.',
+      options: '선택지를 1~100개, 각각 255자 이내로 입력하세요.',
+      duplicateLabel: '같은 이름의 필드가 이미 있습니다.',
+      typeChanged: '필드 유형은 추가한 뒤에 바꿀 수 없습니다.',
+      removed: '필드는 삭제할 수 없습니다. 대신 사용 안 함으로 바꾸세요.',
+      tooMany: '개체마다 사용자 지정 필드는 최대 30개입니다.',
+    },
+  },
   approvalFlow: {
     title: '승인 프로세스',
     description:
@@ -2802,6 +2861,7 @@ export const crmKoKR: CrmWording = {
     merged: '리드 병합됨',
   },
   errors: {
+    invalidCustomFields: '사용자 지정 필드를 저장하지 못했습니다.',
     demoReadOnly: '데모 모드가 켜져 있습니다. 데이터를 수정할 수 없습니다.',
     serverError: '문제가 발생했습니다. 다시 시도하세요.',
     invalidInput: '값을 확인한 후 다시 시도하세요.',

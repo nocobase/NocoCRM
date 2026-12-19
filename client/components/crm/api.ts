@@ -25,6 +25,7 @@ import type {
   Field,
 } from '../../../server/providers/crm/schema.js';
 export type { CrmRecord, Entity, EntityDefinition, CrmSettings, Field };
+import type { CustomFieldSettings } from '../../../server/providers/crm/custom-fields.js';
 export type Data = Record<string, unknown>;
 export interface User {
   id: string;
@@ -37,6 +38,9 @@ export interface User {
 }
 export interface Metadata {
   definitions: Record<Entity, EntityDefinition>;
+  // The custom fields of companies and contacts, turned-off ones included
+  // (components/crm/custom-fields.tsx).
+  customFields?: CustomFieldSettings;
   probabilities: Record<string, number>;
   // Per object and action: the fields allowed and whether the action
   // reaches every record (`all`) or only a scope such as one's own.

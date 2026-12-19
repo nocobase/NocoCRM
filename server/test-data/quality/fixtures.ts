@@ -39,6 +39,8 @@ export function qualityValues(
     else if (field.relation === 'opportunities' && created.opportunities)
       values[field.key] = created.opportunities;
     else if (field.relation === 'users') values[field.key] = ownerId;
+    // A yes-or-no the form asks for (a contact's employment): yes.
+    else if (field.type === 'boolean') values[field.key] = true;
     else
       throw new Error(
         `Quality test data has no value for the required ${entity}.${field.key}.`,

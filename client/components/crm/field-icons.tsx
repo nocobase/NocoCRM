@@ -16,8 +16,10 @@ import {
   Flag,
   Globe,
   Handshake,
+  Hash,
   IdCard,
   Link2,
+  ListChecks,
   Mail,
   MapPin,
   MapPinned,
@@ -27,6 +29,7 @@ import {
   Signpost,
   Star,
   Tag,
+  Type,
   UserRound,
   UserRoundCheck,
   UsersRound,
@@ -87,9 +90,29 @@ const FIELD_ICONS: Record<string, LucideIcon> = {
   convertedFrom: ArrowRightLeft,
 };
 
+// An administrator's own field (custom-fields.tsx) by its type, as it has
+// no name the CRM knows.
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  text: Type,
+  textarea: AlignLeft,
+  number: Hash,
+  date: CalendarDays,
+  select: CircleDot,
+  multi: ListChecks,
+  url: Link2,
+};
+
 // A field without one of its own reads under a plain tag.
-export function FieldIcon({ field }: { field: string }): ReactElement {
-  return createElement(FIELD_ICONS[field] ?? Tag, {
+export function FieldIcon({
+  field,
+  type,
+}: {
+  field: string;
+  // A custom field's type, which picks its icon instead.
+  type?: string;
+}): ReactElement {
+  const icon = (type && TYPE_ICONS[type]) || FIELD_ICONS[field] || Tag;
+  return createElement(icon, {
     'aria-hidden': true,
     className: 'size-3.5 shrink-0',
   });

@@ -555,6 +555,7 @@ export const crmEsES: CrmWording = {
   nonNegative: 'Introduce cero o un número positivo',
   invalidNumber: 'Introduce un número',
   openWebsite: 'Abrir el sitio web en una pestaña nueva',
+  openLink: 'Abrir el enlace en una pestaña nueva',
   openLinkedin: 'Abrir LinkedIn en una pestaña nueva',
   noTasks: 'Aún no hay tareas',
   noTasksOnDay: 'No hay tareas este día',
@@ -1506,8 +1507,16 @@ export const crmEsES: CrmWording = {
   editValue: 'Editar este valor',
   copiedValue: 'Copiado',
   refresh: 'Actualizar',
-  moreFields: 'Más: {{fields}}',
-  fewerFields: 'Menos campos',
+  moreGroups: {
+    company: {
+      more: 'Más datos de la empresa',
+      fewer: 'Ocultar datos de la empresa',
+    },
+    contact: {
+      more: 'Más datos del contacto',
+      fewer: 'Ocultar datos del contacto',
+    },
+  },
   showLess: 'Mostrar menos',
   prompts: {
     analyzeSales:
@@ -1971,6 +1980,7 @@ export const crmEsES: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Campos personalizados',
     reports: 'Informes',
     inbox: 'Bandeja de entrada',
     conversations: 'Todas las conversaciones',
@@ -1995,6 +2005,7 @@ export const crmEsES: CrmWording = {
     usage: 'Uso',
   },
   settingsCards: {
+    customFields: 'Tus propios campos en empresas y contactos.',
     general:
       'La zona horaria, la moneda y el idioma de la IA con que trabaja el CRM, y los recordatorios que envía.',
     approvalFlow:
@@ -2570,6 +2581,61 @@ export const crmEsES: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Campos personalizados',
+    description:
+      'Tus propios campos en empresas y contactos: se muestran en el registro y en su formulario, y la IA los lee.',
+    add: 'Añadir campo',
+    edit: 'Editar campo',
+    label: 'Nombre del campo',
+    type: 'Tipo de campo',
+    options: 'Opciones',
+    optionsHint: 'Una por línea.',
+    required: 'Obligatorio',
+    requiredHint:
+      'Los formularios lo piden y una edición no puede vaciarlo. Los registros que crea el propio CRM, como la empresa de un lead convertido, pueden dejarlo vacío.',
+    status: 'Estado',
+    on: 'Activado',
+    off: 'Desactivado',
+    turnOn: 'Activar',
+    turnOff: 'Desactivar',
+    moveUp: 'Subir',
+    moveDown: 'Bajar',
+    actions: 'Acciones del campo',
+    empty: 'Aún no hay campos personalizados.',
+    typeLocked: 'El tipo de un campo no se puede cambiar una vez añadido.',
+    offHint:
+      'Un campo desactivado se oculta en todas partes; sus valores se conservan y vuelven al activarlo de nuevo.',
+    drag: 'Arrastrar para ordenar',
+    delete: 'Eliminar',
+    deleteTitle: '¿Eliminar «{{name}}»?',
+    deleteHint:
+      '{{count}} registros tienen un valor en este campo. Al eliminarlo también se borran esos valores, y no se puede deshacer. El historial seguirá mostrando el nombre del campo.',
+    deleteHintEmpty:
+      'Ningún registro tiene un valor en este campo. La eliminación no se puede deshacer; el historial seguirá mostrando el nombre del campo.',
+    types: {
+      text: 'Texto',
+      textarea: 'Texto largo',
+      number: 'Número',
+      date: 'Fecha',
+      select: 'Opción única',
+      multi: 'Opción múltiple',
+      url: 'Enlace',
+    },
+    errors: {
+      builtInLabel: 'Un campo integrado ya tiene este nombre. Elige otro.',
+      field: 'No se pudo guardar el campo.',
+      key: 'No se pudo guardar el campo. Recarga la página e inténtalo de nuevo.',
+      label: 'Escribe un nombre de 255 caracteres como máximo.',
+      type: 'Elige un tipo.',
+      options:
+        'Escribe de 1 a 100 opciones, cada una de 255 caracteres como máximo.',
+      duplicateLabel: 'Ya hay otro campo con este nombre.',
+      typeChanged: 'El tipo de un campo no se puede cambiar una vez añadido.',
+      removed: 'Un campo no se puede eliminar; desactívalo.',
+      tooMany: 'Cada objeto admite como máximo 30 campos personalizados.',
+    },
+  },
   approvalFlow: {
     title: 'Proceso de aprobación',
     description:
@@ -2866,6 +2932,7 @@ export const crmEsES: CrmWording = {
     merged: 'Leads fusionados',
   },
   errors: {
+    invalidCustomFields: 'No se pudieron guardar los campos personalizados.',
     demoReadOnly:
       'El modo demo está activado. No se pueden modificar los datos.',
     serverError: 'Se ha producido un error. Inténtalo de nuevo.',

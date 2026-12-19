@@ -39,6 +39,10 @@ import { companySignalsToken } from '../providers/crm/company-signals.js';
 import { crmToken } from '../providers/crm/index.js';
 import { jsonValue } from '../providers/crm/values.js';
 import {
+  CUSTOM_FIELDS_SETTING,
+  readCustomFields,
+} from '../providers/crm/custom-fields.js';
+import {
   chatModels,
   saveWorkAgent,
   workAgentNames,
@@ -136,6 +140,10 @@ import {
   UploadedAttachment,
   UploadQuery,
   Workspace,
+  CustomFieldSettings,
+  UpdateCustomFieldsInput,
+  CustomFieldParams,
+  CustomFieldUsage,
 } from './schemas/workspace.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
 import { APPROVAL_LIFECYCLE } from '../lifecycles/approvals.js';
@@ -256,6 +264,7 @@ export function registerWorkspaceRoutes(
             ASSISTANT_MODELS,
             WORK_AGENTS_SETTINGS,
             SKILLS_MARKER,
+            CUSTOM_FIELDS_SETTING,
           ])
           .execute(),
         agents ? chatModels(agents).catch(() => []) : [],
@@ -286,6 +295,7 @@ export function registerWorkspaceRoutes(
       return c.json({
         data: {
           definitions,
+          customFields: readCustomFields(values.get(CUSTOM_FIELDS_SETTING)),
           probabilities,
           permissions,
           settings: service.businessSettings(values.get('business')),
@@ -353,6 +363,104 @@ export function registerWorkspaceRoutes(
       c.json({
         data: await service.saveSettings(c.get('actor'), c.req.valid('json')),
       }),
+  );
+
+  // The custom fields of companies and contacts (Settings → Custom fields),
+  // for whoever may manage the settings; the workspace gives them to
+  // everyone.
+  router.put(
+    '/customFields',
+    describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages change them; an agent is not given the CRM's settings.",
+      ),
+      tags: ['Settings'],
+      summary: 'Update the custom fields',
+      operationId: 'updateCustomFields',
+      description: settingsOnly,
+      responses: {
+        '200': dataResponse(CustomFieldSettings, 'The custom fields as saved.'),
+        ...apiErrorResponses,
+      },
+    }),
+    apiValidator('json', UpdateCustomFieldsInput),
+    async (c) =>
+      c.json({
+        data: await service.saveCustomFields(
+          c.get('actor'),
+          c.req.valid('json'),
+        ),
+      }),
+  );
+
+  // What the keys of a company's and a contact's `customFields` are, for
+  // whoever may read their values: an agent's way to name them.
+  router.get(
+    '/customFields',
+    describeRoute({
+      tags: ['Workspace'],
+      summary: 'List the custom fields',
+      operationId: 'listCustomFields',
+      ...runCommand(SEARCH_ACTION, { command: 'custom-fields list' }),
+      description:
+        "The custom fields turned on, by object, for the objects the reader may read: each key's label and type, naming the keys of a record's `customFields`.",
+      responses: {
+        '200': dataResponse(CustomFieldSettings),
+        ...apiErrorResponses,
+      },
+    }),
+    async (c) =>
+      c.json({ data: await service.readableCustomFields(c.get('actor')) }),
+  );
+  // What deleting a custom field would clear, asked before it is deleted.
+  router.get(
+    '/customFields/:entity/:key/usage',
+    describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
+      ),
+      tags: ['Settings'],
+      summary: "Count a custom field's values",
+      operationId: 'getCustomFieldUsage',
+      description: `How many records hold a value of the custom field. ${settingsOnly}`,
+      responses: {
+        '200': dataResponse(CustomFieldUsage),
+        ...apiErrorResponses,
+      },
+    }),
+    apiValidator('param', CustomFieldParams),
+    async (c) => {
+      const { entity, key } = c.req.valid('param');
+      return c.json({
+        data: {
+          count: await service.customFieldUsage(c.get('actor'), entity, key),
+        },
+      });
+    },
+  );
+  // A custom field deleted with its values on every record.
+  router.delete(
+    '/customFields/:entity/:key',
+    describeRoute({
+      ...agentReadOptOut(
+        "The CRM's settings pages change them; an agent is not given the CRM's settings.",
+      ),
+      tags: ['Settings'],
+      summary: 'Delete a custom field',
+      operationId: 'deleteCustomField',
+      description: `Deletes a custom field and clears its values from every record, which cannot be undone; the history keeps naming it. ${settingsOnly}`,
+      responses: {
+        '200': dataResponse(CustomFieldSettings, 'The custom fields after it.'),
+        ...apiErrorResponses,
+      },
+    }),
+    apiValidator('param', CustomFieldParams),
+    async (c) => {
+      const { entity, key } = c.req.valid('param');
+      return c.json({
+        data: await service.deleteCustomField(c.get('actor'), entity, key),
+      });
+    },
   );
 
   // The approval process (Settings → Approval process): how an approval

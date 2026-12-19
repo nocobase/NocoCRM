@@ -1,4 +1,5 @@
 import { listSeparator } from '#components/crm/punctuation';
+import { CustomFieldRows } from '#components/crm/custom-fields';
 import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
 import { recordTitle } from '../components/crm/lookups.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
@@ -1513,6 +1514,13 @@ function CompanyDetail({
         </InfoRow>
         {locationRow}
         {convertedRow}
+        {/* The administrator's own fields (custom-fields.tsx). */}
+        <CustomFieldRows
+          entity={entity}
+          record={record}
+          editable={editable}
+          patch={patch}
+        />
       </InfoGroup>
       {/* What the AI found on the web that happened to it, under its
             profile rather than a tab of its own (company-signals.tsx); a
@@ -1539,6 +1547,9 @@ function ContactDetail({
   record,
   linkedinRow,
   inline,
+  entity,
+  editable,
+  patch,
 }: DetailLayout): ReactElement {
   return page(
     headingOf(undefined, companyCrumb),
@@ -1554,6 +1565,13 @@ function ContactDetail({
       <InfoGroup title={text('contactGroups.reach')}>
         {['gender', 'phone', 'email'].map(row)}
         {linkedinRow}
+        {/* The administrator's own fields (custom-fields.tsx). */}
+        <CustomFieldRows
+          entity={entity}
+          record={record}
+          editable={editable}
+          patch={patch}
+        />
       </InfoGroup>
       {/* The company is picked in its own card, which then reads what
             the company is. */}

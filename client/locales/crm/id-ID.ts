@@ -554,6 +554,7 @@ export const crmIdID: CrmWording = {
   nonNegative: 'Masukkan nol atau angka positif',
   invalidNumber: 'Masukkan angka',
   openWebsite: 'Buka situs web di tab baru',
+  openLink: 'Buka tautan di tab baru',
   openLinkedin: 'Buka LinkedIn di tab baru',
   noTasks: 'Belum ada tugas',
   noTasksOnDay: 'Tidak ada tugas pada hari ini',
@@ -1489,8 +1490,13 @@ export const crmIdID: CrmWording = {
   editValue: 'Edit nilai ini',
   copiedValue: 'Disalin',
   refresh: 'Muat ulang',
-  moreFields: 'Lainnya: {{fields}}',
-  fewerFields: 'Lebih sedikit kolom',
+  moreGroups: {
+    company: {
+      more: 'Info perusahaan lainnya',
+      fewer: 'Sembunyikan info perusahaan',
+    },
+    contact: { more: 'Info kontak lainnya', fewer: 'Sembunyikan info kontak' },
+  },
   showLess: 'Tampilkan lebih sedikit',
   prompts: {
     analyzeSales:
@@ -1955,6 +1961,7 @@ export const crmIdID: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Bidang kustom',
     reports: 'Laporan',
     inbox: 'Kotak masuk',
     conversations: 'Semua percakapan',
@@ -1979,6 +1986,7 @@ export const crmIdID: CrmWording = {
     usage: 'Penggunaan',
   },
   settingsCards: {
+    customFields: 'Bidang milik Anda sendiri untuk perusahaan dan kontak.',
     general:
       'Zona waktu, mata uang, dan bahasa AI yang digunakan CRM, serta pengingat yang dikirimnya.',
     approvalFlow:
@@ -2552,6 +2560,61 @@ export const crmIdID: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Bidang kustom',
+    description:
+      'Bidang milik Anda sendiri untuk perusahaan dan kontak: tampil di catatan dan formulirnya, serta dibaca oleh AI.',
+    add: 'Tambah bidang',
+    edit: 'Edit bidang',
+    label: 'Nama bidang',
+    type: 'Jenis bidang',
+    options: 'Pilihan',
+    optionsHint: 'Satu per baris.',
+    required: 'Wajib',
+    requiredHint:
+      'Formulir memintanya, dan pengeditan tidak dapat mengosongkannya. Catatan yang dibuat CRM sendiri, seperti perusahaan dari Prospek yang dikonversi, boleh membiarkannya kosong.',
+    status: 'Status',
+    on: 'Aktif',
+    off: 'Nonaktif',
+    turnOn: 'Aktifkan',
+    turnOff: 'Nonaktifkan',
+    moveUp: 'Pindah ke atas',
+    moveDown: 'Pindah ke bawah',
+    actions: 'Tindakan bidang',
+    empty: 'Belum ada bidang kustom.',
+    typeLocked: 'Jenis bidang tidak dapat diubah setelah ditambahkan.',
+    offHint:
+      'Bidang yang dinonaktifkan disembunyikan di mana pun; nilainya tetap disimpan dan kembali saat Anda mengaktifkannya lagi.',
+    drag: 'Seret untuk mengurutkan',
+    delete: 'Hapus',
+    deleteTitle: 'Hapus “{{name}}”?',
+    deleteHint:
+      '{{count}} catatan memiliki nilai untuk bidang ini. Menghapusnya juga menghapus nilai-nilai tersebut dan tidak dapat dibatalkan. Riwayat tetap menampilkan nama bidang.',
+    deleteHintEmpty:
+      'Belum ada catatan yang memiliki nilai untuk bidang ini. Penghapusan tidak dapat dibatalkan; riwayat tetap menampilkan nama bidang.',
+    types: {
+      text: 'Teks',
+      textarea: 'Teks panjang',
+      number: 'Angka',
+      date: 'Tanggal',
+      select: 'Pilihan tunggal',
+      multi: 'Pilihan ganda',
+      url: 'Tautan',
+    },
+    errors: {
+      builtInLabel: 'Sudah ada bidang bawaan dengan nama ini. Pilih nama lain.',
+      field: 'Bidang tidak dapat disimpan.',
+      key: 'Bidang tidak dapat disimpan. Muat ulang halaman lalu coba lagi.',
+      label: 'Masukkan nama paling banyak 255 karakter.',
+      type: 'Pilih jenis.',
+      options:
+        'Masukkan 1 sampai 100 pilihan, masing-masing paling banyak 255 karakter.',
+      duplicateLabel: 'Sudah ada bidang lain dengan nama ini.',
+      typeChanged: 'Jenis bidang tidak dapat diubah setelah ditambahkan.',
+      removed: 'Bidang tidak dapat dihapus; nonaktifkan saja.',
+      tooMany: 'Setiap objek paling banyak memiliki 30 bidang kustom.',
+    },
+  },
   approvalFlow: {
     title: 'Proses persetujuan',
     description:
@@ -2850,6 +2913,7 @@ export const crmIdID: CrmWording = {
     merged: 'Prospek digabung',
   },
   errors: {
+    invalidCustomFields: 'Bidang kustom tidak dapat disimpan.',
     demoReadOnly: 'Mode demo aktif. Data tidak dapat diubah.',
     serverError: 'Terjadi kesalahan. Silakan coba lagi.',
     invalidInput: 'Periksa nilai yang dimasukkan dan coba lagi.',

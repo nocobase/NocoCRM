@@ -1572,6 +1572,74 @@ describe('CRM opportunity follow-up', () => {
     },
   );
 
+  it('gives the follow-up and the review the custom fields turned on, as "Label: value"', async () => {
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    try {
+      const region = { key: 'cf_airegion', label: 'AI region', type: 'text' };
+      const hidden = { key: 'cf_aihidden', label: 'AI hidden', type: 'text' };
+      const nickname = {
+        key: 'cf_ainickn1',
+        label: 'AI nickname',
+        type: 'text',
+      };
+      const current = await service.customFields();
+      const own = (list: { deleted?: boolean }[]) =>
+        list.filter((f) => !f.deleted);
+      await service.saveCustomFields(actor('admin'), {
+        companies: [...own(current.companies), region, hidden],
+        contacts: [...own(current.contacts), nickname],
+      });
+      const { company, contact, opportunity } = await deal('自定义字段跟进');
+      await service.save(
+        actor('rep'),
+        'companies',
+        {
+          customFields: { [region.key]: 'North', [hidden.key]: 'off-canary' },
+        },
+        company.id,
+      );
+      await service.save(
+        actor('rep'),
+        'contacts',
+        { customFields: { [nickname.key]: 'Kim' } },
+        contact.id,
+      );
+      // Turned off: its value stays on the record but goes to no model.
+      await service.saveCustomFields(actor('admin'), {
+        companies: [
+          ...own(current.companies),
+          region,
+          { ...hidden, archived: true },
+        ],
+      });
+      const { evaluator, prompts } = following(advance);
+      await evaluator.request(actor('rep'), opportunity.id);
+      await evaluator.idle();
+      expect(prompts.at(-1)).toContain('AI region: North');
+      expect(prompts.at(-1)).toContain('AI nickname: Kim');
+      expect(prompts.at(-1)).not.toContain('off-canary');
+      const container = new ServiceContainer();
+      const reviewed = fakeModel(container, review);
+      const reviewer = new ApprovalReviewer(service, container);
+      const approval = await service.save(actor('rep'), 'approvals', {
+        name: '自定义字段审批',
+        opportunityId: opportunity.id,
+        topic: 'discount',
+        approverId: 'manager',
+      });
+      await service.approvalAction(actor('rep'), approval.id, 'submit');
+      await reviewer.request(actor('rep'), approval.id);
+      await reviewer.idle();
+      expect(reviewed.prompts.at(-1)).toContain('AI region: North');
+      expect(reviewed.prompts.at(-1)).toContain('AI nickname: Kim');
+      expect(reviewed.prompts.at(-1)).not.toContain('off-canary');
+    } finally {
+      enabled.mockRestore();
+    }
+  });
+
   it('reviews a submitted approval for its approver, who decides on the review', async () => {
     const enabled = vi
       .spyOn(service, 'assistantEnabled')

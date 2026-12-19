@@ -328,7 +328,10 @@ export const definitions: Record<Entity, EntityDefinition> = {
       owner,
       { ...source, required: false },
       field('gender', 'select', true, ['male', 'female', 'unknown']),
-      field('employed', 'boolean'),
+      // Required, as its column holds no unknown: a new contact's form asks
+      // for it, and a record made without one (a conversion, an import) is
+      // employed.
+      field('employed', 'boolean', true),
       // The main person to reach at the company; false unless chosen.
       field('primary', 'boolean'),
     ],
@@ -443,7 +446,12 @@ export const extraFields: Partial<Record<Entity, string[]>> = {
     'convertedCompanyId',
     'convertedContactId',
     'convertedOpportunityId',
+    // Its contact's and company's custom values (custom-fields.ts).
+    'customFields',
   ],
+  // The values of the custom fields (custom-fields.ts).
+  companies: ['customFields'],
+  contacts: ['customFields'],
   opportunities: ['closedAt'],
   tasks: ['completedAt'],
   approvals: ['status', 'decisionComment', 'submittedAt', 'decidedAt'],

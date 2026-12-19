@@ -103,6 +103,49 @@ afterEach(() => {
 });
 
 describe('a plan card', () => {
+  it('shows each custom field a step writes under its own label', async () => {
+    await renderCrm(
+      <PlanCard
+        plan={plan({
+          steps: [
+            step(1, [
+              {
+                field: 'customFields',
+                from: { cf_ct0text1: '旧称呼', cf_ct0sel01: '决策者' },
+                to: { cf_ct0text1: '小周' },
+              },
+            ]),
+          ],
+        })}
+      />,
+      {
+        api,
+        locale: 'zh-CN',
+        metadata: {
+          customFields: {
+            companies: [],
+            contacts: [
+              { key: 'cf_ct0text1', label: '称呼', type: 'text' },
+              {
+                key: 'cf_ct0sel01',
+                label: '决策角色',
+                type: 'select',
+                options: ['决策者', '影响者'],
+              },
+            ],
+          },
+        },
+      },
+    );
+    const card = await screen.findByRole('region', { name: '更新周晓的线索' });
+    // Only the field it changes, old value beside new, never the raw object.
+    expect(await within(card).findByText('称呼')).toBeTruthy();
+    expect(within(card).getByText('旧称呼')).toBeTruthy();
+    expect(within(card).getByText('小周')).toBeTruthy();
+    expect(within(card).queryByText('决策角色')).toBeNull();
+    expect(within(card).queryByText(/customFields|cf_ct0/u)).toBeNull();
+  });
+
   it('shows a paragraph changed with its old text above, struck and plain', async () => {
     // The long text's fold measures itself.
     vi.stubGlobal(

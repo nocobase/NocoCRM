@@ -2,6 +2,9 @@ import {
   useCalendarSelection,
   shiftMonth,
 } from '#components/crm/calendar-selection';
+// Static, not lazy: rendered inside the form the moment a tab switch
+// opens it, where a lazy one would leave nothing on screen while it loads.
+import { CaptureTabs } from '../components/crm/capture-shell.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { AiStateTag } from '../components/crm/ai-state-tag.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
@@ -15,6 +18,7 @@ import { fieldLabelKey, toText } from '../components/crm/api.js';
 import {
   Fragment,
   lazy,
+  startTransition,
   Suspense,
   useEffect,
   useState,
@@ -57,6 +61,12 @@ import {
   TableHeader,
   TableRow,
 } from '#components/ui/table';
+import {
+  customColumn,
+  customFieldsOf,
+  mayReadCustomFields,
+  withCustomColumns,
+} from '../components/crm/custom-field-values.js';
 import {
   useCrmApi,
   useCrmText,
@@ -109,10 +119,6 @@ const ReasonDialog = lazy(async () => ({
 
 const ImportDialog = lazy(async () => ({
   default: (await import('../components/crm/import-export.js')).ImportDialog,
-}));
-
-const CaptureTabs = lazy(async () => ({
-  default: (await import('../components/crm/capture-shell.js')).CaptureTabs,
 }));
 
 const LeadCaptureDialog = lazy(async () => ({
@@ -292,6 +298,19 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   const [form, setForm] = useState<{ id?: string; input: Data }>();
   // New lead with the AI first, when the assistant is on (lead-capture.tsx).
   const [capturing, setCapturing] = useState(false);
+  // Either entry's dialog open, the other's code loads, so switching tabs
+  // shows it at once.
+  useEffect(() => {
+    if (capturing) void import('../components/crm/form.js');
+  }, [capturing]);
+  useEffect(() => {
+    if (form && !form.id && entity === 'leads')
+      void import('../components/crm/lead-capture.js');
+    if (form && !form.id && entity === 'opportunities')
+      void import('../components/crm/opportunity-capture.js');
+    if (form && !form.id && entity === 'companies')
+      void import('../components/crm/company-capture.js');
+  }, [form, entity]);
   // The pasted text survives a switch to the form and back; closing either
   // dialog drops it.
   const [draft, setDraft] = useState('');
@@ -352,8 +371,22 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       : '';
     const sourceOptions = meta?.settings.options.source ?? [];
     const source = hasField('source') ? offered('source', sourceOptions) : '';
+    // The select custom fields, each a condition under its own key; sent
+    // together as one `custom` filter (custom-fields.tsx).
+    const customSelects = mayReadCustomFields(meta, entity)
+      ? customFieldsOf(meta, entity).filter((f) => f.type === 'select')
+      : [];
+    const customChosen = Object.fromEntries(
+      customSelects
+        .map((f): [string, string] => [f.key, offered(f.key, f.options ?? [])])
+        .filter(([, value]) => value),
+    );
+    const custom = Object.keys(customChosen).length
+      ? JSON.stringify(customChosen)
+      : '';
     const filtering = Boolean(
       search ||
+      custom ||
       status ||
       ownerId ||
       source ||
@@ -374,6 +407,9 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       employed,
       sourceOptions,
       source,
+      customSelects,
+      customChosen,
+      custom,
       filtering,
     };
   };
@@ -389,6 +425,9 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     employed,
     sourceOptions,
     source,
+    customSelects,
+    customChosen,
+    custom,
     filtering,
   } = selectedFilters();
   // A changed condition starts again from the first page.
@@ -401,6 +440,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     topic,
     approverId,
     participantId,
+    custom,
     activeMetric?.key,
   ].join('|');
   const [pagedKey, setPagedKey] = useState(filterKey);
@@ -494,6 +534,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       pageSize: String(PAGE_SIZE),
     });
     if (activeMetric) params.set('ids', activeMetric.ids.join(','));
+    if (custom) params.set('custom', custom);
     // Each board column pages its own status through the list endpoint, so it
     // takes the filters without page, size or status.
     const columnParams = new URLSearchParams(params);
@@ -690,6 +731,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
         'metric',
         'ids',
         'found',
+        ...customSelects.map((f) => f.key),
       ])
         next.delete(name);
     });
@@ -828,6 +870,14 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
             },
           ]
         : []),
+      // The select custom fields, their choices as written.
+      ...customSelects.map((f) => ({
+        key: f.key,
+        label: f.label,
+        options: (f.options ?? []).map((o) => ({ value: o, label: o })),
+        value: customChosen[f.key] || null,
+        onChange: (value: string | null) => setFilter(f.key, value),
+      })),
       ...(hasField('source')
         ? [
             {
@@ -963,16 +1013,26 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                     const response = await api<{ data: CrmRecord[] }>(
                       `${toText(entity)}/export?${params.toString()}`,
                     );
+                    const ownColumns =
+                      definition?.fields.map((f) => f.key) ?? [];
+                    // The custom fields after the CRM's own, each under its
+                    // label (custom-fields.tsx).
+                    const custom = mayReadCustomFields(meta, entity)
+                      ? customFieldsOf(meta, entity)
+                      : [];
                     downloadCsv(
                       `${toText(entity)}.csv`,
-                      definition?.fields
-                        .map((f) => f.key)
-                        .filter(
+                      [
+                        ...ownColumns.filter(
                           (key) =>
                             read &&
                             (read.fields === '*' || read.fields.includes(key)),
-                        ) ?? [],
-                      response.data,
+                        ),
+                        ...custom.map((f) => customColumn(f, ownColumns)),
+                      ],
+                      response.data.map((r) =>
+                        withCustomColumns(r, custom, ownColumns),
+                      ),
                     );
                   } catch (e) {
                     setError(e);
@@ -1166,10 +1226,14 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               setCapturing(false);
               setDraft('');
             }}
-            onForm={() => {
-              setCapturing(false);
-              setForm({ input: {} });
-            }}
+            onForm={() =>
+              // A transition: the AI's dialog stays until the form's code
+              // has loaded, rather than nothing showing in between.
+              startTransition(() => {
+                setCapturing(false);
+                setForm({ input: {} });
+              })
+            }
           />
         )}
         {capturing && entity === 'companies' && (
@@ -1180,15 +1244,17 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               setCapturing(false);
               setCompanyDraft({ name: '', note: '' });
             }}
-            onForm={() => {
-              setCapturing(false);
-              // The name typed carries over into the form.
-              setForm({
-                input: companyDraft.name.trim()
-                  ? { name: companyDraft.name.trim() }
-                  : {},
-              });
-            }}
+            onForm={() =>
+              startTransition(() => {
+                setCapturing(false);
+                // The name typed carries over into the form.
+                setForm({
+                  input: companyDraft.name.trim()
+                    ? { name: companyDraft.name.trim() }
+                    : {},
+                });
+              })
+            }
           />
         )}
         {capturing && entity === 'leads' && (
@@ -1199,10 +1265,14 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               setCapturing(false);
               setDraft('');
             }}
-            onForm={() => {
-              setCapturing(false);
-              setForm({ input: {} });
-            }}
+            onForm={() =>
+              // A transition: the AI's dialog stays until the form's code
+              // has loaded, rather than nothing showing in between.
+              startTransition(() => {
+                setCapturing(false);
+                setForm({ input: {} });
+              })
+            }
           />
         )}
         {form && (
@@ -1223,10 +1293,12 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                     <CaptureTabs
                       current='form'
                       onSwitch={() =>
-                        leave(() => {
-                          setForm(undefined);
-                          setCapturing(true);
-                        })
+                        leave(() =>
+                          startTransition(() => {
+                            setForm(undefined);
+                            setCapturing(true);
+                          }),
+                        )
                       }
                     />
                   )

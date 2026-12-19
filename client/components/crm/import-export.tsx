@@ -29,8 +29,14 @@ import {
   type CrmRecord,
   type Data,
   type Entity,
+  type Field,
 } from './api.js';
 import { ErrorNotice } from './common.js';
+import {
+  customColumn,
+  customFieldsOf,
+  packCustomColumns,
+} from './custom-field-values.js';
 
 export function ImportDialog({
   entity,
@@ -49,7 +55,25 @@ export function ImportDialog({
   const [header, setHeader] = useState<string[]>([]);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
-  const fields = meta?.definitions[entity].fields ?? [];
+  const own = meta?.definitions[entity].fields ?? [];
+  const ownColumns = own.map((f) => f.key);
+  // The custom fields the reader may set, each a column under its label
+  // (custom-fields.tsx), read as text and checked by the server.
+  const create = meta?.permissions[entity]?.create;
+  const custom =
+    create && (create.fields === '*' || create.fields.includes('customFields'))
+      ? customFieldsOf(meta, entity)
+      : [];
+  const customNames = new Map(
+    custom.map((f) => [customColumn(f, ownColumns), f.label]),
+  );
+  const fields: Field[] = [
+    ...own,
+    ...custom.map((f): Field => ({
+      key: customColumn(f, ownColumns),
+      type: 'text',
+    })),
+  ];
   const columns = fields.map((f) => f.key);
   return (
     <Dialog
@@ -108,7 +132,7 @@ export function ImportDialog({
                   <TableRow>
                     {header.map((key) => (
                       <TableHead key={key}>
-                        {text(`fields.${toText(key)}`)}
+                        {customNames.get(key) ?? text(`fields.${toText(key)}`)}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -147,7 +171,9 @@ export function ImportDialog({
                     `${toText(entity)}/import`,
                     'POST',
                     {
-                      rows: records,
+                      rows: records.map((r) =>
+                        packCustomColumns(r, custom, ownColumns),
+                      ),
                     },
                   );
                   await refresh();

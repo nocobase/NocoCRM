@@ -1,4 +1,5 @@
 import { isDemoReadOnlyError } from '#lib/demo-mode';
+import { CustomFieldRows } from './custom-fields.js';
 import { FieldIcon } from './field-icons.js';
 import { recordTitle } from './lookups.js';
 import { AutoLoadMore } from './auto-load.js';
@@ -364,6 +365,8 @@ export function CompanyCard({
           companyName={toText(company.name)}
         />
       )}
+      {/* The administrator's own fields, as the company's Profile ends. */}
+      <CustomFieldRows entity='companies' record={company} editable />
       {field('description')}
     </InfoGroup>
   );

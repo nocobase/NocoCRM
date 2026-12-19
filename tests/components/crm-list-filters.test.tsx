@@ -262,3 +262,50 @@ describe('a CRM list’s filters', () => {
     expect(screen.getByTestId('location').textContent).toBe('');
   });
 });
+
+describe('a CRM list’s custom fields', () => {
+  // A select field and a text field (settings/custom-fields): neither is a
+  // column; the select one is a filter.
+  const region = {
+    key: 'cf_region01',
+    label: 'Region',
+    type: 'select',
+    options: ['North', 'South'],
+  };
+  const note = { key: 'cf_note0001', label: 'Private note', type: 'text' };
+  const withCustom = {
+    ...metadata,
+    customFields: { companies: [], contacts: [region, note] },
+  } as unknown as Partial<Metadata>;
+
+  it('shows no custom column and filters by a select field’s choices', async () => {
+    answer = () => ({
+      ...page(),
+      data: [{ ...contact, customFields: { cf_region01: 'North' } }],
+    });
+    renderCrm(
+      <Routes>
+        <Route path='/:entity' element={<Page />} />
+      </Routes>,
+      { route: '/contacts', api, metadata: withCustom },
+    );
+    expect(await screen.findByText('Ana Souza')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Region' })).toBe(null);
+    await userEvent.click(filtersButton());
+    expect(screen.queryByRole('menuitem', { name: 'Private note' })).toBe(null);
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Region' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('menuitemradio', { name: 'South' }),
+    );
+    await waitFor(() =>
+      expect(lastQuery().get('custom')).toBe(
+        JSON.stringify({ cf_region01: 'South' }),
+      ),
+    );
+    // Cleared with the other conditions.
+    await userEvent.click(removeButton('Region'));
+    await waitFor(() => expect(lastQuery().has('custom')).toBe(false));
+  });
+});

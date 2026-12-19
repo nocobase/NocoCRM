@@ -3,7 +3,12 @@ import {
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
-import { PackageOpen, SlidersHorizontal, Workflow } from 'lucide-react';
+import {
+  PackageOpen,
+  SlidersHorizontal,
+  TextCursorInput,
+  Workflow,
+} from 'lucide-react';
 
 /**
  * The CRM's settings pages, declared with `defineSystemSettingsRoutes()` (template 2.0.0-beta.7), so each is mounted
@@ -64,6 +69,24 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
       icon: SlidersHorizontal,
     },
     componentLoader: () => import('../crm-settings.js'),
+  },
+  {
+    // The administrator's own fields on companies and contacts; the
+    // administrators', as General is.
+    parent: 'settingsBusiness',
+    name: 'settings-custom-fields',
+    path: '/custom-fields',
+    auth: 'required',
+    authz: {
+      resource: { type: 'settings', id: 'crm' },
+      action: 'manage',
+    },
+    navigation: {
+      title: 'crm.navigation.customFields',
+      description: 'crm.settingsCards.customFields',
+      icon: TextCursorInput,
+    },
+    componentLoader: () => import('./custom-fields.js'),
   },
   {
     // General's former address, kept for bookmarks, with no menu entry.

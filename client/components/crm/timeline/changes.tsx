@@ -15,6 +15,11 @@ import {
   type CrmRecord,
 } from '../api.js';
 import { Value } from '../common.js';
+import {
+  customFieldAsField,
+  customFieldsOf,
+  expandCustomChanges,
+} from '../custom-field-values.js';
 
 // No value left: nothing, an empty text or an empty list.
 function isBlankValue(value: unknown): boolean {
@@ -65,11 +70,22 @@ export function HistoryChanges({
 }): ReactElement | null {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
-  const changed =
-    changes && typeof changes === 'object' ? (changes as Data) : {};
-  const before =
-    previous && typeof previous === 'object' ? (previous as Data) : undefined;
-  const fields = meta?.definitions[entity]?.fields ?? [];
+  // The custom fields' change, one row per field it touched
+  // (custom-fields.tsx), turned-off fields named too.
+  const expanded = expandCustomChanges(
+    changes && typeof changes === 'object' ? (changes as Data) : {},
+    previous && typeof previous === 'object' ? (previous as Data) : undefined,
+  );
+  const changed = expanded.changes as Data;
+  const before = expanded.previous;
+  const custom = customFieldsOf(meta, entity, {
+    archived: true,
+    deleted: true,
+  });
+  const fields = [
+    ...(meta?.definitions[entity]?.fields ?? []),
+    ...custom.map(customFieldAsField),
+  ];
   const shown = Object.keys(changed).filter((key) => {
     if (key === movedField || key === 'id') return false;
     // Leaving "invalid" clears the reason in the same save; reporting that as
@@ -164,6 +180,7 @@ export function HistoryChanges({
   // A lead's introduction by the short name its particulars show (the
   // company is implied); every other field by its own.
   const labelOf = (key: string): string =>
+    custom.find((f) => f.key === key)?.label ??
     text(
       entity === 'leads' && key === 'companyDescription'
         ? 'fields.companyIntro'

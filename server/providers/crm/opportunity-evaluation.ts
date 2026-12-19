@@ -1,3 +1,4 @@
+import { customFieldLines } from './custom-fields.js';
 import {
   AiWorker,
   askWorker,
@@ -598,6 +599,11 @@ async function contextOf(
           city: record.city ?? null,
           description: toText(record.description ?? '').slice(0, 500) || null,
           owner: names.get(toText(record.ownerId ?? '')) ?? null,
+          // The administrator's own fields, "Label: value" each.
+          customFields: customFieldLines(
+            (await service.customFields()).companies,
+            record.customFields,
+          ),
         };
       }, null)
     : null;
