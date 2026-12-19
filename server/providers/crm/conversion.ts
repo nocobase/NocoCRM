@@ -8,6 +8,21 @@ import {
 } from './authorization.js';
 import { CrmError, object, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
+import { customValuesOf } from './custom-fields.js';
+import { jsonValue } from './values.js';
+
+// A stored JSON object, or none.
+const jsonObject = (value: unknown): Row => {
+  const parsed = jsonValue(value);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? (parsed as Row)
+    : {};
+};
+const empty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (Array.isArray(value) && !value.length);
 
 export async function conversionPreview(
   service: CrmService,
@@ -89,6 +104,12 @@ export async function convertLead(
     await service.save(actor, 'leads', { ownerId: actor.id }, id, tx);
   // Only copy fields the person converting the lead may actually read.
   const lead = await service.get(actor, 'leads', id, tx);
+  // Its custom values, each to the object whose field it is.
+  const customDefinitions = await service.customFields(tx);
+  const customOf = (entity: 'companies' | 'contacts'): Row => {
+    const values = customValuesOf(customDefinitions[entity], lead.customFields);
+    return Object.keys(values).length ? { customFields: values } : {};
+  };
   const companyInput: Row = {
     name: lead.company,
     ownerId: lead.ownerId,
@@ -96,6 +117,7 @@ export async function convertLead(
     status: 'qualified',
     website: lead.website,
     description: lead.companyDescription,
+    ...customOf('companies'),
     ...Object.fromEntries(
       [
         'industry',
@@ -127,6 +149,7 @@ export async function convertLead(
     ownerId: lead.ownerId,
     source: lead.source,
     employed: true,
+    ...customOf('contacts'),
     ...object(input.contact ?? {}),
   };
   const merge = async (
@@ -139,13 +162,26 @@ export async function convertLead(
     const current = await service.get(actor, entity, toText(recordId), tx);
     const requested = Array.isArray(force) ? force : [];
     const patch: Row = {};
-    for (const [key, value] of Object.entries(proposed))
+    for (const [key, value] of Object.entries(proposed)) {
+      // Custom values one by one, as the fields: those the record has no
+      // value for, or every one when the person asked for them.
+      if (key === 'customFields') {
+        const held = jsonObject(current.customFields);
+        const missing = Object.fromEntries(
+          Object.entries(object(value)).filter(
+            ([field]) => requested.includes(key) || empty(held[field]),
+          ),
+        );
+        if (Object.keys(missing).length) patch.customFields = missing;
+        continue;
+      }
       if (
         value != null &&
         value !== '' &&
         (current[key] == null || current[key] === '' || requested.includes(key))
       )
         patch[key] = value;
+    }
     return Object.keys(patch).length
       ? service.save(actor, entity, patch, current.id, tx)
       : current;

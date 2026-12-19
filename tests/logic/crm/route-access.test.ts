@@ -277,6 +277,8 @@ test('refuses every CRM route signed out, and signed in without a CRM role excep
     taskId,
     approvalId,
     commentId,
+    // A custom field's key, well formed so the permission check is reached.
+    key: 'cf_abcdefgh',
   };
   // Bodies the least valid input would not carry to the permission check:
   // a service checks them first.

@@ -558,6 +558,7 @@ export const crmFrFR: CrmWording = {
   nonNegative: 'Saisissez zéro ou un nombre positif',
   invalidNumber: 'Saisissez un nombre',
   openWebsite: 'Ouvrir le site web dans un nouvel onglet',
+  openLink: 'Ouvrir le lien dans un nouvel onglet',
   openLinkedin: 'Ouvrir LinkedIn dans un nouvel onglet',
   noTasks: "Aucune tâche pour l'instant",
   noTasksOnDay: 'Aucune tâche ce jour-là',
@@ -1504,8 +1505,16 @@ export const crmFrFR: CrmWording = {
   editValue: 'Modifier cette valeur',
   copiedValue: 'Copié',
   refresh: 'Actualiser',
-  moreFields: 'Plus : {{fields}}',
-  fewerFields: 'Moins de champs',
+  moreGroups: {
+    company: {
+      more: "Plus d'informations sur l'entreprise",
+      fewer: "Masquer les informations sur l'entreprise",
+    },
+    contact: {
+      more: "Plus d'informations sur le contact",
+      fewer: 'Masquer les informations sur le contact',
+    },
+  },
   showLess: 'Afficher moins',
   prompts: {
     analyzeSales:
@@ -1974,6 +1983,7 @@ export const crmFrFR: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Champs personnalisés',
     reports: 'Rapports',
     inbox: 'Boîte de réception',
     conversations: 'Toutes les conversations',
@@ -1998,6 +2008,7 @@ export const crmFrFR: CrmWording = {
     usage: 'Utilisation',
   },
   settingsCards: {
+    customFields: 'Vos propres champs sur les entreprises et les contacts.',
     general:
       "Le fuseau horaire, la devise et la langue de l'IA du CRM, et les rappels qu'il envoie.",
     approvalFlow:
@@ -2578,6 +2589,61 @@ export const crmFrFR: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Champs personnalisés',
+    description:
+      "Vos propres champs sur les entreprises et les contacts : affichés sur la fiche et dans son formulaire, et lus par l'IA.",
+    add: 'Ajouter un champ',
+    edit: 'Modifier le champ',
+    label: 'Nom du champ',
+    type: 'Type de champ',
+    options: 'Choix',
+    optionsHint: 'Un par ligne.',
+    required: 'Obligatoire',
+    requiredHint:
+      "Les formulaires le demandent et une modification ne peut pas le vider. Les fiches que le CRM crée lui-même, comme l'entreprise d'un prospect converti, peuvent le laisser vide.",
+    status: 'Statut',
+    on: 'Activé',
+    off: 'Désactivé',
+    turnOn: 'Activer',
+    turnOff: 'Désactiver',
+    moveUp: 'Monter',
+    moveDown: 'Descendre',
+    actions: 'Actions du champ',
+    empty: "Aucun champ personnalisé pour l'instant.",
+    typeLocked: "Le type d'un champ ne peut plus changer une fois ajouté.",
+    offHint:
+      'Un champ désactivé est masqué partout ; ses valeurs sont conservées et reviennent quand vous le réactivez.',
+    drag: 'Faire glisser pour réordonner',
+    delete: 'Supprimer',
+    deleteTitle: 'Supprimer « {{name}} » ?',
+    deleteHint:
+      "{{count}} fiches ont une valeur dans ce champ. Le supprimer efface aussi ces valeurs, de façon définitive. L'historique continue d'afficher le nom du champ.",
+    deleteHintEmpty:
+      "Aucune fiche n'a de valeur dans ce champ. La suppression est définitive ; l'historique continue d'afficher le nom du champ.",
+    types: {
+      text: 'Texte',
+      textarea: 'Texte long',
+      number: 'Nombre',
+      date: 'Date',
+      select: 'Choix unique',
+      multi: 'Choix multiple',
+      url: 'Lien',
+    },
+    errors: {
+      builtInLabel:
+        'Un champ standard porte déjà ce nom. Choisissez-en un autre.',
+      field: "Impossible d'enregistrer le champ.",
+      key: "Impossible d'enregistrer le champ. Rechargez la page et réessayez.",
+      label: 'Saisissez un nom de 255 caractères au plus.',
+      type: 'Choisissez un type.',
+      options: 'Saisissez de 1 à 100 choix, de 255 caractères au plus chacun.',
+      duplicateLabel: 'Un autre champ porte déjà ce nom.',
+      typeChanged: "Le type d'un champ ne peut plus changer une fois ajouté.",
+      removed: 'Un champ ne peut pas être supprimé ; désactivez-le.',
+      tooMany: 'Un objet accepte au plus 30 champs personnalisés.',
+    },
+  },
   approvalFlow: {
     title: "Processus d'approbation",
     description:
@@ -2874,6 +2940,7 @@ export const crmFrFR: CrmWording = {
     merged: 'Prospects fusionnés',
   },
   errors: {
+    invalidCustomFields: "Impossible d'enregistrer les champs personnalisés.",
     demoReadOnly:
       'Le mode démo est activé. Les données ne peuvent pas être modifiées.',
     serverError: "Une erreur s'est produite. Veuillez réessayer.",

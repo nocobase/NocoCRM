@@ -551,6 +551,7 @@ export const crmViVN: CrmWording = {
   nonNegative: 'Nhập số 0 hoặc số dương',
   invalidNumber: 'Nhập một số',
   openWebsite: 'Mở website trong thẻ mới',
+  openLink: 'Mở liên kết trong thẻ mới',
   openLinkedin: 'Mở LinkedIn trong thẻ mới',
   noTasks: 'Chưa có công việc',
   noTasksOnDay: 'Không có công việc trong ngày này',
@@ -1484,8 +1485,10 @@ export const crmViVN: CrmWording = {
   editValue: 'Sửa giá trị này',
   copiedValue: 'Đã sao chép',
   refresh: 'Làm mới',
-  moreFields: 'Thêm: {{fields}}',
-  fewerFields: 'Ít trường hơn',
+  moreGroups: {
+    company: { more: 'Thêm thông tin công ty', fewer: 'Ẩn thông tin công ty' },
+    contact: { more: 'Thêm thông tin liên hệ', fewer: 'Ẩn thông tin liên hệ' },
+  },
   showLess: 'Thu gọn',
   prompts: {
     analyzeSales:
@@ -1947,6 +1950,7 @@ export const crmViVN: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Trường tùy chỉnh',
     reports: 'Báo cáo',
     inbox: 'Hộp thư đến',
     conversations: 'Tất cả hội thoại',
@@ -1971,6 +1975,7 @@ export const crmViVN: CrmWording = {
     usage: 'Mức sử dụng',
   },
   settingsCards: {
+    customFields: 'Các trường riêng của bạn cho công ty và liên hệ.',
     general:
       'Múi giờ, tiền tệ và ngôn ngữ AI mà CRM sử dụng, cùng các lời nhắc CRM gửi đi.',
     approvalFlow:
@@ -2541,6 +2546,60 @@ export const crmViVN: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Trường tùy chỉnh',
+    description:
+      'Các trường riêng của bạn cho công ty và liên hệ: hiển thị trên bản ghi và trong biểu mẫu, và AI cũng đọc được.',
+    add: 'Thêm trường',
+    edit: 'Sửa trường',
+    label: 'Tên trường',
+    type: 'Loại trường',
+    options: 'Lựa chọn',
+    optionsHint: 'Mỗi dòng một lựa chọn.',
+    required: 'Bắt buộc',
+    requiredHint:
+      'Biểu mẫu yêu cầu nhập, và khi sửa không thể để trống. Bản ghi do CRM tự tạo, như công ty từ Khách hàng tiềm năng đã chuyển đổi, có thể để trống.',
+    status: 'Trạng thái',
+    on: 'Bật',
+    off: 'Tắt',
+    turnOn: 'Bật',
+    turnOff: 'Tắt',
+    moveUp: 'Chuyển lên',
+    moveDown: 'Chuyển xuống',
+    actions: 'Thao tác với trường',
+    empty: 'Chưa có trường tùy chỉnh nào.',
+    typeLocked: 'Không thể đổi loại của trường sau khi đã thêm.',
+    offHint:
+      'Trường đã tắt sẽ bị ẩn ở mọi nơi; giá trị vẫn được giữ và trở lại khi bạn bật lại.',
+    drag: 'Kéo để sắp xếp',
+    delete: 'Xóa',
+    deleteTitle: 'Xóa “{{name}}”?',
+    deleteHint:
+      'Có {{count}} bản ghi đã điền giá trị cho trường này. Khi xóa, các giá trị đó cũng bị xóa và không thể khôi phục. Lịch sử thay đổi vẫn hiển thị tên trường.',
+    deleteHintEmpty:
+      'Chưa có bản ghi nào điền giá trị cho trường này. Không thể khôi phục sau khi xóa; lịch sử thay đổi vẫn hiển thị tên trường.',
+    types: {
+      text: 'Văn bản',
+      textarea: 'Văn bản dài',
+      number: 'Số',
+      date: 'Ngày',
+      select: 'Chọn một',
+      multi: 'Chọn nhiều',
+      url: 'Liên kết',
+    },
+    errors: {
+      builtInLabel: 'Trùng tên với một trường có sẵn. Hãy chọn tên khác.',
+      field: 'Không thể lưu trường.',
+      key: 'Không thể lưu trường. Hãy tải lại trang rồi thử lại.',
+      label: 'Hãy nhập tên tối đa 255 ký tự.',
+      type: 'Hãy chọn loại.',
+      options: 'Hãy nhập từ 1 đến 100 lựa chọn, mỗi lựa chọn tối đa 255 ký tự.',
+      duplicateLabel: 'Đã có trường khác trùng tên.',
+      typeChanged: 'Không thể đổi loại của trường sau khi đã thêm.',
+      removed: 'Không thể xóa trường; hãy tắt trường đó.',
+      tooMany: 'Mỗi đối tượng có tối đa 30 trường tùy chỉnh.',
+    },
+  },
   approvalFlow: {
     title: 'Quy trình phê duyệt',
     description:
@@ -2836,6 +2895,7 @@ export const crmViVN: CrmWording = {
     merged: 'Đã gộp khách hàng tiềm năng',
   },
   errors: {
+    invalidCustomFields: 'Không thể lưu các trường tùy chỉnh.',
     demoReadOnly: 'Chế độ demo đang bật. Không thể sửa đổi dữ liệu.',
     serverError: 'Đã xảy ra lỗi. Vui lòng thử lại.',
     invalidInput: 'Hãy kiểm tra các giá trị và thử lại.',

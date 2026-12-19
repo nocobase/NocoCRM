@@ -1,4 +1,5 @@
 import { AiWorker, askWorker, dealPeople } from './ai-worker.js';
+import { customFieldLines } from './custom-fields.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import {
@@ -209,6 +210,7 @@ async function contextOf(
   let record: Row | null = null;
   let company: CrmRecord | null = null;
   let people: Row[] = [];
+  let companyCustomFields: string[] = [];
   let approvals: Row[] = [];
   let deals: Row[] = [];
   let mail: MailTarget = { addresses: [] };
@@ -255,11 +257,17 @@ async function contextOf(
         companyId: linked.id,
         pageSize: 50,
       });
+      const custom = await service.customFields();
       people = contacts.map((c) => ({
         name: c.name,
         jobTitle: c.jobTitle ?? null,
         primary: Boolean(c.primary),
+        customFields: customFieldLines(custom.contacts, c.customFields),
       }));
+      companyCustomFields = customFieldLines(
+        custom.companies,
+        company.customFields,
+      );
       deals = (
         await service.list(actor, 'opportunities', {
           companyId: linked.id,
@@ -318,6 +326,8 @@ async function contextOf(
             website: company.website ?? null,
             description:
               toText(company.description ?? '').slice(0, 800) || null,
+            // The administrator's own fields, "Label: value" each.
+            customFields: companyCustomFields,
           }
         : null,
       people,

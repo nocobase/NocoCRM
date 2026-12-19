@@ -451,3 +451,45 @@ export interface DemoAiRuns {
     readonly nth: number;
   })[];
 }
+
+// The demo's custom fields of companies and contacts (demo-custom-fields.ts):
+// their labels and choices, and what their values are made from.
+export interface DemoCustomFieldsText {
+  readonly labels: Readonly<
+    Record<
+      | 'taxId'
+      | 'background'
+      | 'budget'
+      | 'firstContact'
+      | 'tier'
+      | 'modules'
+      | 'rfp'
+      | 'handle'
+      | 'preferences'
+      | 'birthday'
+      | 'role'
+      | 'topics'
+      | 'homepage',
+      string
+    >
+  >;
+  readonly tiers: readonly [string, string, string];
+  readonly modules: readonly string[];
+  // How many of the budget's unit make ten thousand yuan.
+  readonly budgetPerTenThousand: number;
+  // How each lead source began the relationship, with {city} and {module}.
+  readonly backgrounds: Readonly<Record<string, string>>;
+  // Decision maker, influencer, end user, gatekeeper.
+  readonly roles: readonly [string, string, string, string];
+  readonly topics: readonly string[];
+  readonly preferences: readonly string[];
+  // A contact's handle: a chat ID made from the mailbox, or a short name
+  // from these, by first name (a contact whose first name has none goes
+  // without).
+  readonly handle:
+    | { readonly from: 'mailbox' }
+    | {
+        readonly from: 'nickname';
+        readonly names: Readonly<Record<string, string>>;
+      };
+}

@@ -1,4 +1,5 @@
 import { isDemoReadOnlyError } from '#lib/demo-mode';
+import { CustomFieldRows } from '#components/crm/custom-fields';
 import { MoneyField } from '../components/crm/money-field.js';
 import { fieldLabelKey, toText } from '../components/crm/api.js';
 import { useState, type ReactElement } from 'react';
@@ -735,7 +736,19 @@ function LeadDetail({ id }: { id: string }): ReactElement {
         </InfoGroup>
         {leadGroups.slice(1).map(([group, keys]) => (
           <InfoGroup key={group} title={text(`leadGroups.${group}`)}>
-            {keys.map(fieldRow)}
+            {/* The contact's and the company's own fields, which the
+                conversion carries to each; the company's before its
+                introduction, as on a company's page. */}
+            {keys.filter((key) => key !== 'companyDescription').map(fieldRow)}
+            <CustomFieldRows
+              entity='leads'
+              from={group === 'contact' ? 'contacts' : 'companies'}
+              record={record}
+              editable={editable}
+              patch={patch}
+            />
+            {(keys as readonly LeadField[]).includes('companyDescription') &&
+              fieldRow('companyDescription')}
           </InfoGroup>
         ))}
       </div>

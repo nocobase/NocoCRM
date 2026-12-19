@@ -32,17 +32,23 @@ describe('System settings', () => {
     const runtime = await resolveAppRuntime(appRuntime);
     const routes = flatten(runtime.routes);
     expect(
-      ['crm:crm-settings', 'crm:settings-approval-flow']
+      [
+        'crm:crm-settings',
+        'crm:settings-custom-fields',
+        'crm:settings-approval-flow',
+      ]
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
     ).toEqual([
       ['crm-settings', '/settings/general', manage],
+      ['settings-custom-fields', '/settings/custom-fields', manage],
       ['settings-approval-flow', '/settings/approval-flow', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');
     expect(catalog[0]?.modules.map(({ route }) => route.name)).toEqual([
       'crm-settings',
+      'settings-custom-fields',
       'settings-approval-flow',
     ]);
   });

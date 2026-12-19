@@ -147,9 +147,14 @@ export const declarations = [
       'PUT /api/aiAgents/*',
       'GET /api/aiAgents/{agent}/setup',
       'GET /api/aiAgents/assistant/models',
+      'PUT /api/customFields',
+      'GET /api/customFields/{entity}/{key}/usage',
+      'DELETE /api/customFields/{entity}/{key}',
     ],
     action: 'settings:crm/manage',
   },
+  // The custom fields of the objects the caller may read (an agent's).
+  { on: ['GET /api/customFields'], action: 'crm.search/view' },
   {
     on: [
       'GET /api/aiAgents/*',

@@ -1,4 +1,5 @@
 import { dayIn } from './zone-time.js';
+import { customFieldLines } from './custom-fields.js';
 import { AiWorker, askWorker, dealPeople } from './ai-worker.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
@@ -250,6 +251,11 @@ async function contextOf(
             status: company.status ?? null,
             industry: company.industry ?? null,
             employees: company.employees ?? null,
+            // The administrator's own fields, "Label: value" each.
+            customFields: customFieldLines(
+              (await service.customFields()).companies,
+              company.customFields,
+            ),
           }
         : null,
       contacts: people,

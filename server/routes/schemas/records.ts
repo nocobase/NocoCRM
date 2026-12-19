@@ -7,6 +7,7 @@ import {
 } from '../../providers/crm/schema.js';
 import { ROLES } from '../../providers/crm/opportunity-capture.js';
 import { summaryPeriods } from '../../providers/crm/summary.js';
+import { holdsCustomFields } from '../../providers/crm/custom-fields.js';
 import {
   AiStates,
   HistoryEntry,
@@ -89,6 +90,15 @@ function withDescription(field: Field, schema: z.ZodType): z.ZodType {
   return description ? schema.meta({ description }) : schema;
 }
 
+// The values of a company's or a contact's custom fields, by key.
+const CustomValues = z
+  .record(z.string(), z.union([z.string(), z.number(), z.array(z.string())]))
+  .nullable()
+  .meta({
+    description:
+      'Custom field values, by field key; `crm custom-fields list` (GET /api/customFields) names each key.',
+  });
+
 // What a record holds; every field but the id is optional, since a reader
 // gets only the fields their permission set lets them read.
 function recordSchema(entity: Entity) {
@@ -103,6 +113,7 @@ function recordSchema(entity: Entity) {
   for (const field of definitions[entity].fields)
     if (!(field.key in shape))
       shape[field.key] = withDescription(field, valueOf(field)).optional();
+  if (holdsCustomFields(entity)) shape.customFields = CustomValues.optional();
   for (const key of extraFields[entity] ?? [])
     if (!(key in shape)) shape[key] = z.string().nullable().optional();
   return z.object(shape).meta({ ref: `Crm${objectNames[entity].one}` });
@@ -114,6 +125,17 @@ function inputSchema(entity: Entity) {
   const shape: Record<string, z.ZodType> = {};
   for (const field of definitions[entity].fields)
     shape[field.key] = withDescription(field, valueOf(field)).optional();
+  if (holdsCustomFields(entity))
+    shape.customFields = z
+      .record(
+        z.string(),
+        z.union([z.string(), z.number(), z.array(z.string()), z.null()]),
+      )
+      .optional()
+      .meta({
+        description:
+          'The custom fields it sets, by key (the workspace lists them); the record keeps the rest. An empty value clears one.',
+      });
   return z
     .strictObject(shape)
     .meta({ ref: `Crm${objectNames[entity].one}Input` });
@@ -179,6 +201,14 @@ function filterShape(entity: Entity): Record<string, z.ZodType> {
           pool: z.enum(['true', '']).optional().meta({
             description:
               'Only the leads in the lead pool: open, with no owner.',
+          }),
+        }
+      : {}),
+    ...(holdsCustomFields(entity)
+      ? {
+          custom: z.string().max(2000).optional().meta({
+            description:
+              'Select custom fields holding a choice: a JSON object of field keys and choices.',
           }),
         }
       : {}),

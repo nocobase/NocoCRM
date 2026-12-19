@@ -553,6 +553,7 @@ export const crmPtBR: CrmWording = {
   nonNegative: 'Insira zero ou um número positivo',
   invalidNumber: 'Insira um número',
   openWebsite: 'Abrir o site em uma nova guia',
+  openLink: 'Abrir o link em uma nova aba',
   openLinkedin: 'Abrir o LinkedIn em uma nova guia',
   noTasks: 'Nenhuma tarefa ainda',
   noTasksOnDay: 'Nenhuma tarefa neste dia',
@@ -1490,8 +1491,16 @@ export const crmPtBR: CrmWording = {
   editValue: 'Editar este valor',
   copiedValue: 'Copiado',
   refresh: 'Atualizar',
-  moreFields: 'Mais: {{fields}}',
-  fewerFields: 'Menos campos',
+  moreGroups: {
+    company: {
+      more: 'Mais dados da empresa',
+      fewer: 'Ocultar dados da empresa',
+    },
+    contact: {
+      more: 'Mais dados do contato',
+      fewer: 'Ocultar dados do contato',
+    },
+  },
   showLess: 'Mostrar menos',
   prompts: {
     analyzeSales:
@@ -1954,6 +1963,7 @@ export const crmPtBR: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'Campos personalizados',
     reports: 'Relatórios',
     inbox: 'Caixa de entrada',
     conversations: 'Todas as conversas',
@@ -1978,6 +1988,7 @@ export const crmPtBR: CrmWording = {
     usage: 'Uso',
   },
   settingsCards: {
+    customFields: 'Seus próprios campos em empresas e contatos.',
     general:
       'O fuso horário, a moeda e o idioma da IA com que o CRM trabalha, e os lembretes que ele envia.',
     approvalFlow:
@@ -2551,6 +2562,61 @@ export const crmPtBR: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'Campos personalizados',
+    description:
+      'Seus próprios campos em empresas e contatos: aparecem no registro e no formulário, e a IA os lê.',
+    add: 'Adicionar campo',
+    edit: 'Editar campo',
+    label: 'Nome do campo',
+    type: 'Tipo de campo',
+    options: 'Opções',
+    optionsHint: 'Uma por linha.',
+    required: 'Obrigatório',
+    requiredHint:
+      'Os formulários pedem o campo, e uma edição não pode esvaziá-lo. Registros que o próprio CRM cria, como a empresa de um lead convertido, podem deixá-lo vazio.',
+    status: 'Status',
+    on: 'Ativado',
+    off: 'Desativado',
+    turnOn: 'Ativar',
+    turnOff: 'Desativar',
+    moveUp: 'Mover para cima',
+    moveDown: 'Mover para baixo',
+    actions: 'Ações do campo',
+    empty: 'Ainda não há campos personalizados.',
+    typeLocked: 'O tipo de um campo não pode mudar depois de adicionado.',
+    offHint:
+      'Um campo desativado fica oculto em todos os lugares; os valores são mantidos e voltam quando você o ativa de novo.',
+    drag: 'Arraste para ordenar',
+    delete: 'Excluir',
+    deleteTitle: 'Excluir “{{name}}”?',
+    deleteHint:
+      '{{count}} registros têm um valor neste campo. Ao excluí-lo, esses valores também são apagados, e isso não pode ser desfeito. O histórico continua mostrando o nome do campo.',
+    deleteHintEmpty:
+      'Nenhum registro tem valor neste campo. A exclusão não pode ser desfeita; o histórico continua mostrando o nome do campo.',
+    types: {
+      text: 'Texto',
+      textarea: 'Texto longo',
+      number: 'Número',
+      date: 'Data',
+      select: 'Escolha única',
+      multi: 'Múltipla escolha',
+      url: 'Link',
+    },
+    errors: {
+      builtInLabel: 'Um campo padrão já tem este nome. Escolha outro.',
+      field: 'Não foi possível salvar o campo.',
+      key: 'Não foi possível salvar o campo. Recarregue a página e tente de novo.',
+      label: 'Digite um nome com no máximo 255 caracteres.',
+      type: 'Escolha um tipo.',
+      options:
+        'Digite de 1 a 100 opções, cada uma com no máximo 255 caracteres.',
+      duplicateLabel: 'Já existe outro campo com este nome.',
+      typeChanged: 'O tipo de um campo não pode mudar depois de adicionado.',
+      removed: 'Um campo não pode ser removido; desative-o.',
+      tooMany: 'Cada objeto aceita no máximo 30 campos personalizados.',
+    },
+  },
   approvalFlow: {
     title: 'Processo de aprovação',
     description:
@@ -2847,6 +2913,7 @@ export const crmPtBR: CrmWording = {
     merged: 'Leads mesclados',
   },
   errors: {
+    invalidCustomFields: 'Não foi possível salvar os campos personalizados.',
     demoReadOnly:
       'O modo de demonstração está ativado. Os dados não podem ser alterados.',
     serverError: 'Algo deu errado. Tente novamente.',

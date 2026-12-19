@@ -4,6 +4,7 @@ import {
   researchCompany,
   recentResearch,
 } from './ai-worker.js';
+import { customFieldLines, customFieldsFor } from './custom-fields.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import {
@@ -903,6 +904,10 @@ function prompt(
           key !== 'attachments',
       ),
   );
+  // The contact's and company's custom fields it holds, "Label: value"
+  // each (custom-fields.ts).
+  if (Array.isArray(lead.customFieldLines) && lead.customFieldLines.length)
+    fields.customFields = lead.customFieldLines;
   const language = aiLanguageOf(locale);
   const w = aiTexts(language).leadWords;
   return `Following the "lead follow-up" skill below, weigh everything this lead now holds and give a follow-up recommendation, returned in the given structure.
@@ -1180,7 +1185,13 @@ export class LeadEvaluator extends AiWorker<Verdict> {
         verdictShape,
         prompt(
           skill,
-          lead,
+          {
+            ...lead,
+            customFieldLines: customFieldLines(
+              customFieldsFor(await this.service.customFields(), 'leads'),
+              lead.customFields,
+            ),
+          },
           await related(this.service, actor, lead),
           writeIn,
           await commentsOf(this.service, actor, 'leads', toText(lead.id)),

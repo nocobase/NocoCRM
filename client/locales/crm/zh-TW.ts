@@ -532,6 +532,7 @@ export const crmZhTW: CrmWording = {
   nonNegative: '請輸入 0 或正數',
   invalidNumber: '請輸入數字',
   openWebsite: '在新視窗開啟官網',
+  openLink: '在新視窗開啟連結',
   openLinkedin: '在新視窗開啟 LinkedIn',
   noTasks: '目前沒有任務',
   noTasksOnDay: '這一天沒有任務',
@@ -1414,8 +1415,10 @@ export const crmZhTW: CrmWording = {
   editValue: '編輯此項',
   copiedValue: '已複製',
   refresh: '重新整理',
-  moreFields: '更多：{{fields}}',
-  fewerFields: '收合',
+  moreGroups: {
+    company: { more: '更多公司資訊', fewer: '收合公司資訊' },
+    contact: { more: '更多聯絡人資訊', fewer: '收合聯絡人資訊' },
+  },
   showLess: '收合',
   prompts: {
     analyzeSales:
@@ -1854,6 +1857,7 @@ export const crmZhTW: CrmWording = {
     },
   },
   navigation: {
+    customFields: '自訂欄位',
     reports: '報表',
     inbox: '收件匣',
     conversations: '全部對話',
@@ -1878,6 +1882,7 @@ export const crmZhTW: CrmWording = {
     usage: '用量',
   },
   settingsCards: {
+    customFields: '公司和聯絡人上你自己加的欄位。',
     general: 'CRM 使用的時區、幣別和 AI 語言，以及它傳送的提醒。',
     approvalFlow: '誰可以審批，以及審批要經過的狀態。',
     demoEnvironment: '產生、清除和重設示範站的虛構資料。',
@@ -2411,6 +2416,59 @@ export const crmZhTW: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: '自訂欄位',
+    description:
+      '為公司和聯絡人加上你自己的欄位：顯示在記錄和表單中，AI 也能讀到。',
+    add: '新增欄位',
+    edit: '編輯欄位',
+    label: '欄位名稱',
+    type: '欄位類型',
+    options: '選項',
+    optionsHint: '每行一個。',
+    required: '必填',
+    requiredHint:
+      '表單要求填寫，編輯時不能清空。CRM 自動建立的記錄（例如線索轉換出的公司）可以留空。',
+    status: '狀態',
+    on: '啟用',
+    off: '停用',
+    turnOn: '啟用',
+    turnOff: '停用',
+    moveUp: '上移',
+    moveDown: '下移',
+    actions: '欄位操作',
+    empty: '還沒有自訂欄位。',
+    typeLocked: '欄位新增後不能再改類型。',
+    offHint: '停用的欄位在各處都不再顯示，既有的值會保留，重新啟用後恢復。',
+    drag: '拖動排序',
+    delete: '刪除',
+    deleteTitle: '刪除「{{name}}」？',
+    deleteHint:
+      '有 {{count}} 筆記錄填了這個欄位的值，刪除後這些值會一起清除，無法復原。修改記錄中仍會顯示這個欄位名稱。',
+    deleteHintEmpty:
+      '還沒有記錄填寫這個欄位的值。刪除後無法復原，修改記錄中仍會顯示這個欄位名稱。',
+    types: {
+      text: '單行文字',
+      textarea: '多行文字',
+      number: '數字',
+      date: '日期',
+      select: '單選',
+      multi: '多選',
+      url: '連結',
+    },
+    errors: {
+      builtInLabel: '與系統內建欄位同名，請換一個名稱。',
+      field: '欄位無法儲存。',
+      key: '欄位無法儲存，請重新整理頁面後再試。',
+      label: '請填寫名稱，最多 255 個字元。',
+      type: '請選擇類型。',
+      options: '請填寫 1 到 100 個選項，每個最多 255 個字元。',
+      duplicateLabel: '已有同名欄位。',
+      typeChanged: '欄位新增後不能再改類型。',
+      removed: '欄位不能刪除，可以停用。',
+      tooMany: '每類記錄最多 30 個自訂欄位。',
+    },
+  },
   approvalFlow: {
     title: '審批流程',
     description:
@@ -2700,6 +2758,7 @@ export const crmZhTW: CrmWording = {
     merged: '線索合併',
   },
   errors: {
+    invalidCustomFields: '自訂欄位無法儲存。',
     demoReadOnly: '目前處於 demo 模式，資料無法修改',
     serverError: '操作失敗，請重試。',
     invalidInput: '請檢查填寫內容後重試。',

@@ -6,6 +6,7 @@ import {
   DEFAULT_TIME_ZONE,
 } from '../../../server/providers/crm/zone-time.js';
 import { toText } from './api.js';
+import { isCustomFieldKey } from '../../../server/providers/crm/custom-fields.js';
 import { CountryLabel, SubdivisionLabel } from './geography.js';
 import {
   useEffect,
@@ -431,6 +432,17 @@ export function Value({
         )}
       </>
     );
+  // An administrator's own choices (custom-fields.tsx), as written.
+  if (isCustomFieldKey(field.key) && field.type === 'multi')
+    return (
+      <>
+        {(Array.isArray(value) ? value : [value])
+          .map(toText)
+          .join(listSeparator(language))}
+      </>
+    );
+  if (isCustomFieldKey(field.key) && field.type === 'select')
+    return <>{toText(value)}</>;
   // A list of people: users by name, records as links, "—" when empty.
   if (field.type === 'multi' && Array.isArray(value)) {
     if (!value.length) return <span className='text-muted-foreground'>—</span>;

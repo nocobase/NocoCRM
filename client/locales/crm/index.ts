@@ -862,6 +862,7 @@ const wording = {
   nonNegative: ['Enter zero or a positive number', '请输入 0 或正数'],
   invalidNumber: ['Enter a number', '请输入数字'],
   openWebsite: ['Open website in a new tab', '在新窗口打开官网'],
+  openLink: ['Open link in a new tab', '在新窗口打开链接'],
   openLinkedin: ['Open LinkedIn in a new tab', '在新窗口打开 LinkedIn'],
   noTasks: ['No tasks yet', '暂无任务'],
   noTasksOnDay: ['No tasks on this day', '这一天没有任务'],
@@ -2328,8 +2329,16 @@ const wording = {
   editValue: ['Edit this value', '编辑此项'],
   copiedValue: ['Copied', '已复制'],
   refresh: ['Refresh', '刷新'],
-  moreFields: ['More: {{fields}}', '更多：{{fields}}'],
-  fewerFields: ['Fewer fields', '收起'],
+  moreGroups: {
+    company: {
+      more: ['More company details', '更多公司信息'],
+      fewer: ['Hide company details', '收起公司信息'],
+    },
+    contact: {
+      more: ['More contact details', '更多联系人信息'],
+      fewer: ['Hide contact details', '收起联系人信息'],
+    },
+  },
   showLess: ['Show less', '收起'],
   prompts: {
     analyzeSales: [
@@ -3010,6 +3019,8 @@ const wording = {
     },
   },
   navigation: {
+    // The administrator's own fields (pages/settings/custom-fields.tsx).
+    customFields: ['Custom fields', '自定义字段'],
     reports: ['Reports', '报表'],
     inbox: ['Inbox', '收件箱'],
     // The agents' conversations page (pages/crm-agent-chat/), its heading
@@ -3049,6 +3060,10 @@ const wording = {
   // What each card of the settings home is for, under its title
   // (client/pages/settings/routes.ts).
   settingsCards: {
+    customFields: [
+      'Your own fields on companies and contacts.',
+      '公司和联系人上你自己加的字段。',
+    ],
     general: [
       'The time zone, currency and AI language the CRM works in, and the reminders it sends.',
       'CRM 使用的时区、币种和 AI 语言，以及它发送的提醒。',
@@ -3082,6 +3097,100 @@ const wording = {
   admin: adminWording,
   // System settings → Approval process (pages/settings/approval-flow/): the
   // approvals' lifecycle, read only, and who may approve.
+  // Settings → Custom fields (pages/settings/custom-fields.tsx) and a
+  // record's card of them (components/crm/custom-fields.tsx).
+  customFields: {
+    title: ['Custom fields', '自定义字段'],
+    description: [
+      'Your own fields on companies and contacts: shown on the record and in its form, and read by the AI.',
+      '给公司和联系人加上你自己的字段：显示在记录和表单里，AI 也能读到。',
+    ],
+    add: ['Add field', '添加字段'],
+    edit: ['Edit field', '编辑字段'],
+    label: ['Field name', '字段名称'],
+    type: ['Field type', '字段类型'],
+    options: ['Choices', '选项'],
+    optionsHint: ['One per line.', '每行一个。'],
+    required: ['Required', '必填'],
+    requiredHint: [
+      "The forms ask for it, and an edit cannot clear it. Records the CRM creates itself, such as a converted lead's company, may leave it empty.",
+      '表单要求填写，编辑时不能清空。CRM 自动创建的记录（比如线索转化出的公司）可以留空。',
+    ],
+    status: ['Status', '状态'],
+    on: ['On', '启用'],
+    off: ['Off', '停用'],
+    turnOn: ['Turn on', '启用'],
+    turnOff: ['Turn off', '停用'],
+    moveUp: ['Move up', '上移'],
+    moveDown: ['Move down', '下移'],
+    actions: ['Field actions', '字段操作'],
+    empty: ['No custom fields yet.', '还没有自定义字段。'],
+    typeLocked: [
+      "A field's type cannot change once it is added.",
+      '字段添加后不能再改类型。',
+    ],
+    offHint: [
+      'A field turned off is hidden everywhere; its values are kept, and turning it on again brings them back.',
+      '停用的字段在各处都不再显示，已有的值会保留，重新启用后恢复。',
+    ],
+    drag: ['Drag to reorder', '拖动排序'],
+    delete: ['Delete', '删除'],
+    deleteTitle: ['Delete “{{name}}”?', '删除「{{name}}」？'],
+    deleteHint: [
+      '{{count}} records hold a value of this field. Deleting it clears those values too, and cannot be undone. The history keeps naming the field.',
+      '有 {{count}} 条记录填了这个字段的值，删除后这些值会一起清除，无法恢复。修改记录里仍会显示这个字段名。',
+    ],
+    deleteHintEmpty: [
+      'No record holds a value of this field. Deleting it cannot be undone; the history keeps naming the field.',
+      '还没有记录填写这个字段的值。删除后无法恢复，修改记录里仍会显示这个字段名。',
+    ],
+    types: {
+      text: ['Text', '单行文本'],
+      textarea: ['Long text', '多行文本'],
+      number: ['Number', '数字'],
+      date: ['Date', '日期'],
+      select: ['Single choice', '单选'],
+      multi: ['Multiple choice', '多选'],
+      url: ['Link', '链接'],
+    },
+    // The server's reasons for refusing a list (custom-fields.ts).
+    errors: {
+      builtInLabel: [
+        'One of the built-in fields already has this name. Choose another.',
+        '与系统内置字段同名，请换一个名称。',
+      ],
+      field: ['The field could not be saved.', '字段无法保存。'],
+      key: [
+        'The field could not be saved. Reload the page and try again.',
+        '字段无法保存，请刷新页面后重试。',
+      ],
+      label: [
+        'Enter a name of at most 255 characters.',
+        '请填写名称，最多 255 个字符。',
+      ],
+      type: ['Choose a type.', '请选择类型。'],
+      options: [
+        'Enter 1 to 100 choices, each at most 255 characters.',
+        '请填写 1 到 100 个选项，每个最多 255 个字符。',
+      ],
+      duplicateLabel: [
+        'Another field already has this name.',
+        '已有同名字段。',
+      ],
+      typeChanged: [
+        "A field's type cannot change once it is added.",
+        '字段添加后不能再改类型。',
+      ],
+      removed: [
+        'A field cannot be removed; turn it off instead.',
+        '字段不能删除，可以停用。',
+      ],
+      tooMany: [
+        'An object takes at most 30 custom fields.',
+        '每类记录最多 30 个自定义字段。',
+      ],
+    },
+  },
   approvalFlow: {
     title: ['Approval process', '审批流程'],
     description: [
@@ -3451,6 +3560,10 @@ const wording = {
     merged: ['Leads merged', '线索合并'],
   },
   errors: {
+    invalidCustomFields: [
+      'The custom fields could not be saved.',
+      '自定义字段无法保存。',
+    ],
     demoReadOnly: [
       'Demo mode is enabled. Data cannot be modified.',
       '当前处于 demo 模式，数据不可修改',

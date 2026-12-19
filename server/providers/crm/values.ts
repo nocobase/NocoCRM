@@ -11,6 +11,7 @@ const jsonFields = new Set([
   'proposedInput',
   'options',
   'steps',
+  'customFields',
 ]);
 export function jsonValue(value: unknown): unknown {
   if (typeof value !== 'string') return value;

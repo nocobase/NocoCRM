@@ -1,4 +1,5 @@
 import type { Application } from '@nocobase/app-server/application';
+import { removeDemoCustomFields } from './demo-custom-fields.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { DemoImportContext } from '@nocobase/app-plugin-demo-mode/server/tokens';
@@ -102,6 +103,8 @@ export async function clearDemoBusiness(app: Application): Promise<void> {
     .where('id', '=', DEMO_MARKER)
     .executeTakeFirst();
   if (marker) await restoreDemoImporter(crm, marker.value);
+  // The demo's custom fields, so the next import writes them again.
+  await removeDemoCustomFields(crm.database);
   if (app.container.has(mailServiceToken)) {
     const mail = app.container.resolve(mailServiceToken);
     const accounts = await query

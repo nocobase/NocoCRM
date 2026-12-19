@@ -5,6 +5,12 @@ import { AGENDA_PAGE } from '../../providers/crm/dashboard.js';
 import type { PlaceMatch } from '../../providers/crm/geography.js';
 import { aiLanguages } from '../../locales/crm-ai/languages.js';
 import { LONG_TEXT_LIMIT } from '../../providers/crm/limits.js';
+import {
+  CUSTOM_FIELD_LIMIT,
+  CUSTOM_OPTION_LIMIT,
+  customFieldEntities,
+  customFieldTypes,
+} from '../../providers/crm/custom-fields.js';
 import type { CrmSettings } from '../../providers/crm/schema.js';
 import type { ApproverRuleView as ServiceApproverRuleView } from '../../providers/crm/service.js';
 import { JsonObject, PageQuery, TitlesShape } from './common.js';
@@ -94,8 +100,67 @@ const Permission = z.union([
   }),
 ]);
 
+// A custom field of companies or contacts (Settings → Custom fields).
+const CustomField = z
+  .object({
+    key: z.string().meta({
+      description:
+        'Generated when the field is added (`cf_` and eight letters or digits) and never changed.',
+    }),
+    label: z.string(),
+    type: z.enum(customFieldTypes),
+    options: z.array(z.string()).max(CUSTOM_OPTION_LIMIT).optional().meta({
+      description: 'The choices of a select or multi field.',
+    }),
+    required: z.boolean().optional().meta({
+      description:
+        'The record forms ask for it; an edit may not clear it. Records created by the CRM itself may leave it empty.',
+    }),
+    archived: z.boolean().optional().meta({
+      description: 'Turned off: no longer shown or editable, its values kept.',
+    }),
+    deleted: z.boolean().optional().meta({
+      description:
+        'Deleted, its values cleared: shown nowhere, kept only so the history still names it. A save neither lists nor changes it.',
+    }),
+  })
+  .meta({ ref: 'CrmCustomField' });
+export const CustomFieldSettings = z
+  .object({
+    companies: z.array(CustomField).max(CUSTOM_FIELD_LIMIT),
+    contacts: z.array(CustomField).max(CUSTOM_FIELD_LIMIT),
+  })
+  .meta({ ref: 'CrmCustomFieldSettings' });
+export const UpdateCustomFieldsInput = z
+  .strictObject({
+    companies: z.array(z.unknown()).max(CUSTOM_FIELD_LIMIT).optional(),
+    contacts: z.array(z.unknown()).max(CUSTOM_FIELD_LIMIT).optional(),
+  })
+  .meta({
+    description:
+      "Each object's whole list of custom fields not deleted, in order; an object left out keeps its own. A field keeps its key and type; it is turned off (`archived`) or deleted with its own request, never left out.",
+  });
+
+// One custom field, by its object and key.
+export const CustomFieldParams = z.object({
+  entity: z.enum(customFieldEntities),
+  key: z.string().regex(/^cf_[a-z0-9]{8}$/),
+});
+
+export const CustomFieldUsage = z
+  .object({
+    count: z.number().int().meta({
+      description: 'How many records hold a value of the field.',
+    }),
+  })
+  .meta({ ref: 'CrmCustomFieldUsage' });
+
 export const Workspace = z
   .object({
+    customFields: CustomFieldSettings.meta({
+      description:
+        'The custom fields of companies and contacts, turned-off ones included.',
+    }),
     definitions: z.record(z.string(), JsonObject).meta({
       description: "Each object's fields, statuses and list columns.",
     }),

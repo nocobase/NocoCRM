@@ -549,6 +549,7 @@ export const crmJaJP: CrmWording = {
   nonNegative: '0 以上の数値を入力してください',
   invalidNumber: '数値を入力してください',
   openWebsite: 'Web サイトを新しいタブで開く',
+  openLink: 'リンクを新しいタブで開く',
   openLinkedin: 'LinkedIn を新しいタブで開く',
   noTasks: 'タスクはまだありません',
   noTasksOnDay: 'この日のタスクはありません',
@@ -1480,8 +1481,13 @@ export const crmJaJP: CrmWording = {
   editValue: 'この値を編集',
   copiedValue: 'コピーしました',
   refresh: '更新',
-  moreFields: 'その他：{{fields}}',
-  fewerFields: '折りたたむ',
+  moreGroups: {
+    company: { more: '会社情報をもっと見る', fewer: '会社情報を折りたたむ' },
+    contact: {
+      more: '連絡先情報をもっと見る',
+      fewer: '連絡先情報を折りたたむ',
+    },
+  },
   showLess: '折りたたむ',
   prompts: {
     analyzeSales:
@@ -1943,6 +1949,7 @@ export const crmJaJP: CrmWording = {
     },
   },
   navigation: {
+    customFields: 'カスタム項目',
     reports: 'レポート',
     inbox: '受信トレイ',
     conversations: 'すべての会話',
@@ -1967,6 +1974,7 @@ export const crmJaJP: CrmWording = {
     usage: '使用量',
   },
   settingsCards: {
+    customFields: '会社と連絡先に追加した独自の項目。',
     general:
       'CRM が使うタイムゾーン、通貨、AI の言語と、CRM が送るリマインダー。',
     approvalFlow: '承認できるユーザーと、承認がたどるステータス。',
@@ -2531,6 +2539,60 @@ export const crmJaJP: CrmWording = {
       },
     },
   },
+  customFields: {
+    title: 'カスタム項目',
+    description:
+      '会社と連絡先に独自の項目を追加します。レコードとフォームに表示され、AI も参照します。',
+    add: '項目を追加',
+    edit: '項目を編集',
+    label: '項目名',
+    type: '項目の種類',
+    options: '選択肢',
+    optionsHint: '1 行に 1 つ。',
+    required: '必須',
+    requiredHint:
+      'フォームで入力が求められ、編集で空にはできません。CRM が自動で作成するレコード（リードの変換で作られる会社など）は空のままでもかまいません。',
+    status: 'ステータス',
+    on: '有効',
+    off: '無効',
+    turnOn: '有効にする',
+    turnOff: '無効にする',
+    moveUp: '上へ移動',
+    moveDown: '下へ移動',
+    actions: '項目の操作',
+    empty: 'カスタム項目はまだありません。',
+    typeLocked: '項目の種類は追加後に変更できません。',
+    offHint:
+      '無効にした項目はどこにも表示されなくなります。値は保持され、再び有効にすると戻ります。',
+    drag: 'ドラッグして並べ替え',
+    delete: '削除',
+    deleteTitle: '「{{name}}」を削除しますか？',
+    deleteHint:
+      '{{count}} 件のレコードにこの項目の値があります。削除するとそれらの値も消去され、元に戻せません。変更履歴には項目名が引き続き表示されます。',
+    deleteHintEmpty:
+      'この項目に値があるレコードはありません。削除は元に戻せません。変更履歴には項目名が引き続き表示されます。',
+    types: {
+      text: 'テキスト',
+      textarea: '長いテキスト',
+      number: '数値',
+      date: '日付',
+      select: '単一選択',
+      multi: '複数選択',
+      url: 'リンク',
+    },
+    errors: {
+      builtInLabel: '標準の項目と同じ名前です。別の名前にしてください。',
+      field: '項目を保存できませんでした。',
+      key: '項目を保存できませんでした。ページを再読み込みしてもう一度お試しください。',
+      label: '255 文字以内で名前を入力してください。',
+      type: '種類を選択してください。',
+      options: '選択肢を 1～100 個、各 255 文字以内で入力してください。',
+      duplicateLabel: '同じ名前の項目がすでにあります。',
+      typeChanged: '項目の種類は追加後に変更できません。',
+      removed: '項目は削除できません。代わりに無効にしてください。',
+      tooMany: 'カスタム項目は 1 つのオブジェクトにつき 30 個までです。',
+    },
+  },
   approvalFlow: {
     title: '承認プロセス',
     description:
@@ -2826,6 +2888,7 @@ export const crmJaJP: CrmWording = {
     merged: 'リードの統合',
   },
   errors: {
+    invalidCustomFields: 'カスタム項目を保存できませんでした。',
     demoReadOnly: 'デモモードではデータを変更できません。',
     serverError: '問題が発生しました。もう一度お試しください。',
     invalidInput: '入力内容を確認して、もう一度お試しください。',

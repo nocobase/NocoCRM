@@ -10,6 +10,10 @@ import {
   leadPlaces,
   leadTasks,
 } from './demo-schedule.js';
+import {
+  populateDemoCustomFields,
+  removeDemoCustomFields,
+} from './demo-custom-fields.js';
 import type { QueryAdapter, Row } from '@nocobase/db';
 import { parameterIdentity } from '@nocobase/lifecycle';
 import { randomUUID } from 'node:crypto';
@@ -442,6 +446,13 @@ async function populate(
   await progress(60);
   await populateAiRuns(context, projects, approvals, gacApproval);
   await populateSignals(context, projects);
+  // Its custom fields, turned off, filled on its companies and contacts.
+  await populateDemoCustomFields(
+    service.database,
+    query,
+    language,
+    manifest.records,
+  );
   // The company's WhatsApp numbers, with conversations as the webhook would
   // have kept them (demo-whatsapp.ts).
   if (whatsapp)
@@ -550,13 +561,15 @@ async function prepareDemo(
     await authz.permissionSets.listAssignments(managerSet)
   ).some((a) => a.subject.type === 'user' && a.subject.id === actor.id);
   // The settings the dataset is written for, before anything is dated by
-  // the business time zone.
+  // the business time zone. One still at its default is written even when
+  // the default already is the dataset's: a default follows the
+  // application's language, and a later change of that language would
+  // otherwise leave a Chinese dataset with an English AI and time zone.
   const before = await service.settings();
   const adopted = Object.fromEntries(
     Object.entries(demoSettings(language, before)).filter(
-      ([key, value]) =>
-        before[key as DemoSetting] === service.defaults[key as DemoSetting] &&
-        before[key as DemoSetting] !== value,
+      ([key]) =>
+        before[key as DemoSetting] === service.defaults[key as DemoSetting],
     ),
   ) as Partial<Pick<CrmSettings, DemoSetting>>;
   const settingsSet = Object.keys(adopted) as DemoSetting[];
@@ -3406,6 +3419,7 @@ export async function cleanupDemoArtifacts(
     if (chats && manifest.chats?.length)
       await chats.remove(manifest.chats).catch(() => undefined);
     await deleteRecords(service, manifest);
+    await removeDemoCustomFields(service.database);
     if (manifest.whatsapp?.fileIds?.length)
       await whatsapp?.removeDemoFiles(manifest.whatsapp.fileIds);
   }
