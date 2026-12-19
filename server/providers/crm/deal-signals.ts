@@ -102,7 +102,7 @@ export async function scanDealSignals(
   pass.checked = deals.length;
   if (!deals.length) return pass;
   const ids = deals.map((deal) => toText(deal.id));
-  const exchanges = await lastExchanges(query, 'opportunities');
+  const exchanges = await lastExchanges(service.database, 'opportunities');
   // When each company last had news worth acting on.
   const news = new Map<string, number>();
   const companyIds = [

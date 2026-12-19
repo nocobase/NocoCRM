@@ -354,9 +354,7 @@ describe('WhatsApp', () => {
     expect((await service.get(actor('rep'), 'leads', lead.id)).status).toBe(
       'working',
     );
-    expect((await lastExchanges(database.query(), 'leads')).has(lead.id)).toBe(
-      true,
-    );
+    expect((await lastExchanges(database, 'leads')).has(lead.id)).toBe(true);
     // Nobody is told: replies are made on WhatsApp.
     expect(
       (await outbox('rep', 'whatsapp')).filter((r) => r.recordId === lead.id),

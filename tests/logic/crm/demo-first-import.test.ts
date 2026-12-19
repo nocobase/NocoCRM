@@ -223,7 +223,7 @@ describe('demo dataset', () => {
       await service.list(actor('admin'), 'leads', { pageSize: 500 })
     ).data.filter((lead) => ['沈雅琪', '程立伟'].includes(toText(lead.name)));
     expect(quietLeads.map((lead) => lead.ownerId)).toContain('admin');
-    const last = await lastExchanges(database.query(), 'leads');
+    const last = await lastExchanges(database, 'leads');
     const upcoming = await upcomingTasks(database.query(), 'leads');
     const staleDays = (await service.settings()).leadStaleDays;
     for (const lead of quietLeads) {

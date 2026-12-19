@@ -92,7 +92,7 @@ export async function scanLeadSignals(
   pass.checked = leads.length;
   if (!leads.length) return pass;
   const ids = leads.map((lead) => toText(lead.id));
-  const exchanges = await lastExchanges(query, 'leads');
+  const exchanges = await lastExchanges(service.database, 'leads');
   const tasks = new Map<string, Row[]>();
   const entries = new Map<string, ReturnType<typeof readEntry>[]>();
   // In chunks, as SQLite caps the parameters of one statement.

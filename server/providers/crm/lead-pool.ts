@@ -186,7 +186,7 @@ export async function recallStalledLeads(
     .execute();
   pass.checked = leads.length;
   if (!leads.length) return pass;
-  const last = await lastExchanges(query, 'leads');
+  const last = await lastExchanges(service.database, 'leads');
   const upcoming = await upcomingTasks(query, 'leads', now);
   const quietSince = (lead: (typeof leads)[number]): number =>
     Math.max(

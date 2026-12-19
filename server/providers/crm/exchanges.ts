@@ -1,4 +1,9 @@
-import type { ExpressionBuilder, QueryAdapter } from '@nocobase/db';
+import type {
+  DatabaseManager,
+  ExpressionBuilder,
+  QueryAdapter,
+} from '@nocobase/db';
+import { aggregateInstant } from './aggregate-time.js';
 
 // When a record was last in touch with its customer, as the dashboard's
 // risks, the statistics and the daily checks read it: the latest of a task
@@ -16,14 +21,14 @@ const TASK_LINK: Record<ExchangeEntity, string> = {
   opportunities: 'opportunityId',
 };
 
-function time(value: unknown): number {
-  if (value instanceof Date) return value.getTime() || 0;
-  return typeof value === 'string' ? Date.parse(value) || 0 : 0;
-}
-
-function latest(map: Map<string, number>, id: unknown, at: unknown): void {
+function latest(
+  map: Map<string, number>,
+  dialect: string,
+  id: unknown,
+  at: unknown,
+): void {
   const key = typeof id === 'string' ? id : '';
-  const when = time(at);
+  const when = aggregateInstant(dialect, at);
   if (!key || !when) return;
   if (when > (map.get(key) ?? 0)) map.set(key, when);
 }
@@ -42,9 +47,11 @@ export function liveActivity(eb: ExpressionBuilder) {
 // The time of each record's latest exchange, by its id; a record with none
 // is absent.
 export async function lastExchanges(
-  query: QueryAdapter,
+  database: DatabaseManager,
   entity: ExchangeEntity,
 ): Promise<Map<string, number>> {
+  const query = database.query();
+  const dialect = database.connection().dialect;
   const last = new Map<string, number>();
   const link = TASK_LINK[entity];
   const tasks = await query
@@ -54,7 +61,7 @@ export async function lastExchanges(
     .where('status', '=', 'completed')
     .where(link, 'is not', null)
     .execute();
-  for (const task of tasks) latest(last, task[link], task.completedAt);
+  for (const task of tasks) latest(last, dialect, task[link], task.completedAt);
   const entries = await query
     .selectFrom('crmHistory')
     .select((eb) => [
@@ -71,6 +78,7 @@ export async function lastExchanges(
   for (const entry of entries)
     latest(
       last,
+      dialect,
       entry.recordId,
       entry.action === 'comment' ? entry.createdAt : entry.occurredAt,
     );
