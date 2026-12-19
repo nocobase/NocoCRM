@@ -43,7 +43,8 @@ function: AI assistant
   {
     "key": "assistant.unshare",
     "title": "Stop sharing a conversation",
-    "expected": "The removed reader loses access to the thread."
+    "expected": "The removed reader loses access to the thread.",
+    "permission": true
   },
   {
     "key": "assistant.keep",
@@ -68,7 +69,8 @@ function: AI assistant
   {
     "key": "assistant.plan",
     "title": "Confirm a proposed record change",
-    "expected": "The approved steps are reflected in the linked records."
+    "expected": "The approved steps are reflected in the linked records.",
+    "permission": true
   },
   {
     "key": "assistant.plan-reuse",

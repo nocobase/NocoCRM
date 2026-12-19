@@ -17,7 +17,8 @@ function: Business settings
   {
     "key": "settings.approvers",
     "title": "Set eligible approvers",
-    "expected": "The approval process lists the configured approvers."
+    "expected": "The approval process lists the configured approvers.",
+    "permission": true
   }
 ]
 ```

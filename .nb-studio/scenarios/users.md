@@ -7,7 +7,8 @@ function: Users and roles
   {
     "key": "users.unassign",
     "title": "Remove a sales role from a user",
-    "expected": "The saved assignments no longer include that role."
+    "expected": "The saved assignments no longer include that role.",
+    "permission": true
   },
   {
     "key": "users.create",
@@ -22,17 +23,20 @@ function: Users and roles
   {
     "key": "users.disable",
     "title": "Suspend a user",
-    "expected": "The user is marked disabled."
+    "expected": "The user is marked disabled.",
+    "permission": true
   },
   {
     "key": "users.enable",
     "title": "Restore a disabled user",
-    "expected": "The user is marked active again."
+    "expected": "The user is marked active again.",
+    "permission": true
   },
   {
     "key": "users.password",
     "title": "Reset a user's password",
-    "expected": "The Reset password dialog closes as soon as the save succeeds, without asking to discard changes, and the user can sign in with the replacement password."
+    "expected": "The Reset password dialog closes as soon as the save succeeds, without asking to discard changes, and the user can sign in with the replacement password.",
+    "permission": true
   },
   {
     "key": "users.password-failed",
@@ -42,7 +46,8 @@ function: Users and roles
   {
     "key": "users.sessions",
     "title": "Revoke a user's sessions",
-    "expected": "The affected browser requires a new sign-in."
+    "expected": "The affected browser requires a new sign-in.",
+    "permission": true
   },
   {
     "key": "users.invite",
@@ -65,13 +70,15 @@ function: Users and roles
     "key": "users.accept",
     "title": "Join through an invitation",
     "expected": "The invited user can sign in to their account.",
-    "requires": ["mail"]
+    "requires": ["mail"],
+    "permission": true
   },
   {
     "key": "users.cancel",
     "title": "Cancel a pending invitation",
     "expected": "The invitation disappears from the pending list.",
-    "requires": ["mail"]
+    "requires": ["mail"],
+    "permission": true
   },
   {
     "key": "users-last-admin-kept",

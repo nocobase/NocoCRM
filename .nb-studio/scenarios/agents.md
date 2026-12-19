@@ -12,7 +12,8 @@ function: Agents
   {
     "key": "agents.guidance",
     "title": "Set sales guidance",
-    "expected": "The saved text is used in a new conversation."
+    "expected": "The saved text is used in a new conversation.",
+    "permission": true
   },
   {
     "key": "agents.skills",
@@ -22,7 +23,8 @@ function: Agents
   {
     "key": "agents.runs",
     "title": "Review an agent's work",
-    "expected": "Run history shows the result and the related record."
+    "expected": "Run history shows the result and the related record.",
+    "permission": true
   },
   {
     "key": "agents.models",
@@ -32,7 +34,8 @@ function: Agents
   {
     "key": "agents.triggers",
     "title": "Change an agent's automatic triggers",
-    "expected": "The saved switches reflect the selected triggers."
+    "expected": "The saved switches reflect the selected triggers.",
+    "permission": true
   },
   {
     "key": "agents-switches-admin-only",

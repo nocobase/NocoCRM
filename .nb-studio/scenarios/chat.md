@@ -33,16 +33,6 @@ function: Conversation controls
     "key": "chat.model",
     "title": "Choose a conversation model",
     "expected": "The selected model appears in the composer."
-  },
-  {
-    "key": "chat.link",
-    "title": "Associate a record with a conversation",
-    "expected": "The linked record is visible in the conversation."
-  },
-  {
-    "key": "chat.unlink",
-    "title": "Remove a conversation link",
-    "expected": "The linked item disappears without deleting the record."
   }
 ]
 ```

@@ -7,7 +7,8 @@ function: Lead pool
   {
     "key": "lead-pool.unassigned",
     "title": "Create a lead directly in the pool",
-    "expected": "The new lead has no owner and counts toward the pool."
+    "expected": "The new lead has no owner and counts toward the pool.",
+    "permission": true
   },
   {
     "key": "lead-pool.release-during-followup",
