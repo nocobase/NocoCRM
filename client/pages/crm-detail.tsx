@@ -11,7 +11,7 @@ import {
   useParams,
 } from 'react-router';
 import { Sheet, SheetContent, SheetTitle } from '#components/ui/sheet';
-import { recordOf } from '../components/crm/record-route.js';
+import { recordOf, recordPath } from '../components/crm/record-route.js';
 import {
   RecordDrawerContext,
   useRecordDrawer,
@@ -252,7 +252,7 @@ export function RecordDrawer({
                 variant='ghost'
                 size='sm'
                 nativeButton={false}
-                render={<Link to={`/${toText(entity)}/${toText(id)}`} />}
+                render={<Link to={recordPath(entity, toText(id))} />}
               >
                 <Maximize2 />
                 {text('openFullPage')}

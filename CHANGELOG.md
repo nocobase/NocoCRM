@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Deal approvals now run on NocoBase's Approvals plugin. Approvals in the menu
+  opens its approval center, where the approver decides and the applicant
+  follows the request; the request itself, with its deal, files, comments and
+  AI review, opens from there and from the deal, at `/approval-records`. New
+  requests and decisions are notified by the plugin. The flow is
+  opened at the first start and takes over the requests already waiting; an
+  administrator can close it on System settings › Approvals, and no approval
+  can be submitted while it is closed.
 - Upgrade the application template to 3.0.0-beta.11: access to a page and the
   actions on its records are granted separately (existing roles are converted),
   and System settings gains Departments and Appearance. The mail pages, the

@@ -35,6 +35,10 @@ export const crmViVN: CrmWording = {
   opportunityName: 'Cơ hội {{name}}',
   workspace: 'Không gian bán hàng',
   dashboard: 'Tổng quan',
+  approvalCenter: {
+    openRequest: 'Mở yêu cầu',
+    chosenApprover: 'Người phê duyệt được chọn trong yêu cầu',
+  },
   greeting: {
     morning: 'Chào buổi sáng, {{name}}',
     afternoon: 'Chào buổi chiều, {{name}}',
@@ -1285,7 +1289,7 @@ export const crmViVN: CrmWording = {
     heading: 'Thông báo trong ứng dụng',
     notifyApprovals: 'Thông báo phê duyệt',
     notifyApprovalsHint:
-      'Gửi cho người phê duyệt khi yêu cầu được gửi hoặc rút lại, và cho người yêu cầu khi yêu cầu được phê duyệt hoặc bị từ chối.',
+      'Gửi cho người phê duyệt khi yêu cầu được rút lại. Yêu cầu mới và quyết định do trung tâm phê duyệt thông báo.',
     notifyRecordChanges: 'Thông báo thay đổi bản ghi',
     notifyRecordChangesHint:
       'Gửi cho người phụ trách mới khi bản ghi đổi người phụ trách, cho người tham gia công việc khi họ được mời hoặc bị gỡ khỏi công việc hay khi công việc được dời lịch hoặc bị hủy, và cho những người đang bán hàng cho một công ty khi AI tìm thấy tin tức về công ty đó.',
@@ -2804,6 +2808,8 @@ export const crmViVN: CrmWording = {
     invalidOwner:
       'Hãy chọn một người dùng bán hàng đang hoạt động làm người phụ trách.',
     convertedReadOnly: 'Khách hàng tiềm năng đã chuyển đổi chỉ được xem.',
+    approvalsClosed:
+      'Quy trình phê duyệt chưa được bật. Hãy nhờ quản trị viên bật trong Cài đặt hệ thống › Phê duyệt.',
     approvalLocked: 'Không thể thay đổi phê duyệt này ở trạng thái hiện tại.',
     relatedRecords:
       'Các bản ghi liên quan ngăn thay đổi này. Hãy gỡ liên kết trước.',

@@ -35,6 +35,10 @@ export const crmEsES: CrmWording = {
   opportunityName: 'Oportunidad de {{name}}',
   workspace: 'Espacio de ventas',
   dashboard: 'Inicio',
+  approvalCenter: {
+    openRequest: 'Abrir solicitud',
+    chosenApprover: 'Aprobador elegido en la solicitud',
+  },
   greeting: {
     morning: 'Buenos días, {{name}}',
     afternoon: 'Buenas tardes, {{name}}',
@@ -1307,7 +1311,7 @@ export const crmEsES: CrmWording = {
     heading: 'Notificaciones en la aplicación',
     notifyApprovals: 'Notificaciones de aprobación',
     notifyApprovalsHint:
-      'Al aprobador cuando se envía o se retira una solicitud, y al solicitante cuando se aprueba o se rechaza.',
+      'Al aprobador cuando se retira una solicitud. El centro de aprobaciones notifica las solicitudes nuevas y las decisiones.',
     notifyRecordChanges: 'Notificaciones de cambios en registros',
     notifyRecordChangesHint:
       'Al nuevo responsable cuando un registro cambia de manos, a los participantes de una tarea cuando se les invita o se les quita o la tarea se reprograma o se cancela, y a quienes venden a una empresa cuando la IA encuentra novedades sobre ella.',
@@ -2839,6 +2843,8 @@ export const crmEsES: CrmWording = {
     notFound: 'El registro no está disponible o no tienes acceso a él.',
     invalidOwner: 'Elige como responsable un usuario de ventas activo.',
     convertedReadOnly: 'Los leads convertidos son de solo lectura.',
+    approvalsClosed:
+      'Las aprobaciones aún no están abiertas. Pida a un administrador que active el flujo en Configuración del sistema › Aprobaciones.',
     approvalLocked: 'Esta aprobación no se puede cambiar en su estado actual.',
     relatedRecords:
       'Hay registros relacionados que impiden este cambio. Desvincúlalos primero.',

@@ -35,6 +35,10 @@ export const crmIdID: CrmWording = {
   opportunityName: 'Peluang {{name}}',
   workspace: 'Ruang kerja penjualan',
   dashboard: 'Beranda',
+  approvalCenter: {
+    openRequest: 'Buka permintaan',
+    chosenApprover: 'Pemberi persetujuan yang dipilih pada permintaan',
+  },
   greeting: {
     morning: 'Selamat pagi, {{name}}',
     afternoon: 'Selamat siang, {{name}}',
@@ -1290,7 +1294,7 @@ export const crmIdID: CrmWording = {
     heading: 'Notifikasi dalam aplikasi',
     notifyApprovals: 'Notifikasi persetujuan',
     notifyApprovalsHint:
-      'Kepada pemberi persetujuan saat permintaan diajukan atau ditarik, dan kepada pemohon saat permintaan disetujui atau ditolak.',
+      'Kepada pemberi persetujuan saat permintaan ditarik. Permintaan baru dan keputusan diberitahukan oleh pusat persetujuan.',
     notifyRecordChanges: 'Notifikasi perubahan data',
     notifyRecordChangesHint:
       'Kepada penanggung jawab baru saat data berpindah tangan, kepada peserta tugas saat mereka diundang atau dikeluarkan atau tugas dijadwalkan ulang atau dibatalkan, dan kepada orang yang menjual ke suatu perusahaan saat AI menemukan berita tentangnya.',
@@ -2821,6 +2825,8 @@ export const crmIdID: CrmWording = {
     invalidOwner:
       'Pilih pengguna penjualan yang aktif sebagai penanggung jawab.',
     convertedReadOnly: 'Prospek yang sudah dikonversi hanya dapat dibaca.',
+    approvalsClosed:
+      'Persetujuan belum dibuka. Minta administrator mengaktifkan alurnya di Pengaturan sistem › Persetujuan.',
     approvalLocked:
       'Persetujuan ini tidak dapat diubah dalam statusnya saat ini.',
     relatedRecords:

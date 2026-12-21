@@ -1,4 +1,3 @@
-import type { AppClientBadgeHook } from '@nocobase/app-client';
 import {
   defineAppRoutes,
   type AppClientRouteContribution,
@@ -11,7 +10,6 @@ import {
   UserRound,
   Handshake,
   LayoutDashboard,
-  ListChecks,
   Radar,
   SquareCheckBig,
 } from 'lucide-react';
@@ -21,12 +19,8 @@ import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js
 import settingsRoutes from './pages/settings/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
 import personalSettingsRoutes from './pages/me/routes.js';
-import {
-  useAgentsBadge,
-  useApprovalsBadge,
-  useTasksDueBadge,
-} from '#components/crm/menu-badges';
-import { RECORD_ENTITIES } from '#components/crm/record-route';
+import { useAgentsBadge, useTasksDueBadge } from '#components/crm/menu-badges';
+import { RECORD_ENTITIES, recordPath } from '#components/crm/record-route';
 
 // Navigation is read from these declarations, and the sidebar follows their
 // order: the workspace and what to do first, then the AI team, the records
@@ -67,23 +61,30 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     navigation: { title: 'navigation.home', icon: LayoutDashboard },
     path: '/',
   },
-  // What to do: the tasks and the approvals. The inbox, the in-app notification plugin's own page, sits above them in
-  // the menu (client/config/app-menu.ts).
-  ...[
-    ['tasks', SquareCheckBig, useTasksDueBadge],
-    ['approvals', ListChecks, useApprovalsBadge],
-  ].map(([entity, icon, badge]) => ({
-    name: `crm-${String(entity)}`,
-    path: `/${String(entity)}`,
-    auth: 'required' as const,
-    authz: page(`crm-${String(entity)}`),
+  // What to do: the tasks. The inbox above them and the approvals below, the plugins' own pages, take their places in
+  // the menu by client/config/app-menu.ts.
+  {
+    name: 'crm-tasks',
+    path: recordPath('tasks'),
+    auth: 'required',
+    authz: page('crm-tasks'),
     navigation: {
-      title: `crm.entities.${String(entity)}`,
-      icon: icon as typeof Radar,
-      badge: badge as AppClientBadgeHook,
+      title: 'crm.entities.tasks',
+      icon: SquareCheckBig,
+      badge: useTasksDueBadge,
     },
     componentLoader: () => import('./pages/crm-list.js'),
-  })),
+  },
+  // The deals' approval requests as the CRM keeps them, which the reports, the overview and the search open; the menu's
+  // Approvals is the Approvals plugin's center.
+  {
+    name: 'crm-approvals',
+    path: recordPath('approvals'),
+    auth: 'required',
+    authz: page('crm-approvals'),
+    breadcrumb: { title: 'crm.entities.approvals' },
+    componentLoader: () => import('./pages/crm-list.js'),
+  },
   // The records: leads and deals, then the companies and their people.
   {
     name: 'crm-records',
@@ -253,7 +254,7 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
   // from the address.
   ...RECORD_ENTITIES.map((entity) => ({
     name: `crm-record-${entity}`,
-    path: `/${entity}/:id`,
+    path: recordPath(entity, ':id'),
     auth: 'required' as const,
     authz: page('crm-record'),
     componentLoader: () => import('./pages/crm-detail.js'),

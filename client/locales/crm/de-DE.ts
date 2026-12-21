@@ -35,6 +35,10 @@ export const crmDeDE: CrmWording = {
   opportunityName: 'Verkaufschance {{name}}',
   workspace: 'Vertriebsarbeitsbereich',
   dashboard: 'Übersicht',
+  approvalCenter: {
+    openRequest: 'Antrag öffnen',
+    chosenApprover: 'Im Antrag gewählter Genehmiger',
+  },
   greeting: {
     morning: 'Guten Morgen, {{name}}',
     afternoon: 'Guten Tag, {{name}}',
@@ -1312,7 +1316,7 @@ export const crmDeDE: CrmWording = {
     heading: 'In-App-Benachrichtigungen',
     notifyApprovals: 'Genehmigungsbenachrichtigungen',
     notifyApprovalsHint:
-      'An den Genehmiger, wenn ein Antrag eingereicht oder zurückgezogen wird, und an den Antragsteller, wenn er genehmigt oder abgelehnt wird.',
+      'An den Genehmiger, wenn ein Antrag zurückgezogen wird. Neue Anträge und Entscheidungen meldet das Genehmigungscenter selbst.',
     notifyRecordChanges: 'Benachrichtigungen zu Datensatzänderungen',
     notifyRecordChangesHint:
       'An den neuen Verantwortlichen, wenn ein Datensatz neu zugewiesen wird; an die Teilnehmer einer Aufgabe, wenn sie eingeladen oder entfernt werden oder die Aufgabe verschoben oder abgesagt wird; und an die Personen, die an ein Unternehmen verkaufen, wenn die KI Neuigkeiten darüber findet.',
@@ -2859,6 +2863,8 @@ export const crmDeDE: CrmWording = {
     invalidOwner:
       'Wählen Sie einen aktiven Vertriebsbenutzer als Verantwortlichen.',
     convertedReadOnly: 'Konvertierte Leads sind schreibgeschützt.',
+    approvalsClosed:
+      'Genehmigungen sind noch nicht freigegeben. Bitten Sie einen Administrator, den Ablauf unter Systemeinstellungen › Genehmigungen zu öffnen.',
     approvalLocked:
       'Diese Genehmigung kann in ihrem aktuellen Status nicht geändert werden.',
     relatedRecords:

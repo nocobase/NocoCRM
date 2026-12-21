@@ -6,6 +6,7 @@ export const WORKSPACE_PATHS = [
   'systemSettings',
   'customFields',
   'approvalLifecycle',
+  'approvalDocuments',
   'approverRule',
   'geography',
   'search',

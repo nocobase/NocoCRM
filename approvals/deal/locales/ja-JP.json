@@ -1,0 +1,22 @@
+{
+  "approval.name": "商談の承認",
+  "approval.category": "営業",
+  "node.approver": "承認者",
+  "field.approvalId": "承認 ID",
+  "field.name": "タイトル",
+  "field.opportunity": "商談",
+  "field.topic": "種類",
+  "field.description": "説明",
+  "field.approver": "承認者",
+  "option.topic.discount": "割引",
+  "option.topic.paymentTerms": "支払条件",
+  "option.topic.contractTerms": "契約条件",
+  "option.topic.commitment": "特別な約束",
+  "option.topic.other": "その他",
+  "hook.submitted.title": "CRM で申請を提出",
+  "hook.submitted.description": "商談の承認申請を提出済みにします。",
+  "hook.decided.title": "CRM に結果を記録",
+  "hook.decided.description": "商談の承認申請をコメント付きで承認済みまたは却下にします。",
+  "hook.withdrawn.title": "CRM で申請を取り下げ",
+  "hook.withdrawn.description": "商談の承認申請を申請者に戻します。"
+}

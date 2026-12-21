@@ -1,0 +1,22 @@
+{
+  "approval.name": "Persetujuan peluang",
+  "approval.category": "Penjualan",
+  "node.approver": "Pemberi persetujuan",
+  "field.approvalId": "ID persetujuan",
+  "field.name": "Judul",
+  "field.opportunity": "Peluang",
+  "field.topic": "Jenis",
+  "field.description": "Deskripsi",
+  "field.approver": "Pemberi persetujuan",
+  "option.topic.discount": "Diskon",
+  "option.topic.paymentTerms": "Syarat pembayaran",
+  "option.topic.contractTerms": "Syarat kontrak",
+  "option.topic.commitment": "Komitmen",
+  "option.topic.other": "Lainnya",
+  "hook.submitted.title": "Ajukan permintaan di CRM",
+  "hook.submitted.description": "Menandai permintaan persetujuan sebagai diajukan.",
+  "hook.decided.title": "Catat keputusan di CRM",
+  "hook.decided.description": "Menandai permintaan sebagai disetujui atau ditolak, beserta komentarnya.",
+  "hook.withdrawn.title": "Tarik permintaan di CRM",
+  "hook.withdrawn.description": "Mengembalikan permintaan persetujuan kepada pemohon."
+}

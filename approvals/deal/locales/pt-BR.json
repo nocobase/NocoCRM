@@ -1,0 +1,22 @@
+{
+  "approval.name": "Aprovação de oportunidade",
+  "approval.category": "Vendas",
+  "node.approver": "Aprovador",
+  "field.approvalId": "ID da aprovação",
+  "field.name": "Título",
+  "field.opportunity": "Oportunidade",
+  "field.topic": "Tipo",
+  "field.description": "Descrição",
+  "field.approver": "Aprovador",
+  "option.topic.discount": "Desconto",
+  "option.topic.paymentTerms": "Condições de pagamento",
+  "option.topic.contractTerms": "Termos do contrato",
+  "option.topic.commitment": "Compromisso",
+  "option.topic.other": "Outro",
+  "hook.submitted.title": "Enviar a solicitação no CRM",
+  "hook.submitted.description": "Marca a solicitação de aprovação como enviada.",
+  "hook.decided.title": "Registrar a decisão no CRM",
+  "hook.decided.description": "Marca a solicitação como aprovada ou rejeitada, com o comentário.",
+  "hook.withdrawn.title": "Retirar a solicitação no CRM",
+  "hook.withdrawn.description": "Devolve a solicitação de aprovação ao solicitante."
+}

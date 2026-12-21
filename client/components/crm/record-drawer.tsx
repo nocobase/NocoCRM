@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { toText, type Entity } from './api.js';
-import { recordOf } from './record-route.js';
+import { recordOf, recordPath } from './record-route.js';
 
 // A detail page (and the workspace) opens the records it links to in a
 // drawer over itself, so the reader keeps their place. The page provides this; links inside
@@ -46,7 +46,7 @@ export function useRecordLink(
   id: string,
 ): { to: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void } {
   const drawer = useRecordDrawer();
-  const to = `/${toText(entity)}/${toText(id)}`;
+  const to = recordPath(entity, toText(id));
   if (!drawer) return { to };
   return {
     to,
@@ -83,7 +83,7 @@ export function useRecordDrawerState(): {
   const open = useCallback<RecordDrawerApi['open']>(
     (target, id) => {
       if (window.matchMedia('(max-width: 767px)').matches) {
-        void navigate(`/${toText(target)}/${toText(id)}`);
+        void navigate(recordPath(target, toText(id)));
         return;
       }
       setSearchParams((previous) => {
@@ -142,7 +142,7 @@ export function useDetailTab(): [string | undefined, (tab: string) => void] {
       }
       if (!entity || !id) return;
       void navigate({
-        pathname: `/${entity}/${id}/${slug}`,
+        pathname: recordPath(entity, id, slug),
         search: location.search,
       });
     },

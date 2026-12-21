@@ -35,6 +35,10 @@ export const crmKoKR: CrmWording = {
   opportunityName: '{{name}} 영업 기회',
   workspace: '영업 워크스페이스',
   dashboard: '개요',
+  approvalCenter: {
+    openRequest: '요청 열기',
+    chosenApprover: '요청에서 지정한 승인자',
+  },
   greeting: {
     morning: '좋은 아침입니다, {{name}}님',
     afternoon: '좋은 오후입니다, {{name}}님',
@@ -1270,7 +1274,7 @@ export const crmKoKR: CrmWording = {
     heading: '앱 내 알림',
     notifyApprovals: '승인 알림',
     notifyApprovalsHint:
-      '요청이 제출되거나 철회되면 승인자에게, 승인되거나 반려되면 신청자에게 알립니다.',
+      '요청이 철회되면 승인자에게 알립니다. 새 요청과 결정은 승인 센터가 직접 알립니다.',
     notifyRecordChanges: '레코드 변경 알림',
     notifyRecordChangesHint:
       '레코드의 담당자가 바뀌면 새 담당자에게, 작업에 초대되거나 제외되거나 작업 일정이 변경되거나 취소되면 작업 참여자에게, AI가 회사의 소식을 찾으면 해당 회사를 담당하는 영업 사원에게 알립니다.',
@@ -2767,6 +2771,8 @@ export const crmKoKR: CrmWording = {
     notFound: '레코드를 사용할 수 없거나 접근 권한이 없습니다.',
     invalidOwner: '활성 상태인 영업 사용자를 담당자로 선택하세요.',
     convertedReadOnly: '전환된 리드는 읽기 전용입니다.',
+    approvalsClosed:
+      '승인 흐름이 아직 활성화되지 않았습니다. 관리자에게 시스템 설정 › 승인에서 활성화해 달라고 요청하세요.',
     approvalLocked: '현재 상태에서는 이 승인을 변경할 수 없습니다.',
     relatedRecords:
       '관련 레코드 때문에 변경할 수 없습니다. 먼저 연결을 해제하세요.',

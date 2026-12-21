@@ -13,6 +13,29 @@ export const RECORD_ENTITIES: readonly Entity[] = [
   'approvals',
 ];
 
+// The segment a kind's pages sit at: its own name, but for the approvals,
+// whose /approvals is the Approvals plugin's center (client/plugins.ts); the
+// CRM's requests, with their deal, files, comments and AI review, are at
+// /approval-records.
+const SEGMENTS: Partial<Record<Entity, string>> = {
+  approvals: 'approval-records',
+};
+
+// A kind's list, a record's page, and a tab of it. The server builds the
+// same (server/providers/crm/record-path.ts).
+export function recordPath(entity: Entity, id?: string, tab?: string): string {
+  return ['', SEGMENTS[entity] ?? entity, id, tab]
+    .filter((part) => part !== undefined)
+    .join('/');
+}
+
+// The kind whose pages sit at an address's first segment.
+export function entityAt(segment: string | undefined): Entity | undefined {
+  return RECORD_ENTITIES.find(
+    (entity) => (SEGMENTS[entity] ?? entity) === segment,
+  );
+}
+
 export function isRecordEntity(value: string | undefined): value is Entity {
   return RECORD_ENTITIES.includes(value as Entity);
 }
@@ -22,8 +45,9 @@ export function isRecordEntity(value: string | undefined): value is Entity {
 export function recordOf(
   pathname: string,
 ): { entity: Entity; id: string; tab?: string } | undefined {
-  const [entity, id, tab] = pathname.split('/').filter(Boolean);
-  if (!isRecordEntity(entity) || !id) return undefined;
+  const [segment, id, tab] = pathname.split('/').filter(Boolean);
+  const entity = entityAt(segment);
+  if (!entity || !id) return undefined;
   return tab ? { entity, id, tab } : { entity, id };
 }
 
@@ -32,5 +56,7 @@ export function recordOf(
 // companies; Auto follow-up (/crm/agents) is Agents at /agents.
 export function currentAddress(pathname: string): string {
   const rest = pathname.replace(/^\/crm(?=\/|$)/u, '') || '/';
-  return rest.replace(/^\/accounts(?=\/|$)/u, '/companies');
+  return rest
+    .replace(/^\/accounts(?=\/|$)/u, '/companies')
+    .replace(/^\/approvals(?=\/|$)/u, recordPath('approvals'));
 }

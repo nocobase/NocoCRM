@@ -47,26 +47,6 @@ export function useInboxTitleCount(): void {
   useDocumentTitleBadge(inboxBadgeText((waiting ?? 0) + unread));
 }
 
-// How many approvals wait on the reader's decision, for the count beside
-// Approvals in the menu: submitted to them and not yet decided. Only for
-// whoever may decide approvals; read again every half minute and at once
-// whenever the CRM's data refreshes (a decision taken, one submitted here).
-export function useApprovalsToDecide(): number {
-  const { data: meta } = useMetadata();
-  const api = useCrmApi();
-  const scopeKey = useCrmScopeKey();
-  const me = meta?.users.find((u) => u.id === meta.userId);
-  const decides = Boolean(me?.canApprove);
-  const path = `approvals?approverId=${meta?.userId ?? ''}&status=pending&pageSize=1`;
-  const { data } = useQuery({
-    queryKey: [...scopeKey, path],
-    queryFn: () => api<ListData>(path),
-    enabled: decides,
-    refetchInterval: 30000,
-  });
-  return decides ? (data?.meta.total ?? 0) : 0;
-}
-
 // How many of the reader's open tasks are due by the end of today in the
 // business time zone, those overdue included, for the count beside Tasks in
 // the menu: the tasks they own or take part in (as the task list opens on

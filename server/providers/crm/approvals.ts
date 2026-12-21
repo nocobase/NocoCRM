@@ -1,4 +1,5 @@
-import type { QueryAdapter, Row } from '@nocobase/db';
+import type { DatabaseConnection, QueryAdapter, Row } from '@nocobase/db';
+import type { ApprovalMove } from './approval-flow.js';
 import type { CrmService } from './service.js';
 import { CrmError, toText, type CrmRecord } from './schema.js';
 import {
@@ -232,6 +233,10 @@ export class CrmApprovals {
     if (id === actor.id && approvers.some((u) => u.id !== actor.id))
       throw new CrmError('selfApproval');
   }
+  // Submits, withdraws or decides a request. The Approvals plugin runs it
+  // (approval-flow.ts) and moves the CRM's record by `moved`, in its own
+  // transaction; a request it does not hold (submitted before it ran them),
+  // and the datasets built without it, move here alone.
   async approvalAction(
     actor: Actor,
     id: string,
@@ -239,20 +244,91 @@ export class CrmApprovals {
     comment = '',
     tx?: QueryAdapter,
   ): Promise<CrmRecord> {
-    if (!tx)
-      return this.service.mutate(actor, (prepared, query) =>
-        this.approvalAction(prepared, id, action, comment, query),
+    const flow = actor.quiet ? undefined : this.service.approvalFlow;
+    if (!tx) {
+      if (!flow)
+        return this.service.mutate(actor, (prepared, query) =>
+          this.approvalAction(prepared, id, action, comment, query),
+        );
+      const query = this.service.database.query();
+      const { record, move, opportunity } = await this.checkAction(
+        actor,
+        id,
+        action,
+        query,
       );
+      if (move === 'submit') {
+        await flow.requireOpen(query);
+        await this.asking(id, actor, () =>
+          flow.submit(actor, record, opportunity),
+        );
+      } else if (!(await flow.holds(id, query)))
+        return this.service.mutate(actor, (p, q) =>
+          this.moveAlone(p, id, action, comment, q),
+        );
+      else
+        await this.asking(id, actor, () =>
+          move === 'withdraw'
+            ? flow.withdraw(actor, id)
+            : flow.decide(actor, id, move, comment),
+        );
+      return this.service.get(actor, 'approvals', id);
+    }
+    if (!flow) return this.moveAlone(actor, id, action, comment, tx);
+    // Part of a larger change (a confirmed plan, a card accepted), whose
+    // transaction the plugin's engine cannot join: checked now, so what it
+    // would refuse refuses the whole change, and carried out once that is
+    // committed. A submission failing even then leaves a draft, which the
+    // overview counts among those to submit.
+    const { record, move } = await this.checkAction(actor, id, action, tx);
+    if (move === 'submit') await flow.requireOpen(tx);
+    else if (!(await flow.holds(id, tx)))
+      return this.moveAlone(actor, id, action, comment, tx);
+    if (!actor.after)
+      throw new Error('An approval moves only within CrmService.mutate.');
+    const person: Actor = {
+      id: actor.id,
+      scope: actor.scope,
+      locale: actor.locale,
+      ...(actor.via ? { via: actor.via } : {}),
+      ...(actor.origin ? { origin: actor.origin } : {}),
+    };
+    actor.after(async () => {
+      try {
+        await this.approvalAction(person, id, action, comment);
+      } catch (error) {
+        this.service.warnApproval?.(id, move, error);
+      }
+    });
+    return { ...record, status: STATUS_AFTER[move] };
+  }
+  // Who is moving a request through the plugin right now, so its hooks know
+  // the CRM asked, and keep how the person acted (their assistant, a plan).
+  private readonly moving = new Map<string, Actor>();
+  async asking<T>(id: string, actor: Actor, work: () => Promise<T>) {
+    if (this.moving.has(id)) throw new CrmError('approvalLocked', 409);
+    this.moving.set(id, actor);
+    try {
+      return await work();
+    } finally {
+      this.moving.delete(id);
+    }
+  }
+  // Whether the person may take the step, with the request as it stands.
+  private async checkAction(
+    actor: Actor,
+    id: string,
+    action: string,
+    tx: QueryAdapter,
+  ): Promise<{ record: CrmRecord; move: ApprovalMove; opportunity: string }> {
     const record = await this.service.get(actor, 'approvals', id, tx);
-    const now = new Date().toISOString();
-    let status: string;
     if (action === 'submit') {
       if (
         record.ownerId !== actor.id ||
         !['draft', 'withdrawn'].includes(toText(record.status))
       )
         throw new CrmError('approvalLocked', 409);
-      await this.service.get(
+      const opportunity = await this.service.get(
         actor,
         'opportunities',
         toText(record.opportunityId),
@@ -261,41 +337,114 @@ export class CrmApprovals {
       );
       if (!record.approverId) throw new CrmError('required', 400, 'approverId');
       await this.checkApprover(actor, toText(record.approverId), record);
-      status = 'pending';
-    } else if (action === 'withdraw') {
+      return { record, move: action, opportunity: opportunity.name };
+    }
+    if (action === 'withdraw') {
       if (record.ownerId !== actor.id || record.status !== 'pending')
         throw new CrmError('approvalLocked', 409);
-      status = 'withdrawn';
-    } else {
-      if (!['approve', 'reject'].includes(action))
-        throw new CrmError('invalidInput');
-      await requireCapability(actor, 'approve');
-      // Their own request too, when they were its approver: checkApprover
-      // let them be chosen only while no one else could approve.
-      if (record.approverId !== actor.id || record.status !== 'pending')
-        throw new CrmError('forbidden', 403);
-      status = action === 'approve' ? 'approved' : 'rejected';
+      return { record, move: action, opportunity: '' };
     }
-    // The state moves by the approvals' lifecycle (server/lifecycles/
-    // approvals.ts), in this transaction: it writes the status with the
-    // dates and comment the transition sets, logs the transition, and
-    // refuses one the approval was moved past meanwhile.
+    if (action !== 'approve' && action !== 'reject')
+      throw new CrmError('invalidInput');
+    await requireCapability(actor, 'approve');
+    // Their own request too, when they were its approver: checkApprover
+    // let them be chosen only while no one else could approve.
+    if (record.approverId !== actor.id || record.status !== 'pending')
+      throw new CrmError('forbidden', 403);
+    return { record, move: action, opportunity: '' };
+  }
+  private async moveAlone(
+    actor: Actor,
+    id: string,
+    action: string,
+    comment: string,
+    tx: QueryAdapter,
+  ): Promise<CrmRecord> {
+    const { record, move } = await this.checkAction(actor, id, action, tx);
     if (!actor.transaction)
       throw new Error('An approval moves only within CrmService.mutate.');
+    await this.move(actor, record, move, comment, tx, actor.transaction);
+    const changed = await this.service.get(actor, 'approvals', id, tx);
+    this.told(actor, changed, (work) => this.service.afterCommit(actor, work));
+    return changed;
+  }
+  // The plugin moved the request (its hooks, in its transaction): the CRM's
+  // record moves with it. The person's access was checked before, by the CRM
+  // or by the plugin, whose approver is the one the request names; nothing
+  // here may read permissions, which SQLite's one transaction would wait on.
+  async approvalMoved(
+    personId: string | undefined,
+    id: string,
+    move: ApprovalMove,
+    comment: string,
+    connection: DatabaseConnection,
+    afterCommit: (work: () => Promise<void>) => void,
+  ): Promise<void> {
+    const tx = connection.query;
+    const read = async (): Promise<CrmRecord> => {
+      const row = await tx
+        .selectFrom('crmApprovals')
+        .selectAll()
+        .where('id', '=', id)
+        .executeTakeFirst();
+      if (!row) throw new CrmError('notFound', 404);
+      return row as CrmRecord;
+    };
+    const record = await read();
+    const asked = this.moving.get(id);
+    if (move === 'submit') {
+      // The plugin's API starts a flow with whatever values it is sent, so
+      // only a submission the CRM asked for, checked above, counts; any
+      // other is refused, and the plugin's document with it.
+      if (!asked || asked.id !== personId) throw new CrmError('forbidden', 403);
+      // One submitted before the plugin ran approvals, handed to it now
+      // (approval-flow.ts), stays as it is.
+      if (record.status === 'pending') return;
+    }
+    // Ended by an administrator, it is the applicant's again.
+    const mover =
+      move === 'withdraw' ? record.ownerId : (personId ?? record.ownerId);
+    const actor =
+      asked?.id === mover ? asked : crmActor(this.service.authz, { id: mover });
+    await this.move(actor, record, move, comment, tx, connection);
+    const changed = await read();
+    this.told(
+      actor,
+      changed,
+      (work) =>
+        afterCommit(async () => {
+          await work();
+        }),
+      true,
+    );
+  }
+  // The state moves by the approvals' lifecycle (server/lifecycles/
+  // approvals.ts), in this transaction: it writes the status with the
+  // dates and comment the transition sets, logs the transition, and
+  // refuses one the approval was moved past meanwhile.
+  private async move(
+    actor: Actor,
+    record: CrmRecord,
+    action: ApprovalMove,
+    comment: string,
+    tx: QueryAdapter,
+    transaction: unknown,
+  ): Promise<void> {
+    const id = toText(record.id);
+    const status = STATUS_AFTER[action];
+    const deciding = action === 'approve' || action === 'reject';
     try {
       await this.service.lifecycles.fire(APPROVAL_LIFECYCLE, id, action, {
         actor: { id: actor.id },
-        input: ['approve', 'reject'].includes(action) ? { comment } : {},
-        transaction: actor.transaction,
+        input: deciding ? { comment } : {},
+        transaction,
       });
     } catch (error) {
       throw lifecycleRefusal(error);
     }
     // A decision's comment is told on its entry in the timeline, where the
     // approval page shows it.
-    const decisionComment = ['approve', 'reject'].includes(action)
-      ? comment.slice(0, 10000).trim()
-      : '';
+    const decisionComment = deciding ? comment.slice(0, 10000).trim() : '';
     await this.service.history(
       tx,
       actor,
@@ -327,31 +476,40 @@ export class CrmApprovals {
             ai: JSON.stringify({
               ...((jsonValue(row.ai) ?? {}) as Row),
               approvalOutcome: status,
-              retiredAt: now,
+              retiredAt: new Date().toISOString(),
               retiredById: actor.id,
             }),
           })
           .where('id', '=', row.id)
           .execute();
-    const changed = await this.service.get(actor, 'approvals', id, tx);
-    // The message is sent once the change is committed: a submission or
-    // withdrawal to the approver, a decision to the applicant.
-    this.service.afterCommit(actor, () =>
-      this.service.notifyApproval(actor, changed),
-    );
+  }
+  // The message is sent once the change is committed: a submission or
+  // withdrawal to the approver, a decision to the applicant. The Approvals
+  // plugin tells of all but a withdrawal itself.
+  private told(
+    actor: Actor,
+    changed: CrmRecord,
+    after: (work: () => Promise<unknown>) => void,
+    byPlugin = false,
+  ): void {
+    const status = toText(changed.status);
+    if (!byPlugin || status === 'withdrawn')
+      after(() => this.service.notifyApproval(actor, changed));
     // A withdrawal counts too: it may be the last of those submitted
     // together to leave the queue (index.ts follows the deal up then).
     if (['approved', 'rejected', 'withdrawn'].includes(status) && !actor.quiet)
-      this.service.afterCommit(actor, async () =>
-        this.service.approvalDecided?.(actor, changed),
-      );
+      after(async () => this.service.approvalDecided?.(actor, changed));
     if (status === 'pending' && !actor.quiet)
-      this.service.afterCommit(actor, async () =>
-        this.service.approvalSubmitted?.(actor, changed),
-      );
-    return changed;
+      after(async () => this.service.approvalSubmitted?.(actor, changed));
   }
 }
+
+const STATUS_AFTER: Record<ApprovalMove, string> = {
+  submit: 'pending',
+  withdraw: 'withdrawn',
+  approve: 'approved',
+  reject: 'rejected',
+};
 
 // A transition the approvals' lifecycle refused, in the CRM's own terms, as
 // the checks before it answer: a guard's refusal by the code it gives (an

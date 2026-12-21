@@ -100,6 +100,10 @@ export const declarations = [
   { on: ['GET /api/approvals/export'], action: 'crm.sales/export' },
   { on: ['POST /api/approvals/import'], action: 'crm.approvals/create' },
   {
+    on: ['GET /api/approvalDocuments/{documentId}'],
+    action: 'crm.approvals/view',
+  },
+  {
     on: ['GET /api/approvals/{approvalId}/comments/attachments'],
     action: 'crm.approvals/view',
   },
@@ -348,6 +352,51 @@ export const declarations = [
     ],
     access: 'signed-in',
     reason: 'The department names a signed-in person may choose from',
+  },
+  // The Approvals plugin: its center answers each person with the documents
+  // they raised or decide, and the rest is the flows' administration.
+  {
+    on: [
+      '/api/approvalFlows/documents*',
+      '/api/approvalFlows/tasks*',
+      '/api/approvalFlows/attachments',
+    ],
+    access: 'own',
+    reason:
+      "The approvals a person raised or decides; the document's applicant and its task's assignee are checked by the plugin",
+  },
+  {
+    on: [
+      'GET /api/approvalFlows',
+      'GET /api/approvalFlows/functions',
+      'GET /api/approvalFlows/people',
+      'GET /api/approvalFlows/{key}/startForm',
+      'GET /api/approvalFlows/{key}/relationOptions',
+      'POST /api/approvalFlows/{key}/previewPath',
+      'POST /api/approvalFlows/{key}/documents',
+    ],
+    access: 'signed-in',
+    reason:
+      'What starting an approval needs; the flow says who may, and the CRM refuses a request it did not submit itself',
+  },
+  {
+    on: ['DELETE /api/approvalFlows/*'],
+    action: 'resource:approvalFlows.flows/delete',
+  },
+  {
+    on: ['PATCH /api/approvalFlows/{key}/versions/{versionNo}/env'],
+    action: 'resource:approvalFlows.flows/configure',
+  },
+  {
+    on: [
+      'PATCH /api/approvalFlows/{key}/settings',
+      'POST /api/approvalFlows/{key}/versions/{versionNo}/activate',
+    ],
+    action: 'resource:approvalFlows.flows/manage',
+  },
+  {
+    on: ['GET /api/approvalFlows/*'],
+    action: 'resource:approvalFlows.flows/view',
   },
   {
     on: ['/api/webPush/*'],

@@ -57,6 +57,7 @@ import {
   type Data,
   type Entity,
 } from '../components/crm/api.js';
+import { recordPath } from '../components/crm/record-route.js';
 
 // The reports: how the business is going, taken out of the overview, which
 // keeps what to do today (crm-dashboard.tsx). The figures come from the same
@@ -82,7 +83,7 @@ export default function ReportsPage(): ReactElement {
   const funnel = rows(data?.funnel);
   const maxCount = Math.max(1, ...funnel.map((r) => Number(r.count)));
   const openList = (entity: Entity, metric: string): void =>
-    void navigate(`/${toText(entity)}?metric=${metric}`);
+    void navigate(`${recordPath(entity)}?metric=${metric}`);
   // The assistant writes the analysis in a new conversation in its panel; offered
   // while it can take it.
   const analyze = (): void => {

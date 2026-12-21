@@ -64,6 +64,7 @@ import {
   type DemoWhatsAppManifest,
 } from './demo-whatsapp.js';
 import type { WhatsAppService } from './whatsapp/service.js';
+import { removeApprovalDocuments } from './approval-flow.js';
 
 // The demo dataset: Loomstack, a fictional software company, selling its
 // licences and services to fictional customers, with companies, contacts,
@@ -3137,6 +3138,7 @@ async function populateNotifications(
   // after. Without the in-app plugin, or in tests, none is sent.
   const deliver = service.deliver;
   if (deliver && options.inbox) await tellTeam(deliver, options.inbox);
+  await service.approvalFlow?.openForDemo();
   async function tellTeam(
     send: (message: CrmMessage) => Promise<boolean>,
     inbox: DemoInbox,
@@ -3249,7 +3251,13 @@ async function populateNotifications(
     )) {
       const id = toText(approval.id);
       const submitted = iso(approval.submittedAt);
-      if (submitted && toText(approval.approverId) !== toText(approval.ownerId))
+      // One still waiting is told of by the Approvals plugin, handed to it
+      // below (approval-flow.ts).
+      if (
+        submitted &&
+        !(service.approvalFlow && approval.status === 'pending') &&
+        toText(approval.approverId) !== toText(approval.ownerId)
+      )
         tell(submitted, {
           entity: 'approvals',
           recordId: id,
@@ -3465,6 +3473,7 @@ async function deleteRecords(
     // under (keyed by the library's identities, under the CRM's scope).
     const approvals = byEntity.get('approvals') ?? [];
     if (approvals.length) {
+      if (service.approvalFlow) await removeApprovalDocuments(q, approvals);
       await q
         .deleteFrom('lifecycleParameterSnapshots')
         .where(

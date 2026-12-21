@@ -35,6 +35,10 @@ export const crmZhTW: CrmWording = {
   opportunityName: '{{name}}商機',
   workspace: '銷售工作台',
   dashboard: '工作台',
+  approvalCenter: {
+    openRequest: '檢視申請',
+    chosenApprover: '申請中指定的審批人',
+  },
   greeting: {
     morning: '早安，{{name}}',
     afternoon: '午安，{{name}}',
@@ -1224,7 +1228,8 @@ export const crmZhTW: CrmWording = {
   notifications: {
     heading: '站內通知',
     notifyApprovals: '審批通知',
-    notifyApprovalsHint: '申請提交或撤回時通知審批人，通過或駁回時通知申請人。',
+    notifyApprovalsHint:
+      '申請撤回時通知審批人。新的申請和審批結果由審批中心通知。',
     notifyRecordChanges: '記錄變更通知',
     notifyRecordChangesHint:
       '記錄更換負責人時通知新負責人；任務參與人被邀請、移除，或任務改期、取消時通知參與人；AI 發現客戶新動態時通知公司和商機的負責人。',
@@ -2663,6 +2668,8 @@ export const crmZhTW: CrmWording = {
     notFound: '記錄不存在，或你沒有存取權限。',
     invalidOwner: '請選擇有效的銷售人員作為負責人。',
     convertedReadOnly: '已轉換的線索為唯讀狀態。',
+    approvalsClosed:
+      '審批流程尚未啟用，請聯絡管理員在「系統設定 › 審批」中啟用。',
     approvalLocked: '目前的審批狀態不允許此操作。',
     relatedRecords: '存在關聯記錄，請先解除關聯。',
     companyMismatch: '關聯聯絡人和商機必須屬於同一公司。',

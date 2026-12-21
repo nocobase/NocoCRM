@@ -11,7 +11,9 @@ import type { Row } from '@nocobase/db';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { agentOn } from '../providers/crm/agents.js';
+import { requestOfDocument } from '../providers/crm/approval-flow.js';
 import { latestReview } from '../providers/crm/approval-review.js';
+import { conditions } from '../providers/crm/authorization.js';
 import { conversionPreview, convertLead } from '../providers/crm/conversion.js';
 import { organiseFeedback, recordOutcome } from '../providers/crm/feedback.js';
 import { crmToken } from '../providers/crm/index.js';
@@ -40,6 +42,8 @@ import {
 import {
   AiEntry,
   ApprovalActionInput,
+  ApprovalDocumentParams,
+  ApprovalDocumentRequest,
   CaptureLeadsInput,
   CaptureOpportunityInput,
   CapturedLeads,
@@ -974,6 +978,39 @@ export function registerOperationRoutes(
           ),
         }),
     );
+
+  // From the Approvals plugin's center to the CRM's own page of the request.
+  router.get(
+    '/approvalDocuments/:documentId',
+    describeRoute({
+      tags: approvalTags,
+      summary: "Get the request an approval center's document stands for",
+      operationId: 'getApprovalOfDocument',
+      description:
+        "The id of the CRM's approval behind a document of the Approvals plugin, for whoever may read that approval.",
+      ...runCommand(recordAction('approvals', 'view'), {
+        command: 'approvals of-document',
+      }),
+      responses: {
+        '200': dataResponse(ApprovalDocumentRequest),
+        ...apiErrorResponses,
+        '404': notFound('approval'),
+      },
+    }),
+    apiValidator('param', ApprovalDocumentParams),
+    async (c) => {
+      const actor = c.get('actor');
+      // Refuses a person who reads no approvals before saying what exists.
+      await conditions(actor, 'approvals', 'read');
+      const approvalId = await requestOfDocument(
+        service.database.query(),
+        c.req.valid('param').documentId,
+      );
+      if (!approvalId) throw new CrmError('notFound', 404);
+      await service.get(actor, 'approvals', approvalId);
+      return c.json({ data: { approvalId } });
+    },
+  );
 
   // An approval's AI review for its approver (approval-review.ts): the
   // newest, asking for another while it is pending, and deciding on it.

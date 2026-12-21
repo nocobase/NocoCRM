@@ -35,6 +35,10 @@ export const crmPtBR: CrmWording = {
   opportunityName: 'Oportunidade {{name}}',
   workspace: 'Área de trabalho de vendas',
   dashboard: 'Início',
+  approvalCenter: {
+    openRequest: 'Abrir solicitação',
+    chosenApprover: 'Aprovador escolhido na solicitação',
+  },
   greeting: {
     morning: 'Bom dia, {{name}}',
     afternoon: 'Boa tarde, {{name}}',
@@ -1293,7 +1297,7 @@ export const crmPtBR: CrmWording = {
     heading: 'Notificações no app',
     notifyApprovals: 'Notificações de aprovação',
     notifyApprovalsHint:
-      'Para o aprovador quando uma solicitação é enviada ou retirada, e para o solicitante quando ela é aprovada ou rejeitada.',
+      'Para o aprovador quando uma solicitação é retirada. Novas solicitações e decisões são notificadas pela central de aprovações.',
     notifyRecordChanges: 'Notificações de alteração de registros',
     notifyRecordChangesHint:
       'Para o novo responsável quando um registro muda de mãos, para os participantes de uma tarefa quando são convidados ou removidos ou quando a tarefa é reagendada ou cancelada, e para quem vende para uma empresa quando a IA encontra notícias sobre ela.',
@@ -2818,6 +2822,8 @@ export const crmPtBR: CrmWording = {
     notFound: 'O registro não está disponível ou você não tem acesso.',
     invalidOwner: 'Escolha um usuário de vendas ativo como responsável.',
     convertedReadOnly: 'Leads convertidos são somente leitura.',
+    approvalsClosed:
+      'As aprovações ainda não estão abertas. Peça a um administrador que ative o fluxo em Configurações do sistema › Aprovações.',
     approvalLocked: 'Esta aprovação não pode ser alterada no estado atual.',
     relatedRecords:
       'Registros relacionados impedem esta alteração. Desvincule-os primeiro.',

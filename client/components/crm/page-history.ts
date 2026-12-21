@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { recordOf } from './record-route.js';
+import { recordOf, recordPath } from './record-route.js';
 
 // What each entry of this tab's history showed, by the router's place in it
 // (`window.history.state.idx`): the page, a record's page whatever its tab,
@@ -35,7 +35,7 @@ function placeNow(): number | null {
 // page by its path.
 export function pageOf(pathname: string): string {
   const record = recordOf(pathname);
-  return record ? `/${record.entity}/${record.id}` : pathname;
+  return record ? recordPath(record.entity, record.id) : pathname;
 }
 
 export function useNoteHistoryEntry(): void {

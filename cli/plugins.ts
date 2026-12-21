@@ -4,7 +4,9 @@ import {
   type AppCliPlugins,
 } from '@nocobase/app-cli';
 import scheduler from '@nocobase/app-plugin-scheduler/cli';
+import approvals from '@nocobase/app-plugin-approvals/cli';
 import agents from '@nocobase/app-plugin-agents/cli';
+import { approvalCheckExtension } from '../server/approvals-extension.js';
 import demoMode from '@nocobase/app-plugin-demo-mode/cli';
 
 // Array order is command registration order. A plugin contributes its commands
@@ -25,11 +27,17 @@ const crmBuild = defineCliPlugin({
   },
 });
 
+// The approver type the flow under approvals/ uses, which the Approvals
+// plugin's offline checks read from a registered entry; defineCliPlugin()
+// takes no such field.
+const crmCli = Object.assign({}, crmBuild, { approvalCheckExtension });
+
 const cliPlugins: AppCliPlugins = defineCliPlugins([
   // Left out of the template's list, which the Plugins page then reports.
   scheduler,
+  approvals,
   agents,
-  crmBuild,
+  crmCli,
   demoMode,
 ]);
 

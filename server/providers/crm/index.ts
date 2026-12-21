@@ -72,6 +72,9 @@ import {
   OpportunityEvaluator,
   opportunityEvaluatorToken,
 } from './opportunity-evaluation.js';
+import { approvalEngineToken } from '@nocobase/app-plugin-approvals/server/tokens';
+import { recordPath } from './record-path.js';
+import { registerApprovalFlow } from './approval-flow.js';
 import { createCrmUserRoleScope } from './user-roles.js';
 import { ApprovalReviewer, approvalReviewerToken } from './approval-review.js';
 import {
@@ -94,6 +97,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
   private timers: ReturnType<typeof setInterval>[] = [];
   private followUps?: JobExecutor;
   private unregisterRoleScope?: () => void;
+  private releaseApprovalFlow?: () => void;
   // The CRM's entries in the notification template directory.
   private releaseNotificationTemplates?: () => void;
   private reminding = false;
@@ -237,6 +241,20 @@ export default class CrmProvider extends ServiceProvider<Application> {
     // The CRM's notification kinds, which deliver() sends and the
     // Notification plugin lists with a synthetic preview
     // (notification-templates.ts).
+    // Approvals run on the Approvals plugin (approval-flow.ts).
+    if (this.app.container.has(approvalEngineToken)) {
+      const crm = this.app.container.resolve(crmToken);
+      this.releaseApprovalFlow ??= registerApprovalFlow(
+        crm,
+        this.app.container,
+      );
+      const log = this.app.container.resolve(loggingToken).getLogger('crm');
+      crm.warnApproval = (approvalId, action, error) =>
+        log.warn(
+          { approvalId, action, err: error },
+          'An approval did not move after the change it was part of.',
+        );
+    }
     this.releaseNotificationTemplates ??= registerCrmNotificationTemplates({
       container: this.app.container,
       i18n: this.app.container.resolve(i18nToken),
@@ -583,6 +601,9 @@ export default class CrmProvider extends ServiceProvider<Application> {
     const reviewer = this.app.container.resolve(approvalReviewerToken);
     const preparer = this.app.container.resolve(taskPreparerToken);
     const service = this.app.container.resolve(crmToken);
+    void service.approvalFlow
+      ?.begin()
+      .catch((error: unknown) => service.warnApproval?.('', 'open', error));
     // The follow-ups run as tasks of the jobs service (follow-up-jobs.ts):
     // kept across a restart, as many at once as `crmFollowUps` allows.
     if (
@@ -771,6 +792,8 @@ export default class CrmProvider extends ServiceProvider<Application> {
   public override async shutdown(): Promise<void> {
     // A follow-up running is handed back, to run again at the next start.
     await this.followUps?.shutdown();
+    this.releaseApprovalFlow?.();
+    this.releaseApprovalFlow = undefined;
     this.unregisterRoleScope?.();
     this.unregisterRoleScope = undefined;
     this.releaseNotificationTemplates?.();
@@ -867,7 +890,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
         // itself; a company's news opens its whole list of signals.
         target: {
           type: 'route',
-          path: `/${message.entity}/${message.recordId}${
+          path: `${recordPath(message.entity, message.recordId)}${
             message.event === 'signal' ? '/signals' : ''
           }`,
         },
