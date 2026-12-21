@@ -28,9 +28,6 @@ interface SettingsResponse {
   settings: CrmSettings;
 }
 // What each card holds and saves.
-// The assistant's ask box at the bottom of the pages (assistantDock) was
-// switched here until 2026-12-03; it is on the assistant's page now
-// (assistant-model-setup.tsx).
 const BUSINESS_FIELDS = ['currency', 'timeZone', 'aiLanguage'] as const;
 // The defaults card also holds whether stalled leads go back to the lead
 // pool each day: how the team works, not a reminder to anyone.

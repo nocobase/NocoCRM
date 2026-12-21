@@ -207,10 +207,10 @@ export function communications(): Series[] {
 
 export function settings(): Series[] {
   // Reference the same narrow scope the CRM already grants to sellers.
-  const rule = defineDefaultAccessRule(
-    defaultAccessKey,
-    crmEntityResources.leads.reference(),
-  )
+  const rule = defineDefaultAccessRule(defaultAccessKey, {
+    type: 'resource',
+    id: crmEntityResources.leads.id,
+  })
     .scope('view', RECORDS_SCOPE, selection.recordAccess('recordsIOwn'))
     .build();
   const name = 'perf-proposals';

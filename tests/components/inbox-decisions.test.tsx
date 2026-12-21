@@ -1,6 +1,6 @@
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import type { ApiCall } from '@nocobase/app-testing/client';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Metadata } from '../../client/components/crm/api.js';
 import { renderCrm } from '../helpers/crm-client.js';
 
-// The AI's suggestions waiting on the reader are a category of the inbox's
-// To do view: listed there, counted on To do, chosen into the address and
+// The AI's suggestions waiting on the reader are a feed of the plugin's
+// inbox: listed first, counted in Pending, chosen into the address and
 // decided in the detail pane; the old Waiting on me address leads there.
 
 // The cards stand in for the verdict and review panels and the record's
@@ -61,8 +61,6 @@ let decisions: unknown = {};
 let plans: unknown[] = [];
 // Whether the reader holds the suggestions' page grant.
 let can = true;
-// Whether the screen is wide enough to open a suggestion beside the list.
-let wide = true;
 // Whether there is a model to ask (the workspace's `assistant`).
 let assistant = true;
 // The in-app notification plugin's own items none, what the CRM knows of
@@ -83,7 +81,6 @@ const asked = (path: string) =>
 const matchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
 beforeEach(() => {
   can = true;
-  wide = true;
   assistant = true;
   api.mockClear();
   decisions = {
@@ -95,7 +92,7 @@ beforeEach(() => {
     configurable: true,
     writable: true,
     value: (query: string) => ({
-      matches: wide,
+      matches: true,
       media: query,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -160,217 +157,75 @@ async function renderAt(path: string): Promise<void> {
   );
 }
 
+const tab = (name: RegExp) => screen.findByRole('tab', { name });
+
 describe("The inbox's AI suggestions", () => {
-  it('loads the suggestion list and opens a record only after selection', async () => {
+  it('counts them in Pending and opens a record only after selection', async () => {
     await renderAt('/inbox?view=todo');
     const item = await screen.findByText('周晓');
     expect(screen.queryByText('panel e1')).toBeNull();
+    // The plugin's own tabs, with the one waiting counted; the handled one
+    // is not listed.
+    const pending = await tab(/待处理/u);
+    expect(pending).toHaveAttribute('aria-selected', 'true');
+    expect(pending.textContent).toContain('1');
+    expect(screen.getByRole('heading', { name: /AI 建议/u })).toBeTruthy();
+    expect(screen.queryByText('林悦')).toBeNull();
+    // Each says its kind by its menu icon, named to screen readers.
+    expect(screen.getByTitle('线索').querySelector('svg')).toBeTruthy();
     await userEvent.click(item);
     expect(await screen.findByText('panel e1')).toBeTruthy();
-    // The CRM's tab over the list, named as the plugin's view (the CRM's
-    // locale overrides), open, first, with the one waiting counted.
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['AI 建议1', '通知']);
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
-    // The handled ones under those waiting, without asking; no type filter
-    // to pick, no mine/team switch, no keyboard hints.
-    expect(await screen.findByText('林悦')).toBeTruthy();
-    // Each says its kind by its menu icon, named on hover and to screen
-    // readers, not by a tag.
-    const kind = screen.getAllByTitle('线索')[0]!;
-    expect(kind.querySelector('svg')).toBeTruthy();
-    expect(kind.textContent).toBe('线索');
-    expect(kind.querySelector('.sr-only')).toBeTruthy();
-    expect(screen.queryByText('查看已处理的建议')).toBeNull();
-    expect(screen.queryByRole('button', { name: '团队' })).toBeNull();
     expect(screen.getByTestId('where').textContent).toContain('decision=e1');
-  });
-
-  it('opens a handled one from the list and puts the pick in the address', async () => {
-    await renderAt('/inbox?view=todo');
-    await userEvent.click(await screen.findByText('林悦'));
-    await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toContain('decision=e2'),
-    );
-    expect(screen.getByText('panel e2')).toBeTruthy();
-  });
-
-  // The two tabs stand for the plugin's views: Notifications is All, named
-  // in the address, with nothing picked; AI suggestions is To do.
-  // A handled one steps back by its name alone; fading the whole card took
-  // its time and tags below a readable contrast.
-  it('dims only the name of a handled one', async () => {
-    await renderAt('/inbox?view=todo');
-    const handled = await screen.findByText('林悦');
-    expect(handled.className).toContain('text-muted-foreground');
-    expect(handled.closest('button')!.className).not.toContain('opacity');
-    const waiting = await screen.findByText('周晓');
-    expect(waiting.className).not.toContain('text-muted-foreground');
-  });
-
-  it('switches between its tabs by the address', async () => {
-    await renderAt('/inbox?view=todo');
-    const item = await screen.findByText('周晓');
-    expect(screen.queryByText('panel e1')).toBeNull();
-    await userEvent.click(item);
-    expect(await screen.findByText('panel e1')).toBeTruthy();
-    await userEvent.click(screen.getByRole('tab', { name: /通知/u }));
-    await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toBe('/inbox?view=all'),
-    );
-    expect(screen.getByRole('tab', { name: /通知/u })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await userEvent.click(screen.getByRole('tab', { name: /AI 建议/u }));
-    await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toContain('view=todo'),
-    );
-  });
-
-  it('opens on the AI suggestions without a view', async () => {
-    await renderAt('/inbox');
-    await waitFor(() =>
-      expect(screen.getByTestId('where').textContent).toContain('view=todo'),
-    );
-    expect(screen.getByRole('tab', { name: /AI 建议/u })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
-  it('stays on a notification an address picks', async () => {
-    await renderAt('/inbox?item=n1');
-    expect(await screen.findByRole('tab', { name: /通知/u })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.getByTestId('where').textContent).toBe('/inbox?item=n1');
-  });
-
-  it('opens nothing by itself on a narrow screen', async () => {
-    wide = false;
-    await renderAt('/inbox?view=todo');
-    expect(await screen.findByText('周晓')).toBeTruthy();
-    expect(screen.getByTestId('where').textContent).toBe('/inbox?view=todo');
-  });
-
-  // An approval's review handled says what became of it, as a lead's does:
-  // here the applicant withdrew the approval, which voided the review.
-  it("says an approval's review was withdrawn", async () => {
-    decisions = {
-      data: [
-        entry('e1', '周晓'),
-        {
-          id: 'r1',
-          entity: 'approvals',
-          status: 'superseded',
-          createdAt: '2026-10-03T05:00:00.000Z',
-          approval: {
-            id: 'ap-1',
-            name: '源码交付条款',
-            topic: 'contractTerms',
-            status: 'withdrawn',
-            ownerId: 'rep',
-            opportunityId: 'opp-1',
-            opportunity: '老板电器',
-          },
-          ai: {
-            approvalOutcome: 'withdrawn',
-            retiredById: 'rep',
-            retiredAt: '2026-10-03T06:00:00.000Z',
-            result: { recommendation: 'conditional', summary: '改为源码托管' },
-          },
-        },
-      ],
-      meta: { page: 1, pageSize: 100, total: 2, pending: 1 },
-    };
-    await renderAt('/inbox?view=todo&kind=crm-decisions');
-    const item = (await screen.findByText('源码交付条款')).closest('button')!;
-    expect(item.textContent).toContain('已撤回');
-    expect(within(item).getByText(/建议有条件批准/u)).toBeTruthy();
   });
 
   it('shows what the AI suggested without a model to ask, as an external demo does', async () => {
     assistant = false;
-    await renderAt('/inbox?view=todo');
-    const item = await screen.findByText('周晓');
-    expect(screen.queryByText('panel e1')).toBeNull();
-    await userEvent.click(item);
-    expect(await screen.findByText('panel e1')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /AI 建议/u })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(await screen.findByText('林悦')).toBeTruthy();
+    await renderAt('/inbox');
+    expect(await screen.findByText('周晓')).toBeTruthy();
   });
 
   it('is notifications alone without the page grant', async () => {
     can = false;
-    await renderAt('/inbox?view=todo');
-    expect(
-      await screen.findByRole('button', { name: /全部标为已读/u }),
-    ).toBeTruthy();
+    await renderAt('/inbox');
+    expect(await tab(/待处理/u)).toBeTruthy();
     expect(screen.queryByText('周晓')).toBeNull();
-    // Notifications alone, so no tabs.
-    expect(screen.queryByRole('tab')).toBeNull();
     // The suggestions are never asked for.
     expect(asked('decisions')).toEqual([]);
   });
 
-  it('opens on the notifications without the page grant', async () => {
-    can = false;
-    await renderAt('/inbox');
-    expect(
-      await screen.findByRole('button', { name: /全部标为已读/u }),
-    ).toBeTruthy();
-    expect(screen.getByTestId('where').textContent).toBe('/inbox');
-  });
-
-  it("opens Waiting on me's old address in the inbox", async () => {
+  it("opens Waiting on me's old address in the inbox, a handled one too", async () => {
     await renderAt('/crm/decisions?entry=e2');
     await waitFor(() =>
       expect(screen.getByTestId('where').textContent).toBe(
-        '/inbox?view=todo&kind=crm-decisions&decision=e2',
+        '/inbox?view=todo&decision=e2',
       ),
     );
     expect(await screen.findByText('panel e2')).toBeTruthy();
   });
 
-  it("groups the notifications as the plugin does, today's then the earlier ones, after the suggestions", async () => {
-    const { useCrmInboxRegistry } =
-      await import('../../client/components/crm/inbox-decisions.js');
-    function Categories(): ReactElement {
-      const { registry } = useCrmInboxRegistry();
-      return (
-        <output aria-label='Categories'>
-          {registry.categories.map((c) => c.id).join(' ')}
-        </output>
-      );
-    }
-    await renderCrm(<Categories />, {
-      api,
-      locale: 'zh-CN',
-      grants: [
-        {
-          resource: { type: 'page', id: 'crm-decisions' },
-          actions: ['access'],
-        },
-      ],
+  it('gives the badges what waits, and nothing to whom the server refuses', async () => {
+    const { crmInboxSource } =
+      await import('../../client/components/crm/inbox-notices.js');
+    const { ApiClientError } = await import('@nocobase/app-client');
+    const ask = (request: () => Promise<unknown>) =>
+      crmInboxSource.pending!({
+        api: { request },
+        signal: new AbortController().signal,
+      } as never);
+    expect(await ask(async () => ({ data: { count: 3 } }))).toEqual({
+      'crm-decisions': 3,
     });
-    await waitFor(() =>
-      expect(screen.getByLabelText('Categories').textContent).toContain(
-        'crm-decisions',
-      ),
-    );
-    expect(screen.getByLabelText('Categories').textContent).toBe(
-      'crm-decisions today info',
-    );
+    const refused = Object.assign(Object.create(ApiClientError.prototype), {
+      status: 403,
+    }) as Error;
+    expect(await ask(() => Promise.reject(refused))).toEqual({});
+    await expect(
+      ask(() => Promise.reject(new Error('offline'))),
+    ).rejects.toThrow('offline');
   });
 });
 
-// A plan an agent proposed is a category of To do beside the suggestions,
-// for the reader who has any; its card is decided in the detail pane.
+// A plan an agent proposed.
 const plan = (status = 'pending') => ({
   id: 'p1',
   title: '新增展会线索周晓',

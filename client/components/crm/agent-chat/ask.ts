@@ -3,12 +3,11 @@ import { useToaster, createUuid } from '@nocobase/app-client';
 import {
   buildPageContext,
   chatKeys,
-  useChatAgents,
   useChatAttachments,
   useChatController,
   useChatModels,
-  useAgentText,
   useChatPanel,
+  useDefaultChatAgent,
   useConversationActions,
   type ChatContextItem,
 } from '@nocobase/app-plugin-agents/client/chat';
@@ -18,7 +17,10 @@ import type {
   MessageAttachment,
   PageContext,
 } from '@nocobase/app-plugin-agents/shared/conversations';
-import { CHAT_ATTACHMENTS_PER_MESSAGE_MAX } from '@nocobase/app-plugin-agents/shared/conversations';
+import {
+  CHAT_ATTACHMENTS_PER_MESSAGE_MAX,
+  PANEL_SOURCE,
+} from '@nocobase/app-plugin-agents/shared/conversations';
 import {
   limitBytes,
   useFileUploadLimit,
@@ -33,127 +35,44 @@ import {
   type Entity,
 } from '../api.js';
 
-// The CRM's ways into the assistant's chat from outside its panel: whether
-// it can answer, the models a new conversation may answer with, the files a
-// question carries, asking a question at once (the dock, the overview's
-// box, the global search) and opening a conversation to discuss a record or
-// an AI card on it (the cards' Discuss). Built on the Agents plugin's
-// headless chat; the panel itself is panel.tsx.
+// The CRM's ways into the assistant's chat from outside the Agents plugin's
+// panel: whether it can answer, the models a new conversation may answer
+// with, the files a question carries, asking a question at once (the
+// overview's box, the global search) and opening a conversation to discuss a
+// record or an AI card on it (the cards' Discuss).
 //
-// The assistant, Sales Expert, is the plugin's native chat (the built-in
-// `online` agent) with the CRM's scope (server/providers/crm-agents/
-// assistant.ts), which every conversation the CRM starts is created with:
-// the scope gives it the CRM's prompt and tools.
+// The assistant, Sales Expert, is the plugin's native chat: whichever Chat
+// Agent (a model) the person picks answers with the CRM's prompt and tools
+// (server/providers/crm-agents/assistant.ts).
 
 // An id for what the browser sends or uploads, matched in the answer.
 const newClientId = (): string => createUuid();
 
-// Where the CRM's conversations come from (registered by the server's
-// CrmAgentsProvider).
-export const CRM_SOURCE = 'crm';
-// The assistant: the plugin's native chat, and the scope that makes it the
-// CRM's.
-export const ASSISTANT_AGENT_ID = 'online';
-const CRM_SCOPE = 'crm';
 // A question asked from the global search, answered in its dialog
 // (server/providers/crm-agents/search-answers.ts).
-export const SEARCH_SOURCE = 'crm-search';
-
-// The conversations a list shows: every page's, without the search's
-// answers still being read in its dialog (or left behind there), which are
-// a conversation only once the person goes on asking.
-export function listedConversations<T extends { readonly source: string }>(
-  pages: readonly { readonly items: readonly T[] }[] | undefined,
-): T[] {
-  return (pages ?? [])
-    .flatMap((page) => page.items)
-    .filter((conversation) => conversation.source !== SEARCH_SOURCE);
-}
+const SEARCH_SOURCE = 'crm-search';
 
 type AgentReadiness =
   | { state: 'loading'; agent: null; reason?: undefined }
   | { state: 'ready'; agent: ChatAgent; reason?: undefined }
   | { state: 'unavailable'; agent: ChatAgent | null; reason: string };
 
-// The agents a person chats with: the assistant alone, named as the CRM
-// names it (Sales Expert, in the viewer's language); the agents runners
-// report work on the CRM through its CLI, not here.
-//
-// Since Agents 2.0.0-beta.28 the plugin's catalog no longer lists a native
-// `online` agent: it lists one Chat Agent per chat model, which governs only
-// the plugin's own panel conversations (source `panel`). The CRM's
-// conversations (source `crm`) still start with `agentId: 'online'` and pick
-// their model themselves, so the assistant is listed while the CRM's own
-// check finds a model to ask (the metadata's `assistant`), whether or not an
-// administrator added Chat Agents, and not at all without one, as the
-// plugin's `online` agent was before. The catalog's query is kept for its
-// loading, error and retry.
-export function useCrmChatAgents(): ReturnType<typeof useChatAgents> {
-  const agents = useChatAgents();
-  const meta = useMetadata();
-  const ready = meta.data?.assistant === true;
-  const data = useMemo(
-    (): ChatAgent[] | undefined =>
-      !meta.data
-        ? undefined
-        : ready
-          ? [
-              {
-                id: ASSISTANT_AGENT_ID,
-                name: 'Sales Expert',
-                nameText: { key: 'crm.agentPreset.agentName', ns: 'crm' },
-                description: 'CRM assistant',
-                descriptionText: {
-                  key: 'crm.agentPreset.description',
-                  ns: 'crm',
-                },
-                avatar: null,
-                mode: 'online',
-                isSystemDefault: true,
-                isMyDefault: true,
-                runnerNames: [],
-                personalOnly: false,
-                availability: { online: true, reason: null, onlineRunners: 0 },
-              },
-            ]
-          : [],
-    [meta.data, ready],
-  );
-  return {
-    ...agents,
-    data,
-    isLoading: agents.isLoading || meta.isLoading,
-  } as ReturnType<typeof useChatAgents>;
-}
-
-// The assistant's name in the viewer's language (Sales Expert, 销售专家),
-// and what it does. Without a model the assistant is not listed
-// (useCrmChatAgents), so it is still named as the CRM names it.
+// The assistant's name and what it does, in the viewer's language.
 export function useAssistantName(): string {
   const { text } = useCrmText();
-  const agentText = useAgentText();
-  const agent = useCrmChatAgents().data?.[0];
-  return (
-    (agent ? agentText.name(agent) : null) ??
-    toText(text('agentPreset.agentName'))
-  );
+  return toText(text('agentPreset.agentName'));
 }
 
 export function useAssistantDescription(): string {
   const { text } = useCrmText();
-  const agentText = useAgentText();
-  const agent = useCrmChatAgents().data?.[0];
-  return (
-    (agent ? agentText.description(agent) : null) ??
-    toText(text('agentPreset.description'))
-  );
+  return toText(text('agentPreset.description'));
 }
 
 // Whether an administrator has switched the assistant off (its card on the
 // Agents page, server/providers/crm/agents.ts): the pages then offer it
-// nowhere, the header's button, the dock, the panel, the overview's box and
+// nowhere, the header's button, the overview's box and
 // latest conversations, the search's Ask AI, the cards' Discuss and the
-// reports' analysis, and the conversations page says so. Without a model
+// reports' analysis; the server refuses a new conversation. Without a model
 // to ask the pages behave as they did, the assistant saying why it cannot
 // answer.
 export function useAssistantSwitchedOff(): boolean {
@@ -161,21 +80,21 @@ export function useAssistantSwitchedOff(): boolean {
   return meta?.assistant === true && meta.chat === false;
 }
 
-// The assistant, and whether it can answer now.
+// Whether the assistant can answer now, and the agent the plugin's panel would
+// start a conversation with.
 export function useAgentReadiness(): AgentReadiness {
   const { text } = useCrmText();
-  const agents = useCrmChatAgents();
+  const { agent, loading } = useDefaultChatAgent();
   // A read-only demo site (Demo Mode) refuses every question before it is
   // sent, so the assistant says so instead of offering to send one; the
   // ask boxes still open the panel on the question (useAskDraft).
   if (useDemoMode())
     return {
       state: 'unavailable',
-      agent: agents.data?.[0] ?? null,
+      agent,
       reason: toText(text('agentPanel.demoSite')),
     };
-  if (agents.isLoading) return { state: 'loading', agent: null };
-  const agent = agents.data?.[0] ?? null;
+  if (loading) return { state: 'loading', agent: null };
   if (!agent)
     return {
       state: 'unavailable',
@@ -211,10 +130,14 @@ export const modelKey = (
 
 const MODEL_KEY = 'nococrm:agent-model';
 
-// Every chat model of the enabled services, in the order the assistant's
-// scope lists them (DeepSeek's services first, the first the default).
-export function useChatModelChoices(enabled = true): readonly ModelChoice[] {
-  const catalog = useChatModels(enabled);
+// Every chat model of the enabled services, DeepSeek's services first; with
+// `chatAgents`, those a conversation may answer with (the Chat Agents an
+// administrator added and the person may use).
+export function useChatModelChoices(
+  enabled = true,
+  chatAgents = false,
+): readonly ModelChoice[] {
+  const catalog = useChatModels(enabled, { chatAgents });
   return useMemo(() => {
     const services = catalog.data ?? [];
     return [
@@ -233,33 +156,15 @@ export function useChatModelChoices(enabled = true): readonly ModelChoice[] {
   }, [catalog.data]);
 }
 
-// The models a conversation with the assistant may answer with: those an
-// administrator offers it on its page (the workspace's `assistantModels`,
-// the default first), in that order; every chat model while the workspace
-// names none.
-export function useAssistantModelChoices(
-  enabled = true,
-): readonly ModelChoice[] {
-  const choices = useChatModelChoices(enabled);
-  const offered = useMetadata().data?.assistantModels;
-  return useMemo(() => {
-    if (!offered?.length) return choices;
-    return offered.flatMap((key) => {
-      const choice = choices.find((item) => modelKey(item) === key);
-      return choice ? [choice] : [];
-    });
-  }, [choices, offered]);
-}
-
-// The models a new conversation may answer with (the first the default)
-// and the one picked for the next conversation, which this browser
-// remembers.
+// The models a new conversation may answer with and the one picked for the
+// next conversation, which this browser remembers: the default Chat Agent's
+// until another is picked, none when the default is a Coding Agent.
 export function useAgentModels(agent: ChatAgent | null): {
   models: readonly ModelChoice[];
   model: ModelChoice | undefined;
   select: (key: string) => void;
 } {
-  const models = useAssistantModelChoices(Boolean(agent));
+  const models = useChatModelChoices(Boolean(agent), true);
   const [key, setKey] = useState(() => {
     try {
       return localStorage.getItem(MODEL_KEY) ?? '';
@@ -277,22 +182,30 @@ export function useAgentModels(agent: ChatAgent | null): {
   }, []);
   return {
     models,
-    model: models.find((item) => modelKey(item) === key) ?? models[0],
+    model:
+      models.find((item) => modelKey(item) === key) ??
+      (agent && agent.mode !== 'online'
+        ? undefined
+        : (models.find(
+            (item) =>
+              agent?.chatModel && modelKey(item) === modelKey(agent.chatModel),
+          ) ?? models[0])),
     select,
   };
 }
 
 // Sends a message as the plugin's chat does (its submissions, which show it
 // at once in the conversation and reconcile it with what the server saved),
-// starting a new conversation with the CRM's scope when `conversationId` is
-// null. Answers whether it was taken; `created` is told the new
+// starting a new conversation when `conversationId` is null. Answers whether it was taken; `created` is told the new
 // conversation, `failed` that it could not be created.
 export function useCrmSubmit(): (input: {
   content: string;
   context: PageContext | undefined;
   attachments: readonly MessageAttachment[];
   conversationId: string | null;
-  source: string;
+  // The global search's: kept out of the chat list. Otherwise the panel's own.
+  search?: boolean;
+  agentId?: string;
   model?: Pick<ModelChoice, 'modelService' | 'model'>;
   created?: (conversation: ConversationDetail) => void;
   failed?: () => void;
@@ -304,7 +217,8 @@ export function useCrmSubmit(): (input: {
       context,
       attachments,
       conversationId,
-      source,
+      search = false,
+      agentId = 'online',
       model,
       created,
       failed,
@@ -338,11 +252,12 @@ export function useCrmSubmit(): (input: {
         context,
         attachments,
         conversationId,
-        editorKey: `crm:${source}:${conversationId ?? newClientId()}`,
+        editorKey: `crm:${conversationId ?? newClientId()}`,
         create: {
-          agentId: ASSISTANT_AGENT_ID,
-          source,
-          config: { scope: [CRM_SCOPE] },
+          // A model picked is the Chat Agent of that model.
+          agentId: model ? 'online' : agentId,
+          source: search ? SEARCH_SOURCE : PANEL_SOURCE,
+          ...(search ? { showInChatList: false } : {}),
           ...(model
             ? {
                 selectedModel: {
@@ -504,8 +419,8 @@ export function contextOf(route: string, items: readonly ChatContextItem[]) {
   });
 }
 
-// Asking the assistant at once from outside the panel (the dock, the
-// overview's box): the conversation is created and the question sent, and
+// Asking the assistant at once from outside the panel (the overview's box,
+// the reports): the conversation is created and the question sent, and
 // the panel opens on it, where the question shows at once (sending, or not
 // sent with a button to send it again). One not created leaves the text
 // with the caller (the promise rejects).
@@ -521,7 +436,7 @@ export function useAskAgent(): (question: {
   const toaster = useToaster();
   const { text } = useCrmText();
   return useCallback(
-    ({ text: content, items = [], attachments = [], model }) =>
+    ({ text: content, items = [], attachments = [], model, agent }) =>
       new Promise<void>((resolve, reject) => {
         // The page it was asked on, as the address bar shows it.
         const context = contextOf(window.location.pathname, items);
@@ -530,7 +445,7 @@ export function useAskAgent(): (question: {
           context,
           attachments,
           conversationId: null,
-          source: CRM_SOURCE,
+          agentId: agent.id,
           ...(model ? { model } : {}),
           created: (conversation) => {
             // What a pin brought is sent with this question; nothing stays
@@ -581,6 +496,9 @@ export function useSearchAnswer(): {
   discard: (conversationId: string, running: boolean) => void;
 } {
   const submit = useCrmSubmit();
+  // A Coding Agent's work is not an answer in a dialog.
+  const chosen = useDefaultChatAgent().agent;
+  const agent = chosen?.mode === 'online' ? chosen : null;
   const crm = useCrmApi();
   const panel = useChatPanel();
   const actions = useConversationActions();
@@ -594,7 +512,8 @@ export function useSearchAnswer(): {
             context: undefined,
             attachments: [],
             conversationId: null,
-            source: SEARCH_SOURCE,
+            search: true,
+            ...(agent ? { agentId: agent.id } : {}),
             created: (conversation) => resolve(conversation.id),
             failed: () =>
               reject(new Error('The conversation was not created.')),
@@ -625,6 +544,6 @@ export function useSearchAnswer(): {
         })().catch(() => undefined);
       },
     }),
-    [submit, crm, panel, actions.stop, queryClient],
+    [submit, agent, crm, panel, actions.stop, queryClient],
   );
 }

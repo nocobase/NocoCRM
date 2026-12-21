@@ -16,12 +16,14 @@ import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
 // What waits on the reader from the AI (server/providers/crm/lead-evaluation.ts,
 // pendingDecisions): its follow-ups of leads and deals and its reviews of
 // approvals, the reader's own or, for someone who may edit every lead, the
-// team's. They are a category of the inbox's To do view (a collection, since
-// they live in the CRM's API, not among the in-app items): listed with what
-// waits, chosen on the left, decided on the right as on the record's page.
-// The assistant's cards in a conversation are decided there, not here.
+// team's. They are a feed of the inbox (they live in the CRM's API, not among
+// the in-app items): counted and listed with what waits, chosen on the left,
+// decided on the right as on the record's page. A handled one leaves the list
+// and stays on its record's timeline. The assistant's cards in a conversation
+// are decided there, not here.
 
-export const DECISIONS_CATEGORY = 'crm-decisions';
+// The feed's id, and the category its count is given under.
+export const DECISIONS_FEED = 'crm-decisions';
 // The chosen suggestion.
 export const DECISION_PARAM = 'decision';
 
@@ -82,23 +84,31 @@ export const recordOf = (
 ): { id: string; name: string; ownerId: string | null } =>
   (entry.lead ?? entry.opportunity ?? entry.approval ?? entry.task)!;
 
-// Those waiting and, after them, those already decided. The list and the
-// detail read the same query.
-export function useDecisions() {
+interface DecisionsAnswer {
+  data: DecisionItem[];
+  meta: { total: number; pending: number };
+}
+
+// Those waiting and, after them, those already decided, so an address may
+// still open one of these. The reader's own: a colleague's is handled from
+// the record's page. The feed and the detail share this read.
+const DECISIONS_PATH = 'decisions?state=all&pageSize=100';
+export const decisionsQuery = (
+  api: ReturnType<typeof useCrmApi>,
+  scopeKey: readonly string[],
+) => ({
+  queryKey: [...scopeKey, DECISIONS_PATH],
+  queryFn: () => api<DecisionsAnswer>(DECISIONS_PATH),
+});
+
+export function useDecisions(enabled = true) {
   const api = useCrmApi();
   const scopeKey = useCrmScopeKey();
-  // The reader's own: a colleague's is handled from the record's page.
-  const path = 'decisions?state=all&pageSize=100';
   return useQuery({
-    enabled: scopeKey[1] !== 'anonymous',
-    queryKey: [...scopeKey, path],
-    queryFn: () =>
-      api<{
-        data: DecisionItem[];
-        meta: { total: number; pending: number };
-      }>(path),
-    // An evaluation finishing adds one; read again as the menu's count is,
-    // and every few seconds while a card is being redone.
+    enabled: enabled && scopeKey[1] !== 'anonymous',
+    ...decisionsQuery(api, scopeKey),
+    // An evaluation finishing adds one; read again every half minute, and
+    // every few seconds while a card is being redone.
     refetchInterval: (query) =>
       query.state.data?.data.some((entry) => entry.status === 'running')
         ? 4000

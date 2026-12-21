@@ -24,15 +24,6 @@ const enUS = {
   // spreading the system one first, `navigation: { ...systemEnUS.navigation, orders: 'Orders' }`, since a group
   // written here replaces the system group of the same name rather than merging with it.
   // The CRM's own copy, in its namespace (`crm`).
-  // Application change: the in-app notification plugin's inbox page names
-  // its views for what the CRM shows in them, its notifications and the AI's
-  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
-  // of its block the CRM kept until template 2.0.0-beta.7 did.
-  overrides: {
-    '@nocobase/app-plugin-notification-in-app': {
-      inbox: { views: { all: 'Notifications', todo: 'AI suggestions' } },
-    },
-  },
   crm: crmEn,
   'navigation.brandHome': 'NocoCRM home',
   'navigation.brandApps': 'NocoBase applications',

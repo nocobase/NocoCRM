@@ -468,26 +468,13 @@ async function grantsOf(
   const actions = new Set<string>();
   const candidates = new Set(documented);
   for (const key of gate) if (key.startsWith('crm.')) candidates.add(key);
-  // The scan also uses declarations for routes without a CLI action.
-  // Their administration labels can group several permissions (e.g.
-  // creating and deleting users). A sign-in-only action like colleagues
-  // stays in the gate's grants. Its declaration names the extra route check.
-  for (const { action } of declarations) {
-    if (!action || documented.has(action)) continue;
-    if (action.startsWith('page:')) candidates.add(action);
-    else if (
-      roles.includes('root') &&
-      (action.startsWith('settings:') || action === 'user/manage')
-    )
-      actions.add(action);
-  }
+  // The scan also uses declarations for routes without a CLI action. A
+  // sign-in-only action like colleagues stays in the gate's grants. Its
+  // declaration names the extra route check.
+  for (const { action } of declarations)
+    if (action && /^(page|resource):/.test(action)) candidates.add(action);
   for (const action of candidates) {
-    // The Config plugin omits the settings type in its CLI actions, but
-    // its routes check the settings item even for callers outside Agents.
-    const resourceAction = action.startsWith('config.application/')
-      ? `settings:${action}`
-      : action;
-    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(resourceAction);
+    const typed = /^([^:/]+):(.+)\/([^/]+)$/.exec(action);
     if (typed) {
       if (
         await actor.scope.can({
@@ -672,7 +659,7 @@ async function manifestOf(
     .query()
     .selectFrom('scheduleDefinitions')
     .select('id')
-    .where('key', '=', 'crm.lead-signals')
+    .where('jobName', '=', 'crm.lead-signals')
     .executeTakeFirst();
   if (schedule) values.scheduleId = String(schedule.id);
   const created = await crm.database
@@ -695,7 +682,8 @@ async function manifestOf(
   bindScan(state, bindings);
   const revision = app.config.revisions?.().store;
   if (revision !== undefined)
-    bindings.paths['PATCH /api/config'].expectedRevision = revision;
+    for (const area of ['config/appearance', 'apiKeys/rules'])
+      bindings.paths[`PATCH /api/${area}`].revision = revision;
   return {
     seed: QUALITY_SEED,
     counts: {},

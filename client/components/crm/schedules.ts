@@ -11,29 +11,14 @@ import { useAdminQueryKey } from '../admin-hooks.js';
 // plugin's System settings › Schedules page (`/settings/automation/schedules`)
 // manages them all; the CRM's own Scheduled tasks page, whose types these
 // were, gave way to it with template 2.0.0-beta.7.
-export type TargetState = 'ready' | 'disabled' | 'missing' | 'invalid';
-
 export interface Schedule {
   readonly id: string;
-  readonly key: string;
+  /** The name the CRM defines it under (server/providers/crm/index.ts). */
+  readonly jobName: string;
   readonly title: string;
-  readonly description?: string;
-  readonly cron: string;
-  readonly timezone: string;
   readonly enabled: boolean;
-  readonly lifecycleState: 'active' | 'inactive';
-  readonly inactiveReason?: string;
-  readonly runCount: number;
-  readonly completedCount: number;
   readonly nextRunAt?: string;
   readonly lastRunAt?: string;
-  readonly scheduleStatus: 'active' | 'paused';
-  readonly targetState: TargetState;
-  readonly targetSummary: {
-    readonly targetLabel: string;
-    readonly description?: string;
-    readonly state?: TargetState;
-  };
 }
 
 /** The schedules' query key, for whoever is signed in. */
@@ -103,7 +88,7 @@ export function useAlignDailySchedules(
   const align = useAlignSchedules();
   // Once the permission is known: it loads after the page does.
   const { can } = useCan({
-    resource: { type: 'settings', id: 'scheduler.schedules' },
+    resource: { type: 'resource', id: 'scheduler.schedules' },
     action: 'manage',
   });
   const done = useRef(false);
@@ -152,7 +137,7 @@ export function useFollowRecallSchedule(
 ): (on: boolean) => Promise<void> {
   const setSchedules = useSetSchedules();
   const { can } = useCan({
-    resource: { type: 'settings', id: 'scheduler.schedules' },
+    resource: { type: 'resource', id: 'scheduler.schedules' },
     action: 'manage',
   });
   const done = useRef(false);
@@ -176,7 +161,7 @@ function useSetSchedules(): (
   wanted: Readonly<Record<string, boolean>>,
 ) => Promise<void> {
   const { can } = useCan({
-    resource: { type: 'settings', id: 'scheduler.schedules' },
+    resource: { type: 'resource', id: 'scheduler.schedules' },
     action: 'manage',
   });
   const apiClient = useApiClient();
@@ -196,7 +181,7 @@ function useSetSchedules(): (
       let changed = false;
       for (const key of keys) {
         const on = wanted[key];
-        const schedule = schedules.find((row) => row.key === key);
+        const schedule = schedules.find((row) => row.jobName === key);
         if (!schedule || schedule.enabled === on) continue;
         await apiClient.request({
           path: `scheduler/schedules/${encodeURIComponent(schedule.id)}/${on ? 'enable' : 'disable'}`,

@@ -49,71 +49,14 @@ export const crmJaJP: CrmWording = {
   reportSections: 'レポートのセクション',
   reportsTitle: 'レポート',
   keyFigures: '主要指標',
-  mailManageAccounts: 'メールアカウントを管理',
   dock: {
     placeholder: '何でも質問してください…',
     attach: 'ファイルを添付',
     model: 'モデル',
-    placeholderFor: {
-      leads: 'このリードについて何でも質問してください…',
-      opportunities: 'この商談について何でも質問してください…',
-      companies: 'この会社について何でも質問してください…',
-      contacts: 'この連絡先について何でも質問してください…',
-      tasks: 'このタスクについて何でも質問してください…',
-      approvals: 'この承認について何でも質問してください…',
-    },
-    open: 'AI に質問',
     suggestions: 'おすすめの質問',
     q: {
       home: {
         analyze: '営業状況を分析してレポートを作成',
-      },
-      leads: {
-        first: '最初に連絡すべき新規リードは？',
-        quiet: 'しばらく動きのないリードは？',
-      },
-      opportunities: {
-        closing: '今月クローズ予定の商談は？',
-        risk: 'リスクのある商談は？',
-      },
-      companies: {
-        quiet: '最近連絡していない会社は？',
-      },
-      contacts: {
-        quiet: '最近連絡を取っていない人は？',
-      },
-      tasks: {
-        overdue: '期限切れのタスクは？',
-        week: '今週の予定は？',
-      },
-      approvals: {
-        waiting: '自分の承認待ちは？',
-      },
-      lead: {
-        next: 'このリードは追う価値がありますか？次のステップは？',
-        summary: 'このリードを要約',
-        email: 'フォローアップメールを下書き',
-      },
-      opportunity: {
-        missing: 'この商談を進めるために足りないものは？',
-        risk: 'この商談のリスクは？',
-        progress: '最近の進捗を要約',
-      },
-      company: {
-        latest: 'この会社の最新状況は？',
-        contacts: '主要な連絡先は誰ですか？',
-        deals: '進行中の商談は？',
-      },
-      contact: {
-        exchanges: 'この人とのやり取りを要約',
-        deals: 'この人が関わっている商談は？',
-        email: 'フォローアップメールを下書き',
-      },
-      task: {
-        prepare: 'このタスクの準備を手伝って',
-      },
-      approval: {
-        decide: 'この申請は承認すべきですか？',
       },
     },
   },
@@ -352,14 +295,6 @@ export const crmJaJP: CrmWording = {
     setup: {
       title: '設定',
       chatModels: '利用できるモデル',
-      chatModelsHint:
-        '会話はこれらのモデルで回答します。選択しない場合は、有効なサービスのすべてのモデル（後から追加されたものも含む）が提供されます。',
-      allModels: '有効なすべてのモデル',
-      startModel: '既定のモデル',
-      startModelHint:
-        '新しい会話はこのモデルで始まります。会話中に切り替えられます。',
-      startModelAuto: '自動（{{model}}）',
-      noMatchingModels: '一致するモデルはありません',
       modelsSummary: '{{count}} 個のモデル · 既定 {{model}}',
       model: 'モデル',
       defaultModel: '既定（{{model}}）',
@@ -1198,8 +1133,6 @@ export const crmJaJP: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'CRM 検索',
   authz: {
-    group: 'CRM',
-    capabilities: 'CRM の機能',
     sales: '営業の機能',
     roles: {
       salesManager: '営業マネージャー',
@@ -1223,19 +1156,14 @@ export const crmJaJP: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'エージェント（ランナーから）',
       reports: 'レポート',
-      agentChat: 'AI 会話',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'AI 提案',
-    showHandled: '対応済みの提案を表示',
-    hideHandled: '非表示',
-    noHandled: '対応済みの提案はまだありません。',
   },
   decisions: {
     empty: '対応待ちのものはありません。',
-    handled: '対応済み',
   },
   settings: '一般',
   leadCapture: {
@@ -1502,14 +1430,6 @@ export const crmJaJP: CrmWording = {
       'この承認申請を確認してください。判断は下さずに、リスクと不足している情報をまとめてください。',
   },
   agentPanel: {
-    title: 'AI',
-    history: '会話',
-    newConversation: '新しい会話',
-    openFullPage: '全画面で開く',
-    close: '閉じる',
-    attachHint:
-      'ファイルを添付：AI は画像を認識し、その他のファイルは名前のみ認識します',
-    model: 'モデル',
     removePin: '{{label}} を削除',
     notSetUp:
       'アシスタントは利用できません。システム設定 → AI → モデルでモデルサービスを設定するよう管理者に依頼してください。',
@@ -1521,42 +1441,11 @@ export const crmJaJP: CrmWording = {
       '1 つのメッセージに添付できるファイルは最大 {{count}} 個です。',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: '管理者が {{name}} を無効にしました。',
-    new: '新しい会話',
-    collapse: '折りたたむ',
-    collapseHint: '元のページに戻り、サイドパネルで会話を続けます',
-    actions: '会話の操作',
-    lastYours: 'あなた：',
-    lastFrom: '{{name}}：',
     copy: 'コピー',
     copied: 'コピーしました',
-    list: '会話',
-    startedFrom: '会話の起点',
-    aiCard: 'AI 提案',
-    archivedList: 'アーカイブ済みの会話',
-    empty: '会話はまだありません',
-    emptyDescription:
-      'レコードについて Agent に質問できます。Agent が提案する変更は、あなたの確認後に実行されます。',
-    nothingOpen: '会話を選択するか、新しく開始してください',
-    noAgent: 'Agent がまだありません',
-    noAgentDescription:
-      'システム設定 → AI → モデルでモデルサービスを設定してください。',
     manageAgents: 'モデルを設定',
-    send: '送信',
-    sending: '送信中…',
-    notSent: '未送信',
-    sendAgain: '再送信',
-    archive: 'アーカイブ',
-    restore: '復元',
-    showArchived: 'アーカイブ済みを表示',
-    hideArchived: 'アーカイブ済みを非表示',
-    noArchived: 'アーカイブ済みの会話はありません',
-    archivedNote: 'この会話はアーカイブされています。',
     unread: '未読',
-    jumpToLatest: '最新へ移動',
     untitled: '無題の会話',
-    you: 'あなた',
     working: '{{agent}}：{{step}}',
     step: {
       thinking: '考えています…',
@@ -1574,14 +1463,6 @@ export const crmJaJP: CrmWording = {
       reading: '読み込んでいます…',
       working: '処理しています…',
       plan: '変更をプランにまとめています…',
-    },
-    notFound: 'この会話は存在しません。',
-    backToList: '会話一覧に戻る',
-    retry: '再試行',
-    outcome: {
-      failed: '回答が完了しませんでした。',
-      cancelled: '回答を停止しました。',
-      interrupted: '回答が中断されました。',
     },
     offline: {
       agentMissing: 'この Agent はもう存在しません',
@@ -1951,11 +1832,8 @@ export const crmJaJP: CrmWording = {
   navigation: {
     customFields: 'カスタム項目',
     reports: 'レポート',
-    inbox: '受信トレイ',
-    conversations: 'すべての会話',
     records: 'レコード',
     communication: 'コミュニケーション',
-    mailbox: 'メール',
     whatsapp: 'WhatsApp',
     settings: '設定',
     users: 'ユーザー',
@@ -2185,7 +2063,6 @@ export const crmJaJP: CrmWording = {
         administration: '管理',
       },
       pages: {
-        'crm-agent-chat': 'Agent との会話',
         'crm-record': 'レコードページ',
         'crm-decisions': 'AI 提案',
         agents: 'Runner エージェント',
@@ -2756,9 +2633,6 @@ export const crmJaJP: CrmWording = {
     timeZone: '業務タイムゾーン',
     aiLanguage: 'AI の作業言語',
     businessGuidance: '業務ガイダンス',
-    assistantDock: 'ページ下部の質問ボックス',
-    assistantDockHint:
-      '全員に適用されます。オフにすると、右上の ✨ ボタンから AI に質問します。',
     decision: '決定',
     comment: 'コメント',
     taskReminderMinutes: 'タスクのリマインダー（何分前）',

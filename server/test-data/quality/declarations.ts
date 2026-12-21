@@ -130,13 +130,16 @@ export const declarations = [
       '/api/whatsapp/health*',
       'DELETE /api/whatsapp/conversations/{conversationId}',
     ],
-    action: 'settings:crm/manage',
+    action: 'resource:crm.settings/manage',
   },
   {
     on: ['POST /api/whatsapp/conversations/{conversationId}/messages'],
     action: 'crm.sales/sendWhatsApp',
   },
-  { on: ['/api/whatsapp/conversations*'], action: 'page:crm-whatsapp/access' },
+  {
+    on: ['/api/whatsapp/conversations*'],
+    action: 'resource:crm.whatsapp/view',
+  },
   {
     on: [
       'GET /api/systemSettings',
@@ -146,12 +149,11 @@ export const declarations = [
       'PUT /api/approverRule',
       'PUT /api/aiAgents/*',
       'GET /api/aiAgents/{agent}/setup',
-      'GET /api/aiAgents/assistant/models',
       'PUT /api/customFields',
       'GET /api/customFields/{entity}/{key}/usage',
       'DELETE /api/customFields/{entity}/{key}',
     ],
-    action: 'settings:crm/manage',
+    action: 'resource:crm.settings/manage',
   },
   // The custom fields of the objects the caller may read (an agent's).
   { on: ['GET /api/customFields'], action: 'crm.search/view' },
@@ -194,12 +196,12 @@ export const declarations = [
     reason:
       'Read before sign-in (health, locales, sign-in capabilities, Demo Mode quick sign-in which is off, invitation links)',
   },
-  { on: ['/api/demoMode/*'], action: 'settings:demo-mode/manage' },
+  { on: ['/api/demoMode/*'], action: 'resource:demoMode.data/manage' },
   {
-    on: ['/api/agents/runners/registrationTokens'],
+    on: ['/api/me/agents/*'],
     access: 'own',
     reason:
-      'Any signed-in person creates and lists their own personal runtime registration tokens (Agents plugin runners.md)',
+      "A person's own runs, runners, usage and variables (Agents plugin runners.md)",
   },
   {
     on: ['/api/agents/runners/register'],
@@ -208,8 +210,12 @@ export const declarations = [
       'Runner protocol: needs a one-time registration token from a real runner install',
   },
   {
+    on: ['PATCH /api/authentication/settings'],
+    action: 'resource:authentication.settings/configure',
+  },
+  {
     on: ['GET /api/authentication/settings'],
-    action: 'settings:authentication.settings/read',
+    action: 'resource:authentication.settings/read',
   },
   {
     on: ['GET /api/authentication/providers'],
@@ -269,21 +275,21 @@ export const declarations = [
       'GET /api/users/options',
       'GET /api/users/invitations',
     ],
-    action: 'user/read',
+    action: 'users/view',
   },
-  { on: ['/api/users/*', 'POST /api/users'], action: 'user/manage' },
+  { on: ['/api/users/*', 'POST /api/users'], action: 'resource:users/edit' },
   {
     on: ['GET /api/authorization/*'],
-    action: 'settings:authorization.permission-sets/read',
+    action: 'resource:authorization.roles/view',
   },
   {
     on: ['/api/authorization/*'],
-    action: 'settings:authorization.permission-sets/manage',
+    action: 'resource:authorization.roles/edit',
   },
-  { on: ['/api/databaseExplorer/*'], action: 'page:database-explorer/access' },
+  { on: ['/api/databaseExplorer/*'], action: 'resource:databaseExplorer/read' },
   {
     on: ['/api/apiKeys/members*', '/api/apiKeys/rules', '/api/systemApiKeys*'],
-    action: 'settings:apiKeys/manage',
+    action: 'resource:apiKeys/manage',
   },
   {
     on: ['/api/apiKeys*'],
@@ -295,18 +301,18 @@ export const declarations = [
     access: 'own',
     reason: "A person's own notification preferences",
   },
-  { on: ['/api/notifications/*'], action: 'settings:notification/manage' },
+  { on: ['/api/notifications/*'], action: 'resource:notification/manage' },
   {
     on: ['/api/notificationInApp/*'],
     access: 'own',
     reason: "A person's own in-app messages",
   },
-  { on: ['GET /api/scheduler/*'], action: 'settings:scheduler.schedules/read' },
-  { on: ['/api/scheduler/*'], action: 'settings:scheduler.schedules/manage' },
-  { on: ['/api/file/*'], action: 'settings:file-storage/manage' },
+  { on: ['GET /api/scheduler/*'], action: 'resource:scheduler.schedules/read' },
+  { on: ['/api/scheduler/*'], action: 'resource:scheduler.schedules/manage' },
+  { on: ['/api/file/*'], action: 'resource:fileStorage/read' },
   {
     on: ['GET /api/foundation/plugins'],
-    action: 'settings:foundation.plugins/read',
+    action: 'resource:foundation.plugins/read',
   },
   {
     on: ['GET /api/cli/manifest'],
@@ -314,8 +320,39 @@ export const declarations = [
     reason: 'The command manifest a signed-in caller may run',
   },
   {
-    on: ['GET /api/mail/accounts/{accountId}/messages/{messageId}/original'],
-    action: 'page:mail.workspace/access',
+    on: [
+      '/api/me/mail/*',
+      'GET /api/mail/accounts/{accountId}/messages/{messageId}/original',
+    ],
+    action: 'mail.workspace/use',
+  },
+  {
+    on: ['/api/mail/settings/providers*', '/api/mail/settings/runtime'],
+    action: 'resource:mail.settings/manage',
+  },
+  { on: ['/api/mail/settings/*'], action: 'resource:mail.admin/manage' },
+  {
+    on: ['GET /api/config/appearance/assets/{file}'],
+    access: 'public',
+    reason: 'The logo and icon of the sign-in page',
+  },
+  {
+    on: ['/api/config/appearance*'],
+    action: 'resource:config.appearance/manage',
+  },
+  {
+    on: [
+      'GET /api/departments/me',
+      'GET /api/departments/options',
+      'GET /api/departments/names',
+    ],
+    access: 'signed-in',
+    reason: 'The department names a signed-in person may choose from',
+  },
+  {
+    on: ['/api/webPush/*'],
+    access: 'own',
+    reason: "A person's own browser notifications",
   },
   {
     on: [
@@ -333,7 +370,6 @@ export const declarations = [
   {
     on: [
       'GET /api/agents/chatAgents',
-      'GET /api/agents/agentNames',
       'GET /api/agents/vocabulary',
       'GET /api/agents/chatSettings',
     ],
@@ -344,12 +380,8 @@ export const declarations = [
     access: 'signed-in',
     reason: 'CLI and runner downloads any signed-in person may fetch',
   },
-  {
-    on: ['GET /api/agents/runAgents'],
-    access: 'own',
-    reason: 'Only runs the caller can see on the selected subject.',
-  },
-  { on: ['/api/agents*'], action: 'settings:agents/manage' },
+  { on: ['/api/agents*'], action: 'resource:agents.agents/manage' },
+  { on: ['/api/settings/agents*'], action: 'resource:agents.agents/manage' },
 ];
 export const conditions = [
   ...scanConditions,

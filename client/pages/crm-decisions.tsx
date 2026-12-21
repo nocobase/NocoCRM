@@ -8,7 +8,6 @@ export default function DecisionsRedirect(): ReactElement {
   const [params] = useSearchParams();
   const next = new URLSearchParams({
     view: 'todo',
-    kind: 'crm-decisions',
   });
   const entry = params.get('entry');
   if (entry) next.set('decision', entry);

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Upgrade the application template to 3.0.0-beta.11: access to a page and the
+  actions on its records are granted separately (existing roles are converted),
+  and System settings gains Departments and Appearance. The mail pages, the
+  inbox and the assistant's panel are now the plugins' own: AI suggestions wait
+  in the inbox's Pending tab, conversations live at `/chat` and are named by
+  the model answering, and the assistant's models are managed on System
+  settings › AI › Agents (the models offered before are converted once). The
+  floating ask box is gone. Two of the plugins' migrations cannot be reversed:
+  stop the application and back up the database before deploying.
 - Upgrade Demo Mode from 0.2.0-beta.9 to 0.2.0-beta.13: on a demo site, the
   language a visitor chooses now stays in that visitor's own browser instead
   of being saved to the shared demo account, where it changed the language for

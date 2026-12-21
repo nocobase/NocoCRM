@@ -1,9 +1,10 @@
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import {
-  useInboxRefresh,
+  inboxKeys,
   useInboxUnreadCount,
 } from '@nocobase/app-plugin-notification-in-app/client/inbox';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import {
   DEFAULT_TIME_ZONE,
   endOfDay,
@@ -17,32 +18,33 @@ import {
   type ListData,
 } from './api.js';
 
-// The count beside the inbox in the menu and leading the browser tab's title,
-// "(3) NocoCRM": the AI's suggestions waiting on the reader (the inbox's To do,
-// client/components/crm/inbox-decisions.tsx) and the unread notifications.
-// They add up: a suggestion is not an in-app item, so neither is counted
-// twice. The suggestions are read again every half minute, every few seconds
-// while a follow-up is still being worked on (so its card is counted as soon
-// as it is ready, wherever the reader is), and at once whenever the CRM's
-// data refreshes; the unread count follows the in-app plugin's realtime
-// events.
-export function useInboxCount(): number {
-  const { can } = useCan({
+// The count leading the browser tab's title, "(3) NocoCRM": the AI's
+// suggestions waiting on the reader and the unread notifications, which never
+// overlap. The plugin's own badges (the menu's and the header's) show what
+// waits, else what is unread, from the pending count the CRM registers
+// (inbox-notices.ts); they refresh on the plugin's events only, so a change in
+// the suggestions, read here every half minute and every few seconds while a
+// follow-up is being worked on, has them read again.
+export function useInboxTitleCount(): void {
+  const { can: shown } = useCan({
     resource: { type: 'page', id: 'crm-decisions' },
     action: 'access',
   });
-  // Counted with or without a model to ask now, as the inbox shows them.
-  const shown = can;
   const { data } = useCrmQuery<{ count: number; running?: number }>(
     'decisions/count',
     shown,
     { refetchInterval: (latest) => (latest?.running ? 4000 : 30000) },
   );
-  useInboxRefresh();
+  const waiting = shown ? data?.count : undefined;
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (waiting !== undefined)
+      void queryClient.invalidateQueries({
+        queryKey: [...inboxKeys.all, 'source'],
+      });
+  }, [waiting, queryClient]);
   const unread = useInboxUnreadCount().data ?? 0;
-  const count = (shown ? (data?.count ?? 0) : 0) + unread;
-  useDocumentTitleBadge(inboxBadgeText(count));
-  return count;
+  useDocumentTitleBadge(inboxBadgeText((waiting ?? 0) + unread));
 }
 
 // How many approvals wait on the reader's decision, for the count beside

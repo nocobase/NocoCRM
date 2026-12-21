@@ -90,8 +90,8 @@ values and discard drafts; submitted forms retain their input and stay open.
 Application error notices suppress only that error, leaving validation,
 permission and network errors visible.
 
-On a demo site the assistant takes no question, yet its ask boxes (the dock
-and the overview's box) stay open to one: sending opens the panel on a new
+On a demo site the assistant takes no question, yet the overview's
+ask box stays open to one: sending opens the panel on a new
 conversation with the question in its composer and the page's record pinned,
 creating nothing (`useAskDraft` in `client/components/crm/assistant-ask.ts`,
 `useDemoMode`), the composer saying why it goes no further

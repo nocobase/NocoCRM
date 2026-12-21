@@ -91,10 +91,10 @@ test('demo keeps reads available and refuses mutations even for root', async ({
     '/notificationInApp/messages/unreadCount',
     '/scheduler/schedules',
     '/authorization/permissionSets',
-    '/mail/providers',
-    '/mail/accounts',
+    '/me/mail/providers',
+    '/me/mail/accounts',
     '/mail/messages',
-    '/mail/labels',
+    '/me/mail/labels',
     '/agents',
     '/agents/conversations',
     '/agents/chatAgents',
@@ -104,7 +104,7 @@ test('demo keeps reads available and refuses mutations even for root', async ({
     '/agents/services',
     '/agents/availableModels',
     '/agents/skills',
-    '/agents/usage',
+    '/settings/agents/usage',
     '/demoMode/configuration',
     '/demoMode/data',
   ]) {
@@ -127,7 +127,7 @@ test('demo keeps reads available and refuses mutations even for root', async ({
     ['POST', '/leads', { name: 'Must not be saved' }],
     ['PUT', '/systemSettings', { currency: 'USD' }],
     ['POST', '/attachments/upload', {}],
-    ['POST', '/mail/accounts', {}],
+    ['POST', '/me/mail/labels', { name: 'Must not be saved' }],
     ['POST', '/agents/conversations', {}],
   ] as const) {
     const response = await admin.fetch(path, {
@@ -209,7 +209,10 @@ test('failed reset preserves the executing demo administrator and can retry with
         key: 'crm-demo-test-administrator',
         title: 'Demo test administrator',
         grants: [
-          authz.settings.grant('crm', ['manage']),
+          {
+            resource: { type: 'resource', id: 'crm.settings' },
+            actions: [{ action: 'manage' }],
+          },
           authz.settings.grant('demoMode.data', ['read', 'manage']),
           authz.settings.grant('demoMode.configuration', ['read', 'configure']),
         ],

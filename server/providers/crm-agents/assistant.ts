@@ -33,12 +33,12 @@ import { heldActions } from './gate.js';
 import { assistantInstructions } from './preset.js';
 import { crmRuleLines } from './rules.js';
 import { CHAT_SKILLS, crmPlansSkill } from './skill.js';
-import { assistantModels } from './assistant-models.js';
 
 // The assistant people talk to, Sales Expert: a native chat of the Agents
-// plugin's OnlineAgentService (template 1.0.0-beta.74, Agents 1.0, which
-// keeps no online agents of its own), configured here as the scope `crm`
-// that every CRM conversation is created with. The model answers in the
+// plugin's OnlineAgentService, configured here as the scope `crm` that every
+// native conversation gets (server/overrides, POST /agents/conversations).
+// The model is the Chat Agent's the person picked in the plugin's panel; an
+// administrator manages those under System settings (chat-agents.ts). The model answers in the
 // application's process with the CRM's system prompt (its instructions, the
 // conversation rules, how to work with commands and plans, the business
 // guidance) and two tools:
@@ -566,7 +566,7 @@ export function configureAssistant(
           .max(8),
       }),
       // What the conversation shows of a call: the command lines, which
-      // its live line words (agent-chat/conversation.tsx), and whether each
+      // its live line words (agent-chat/extensions.tsx), and whether each
       // went through; the answers stay the model's.
       public: {
         input: (value: { commands: { line: string }[] }) => ({
@@ -632,10 +632,6 @@ export function configureAssistant(
       return {
         agentId: 'online',
         tool: ['crm', 'crm_skill'],
-        // The models an administrator offers it (every chat model of the
-        // enabled services, DeepSeek's first, until some are picked): the
-        // first is a new conversation's, the rest what it may pick.
-        model: await assistantModels(agents, service.database),
         systemPromptTemplate: await systemPrompt(
           service,
           settings,

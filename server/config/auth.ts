@@ -13,6 +13,13 @@ import { bearer, deviceAuthorization, username } from 'better-auth/plugins';
 const CLI_CLIENT_IDS: readonly string[] = ['nocobase-cli'];
 
 const auth: AppConfigFactory<AuthConfig> = defineAuthConfig({
+  fields: {
+    'passwordReset.mailer': {
+      type: 'string',
+      references: 'mailers',
+      description: 'Name of an application mailer.',
+    },
+  },
   defaults: {
     plugins: [
       username({ displayUsername: false }),

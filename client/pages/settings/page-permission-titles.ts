@@ -17,10 +17,13 @@ export const pagePermissionTitles: PagePermissionTitles = {
   // The inbox's AI suggestions, at their old address.
   'crm-decisions': 'crm.authz.pages.decisions',
   // Pages under another page, sharing its grant.
-  'crm-mail-accounts': 'crm.navigation.mailbox',
   'crm-whatsapp-conversation': 'crm.authz.pages.whatsapp',
   'crm-whatsapp-link': 'crm.authz.pages.whatsapp',
+  'crm-whatsapp-connection': 'crm.whatsappSettings.title',
+  'crm-whatsapp-number-new': 'crm.whatsappSettings.title',
+  'crm-whatsapp-number': 'crm.whatsappSettings.title',
   'crm-whatsapp-new-lead': 'crm.authz.pages.whatsapp',
-  'crm-agent-chat-conversation': 'crm.authz.pages.agentChat',
   'crm-agents-tab': 'crm.authz.pages.agents',
+  // The CRM's settings, at their old address.
+  'crm-settings-moved': 'crm.navigation.general',
 };

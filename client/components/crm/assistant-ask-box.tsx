@@ -14,8 +14,7 @@ import { AskComposer } from './assistant-ask-composer.js';
 import { useAgentReadiness } from './agent-chat/ask.js';
 
 // The overview's ask box: the first thing on the page, in its flow rather
-// than floating like the dock (which the overview does not show), always
-// expanded (assistant-ask-composer.tsx), with the questions the overview's
+// (assistant-ask-composer.tsx), with the questions the overview's
 // figures suggest under it (`questions`: none, rather than the same three
 // for everyone there were until 2026-10-16). Sending starts a conversation with the assistant that
 // sends the question with its files on the model picked, and opens the
@@ -51,7 +50,6 @@ export function AssistantAskBox({
       draft={draft}
       placeholder={placeholder}
       disabled={disabled}
-      expanded
       inputRef={inputRef}
       className='rounded-3xl'
       inputClassName='px-5 pt-4 pb-1 text-base md:text-base'

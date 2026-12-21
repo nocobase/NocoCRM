@@ -49,71 +49,14 @@ export const crmRuRU: CrmWording = {
   reportSections: 'Разделы отчётов',
   reportsTitle: 'Отчёты',
   keyFigures: 'Ключевые показатели',
-  mailManageAccounts: 'Управление почтовыми аккаунтами',
   dock: {
     placeholder: 'Спросите что угодно…',
     attach: 'Прикрепить файлы',
     model: 'Модель',
-    placeholderFor: {
-      leads: 'Спросите что угодно об этом лиде…',
-      opportunities: 'Спросите что угодно об этой сделке…',
-      companies: 'Спросите что угодно об этой компании…',
-      contacts: 'Спросите что угодно об этом контакте…',
-      tasks: 'Спросите что угодно об этой задаче…',
-      approvals: 'Спросите что угодно об этом согласовании…',
-    },
-    open: 'Спросить ИИ',
     suggestions: 'Предлагаемые вопросы',
     q: {
       home: {
         analyze: 'Проанализировать продажи и подготовить отчёт',
-      },
-      leads: {
-        first: 'С какими новыми лидами связаться в первую очередь?',
-        quiet: 'Какие лиды перестали выходить на связь?',
-      },
-      opportunities: {
-        closing: 'Какие сделки должны закрыться в этом месяце?',
-        risk: 'Какие сделки под угрозой?',
-      },
-      companies: {
-        quiet: 'С какими компаниями давно не связывались?',
-      },
-      contacts: {
-        quiet: 'С кем я давно не общался?',
-      },
-      tasks: {
-        overdue: 'Что просрочено?',
-        week: 'Что у меня на этой неделе?',
-      },
-      approvals: {
-        waiting: 'Какие согласования ждут моего решения?',
-      },
-      lead: {
-        next: 'Стоит ли работать с этим лидом и какой следующий шаг?',
-        summary: 'Кратко опиши этот лид',
-        email: 'Подготовь письмо для продолжения контакта',
-      },
-      opportunity: {
-        missing: 'Чего не хватает, чтобы продвинуть эту сделку?',
-        risk: 'Какие риски у этой сделки?',
-        progress: 'Кратко опиши последние изменения',
-      },
-      company: {
-        latest: 'Что нового у этой компании?',
-        contacts: 'Кто ключевые контакты?',
-        deals: 'Какие сделки открыты?',
-      },
-      contact: {
-        exchanges: 'Кратко опиши мою переписку с этим человеком',
-        deals: 'В каких сделках участвует этот человек?',
-        email: 'Подготовь письмо для продолжения контакта',
-      },
-      task: {
-        prepare: 'Помоги подготовиться к этой задаче',
-      },
-      approval: {
-        decide: 'Стоит ли одобрить этот запрос?',
       },
     },
   },
@@ -353,14 +296,6 @@ export const crmRuRU: CrmWording = {
     setup: {
       title: 'Настройки',
       chatModels: 'Доступные модели',
-      chatModelsHint:
-        'Беседы могут отвечать этими моделями. Если ничего не выбрано, предлагаются все модели включённых сервисов, в том числе добавленные позже.',
-      allModels: 'Все включённые модели',
-      startModel: 'Модель по умолчанию',
-      startModelHint:
-        'Новая беседа начинается с неё; в беседе её можно сменить.',
-      startModelAuto: 'Автоматически ({{model}})',
-      noMatchingModels: 'Подходящих моделей нет',
       modelsSummary: 'Моделей: {{count}} · по умолчанию {{model}}',
       model: 'Модель',
       defaultModel: 'По умолчанию ({{model}})',
@@ -1201,8 +1136,6 @@ export const crmRuRU: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'Поиск по CRM',
   authz: {
-    group: 'CRM',
-    capabilities: 'Возможности CRM',
     sales: 'Возможности продаж',
     roles: {
       salesManager: 'Руководитель продаж',
@@ -1226,19 +1159,14 @@ export const crmRuRU: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agents (из раннеров)',
       reports: 'Отчёты',
-      agentChat: 'Диалоги с ИИ',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'Предложения ИИ',
-    showHandled: 'Показать обработанные предложения',
-    hideHandled: 'Скрыть',
-    noHandled: 'Обработанных предложений пока нет.',
   },
   decisions: {
     empty: 'Ничто не ждёт вашего решения.',
-    handled: 'Обработано',
   },
   settings: 'Общие',
   leadCapture: {
@@ -1501,14 +1429,6 @@ export const crmRuRU: CrmWording = {
       'Изучи этот запрос на согласование. Кратко опиши риски и недостающую информацию, не принимая решения.',
   },
   agentPanel: {
-    title: 'ИИ',
-    history: 'Диалоги',
-    newConversation: 'Новый диалог',
-    openFullPage: 'Открыть на всю страницу',
-    close: 'Закрыть',
-    attachHint:
-      'Прикрепить файлы: ИИ видит изображения, а у остальных файлов — только названия',
-    model: 'Модель',
     removePin: 'Убрать {{label}}',
     notSetUp:
       'Ассистент недоступен. Попросите администратора настроить сервис модели в разделе Системные настройки → AI → Модели.',
@@ -1519,43 +1439,11 @@ export const crmRuRU: CrmWording = {
     tooManyFiles: 'Максимум файлов в одном сообщении: {{count}}.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: 'Администратор отключил {{name}}.',
-    new: 'Новый диалог',
-    collapse: 'Свернуть',
-    collapseHint:
-      'Вернуться на исходную страницу, диалог останется в боковой панели',
-    actions: 'Действия с диалогом',
-    lastYours: 'Вы: ',
-    lastFrom: '{{name}}: ',
     copy: 'Копировать',
     copied: 'Скопировано',
-    list: 'Диалоги',
-    startedFrom: 'Начат со страницы',
-    aiCard: 'Предложение ИИ',
-    archivedList: 'Архивные диалоги',
-    empty: 'Диалогов пока нет',
-    emptyDescription:
-      'Спросите агента о ваших записях; предложенные им изменения вносятся после вашего подтверждения.',
-    nothingOpen: 'Выберите диалог или начните новый',
-    noAgent: 'Агента пока нет',
-    noAgentDescription:
-      'Настройте сервис модели в разделе Системные настройки → AI → Модели.',
     manageAgents: 'Настроить модели',
-    send: 'Отправить',
-    sending: 'Отправка…',
-    notSent: 'Не отправлено',
-    sendAgain: 'Отправить снова',
-    archive: 'В архив',
-    restore: 'Восстановить',
-    showArchived: 'Показать архивные',
-    hideArchived: 'Скрыть архивные',
-    noArchived: 'Архивных диалогов нет',
-    archivedNote: 'Этот диалог в архиве.',
     unread: 'Непрочитанные',
-    jumpToLatest: 'К последним сообщениям',
     untitled: 'Диалог без названия',
-    you: 'Вы',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'думает…',
@@ -1573,14 +1461,6 @@ export const crmRuRU: CrmWording = {
       reading: 'читает…',
       working: 'работает…',
       plan: 'собирает изменения в план для вас…',
-    },
-    notFound: 'Этого диалога не существует.',
-    backToList: 'Назад к диалогам',
-    retry: 'Повторить',
-    outcome: {
-      failed: 'Ответ не завершён.',
-      cancelled: 'Ответ остановлен.',
-      interrupted: 'Ответ прерван.',
     },
     offline: {
       agentMissing: 'Этого агента больше нет',
@@ -1951,11 +1831,8 @@ export const crmRuRU: CrmWording = {
   navigation: {
     customFields: 'Пользовательские поля',
     reports: 'Отчёты',
-    inbox: 'Входящие',
-    conversations: 'Все диалоги',
     records: 'Записи',
     communication: 'Коммуникации',
-    mailbox: 'Почта',
     whatsapp: 'WhatsApp',
     settings: 'Настройки',
     users: 'Пользователи',
@@ -2187,7 +2064,6 @@ export const crmRuRU: CrmWording = {
         administration: 'Администрирование',
       },
       pages: {
-        'crm-agent-chat': 'Диалоги Agent',
         'crm-record': 'Страницы записей',
         'crm-decisions': 'Предложения ИИ',
         agents: 'Агенты раннеров',
@@ -2766,9 +2642,6 @@ export const crmRuRU: CrmWording = {
     timeZone: 'Рабочий часовой пояс',
     aiLanguage: 'Рабочий язык ИИ',
     businessGuidance: 'Бизнес-инструкции',
-    assistantDock: 'Поле вопроса внизу страниц',
-    assistantDockHint:
-      'Для всех. Если выключено, ИИ вызывается кнопкой ✨ в правом верхнем углу.',
     decision: 'Решение',
     comment: 'Комментарий',
     taskReminderMinutes: 'Напоминание о задаче (за сколько минут)',

@@ -1,114 +1,287 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { AppThemeProvider } from '../../client/theme/index.js';
+import {
+  divider,
+  hideItems,
+  remaining,
+  userMenuGroup,
+  userMenuItem,
+} from '@nocobase/app-client';
+import { defineClientPlugin } from '@nocobase/app-client/plugins';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore, type ReactElement } from 'react';
+import { useLocation } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router';
+
+import { DropdownMenuItem } from '#components/ui/dropdown-menu';
 import { UserMenu } from '../../client/layouts/components/user-menu.js';
-const state = vi.hoisted(() => ({
-  signOut: vi.fn(),
-  refresh: vi.fn(),
-  error: vi.fn(),
-  resolveError: vi.fn(),
-}));
-vi.mock('@nocobase/app-plugin-authentication/client', () => ({
-  useAuthentication: () => ({
-    client: { signOut: state.signOut },
-    session: { user: { name: 'Test user' } },
-    refresh: state.refresh,
-  }),
-}));
-// The plugin turns a sign-out error into its own localized message.
-vi.mock('@nocobase/app-plugin-authentication/client/actions', () => ({
-  useAuthenticationErrorResolver: () => state.resolveError,
-}));
-vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({
-    t: (key: string, options?: { defaultValue?: string }) =>
-      options?.defaultValue ?? key,
-  }),
-}));
-vi.mock('@nocobase/app-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@nocobase/app-client')>()),
-  useToaster: () => ({ show: state.error, close: vi.fn() }),
-  // The account menu offers Personal settings when the application has
-  // personal settings pages (template 2.0.0-beta.7); none here.
-  useClientApplication: () => ({
-    config: { get: () => undefined },
-    runtime: { routes: [] },
-  }),
-  usePersonalSettingsNavigation: () => ({ open: vi.fn() }),
-}));
-vi.mock('../../client/layouts/components/language-switcher.js', () => ({
-  LanguageSwitcher: () => null,
-}));
-vi.mock('../../client/layouts/components/appearance-menu.js', () => ({
-  AppearanceMenu: () => null,
-}));
+import { createAuthenticatedClientRenderer } from '../helpers/authenticated-client.js';
+
+// jsdom has no media queries; the real account menu includes the theme provider.
 beforeEach(() => {
-  state.signOut.mockReset();
-  state.refresh.mockReset();
-  state.error.mockReset();
-  state.resolveError.mockReset();
-  state.resolveError.mockReturnValue({
-    message: 'Localized authentication error',
-  });
-});
-it('reports an API sign-out failure without refreshing the session', async () => {
-  state.signOut.mockResolvedValue({ error: { message: 'Unavailable' } });
-  render(
-    <MemoryRouter initialEntries={['/leads']}>
-      <UserMenu />
-    </MemoryRouter>,
-  );
-  screen.getByRole('button', { name: 'Open account menu' }).focus();
-  await userEvent.keyboard('{Enter}');
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Sign out' }),
-  );
-  await waitFor(() =>
-    expect(state.error).toHaveBeenCalledWith({
-      type: 'error',
-      title: 'Localized authentication error',
-    }),
-  );
-  expect(state.resolveError).toHaveBeenCalledWith({ message: 'Unavailable' });
-  expect(state.refresh).not.toHaveBeenCalled();
-});
-it('refreshes the session after successful sign-out', async () => {
-  state.signOut.mockResolvedValue({ error: null });
-  render(
-    <MemoryRouter initialEntries={['/leads']}>
-      <UserMenu />
-    </MemoryRouter>,
-  );
-  screen.getByRole('button', { name: 'Open account menu' }).focus();
-  await userEvent.keyboard('{Enter}');
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Sign out' }),
-  );
-  await waitFor(() => expect(state.refresh).toHaveBeenCalledOnce());
-  expect(state.error).not.toHaveBeenCalled();
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+  }));
 });
 
-it('reports a network sign-out failure and allows retry', async () => {
-  state.signOut
-    .mockRejectedValueOnce(new Error('Network unavailable'))
-    .mockResolvedValueOnce({ error: null });
-  render(
-    <MemoryRouter initialEntries={['/leads']}>
+// One application for the file: each test only signs in a user of its own.
+const renderAuthenticatedClient = createAuthenticatedClientRenderer();
+
+it('uses CJK name endings in the avatar while retaining the full account name and picture', async () => {
+  const view = await renderAuthenticatedClient(
+    <AppThemeProvider>
       <UserMenu />
-    </MemoryRouter>,
+    </AppThemeProvider>,
   );
+  const user = userEvent.setup();
+  const trigger = screen.getByRole('button', { name: 'Open account menu' });
+  await user.tab();
+  for (const [name, expected] of [
+    ['周建国', '建国'],
+    ['欧阳娜娜', '娜娜'],
+    ['李雷', '李雷'],
+    ['周 建国', '建国'],
+    ['Li Lei', 'LL'],
+    ['周', '周'],
+  ] as const) {
+    await act(async () => {
+      const response = await view.identity().client.updateUser({ name });
+      expect(response.error).toBeNull();
+      await view.identity().refresh();
+    });
+    expect(trigger).toHaveTextContent(expected);
+    await user.keyboard('{Enter}');
+    expect(
+      within(screen.getByRole('menu')).getByText(name, { exact: true }),
+    ).toBeVisible();
+    await user.keyboard('{Escape}');
+  }
+  await act(async () => {
+    const response = await view.identity().client.updateUser({ name: '' });
+    expect(response.error).toBeNull();
+    await view.identity().refresh();
+  });
+  expect(trigger).toHaveTextContent(view.session.user.email[0]!.toUpperCase());
+  await act(async () => {
+    const response = await view
+      .identity()
+      .client.updateUser({ image: 'https://example.test/avatar.png' });
+    expect(response.error).toBeNull();
+    await view.identity().refresh();
+  });
+  expect(trigger.querySelector('img')).toHaveAttribute(
+    'src',
+    'https://example.test/avatar.png',
+  );
+  expect(trigger).not.toHaveTextContent('周');
+});
+
+function Location(): ReactElement {
+  return <output aria-label='Location'>{useLocation().pathname}</output>;
+}
+
+it('opens personal settings from the first account menu entry', async () => {
+  await renderAuthenticatedClient(
+    <AppThemeProvider>
+      <UserMenu />
+      <Location />
+    </AppThemeProvider>,
+  );
+  const user = userEvent.setup();
+  // The trigger also opens on hover. Open it from the keyboard so no hover timer can close the menu again while the
+  // pointer moves from the trigger to the item, which made this test fail under load.
   screen.getByRole('button', { name: 'Open account menu' }).focus();
-  await userEvent.keyboard('{Enter}');
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Sign out' }),
+  await user.keyboard('{Enter}');
+  const [first] = within(await screen.findByRole('menu')).getAllByRole(
+    'menuitem',
   );
-  await waitFor(() => expect(state.error).toHaveBeenCalledOnce());
-  expect(state.refresh).not.toHaveBeenCalled();
+  expect(first).toHaveTextContent('Personal settings');
+  await user.click(first!);
+  expect(
+    await screen.findByRole('status', { name: 'Location' }),
+  ).toHaveTextContent('/me');
+});
+
+it('renders plugin user menu items with keyboard navigation and keeps their overlays mounted after menu dismissal', async () => {
+  let overlayOpen = false;
+  const listeners = new Set<() => void>();
+  const setOverlayOpen = (next: boolean) => {
+    overlayOpen = next;
+    for (const listener of listeners) listener();
+  };
+  function TestOverlay(): ReactElement | null {
+    const open = useSyncExternalStore(
+      (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      () => overlayOpen,
+    );
+    return open ? <div role='dialog'>Plugin CLI dialog</div> : null;
+  }
+  const plugin = defineClientPlugin({
+    packageName: '@test/user-menu-plugin',
+    userMenuItems: [
+      {
+        name: 'test.cli',
+        order: 100,
+        component: ({ closeMenu }) => (
+          <DropdownMenuItem
+            onClick={() => {
+              closeMenu();
+              setOverlayOpen(true);
+            }}
+          >
+            Use in agent
+          </DropdownMenuItem>
+        ),
+        overlay: TestOverlay,
+      },
+    ],
+  });
+
+  await renderAuthenticatedClient(
+    <AppThemeProvider>
+      <UserMenu />
+    </AppThemeProvider>,
+    { extraPlugins: [plugin()] },
+  );
+  const user = userEvent.setup();
   screen.getByRole('button', { name: 'Open account menu' }).focus();
-  await userEvent.keyboard('{Enter}');
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Sign out' }),
+  await user.keyboard('{Enter}');
+  const menu = await screen.findByRole('menu');
+  expect(
+    within(menu).getByRole('menuitem', { name: 'Use in agent' }),
+  ).toBeVisible();
+
+  // Navigate into the plugin item and activate it via click; dropdown closes while overlay remains open.
+  await user.click(
+    within(menu).getByRole('menuitem', { name: 'Use in agent' }),
   );
-  await waitFor(() => expect(state.refresh).toHaveBeenCalledOnce());
+  expect(await screen.findByRole('dialog')).toHaveTextContent(
+    'Plugin CLI dialog',
+  );
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
+it('composes the account menu from configuration, hiding empty groups, stray dividers and unused overlays', async () => {
+  const plugin = defineClientPlugin({
+    packageName: '@test/user-menu-composition',
+    userMenuItems: [
+      {
+        name: 'test.docs',
+        visibility: 'optional',
+        component: () => <DropdownMenuItem>Docs</DropdownMenuItem>,
+      },
+      { name: 'test.empty', component: () => null },
+      {
+        name: 'test.cli',
+        component: () => <DropdownMenuItem>Use CLI</DropdownMenuItem>,
+        overlay: () => <div data-testid='cli-overlay' />,
+      },
+      {
+        name: 'test.hidden',
+        component: () => <DropdownMenuItem>Hidden</DropdownMenuItem>,
+        overlay: () => <div data-testid='hidden-overlay' />,
+      },
+    ],
+  });
+  await renderAuthenticatedClient(
+    <AppThemeProvider>
+      <UserMenu
+        menu={[
+          userMenuGroup({
+            id: 'help',
+            title: { 'en-US': 'Help', 'zh-CN': '帮助' },
+            children: [userMenuItem('test.docs')],
+          }),
+          divider(),
+          userMenuGroup({
+            id: 'tools',
+            title: { 'en-US': 'Tools' },
+            children: [userMenuItem('test.empty')],
+          }),
+          divider(),
+          remaining(),
+          divider(),
+          userMenuItem('language'),
+          divider(),
+          userMenuItem('signOut'),
+          hideItems('test.hidden', 'theme'),
+        ]}
+      />
+    </AppThemeProvider>,
+    { extraPlugins: [plugin()] },
+  );
+  expect(screen.getByTestId('cli-overlay')).toBeInTheDocument();
+  expect(screen.queryByTestId('hidden-overlay')).toBeNull();
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: 'Open account menu' }).focus();
+  await user.keyboard('{Enter}');
+  const menu = await screen.findByRole('menu');
+  expect(
+    within(menu)
+      .getAllByRole('menuitem')
+      .map((item) => item.textContent),
+  ).toEqual([
+    'Docs',
+    'Personal settings',
+    'Use CLI',
+    'LanguageEnglish',
+    'Sign out',
+  ]);
+  expect(within(menu).getByText('Help')).toBeVisible();
+  expect(within(menu).getByText('Tools')).not.toBeVisible();
+  expect(
+    menu.querySelectorAll('[data-user-menu-divider]:not([hidden])'),
+  ).toHaveLength(4);
+});
+
+it('hides a divider left directly below a group title once the entry above it renders nothing', async () => {
+  const plugin = defineClientPlugin({
+    packageName: '@test/user-menu-group-divider',
+    userMenuItems: [
+      { name: 'test.empty', component: () => null },
+      {
+        name: 'test.docs',
+        component: () => <DropdownMenuItem>Docs</DropdownMenuItem>,
+      },
+    ],
+  });
+  await renderAuthenticatedClient(
+    <AppThemeProvider>
+      <UserMenu
+        menu={[
+          userMenuGroup({
+            id: 'help',
+            title: { 'en-US': 'Help' },
+            children: [
+              userMenuItem('test.empty'),
+              divider(),
+              userMenuItem('test.docs'),
+            ],
+          }),
+          divider(),
+          userMenuItem('signOut'),
+        ]}
+      />
+    </AppThemeProvider>,
+    { extraPlugins: [plugin()] },
+  );
+  const user = userEvent.setup();
+  screen.getByRole('button', { name: 'Open account menu' }).focus();
+  await user.keyboard('{Enter}');
+  const menu = await screen.findByRole('menu');
+  const group = menu.querySelector('[data-user-menu-group="help"]');
+  expect(group).not.toBeNull();
+  expect(within(menu).getByText('Help')).toBeVisible();
+  expect(
+    group!.querySelectorAll('[data-user-menu-divider]:not([hidden])'),
+  ).toHaveLength(0);
+  // The line under the name and email and the one between the group and Sign out stay.
+  expect(
+    menu.querySelectorAll('[data-user-menu-divider]:not([hidden])'),
+  ).toHaveLength(2);
 });

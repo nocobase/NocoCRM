@@ -49,71 +49,14 @@ export const crmViVN: CrmWording = {
   reportSections: 'Các mục của báo cáo',
   reportsTitle: 'Báo cáo',
   keyFigures: 'Số liệu chính',
-  mailManageAccounts: 'Quản lý tài khoản email',
   dock: {
     placeholder: 'Hỏi bất cứ điều gì…',
     attach: 'Đính kèm tệp',
     model: 'Mô hình',
-    placeholderFor: {
-      leads: 'Hỏi bất cứ điều gì về khách hàng tiềm năng này…',
-      opportunities: 'Hỏi bất cứ điều gì về cơ hội này…',
-      companies: 'Hỏi bất cứ điều gì về công ty này…',
-      contacts: 'Hỏi bất cứ điều gì về liên hệ này…',
-      tasks: 'Hỏi bất cứ điều gì về công việc này…',
-      approvals: 'Hỏi bất cứ điều gì về phê duyệt này…',
-    },
-    open: 'Hỏi AI',
     suggestions: 'Câu hỏi gợi ý',
     q: {
       home: {
         analyze: 'Phân tích tình hình bán hàng và lập báo cáo',
-      },
-      leads: {
-        first: 'Nên liên hệ khách hàng tiềm năng mới nào trước?',
-        quiet: 'Khách hàng tiềm năng nào đã im lặng lâu?',
-      },
-      opportunities: {
-        closing: 'Cơ hội nào dự kiến chốt trong tháng này?',
-        risk: 'Cơ hội nào đang có rủi ro?',
-      },
-      companies: {
-        quiet: 'Công ty nào gần đây chưa được liên hệ?',
-      },
-      contacts: {
-        quiet: 'Gần đây tôi chưa liên lạc với ai?',
-      },
-      tasks: {
-        overdue: 'Có gì đang quá hạn?',
-        week: 'Tuần này tôi có những việc gì?',
-      },
-      approvals: {
-        waiting: 'Phê duyệt nào đang chờ tôi?',
-      },
-      lead: {
-        next: 'Khách hàng tiềm năng này có đáng theo đuổi không, bước tiếp theo là gì?',
-        summary: 'Tóm tắt khách hàng tiềm năng này',
-        email: 'Soạn email theo dõi',
-      },
-      opportunity: {
-        missing: 'Cơ hội này còn thiếu gì để tiến triển?',
-        risk: 'Cơ hội này có những rủi ro gì?',
-        progress: 'Tóm tắt tiến triển gần đây',
-      },
-      company: {
-        latest: 'Công ty này gần đây có gì mới?',
-        contacts: 'Ai là những liên hệ chủ chốt?',
-        deals: 'Có những cơ hội nào đang mở?',
-      },
-      contact: {
-        exchanges: 'Tóm tắt các trao đổi của tôi với người này',
-        deals: 'Người này tham gia những cơ hội nào?',
-        email: 'Soạn email theo dõi',
-      },
-      task: {
-        prepare: 'Giúp tôi chuẩn bị cho công việc này',
-      },
-      approval: {
-        decide: 'Yêu cầu này có nên được phê duyệt không?',
       },
     },
   },
@@ -353,14 +296,6 @@ export const crmViVN: CrmWording = {
     setup: {
       title: 'Cài đặt',
       chatModels: 'Mô hình khả dụng',
-      chatModelsHint:
-        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Nếu không chọn, mọi mô hình của các dịch vụ đã bật đều được cung cấp, kể cả mô hình thêm sau.',
-      allModels: 'Tất cả mô hình đã bật',
-      startModel: 'Mô hình mặc định',
-      startModelHint:
-        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
-      startModelAuto: 'Tự động ({{model}})',
-      noMatchingModels: 'Không có mô hình phù hợp',
       modelsSummary: '{{count}} mô hình · mặc định {{model}}',
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
@@ -1197,8 +1132,6 @@ export const crmViVN: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'Tìm kiếm CRM',
   authz: {
-    group: 'CRM',
-    capabilities: 'Chức năng CRM',
     sales: 'Chức năng bán hàng',
     roles: {
       salesManager: 'Quản lý bán hàng',
@@ -1222,19 +1155,14 @@ export const crmViVN: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agent (từ runner)',
       reports: 'Báo cáo',
-      agentChat: 'Hội thoại AI',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'Đề xuất AI',
-    showHandled: 'Hiện các đề xuất đã xử lý',
-    hideHandled: 'Ẩn',
-    noHandled: 'Chưa có đề xuất nào đã xử lý.',
   },
   decisions: {
     empty: 'Không có việc gì đang chờ bạn.',
-    handled: 'Đã xử lý',
   },
   settings: 'Chung',
   leadCapture: {
@@ -1504,14 +1432,6 @@ export const crmViVN: CrmWording = {
       'Xem xét yêu cầu phê duyệt này. Tóm tắt các rủi ro và thông tin còn thiếu mà không đưa ra quyết định.',
   },
   agentPanel: {
-    title: 'AI',
-    history: 'Hội thoại',
-    newConversation: 'Hội thoại mới',
-    openFullPage: 'Mở toàn trang',
-    close: 'Đóng',
-    attachHint:
-      'Đính kèm tệp: AI xem được hình ảnh, còn với các tệp khác chỉ xem được tên',
-    model: 'Mô hình',
     removePin: 'Gỡ {{label}}',
     notSetUp:
       'Trợ lý chưa khả dụng. Hãy nhờ quản trị viên thiết lập dịch vụ mô hình trong Cài đặt hệ thống → AI → Mô hình.',
@@ -1522,42 +1442,11 @@ export const crmViVN: CrmWording = {
     tooManyFiles: 'Mỗi tin nhắn đính kèm tối đa {{count}} tệp.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: 'Quản trị viên đã tắt {{name}}.',
-    new: 'Hội thoại mới',
-    collapse: 'Thu gọn',
-    collapseHint: 'Quay lại trang trước đó, hội thoại tiếp tục ở bảng bên',
-    actions: 'Thao tác hội thoại',
-    lastYours: 'Bạn: ',
-    lastFrom: '{{name}}: ',
     copy: 'Sao chép',
     copied: 'Đã sao chép',
-    list: 'Hội thoại',
-    startedFrom: 'Bắt đầu từ',
-    aiCard: 'Đề xuất AI',
-    archivedList: 'Hội thoại đã lưu trữ',
-    empty: 'Chưa có hội thoại nào',
-    emptyDescription:
-      'Hỏi Agent về các bản ghi của bạn; những thay đổi nó đề xuất sẽ được thực hiện khi bạn xác nhận.',
-    nothingOpen: 'Chọn một hội thoại hoặc bắt đầu hội thoại mới',
-    noAgent: 'Chưa có Agent',
-    noAgentDescription:
-      'Hãy thiết lập dịch vụ mô hình tại Cài đặt hệ thống → AI → Mô hình.',
     manageAgents: 'Thiết lập mô hình',
-    send: 'Gửi',
-    sending: 'Đang gửi…',
-    notSent: 'Chưa gửi',
-    sendAgain: 'Gửi lại',
-    archive: 'Lưu trữ',
-    restore: 'Khôi phục',
-    showArchived: 'Hiện hội thoại đã lưu trữ',
-    hideArchived: 'Ẩn hội thoại đã lưu trữ',
-    noArchived: 'Không có hội thoại đã lưu trữ',
-    archivedNote: 'Hội thoại này đã được lưu trữ.',
     unread: 'Chưa đọc',
-    jumpToLatest: 'Đến tin mới nhất',
     untitled: 'Hội thoại chưa đặt tên',
-    you: 'Bạn',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'đang suy nghĩ…',
@@ -1575,14 +1464,6 @@ export const crmViVN: CrmWording = {
       reading: 'đang đọc…',
       working: 'đang xử lý…',
       plan: 'đang gom các thay đổi thành kế hoạch cho bạn…',
-    },
-    notFound: 'Hội thoại này không tồn tại.',
-    backToList: 'Quay lại danh sách hội thoại',
-    retry: 'Thử lại',
-    outcome: {
-      failed: 'Câu trả lời chưa hoàn tất.',
-      cancelled: 'Câu trả lời đã bị dừng.',
-      interrupted: 'Câu trả lời bị gián đoạn.',
     },
     offline: {
       agentMissing: 'Agent này không còn tồn tại',
@@ -1952,11 +1833,8 @@ export const crmViVN: CrmWording = {
   navigation: {
     customFields: 'Trường tùy chỉnh',
     reports: 'Báo cáo',
-    inbox: 'Hộp thư đến',
-    conversations: 'Tất cả hội thoại',
     records: 'Bản ghi',
     communication: 'Liên lạc',
-    mailbox: 'Thư',
     whatsapp: 'WhatsApp',
     settings: 'Cài đặt',
     users: 'Người dùng',
@@ -2188,7 +2066,6 @@ export const crmViVN: CrmWording = {
         administration: 'Quản trị',
       },
       pages: {
-        'crm-agent-chat': 'Hội thoại với Agent',
         'crm-record': 'Trang bản ghi',
         'crm-decisions': 'Đề xuất AI',
         agents: 'Agent của runner',
@@ -2763,9 +2640,6 @@ export const crmViVN: CrmWording = {
     timeZone: 'Múi giờ kinh doanh',
     aiLanguage: 'Ngôn ngữ làm việc của AI',
     businessGuidance: 'Hướng dẫn nghiệp vụ',
-    assistantDock: 'Ô hỏi ở cuối trang',
-    assistantDockHint:
-      'Áp dụng cho mọi người. Khi tắt, hỏi AI bằng nút ✨ ở góc trên bên phải.',
     decision: 'Quyết định',
     comment: 'Ý kiến',
     taskReminderMinutes: 'Nhắc công việc (số phút trước)',

@@ -5,8 +5,7 @@ import { jsonValue } from '../crm/values.js';
 
 // The global search's AI answers (search-dialog.tsx): a question asked from
 // the search is a conversation of its own, source SEARCH_SOURCE, answered
-// in the dialog and listed nowhere (the conversation lists leave the source
-// out). It stays only when the person goes on asking in it, which makes it
+// in the dialog and listed nowhere (it is created out of the chat list). It stays only when the person goes on asking in it, which makes it
 // an ordinary conversation of the source `crm`; otherwise it is deleted
 // when they leave the answer, and one left behind (a window closed on it)
 // by the daily sweep. The CRM owns the source change. The plugin deletes
@@ -58,7 +57,7 @@ export async function keepSearchAnswer(
   if (toText(conversation.source) === SEARCH_SOURCE)
     await query
       .updateTable('agConversations')
-      .set({ source: KEPT_SOURCE })
+      .set({ source: KEPT_SOURCE, showInChatList: true })
       .where('id', '=', conversationId)
       .execute();
   return true;

@@ -107,7 +107,7 @@ export function registerWhatsAppRoutes(
   const page = async (c: {
     get(key: 'actor'): CrmEnv['Variables']['actor'];
   }) => {
-    if (!(await whatsapp().hasPage(c.get('actor'))))
+    if (!(await whatsapp().seesUnlinked(c.get('actor'))))
       throw new CrmError('forbidden', 403);
   };
 

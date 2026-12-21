@@ -1,8 +1,4 @@
-import {
-  defineAppConfig,
-  type AppConfigFactory,
-} from '@nocobase/app-server/config';
-import type { AgentsConfig } from '@nocobase/app-plugin-agents/server/tokens';
+import { defineAgentsConfig } from '@nocobase/app-plugin-agents/server';
 
 /**
  * The Agents plugin's section. Agents call the CRM through its command line,
@@ -11,11 +7,9 @@ import type { AgentsConfig } from '@nocobase/app-plugin-agents/server/tokens';
  * server/providers/crm-agents/assistant.ts), how to use them
  * (server/providers/crm-agents/skill.ts) and their help read alike.
  */
-const agents: AppConfigFactory<AgentsConfig> = defineAppConfig({
-  defaults: {
-    cli: { name: 'crm' },
-    app: { id: 'nococrm', name: 'NocoCRM' },
-  },
-});
+const agents = defineAgentsConfig(() => ({
+  app: { id: 'nococrm', name: 'NocoCRM' },
+  cli: { name: 'crm' },
+}));
 
 export default agents;

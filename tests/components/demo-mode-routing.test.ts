@@ -36,8 +36,8 @@ it.each([true, false])(
     expect(matches).toHaveLength(1);
     const route = matches[0]!;
     expect(route.authz).toEqual({
-      resource: { type: 'settings', id: 'demoMode.data' },
-      action: 'read',
+      resource: { type: 'page', id: 'settings.demoData' },
+      action: 'access',
     });
     if (!('componentLoader' in route) || !route.componentLoader)
       throw new Error('Settings must load a page');

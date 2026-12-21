@@ -42,6 +42,8 @@ const CATALOG = MODELS.map((model) => ({
 // The plugin's native chat, which the CRM names its assistant.
 export const AI_AGENT = {
   id: 'online',
+  mode: 'online',
+  chatModel: { modelService: 'qwen', model: 'qwen-max' },
   name: 'Online agent',
   description: 'Chat with a configured model and registered tools.',
   nameText: null,
@@ -272,6 +274,14 @@ export function fakeChatModule(actual: Row): Row {
       data: chatFake.loading ? undefined : chatFake.agents,
       isLoading: chatFake.loading,
       error: null,
+    }),
+    useDefaultChatAgent: () => ({
+      agent: chatFake.agents[0] ?? null,
+      agents: chatFake.agents,
+      loading: chatFake.loading,
+      ready: !chatFake.loading,
+      chatAgentsAvailable: chatFake.agents.length > 0,
+      remember: () => undefined,
     }),
     useChatApi: () => api,
     useChatController: () => controller,

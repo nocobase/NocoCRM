@@ -13,8 +13,6 @@ const { text: english } = await crmText();
 
 // The startup mode is independent of workspace loading.
 const demo = vi.hoisted(() => ({ enabled: false }));
-// Whether the CRM finds a model to ask (the metadata's `assistant`).
-let modelReady = true;
 
 // The Demo Mode plugin's switch, which this test does not register.
 vi.mock('@nocobase/app-plugin-demo-mode/client', () => ({
@@ -42,7 +40,7 @@ function Ready({ children }: { children: ReactElement }): ReactElement {
 }
 async function render(ui: ReactElement) {
   const view = await renderCrm(<Ready>{ui}</Ready>, {
-    metadata: { assistant: modelReady, chat: true },
+    metadata: { assistant: true, chat: true },
   });
   await screen.findByRole('textbox');
   return {
@@ -70,7 +68,6 @@ describe("the overview's ask box", () => {
   beforeEach(() => {
     chatFake.open = false;
     chatFake.reset();
-    modelReady = true;
     demo.enabled = false;
     localStorage.clear();
   });
@@ -142,7 +139,7 @@ describe("the overview's ask box", () => {
   it('says why when the chat cannot start, and sends nothing', async () => {
     const user = userEvent.setup();
     // No model to ask: the assistant is not set up.
-    modelReady = false;
+    chatFake.agents = [];
     await render(<AssistantAskBox />);
     expect(
       screen.getByRole('textbox', { name: english('agentPanel.notSetUp') }),

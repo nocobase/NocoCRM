@@ -1,3 +1,4 @@
+import type { AppClientBadgeHook } from '@nocobase/app-client';
 import {
   defineAppRoutes,
   type AppClientRouteContribution,
@@ -10,9 +11,7 @@ import {
   UserRound,
   Handshake,
   LayoutDashboard,
-  Inbox,
   ListChecks,
-  Mail,
   Radar,
   SquareCheckBig,
 } from 'lucide-react';
@@ -22,6 +21,11 @@ import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js
 import settingsRoutes from './pages/settings/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
 import personalSettingsRoutes from './pages/me/routes.js';
+import {
+  useAgentsBadge,
+  useApprovalsBadge,
+  useTasksDueBadge,
+} from '#components/crm/menu-badges';
 import { RECORD_ENTITIES } from '#components/crm/record-route';
 
 // Navigation is read from these declarations, and the sidebar follows their
@@ -63,26 +67,12 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     navigation: { title: 'navigation.home', icon: LayoutDashboard },
     path: '/',
   },
-  // What to do, right under the overview: the AI's suggestions waiting on
-  // the reader, the tasks and the approvals. Application change: the
-  // template reaches the inbox from a header button and declares it without
-  // navigation; here it leads the menu instead, with the AI's suggestions in
-  // its To do view (client/components/crm/inbox-decisions.tsx). The plugin's
-  // API answers each person's own messages only, and the suggestions are
-  // gated by the crm-decisions page grant, so the page needs no check of its
-  // own.
-  {
-    authz: 'skip',
-    auth: 'required',
-    componentLoader: () => import('./pages/inbox.js'),
-    name: 'inbox',
-    path: '/inbox',
-    navigation: { title: 'crm.navigation.inbox', icon: Inbox },
-  },
+  // What to do: the tasks and the approvals. The inbox, the in-app notification plugin's own page, sits above them in
+  // the menu (client/config/app-menu.ts).
   ...[
-    ['tasks', SquareCheckBig],
-    ['approvals', ListChecks],
-  ].map(([entity, icon]) => ({
+    ['tasks', SquareCheckBig, useTasksDueBadge],
+    ['approvals', ListChecks, useApprovalsBadge],
+  ].map(([entity, icon, badge]) => ({
     name: `crm-${String(entity)}`,
     path: `/${String(entity)}`,
     auth: 'required' as const,
@@ -90,6 +80,7 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     navigation: {
       title: `crm.entities.${String(entity)}`,
       icon: icon as typeof Radar,
+      badge: badge as AppClientBadgeHook,
     },
     componentLoader: () => import('./pages/crm-list.js'),
   })),
@@ -126,33 +117,12 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
       },
     ],
   },
-  // Communication: the channels the team talks to customers through, the
-  // mailbox and WhatsApp (Integrations until 2026-12-03). The Mail plugin's workspace, and the page that connects
-  // mailboxes, reached from its header with no entry of its own. Both check
-  // the plugin's own page grant, `mail.workspace`, which its API checks too,
-  // so the menu shows them to exactly those whose mail requests the server
-  // answers.
+  // Communication: the channels the team talks to customers through. The Mail plugin puts its own entry here
+  // (`mail()` in client/plugins.ts), above WhatsApp.
   {
     name: 'crm-communication',
     navigation: { title: 'crm.navigation.communication' },
     children: [
-      {
-        name: 'crm-mail',
-        path: '/mail',
-        auth: 'required',
-        authz: page('mail.workspace'),
-        navigation: { title: 'crm.navigation.mailbox', icon: Mail },
-        componentLoader: () => import('./pages/crm-mail/index.js'),
-      },
-      // Reached from the Mailbox page's header, with no entry of its own;
-      // the menu keeps Mailbox marked while it is shown.
-      {
-        name: 'crm-mail-accounts',
-        path: '/mail/accounts',
-        auth: 'required',
-        authz: page('mail.workspace'),
-        componentLoader: () => import('./pages/crm-mail/accounts.js'),
-      },
       // The company's WhatsApp number (pages/crm-whatsapp/): its
       // conversations, one open beside the list at its own address, which
       // its link and new-lead dialogs stack on. The page grant is the one
@@ -194,10 +164,7 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
         name: 'crm-whatsapp-connection',
         path: '/whatsapp/connection',
         auth: 'required',
-        authz: {
-          resource: { type: 'settings', id: 'crm' },
-          action: 'manage',
-        },
+        authz: page('crm-whatsapp-connection'),
         componentLoader: () => import('./pages/crm-whatsapp/connection.js'),
         // A number added or changed in a dialog over the page.
         children: [
@@ -219,11 +186,8 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
   // conversations and the agents (Agents, the business guidance among them
   // since 2026-12-02). The
   // Agents plugin's own pages are System settings › AI.
-  // Conversations leads them: the person's own talks with the CRM's agent,
-  // the assistant panel's full-page view, in place of the list the sidebar
-  // once kept under the menu. The open conversation, or "new", is the
-  // child's segment; the page draws it, as a record page draws its tab
-  // (pages/crm-record-tab.tsx renders nothing).
+  // The conversations are that plugin's /chat; the CRM's old address leads
+  // there.
   {
     name: 'crm-agent-group',
     navigation: { title: 'crm.navigation.agentsGroup' },
@@ -232,18 +196,15 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
         name: 'crm-agent-chat',
         path: '/agent-chat',
         auth: 'required',
-        authz: page('crm-agent-chat'),
-        // No menu entry: the overview lists the latest conversations and
-        // leads here through View all; the header still names the page.
-        breadcrumb: { title: 'crm.navigation.conversations' },
-        componentLoader: () => import('./pages/crm-agent-chat/index.js'),
-        children: [
-          {
-            name: 'crm-agent-chat-conversation',
-            path: ':conversationId',
-            componentLoader: () => import('./pages/crm-record-tab.js'),
-          },
-        ],
+        authz: 'skip',
+        componentLoader: () => import('./pages/crm-agent-chat.js'),
+      },
+      {
+        name: 'crm-agent-chat-conversation',
+        path: '/agent-chat/:conversationId',
+        auth: 'required',
+        authz: 'skip',
+        componentLoader: () => import('./pages/crm-agent-chat.js'),
       },
       // Agents: the work agents on one page, a tab each, their switches and
       // their runs, /agents/<agent> naming the tab (the page draws it, as a
@@ -257,7 +218,11 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
         path: '/agents',
         auth: 'required',
         authz: page('crm-agents'),
-        navigation: { title: 'crm.navigation.agentWork', icon: Bot },
+        navigation: {
+          title: 'crm.navigation.agentWork',
+          icon: Bot,
+          badge: useAgentsBadge,
+        },
         componentLoader: () => import('./pages/crm-agents.js'),
         children: [
           {
@@ -271,16 +236,12 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
       // which the settings page once kept as a tab, then this menu entry
       // until 2026-12-02; the Agents page draws it now, at
       // /agents/guidance, and its card leads there. Its former address
-      // leads there too, still checking what the settings it is saved with
-      // check.
+      // leads there too, and that page checks who may open it.
       {
         name: 'crm-guidance',
         path: '/guidance',
         auth: 'required',
-        authz: {
-          resource: { type: 'settings', id: 'crm' },
-          action: 'manage',
-        },
+        authz: 'skip',
         componentLoader: () => import('./pages/crm-guidance-moved.js'),
       },
     ],

@@ -12,7 +12,7 @@ import { Spinner } from '#components/ui/spinner';
 import { useCrmText } from '../api.js';
 import { ErrorNotice } from '../common.js';
 import { useAssistantName } from './ask.js';
-import { AgentReply, LiveLine } from './conversation.js';
+import { AgentReply, LiveLine } from './reply.js';
 import { liveStep } from './step-text.js';
 
 // A question from the global search answered in its dialog

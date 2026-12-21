@@ -354,6 +354,7 @@ async function setUp(): Promise<void> {
     c.primary('id');
     c.string('userId');
     c.string('source');
+    c.boolean('showInChatList').nullable();
     // Its binding to the plugin's chat, and the model it answers with.
     c.string('agentId').nullable();
     c.string('mode').nullable();
@@ -379,8 +380,12 @@ async function setUp(): Promise<void> {
   await database.builder().createCollection('agAgents', (c) => {
     c.string('id');
     c.primary('id');
+    c.string('source').nullable();
     c.text('instructions').nullable();
     c.json('modelEntries').nullable();
+    c.json('actions').nullable();
+    c.integer('revision').nullable();
+    c.datetimeTz('updatedAt').nullable();
     c.datetimeTz('archivedAt').nullable();
     c.datetimeTz('deletedAt').nullable();
   });

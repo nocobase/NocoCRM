@@ -34,9 +34,6 @@ const SettingsShape = {
   staleDays: z.number().int(),
   nurtureReviewDays: z.number().int(),
   aiLanguage: z.enum(aiLanguages),
-  assistantDock: z.boolean().meta({
-    description: "Whether pages show the assistant's ask box at their bottom.",
-  }),
   notifyApprovals: z.boolean(),
   notifyRecordChanges: z.boolean(),
   notifyComments: z.boolean(),
@@ -192,10 +189,6 @@ export const Workspace = z
     assistantSwitch: z.boolean().meta({
       description:
         "Whether an administrator has left the assistant switched on, whether or not the CRM's AI can answer.",
-    }),
-    assistantModels: z.array(z.string()).meta({
-      description:
-        'The models a conversation with the assistant may answer with, as `service/model`, the one a new conversation starts on first.',
     }),
     agents: AgentSwitchesSchema,
     workAgentNames: z
@@ -610,28 +603,6 @@ export const AgentOverview = z
     ),
   })
   .meta({ ref: 'CrmAgentOverview' });
-const AssistantModelSettingShape = {
-  models: z.array(z.string().min(1).max(400)).max(200).meta({
-    description:
-      'The models picked, as `service/model`; empty for every chat model of the enabled services.',
-  }),
-  defaultModel: z.string().min(1).max(400).nullable().meta({
-    description:
-      'The one a new conversation starts on, among those picked; null for the first.',
-  }),
-};
-export const AssistantModelSettingInput = z
-  .strictObject(AssistantModelSettingShape)
-  .meta({ ref: 'CrmAssistantModelSettingInput' });
-export const AssistantModelSetting = z
-  .object({
-    ...AssistantModelSettingShape,
-    offered: z.array(z.string()).meta({
-      description:
-        'The models a conversation is offered now, the one it starts on first.',
-    }),
-  })
-  .meta({ ref: 'CrmAssistantModelSetting' });
 export const AssistantSwitch = z
   .strictObject({
     enabled: z.boolean().meta({

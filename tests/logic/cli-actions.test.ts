@@ -2,7 +2,7 @@
 // The template's tests/server/cli-actions.test.ts (2.0.0-beta.13), as the CRM
 // answers it: the Agents plugin's one action gate is the CRM's
 // (server/providers/crm-agents/gate.ts), which holds the template's
-// `user/read` rule beside the CRM's own actions.
+// `users/view` rule beside the CRM's own actions.
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
 import {
@@ -61,9 +61,11 @@ test('the command line offers the user scope commands to whoever may read users,
   };
 
   const administrator = await manifestOf(admin);
-  expect(administrator.identity.actions).toContain('user/read');
+  expect(administrator.identity.actions).toContain('users/view');
   // The CRM's own actions come from the same gate.
   expect(administrator.identity.actions).toContain('crm.leads/view');
+  // And the other plugins' business actions.
+  expect(administrator.identity.actions).toContain('mail.admin/manage');
   expect(scopeCommands(administrator)).toEqual({
     offered: USER_SCOPE_COMMANDS,
     withheld: [],
@@ -94,7 +96,9 @@ test('the command line offers the user scope commands to whoever may read users,
   const rep = await manifestOf(
     await create('scoperep', ['crm-sales-representative']),
   );
-  expect(rep.identity.actions).not.toContain('user/read');
+  expect(rep.identity.actions).not.toContain('users/view');
+  expect(rep.identity.actions).toContain('mail.workspace/use');
+  expect(rep.identity.actions).not.toContain('mail.admin/read');
   expect(scopeCommands(rep)).toEqual({
     offered: [],
     withheld: USER_SCOPE_COMMANDS.map((id) => `${id}:action`),
@@ -106,13 +110,21 @@ test('the command line offers the user scope commands to whoever may read users,
     key: 'crm-sales-representative',
     grants: [
       ...(representative?.grants ?? []),
-      { resource: { type: 'user', id: '*' }, actions: [{ action: 'read' }] },
+      {
+        resource: { type: 'resource', id: 'users' },
+        actions: [
+          {
+            action: 'view',
+            policy: { type: 'composite', scopes: { user: 'allRecords' } },
+          },
+        ],
+      },
     ],
   });
   const reader = await manifestOf(
     await create('scopereader', ['crm-sales-representative']),
   );
-  expect(reader.identity.actions).toContain('user/read');
+  expect(reader.identity.actions).toContain('users/view');
   expect(scopeCommands(reader)).toEqual({
     offered: USER_SCOPE_COMMANDS,
     withheld: [],

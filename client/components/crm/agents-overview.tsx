@@ -24,7 +24,7 @@ import {
 import { ErrorNotice } from './common.js';
 import {
   useAssistantDescription,
-  useAssistantModelChoices,
+  useChatModelChoices,
   useAssistantName,
 } from './agent-chat/ask.js';
 import {
@@ -125,7 +125,7 @@ function AssistantCard(): ReactElement {
   const [error, setError] = useState<unknown>();
   const name = useAssistantName();
   const description = useAssistantDescription();
-  const models = useAssistantModelChoices();
+  const models = useChatModelChoices(true, true);
   return (
     <Card
       className={`${FRAME} relative h-full transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring`}

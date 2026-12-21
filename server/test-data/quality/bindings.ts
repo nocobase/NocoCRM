@@ -60,10 +60,11 @@ export function bindRelated(
     conversationId: fixtureId('wa-chat'),
     messageId: fixtureId('wa-message'),
   };
-  paths['/api/mail/*'] = {
-    conversationId: fixtureId('thread'),
-    messageId: fixtureId('mail'),
-  };
+  for (const area of ['/api/mail/*', '/api/me/mail/*'])
+    paths[area] = {
+      conversationId: fixtureId('thread'),
+      messageId: fixtureId('mail'),
+    };
   paths['/api/agents/conversations*'] = {
     messageId: fixtureId('message-' + rep),
   };
@@ -169,7 +170,7 @@ export function bindRelated(
         break;
       }
       case 'mailAccounts':
-        protect(repOnly, repOnly, '/api/mail/accounts');
+        protect(repOnly, repOnly, '/api/me/mail/accounts');
         // Personal mail stays private. Team mail and Mail settings expose
         // account details through their own administrator permissions.
         protect(admin, [], '/api/mail/management/accounts', 'record-action', [
@@ -219,13 +220,13 @@ export function bindRelated(
         protect(repOnly, repOnly, `/api/plans/${id}`);
         break;
       case 'mailLabels':
-        protect(repOnly, repOnly, '/api/mail/labels');
+        protect(repOnly, repOnly, '/api/me/mail/labels');
         break;
       case 'mailTemplates':
-        protect(repOnly, repOnly, '/api/mail/templates');
+        protect(repOnly, repOnly, '/api/me/mail/templates');
         break;
       case 'mailSyncRuns':
-        protect(repOnly, [], `/api/mail/syncRuns/${id}`);
+        protect(repOnly, [], `/api/me/mail/syncRuns/${id}`);
         protect(admin, [], '/api/mail/settings/syncRuns', 'record-action', [
           'GET /api/mail/settings/syncRuns',
         ]);

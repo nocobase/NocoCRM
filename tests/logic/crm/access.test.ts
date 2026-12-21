@@ -13,7 +13,9 @@ import {
   crmPermissionSet,
   MAIL_WORKSPACE_PAGE,
   entityGrant,
+  capabilityActions,
   pageGrant,
+  pageGrants,
   salesGrant,
 } from '../../../server/providers/crm/resources.js';
 import { CrmService } from '../../../server/providers/crm/service.js';
@@ -33,31 +35,6 @@ import {
 startCrmServer();
 
 describe('CRM API security and domain rules', () => {
-  it('serves the workspace without model choices when the stored selection is malformed', async () => {
-    const id = 'ai-assistant-models';
-    await database
-      .query()
-      .insertInto('crmSettings')
-      .values({
-        id,
-        value: '{',
-        updatedAt: new Date(),
-      })
-      .execute();
-    try {
-      const response = await request('/workspace', 'admin');
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        data: { assistantModels: [] },
-      });
-    } finally {
-      await database
-        .query()
-        .deleteFrom('crmSettings')
-        .where('id', '=', id)
-        .execute();
-    }
-  });
   it('rejects anonymous and unpermitted requests and serves permitted users', async () => {
     expect((await request('/leads')).status).toBe(401);
     expect((await request('/leads', 'outsider')).status).toBe(403);
@@ -69,13 +46,13 @@ describe('CRM API security and domain rules', () => {
     expect((await request('/workspace', 'admin')).status).toBe(200);
     expect(
       await actor('admin').scope.can({
-        resource: { type: 'settings', id: 'crm' },
+        resource: { type: 'resource', id: 'crm.settings' },
         action: 'manage',
       }),
     ).toBe(true);
     expect(
       await actor('rep').scope.can({
-        resource: { type: 'settings', id: 'crm' },
+        resource: { type: 'resource', id: 'crm.settings' },
         action: 'manage',
       }),
     ).toBe(false);
@@ -113,7 +90,7 @@ describe('CRM API security and domain rules', () => {
     {
       key: 'settings-manager',
       grant: {
-        resource: { type: 'crm', id: 'settings' },
+        resource: { type: 'resource', id: 'crm.settings' },
         actions: [{ action: 'manage' }],
       },
       companies: { read: false, create: false },
@@ -286,42 +263,6 @@ describe('CRM API security and domain rules', () => {
       });
     expect((await service.settings()).aiLanguage).toBe(chosen);
   });
-  it("switches the assistant's ask box at the bottom of pages for everyone", async () => {
-    const settings = async (id: string) =>
-      (
-        (await (await request('/workspace', id)).json()) as {
-          data: { settings: { assistantDock: unknown } };
-        }
-      ).data.settings;
-    expect((await settings('rep')).assistantDock).toBe(true);
-    try {
-      expect(
-        (
-          await request('/systemSettings', 'admin', 'PUT', {
-            assistantDock: false,
-          })
-        ).status,
-      ).toBe(200);
-      // Every reader of the workspace sees it off.
-      expect((await settings('rep')).assistantDock).toBe(false);
-      expect(
-        (
-          await request('/systemSettings', 'admin', 'PUT', {
-            assistantDock: 'no',
-          })
-        ).status,
-      ).toBe(400);
-      expect(
-        (
-          await request('/systemSettings', 'rep', 'PUT', {
-            assistantDock: true,
-          })
-        ).status,
-      ).toBe(403);
-    } finally {
-      await request('/systemSettings', 'admin', 'PUT', { assistantDock: true });
-    }
-  });
   it.each([
     ['graphic.svg', 'image/svg+xml', false],
     ['graphic.png', 'image/svg+xml', false],
@@ -410,38 +351,31 @@ describe('CRM API security and domain rules', () => {
     expect(shared.attachments).toEqual(['private-file']);
   });
   it('declares the CRM permissions as business operations the permission sets reference', async () => {
-    // Every object is a composite with the four operations, listed in the
-    // CRM's subsection; the capabilities are a composite of their own.
-    const defined = authorization.compositeResources.list();
+    // Every object is a resource with the four operations; the capabilities
+    // are a resource of their own.
     for (const entity of entities) {
-      const resource = defined.find((d) => d.name === `crm.${entity}`);
-      expect(
-        authorization.ui.placementOf({
-          type: 'composite',
-          id: `crm.${entity}`,
-        })?.section,
-      ).toBe('crm');
-      expect(resource?.actions.map((a) => a.name)).toEqual([
+      const actions = authorization.resources.projection(
+        `crm.${entity}`,
+      )!.actions;
+      expect(actions.map((a) => a.name)).toEqual([
         'view',
         'create',
         'edit',
         'delete',
       ]);
       // View, edit and delete offer record scopes; create has none.
-      expect(resource!.actions[0]!.dataScopes?.map((d) => d.key)).toEqual([
-        'records',
-      ]);
-      expect(resource!.actions[1]!.dataScopes ?? []).toEqual([]);
+      expect(actions[0]!.dataScopes?.map((d) => d.key)).toEqual(['records']);
+      expect(actions[1]!.dataScopes ?? []).toEqual([]);
     }
     expect(
-      defined.find((d) => d.name === 'crm.sales')?.actions.map((a) => a.name),
-    ).toEqual(['assign', 'approve', 'export', 'sendWhatsApp']);
+      Object.keys(authorization.resources.get('crm.sales')!.actions),
+    ).toEqual([...capabilityActions]);
     // The provisioned sets grant the operations and the pages, nothing raw.
     const rep = await authorization.permissionSets.get(
       roleKey('sales-representative'),
     );
     const types = new Set(rep!.grants.map((g) => g.resource.type));
-    expect([...types].sort()).toEqual(['composite', 'page']);
+    expect([...types].sort()).toEqual(['page', 'resource']);
     expect(
       rep!.grants
         .filter((g) => g.resource.type === 'page')
@@ -597,7 +531,7 @@ describe('CRM API security and domain rules', () => {
       },
     ]);
     expect(legacy).toEqual([
-      ...crmPages.map((p) => pageGrant(p.name)),
+      ...crmPages.flatMap((p) => pageGrants(p.name)),
       entityGrant('leads', {
         view: { records: 'allRecords' },
         create: {},
@@ -615,42 +549,9 @@ describe('CRM API security and domain rules', () => {
     ]);
     // Already translated grants are left alone.
     expect(translateLegacyGrants(legacy!)).toBeUndefined();
-    // A set stored while business operations were the type `resource` is
-    // rewritten once into `composite` grants with the same ids, actions and
-    // record scopes, which the new core reads again.
-    const current = (await authorization.permissionSets.get(
-      roleKey('sales-representative'),
-    ))!;
-    await authorization.permissionSets.update(current.key, {
-      ...current,
-      grants: current.grants.map((g) =>
-        g.resource.type === 'composite'
-          ? {
-              resource: { type: 'resource', id: g.resource.id },
-              actions: g.actions.map(({ action, policy }) => ({
-                action,
-                policy: {
-                  type: 'resource',
-                  ...(policy as { scopes?: Record<string, unknown> })?.scopes,
-                },
-              })),
-            }
-          : g,
-      ),
-    });
-    await database
-      .query()
-      .deleteFrom('crmSettings')
-      .where('id', '=', 'authz-composite-v1')
-      .execute();
-    await provisionCrm(authorization, database);
-    expect(
-      (await authorization.permissionSets.get(roleKey('sales-representative')))!
-        .grants,
-    ).toEqual(current.grants);
     expect(
       await actor('rep').scope.can({
-        resource: { type: 'composite', id: 'crm.leads' },
+        resource: { type: 'resource', id: 'crm.leads' },
         action: 'create',
       }),
     ).toBe(true);
@@ -1060,7 +961,7 @@ describe('CRM skills', () => {
           actions: [...sales.actions, { action: 'manageSkills' }],
         },
         {
-          resource: { type: 'composite', id: 'crm.sales' },
+          resource: { type: 'resource', id: 'crm.sales' },
           actions: [{ action: 'manageSkills' }],
         },
       ]),

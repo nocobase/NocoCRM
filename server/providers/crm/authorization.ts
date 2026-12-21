@@ -1,6 +1,5 @@
 import { toText } from './schema.js';
 import {
-  grantBacked,
   type AppAuthorization,
   type AuthorizationContext,
   type DatabaseAuthorizationConditions,
@@ -25,24 +24,28 @@ import {
 import { ROOT_SET, roleKey, roles } from './roles.js';
 import { servedLocale } from './served-locale.js';
 import {
-  CRM_CAPABILITIES_GROUP,
-  CRM_GROUP,
   CRM_SALES_RESOURCE,
   MAIL_WORKSPACE_PAGE,
   crmEntityResources,
   crmPages,
-  capabilityActions,
   crmSalesResource,
+  crmSettingsResource,
+  crmWhatsappResource,
   entityGrant,
+  entityResourceName,
   operationOf,
-  pageGrant,
+  pageGrants,
   salesGrant,
   type CapabilityAction,
   type EntityAction,
   type EntityScopes,
   type RecordScope,
 } from './resources.js';
-import type { PermissionGrant } from '@nocobase/authorization/core';
+import type {
+  AuthorizationConditions,
+  AuthorizationDecision,
+  PermissionGrant,
+} from '@nocobase/authorization/core';
 
 export interface ActorOrigin {
   kind: 'plan';
@@ -101,53 +104,13 @@ export function registerCrmResources(authz: AppAuthorization): void {
       title: { key: `crm.entities.${entity}`, ns: 'crm' },
       actions: ['read', 'create', 'update', 'delete'],
     });
-  // The CRM's own capability resource type (`crm/sales`, and `crm/settings`
-  // for the administrator's `manage`): a record type whose grants permit
-  // outright; an undeclared action is denied even to root. Registered before
-  // the composites that compose it.
-  authz.resourceTypes.add({
-    type: 'crm',
-    actions: [...capabilityActions, 'manage'],
-    authorize: grantBacked(),
-  });
-  // The CRM settings page (client/routes.ts) checks `settings/crm manage`;
-  // settings are a catalog, so an item nobody registered is denied to all.
-  authz.settings.add({
-    id: 'crm',
-    title: { key: 'crm.settings', ns: 'crm' },
-    actions: [
-      { name: 'manage', title: { key: 'crm.authz.actions.manage', ns: 'crm' } },
-    ],
-  });
-  // The composites the permission workspace shows and edits (resources.ts):
-  // one per object, listed in the CRM's own subsection under Business, and
-  // the capabilities in a second one there, since the role editor shows only
-  // Business and opts in what it lists (client/pages/settings/
-  // permission-workspace.ts); the settings item goes to its Configuration
-  // permissions. Pages need no server registration: the workspace lists
-  // them from the client route tree.
-  authz.ui.sections.add({
-    name: CRM_GROUP,
-    title: { key: 'crm.authz.group', ns: 'crm' },
-    parent: 'business',
-  });
-  authz.ui.sections.add({
-    name: CRM_CAPABILITIES_GROUP,
-    title: { key: 'crm.authz.capabilities', ns: 'crm' },
-    parent: 'business',
-  });
-  for (const entity of entities)
-    authz.ui.place(
-      authz.compositeResources.define(crmEntityResources[entity]),
-      { section: CRM_GROUP },
-    );
-  authz.ui.place(authz.compositeResources.define(crmSalesResource), {
-    section: CRM_CAPABILITIES_GROUP,
-  });
-  authz.ui.place(
-    { type: 'settings', id: 'crm' },
-    { section: CRM_CAPABILITIES_GROUP },
-  );
+  for (const resource of [
+    ...Object.values(crmEntityResources),
+    crmSalesResource,
+    crmWhatsappResource,
+    crmSettingsResource,
+  ])
+    authz.resources.define(resource);
 }
 
 // The companies that can hold a CRM role: every user that has not been deleted.
@@ -203,7 +166,7 @@ const exportGrants: GrantMigration = (grants) => {
   let changed = false;
   const result = grants.map((grant) => {
     if (
-      grant.resource.type !== 'composite' ||
+      grant.resource.type !== 'resource' ||
       grant.resource.id !== CRM_SALES_RESOURCE
     )
       return grant;
@@ -220,7 +183,7 @@ const exportGrants: GrantMigration = (grants) => {
 const whatsappGrants: GrantMigration = (grants) => {
   const sales = grants.find(
     (g) =>
-      g.resource.type === 'composite' && g.resource.id === CRM_SALES_RESOURCE,
+      g.resource.type === 'resource' && g.resource.id === CRM_SALES_RESOURCE,
   );
   if (sales?.actions.some((a) => a.action === 'sendWhatsApp')) return undefined;
   return sales
@@ -244,7 +207,7 @@ const mailGrants: GrantMigration = (original) => {
         g.resource.type === 'page' && g.resource.id === MAIL_WORKSPACE_PAGE,
     )
   )
-    grants.push(pageGrant(MAIL_WORKSPACE_PAGE));
+    grants.push(...pageGrants(MAIL_WORKSPACE_PAGE));
   return grants;
 };
 
@@ -295,18 +258,16 @@ export async function provisionCrm(
     migrate(`${page}-v1`, 'sales', (grants) =>
       grants.some((g) => g.resource.type === 'page' && g.resource.id === page)
         ? undefined
-        : [...grants, pageGrant(page)],
+        : [...grants, ...pageGrants(page)],
     );
 
   await runOnce('authz-root-v1', () => moveLegacyAdministrator(authz));
   await migrate('authz-resources-v1', 'sales', translateLegacyGrants);
-  await migrate('authz-composite-v1', 'all', compositeGrants);
   await migrate('authz-export-v1', 'sales', exportGrants);
   for (const page of [
     'crm-decisions',
     'crm-agents',
     'crm-reports',
-    'crm-agent-chat',
     'crm-whatsapp',
   ])
     await grantSalesPageOnce(page);
@@ -337,7 +298,7 @@ export async function provisionCrm(
 // `crm.activities`, the page `crm-activities` and the table `crmActivities`.
 // Returns undefined when nothing needed it.
 const TASK_RENAMES: Record<string, Record<string, string>> = {
-  composite: { 'crm.activities': 'crm.tasks' },
+  resource: { 'crm.activities': 'crm.tasks' },
   page: { 'crm-activities': 'crm-tasks' },
   collection: { crmActivities: 'crmTasks' },
 };
@@ -351,7 +312,7 @@ export function taskGrants(
 // `crm.accounts`, the page `crm-accounts` and the table `crmAccounts`.
 // Returns undefined when nothing needed it.
 const COMPANY_RENAMES: Record<string, Record<string, string>> = {
-  composite: { 'crm.accounts': 'crm.companies' },
+  resource: { 'crm.accounts': 'crm.companies' },
   page: { 'crm-accounts': 'crm-companies' },
   collection: { crmAccounts: 'crmCompanies' },
 };
@@ -396,30 +357,6 @@ export function withoutSkillGrants(
     const actions = grant.actions.filter((a) => a.action !== 'manageSkills');
     if (actions.length) result.push({ ...grant, actions });
   }
-  return changed ? result : undefined;
-}
-
-// Rewrites grants of the former type `resource` into `composite` grants:
-// `{ type: 'resource', records: 'allRecords' }` becomes
-// `{ type: 'composite', scopes: { records: 'allRecords' } }`, and a policy
-// carrying no scope is dropped. Returns undefined when nothing needed it.
-export function compositeGrants(
-  grants: readonly PermissionGrant[],
-): PermissionGrant[] | undefined {
-  let changed = false;
-  const result = grants.map((grant) => {
-    if (grant.resource.type !== 'resource') return grant;
-    changed = true;
-    return {
-      resource: { type: 'composite', id: grant.resource.id },
-      actions: grant.actions.map(({ action, policy }) => {
-        const { type: _type, ...scopes } = policy ?? {};
-        return Object.keys(scopes).length
-          ? { action, policy: { type: 'composite', scopes } }
-          : { action };
-      }),
-    };
-  });
   return changed ? result : undefined;
 }
 
@@ -504,7 +441,7 @@ export function translateLegacyGrants(
   }
   if (!legacy) return undefined;
   const result: PermissionGrant[] = [];
-  for (const page of crmPages) result.push(pageGrant(page.name));
+  for (const page of crmPages) result.push(...pageGrants(page.name));
   for (const entity of entities) {
     const target = scopes[entity];
     if (target && Object.keys(target).length)
@@ -519,6 +456,10 @@ export function translateLegacyGrants(
   return [...result, ...kept];
 }
 
+interface ResourceConditions extends AuthorizationConditions {
+  readonly checks: readonly { readonly decision: AuthorizationDecision }[];
+}
+
 export async function conditions(
   actor: Actor,
   entity: Entity,
@@ -531,22 +472,38 @@ export async function conditions(
     if (input) assertFields(input, result);
     return result;
   }
-  const decision = await actor.scope.authorize<DatabaseAuthorizationParams>({
-    // The collection as registered above; the authorizer resolves it on the
-    // connection it was created with, so no connection prefix.
-    resource: {
-      type: 'database.collection',
-      id: toText(definitions[entity].table),
-    },
-    action,
-    params: { fields: input ? { input: Object.keys(input) } : {} },
+  // The object's own action decides (`crm.leads` view, ...): the collection
+  // grants it stands for count only within it. Each has one slot, so one check.
+  const business = await actor.scope.authorize({
+    resource: { type: 'resource', id: entityResourceName(entity) },
+    action: actionOf.get(toText(action)) ?? toText(action),
   });
+  const bound =
+    business.effect === 'conditional' &&
+    business.conditions?.type === 'resource'
+      ? (business.conditions as ResourceConditions).checks[0]?.decision
+      : undefined;
+  // A set may also hold a grant on the table itself, limited to some fields.
+  const decision =
+    bound ??
+    (await actor.scope.authorize<DatabaseAuthorizationParams>({
+      // The collection as registered above; the authorizer resolves it on the
+      // connection it was created with, so no connection prefix.
+      resource: {
+        type: 'database.collection',
+        id: toText(definitions[entity].table),
+      },
+      action,
+      params: { fields: input ? { input: Object.keys(input) } : {} },
+    }));
   if (
     decision.effect !== 'conditional' ||
     decision.conditions?.type !== 'database'
   )
     throw new CrmError('forbidden', 403);
-  return decision.conditions as DatabaseAuthorizationConditions;
+  const access = decision.conditions as DatabaseAuthorizationConditions;
+  if (input) assertFields(input, access);
+  return access;
 }
 export async function capability(
   actor: Actor,
@@ -555,18 +512,16 @@ export async function capability(
 ): Promise<boolean> {
   return actor.capabilities
     ? actor.capabilities[`${toText(id)}.${toText(action)}`] === true
-    : actor.scope.can({ resource: { type: 'crm', id }, action });
+    : actor.scope.can({
+        resource: { type: 'resource', id: `crm.${toText(id)}` },
+        action,
+      });
 }
-// The crm resource uses grantBacked(). Expand approved composite actions
-// through the live registry, including custom sets and wildcard grants.
-// This directory lookup never authorizes the actual approval transition.
+// The sets that allow deciding approvals, wildcard grants included. This
+// directory lookup never authorizes the actual approval transition.
 export async function approvalCapabilitySets(
   authz: AppAuthorization,
 ): Promise<Set<string>> {
-  const grantsApproval = ({ resource, actions }: PermissionGrant) =>
-    resource.type === 'crm' &&
-    (resource.id === 'sales' || resource.id === '*') &&
-    actions.some((a) => a.action === 'approve');
   const sets = await authz.permissionSets.list();
   return new Set(
     sets
@@ -574,19 +529,10 @@ export async function approvalCapabilitySets(
         (set) =>
           authz.permissionSets.protection(set.key)?.unrestricted ||
           set.grants.some(
-            (grant) =>
-              grantsApproval(grant) ||
-              (grant.resource.type === 'composite' &&
-                grant.actions.some(
-                  (action) =>
-                    !authz.compositeResources.validateGrant({
-                      resource: grant.resource,
-                      ...action,
-                    }) &&
-                    authz.compositeResources
-                      .getAction(grant.resource.id, action.action)
-                      ?.grants.some(grantsApproval),
-                )),
+            ({ resource, actions }) =>
+              resource.type === 'resource' &&
+              (resource.id === CRM_SALES_RESOURCE || resource.id === '*') &&
+              actions.some((a) => a.action === 'approve'),
           ),
       )
       .map((set) => set.key),

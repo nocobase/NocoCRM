@@ -120,15 +120,15 @@ export const scanConditions = [
   {
     on: [
       'GET /api/agents/runRequests/{requestId}',
-      'GET /api/agents/runs/{runId}',
-      'GET /api/agents/runs/{runId}/brief',
-      'GET /api/agents/runs/{runId}/events',
+      'GET /api/me/agents/runs/{runId}',
+      'GET /api/me/agents/runs/{runId}/brief',
+      'GET /api/me/agents/runs/{runId}/events',
       'POST /api/agents/runRequests/{requestId}/confirm',
       'POST /api/agents/runRequests/{requestId}/reject',
       'POST /api/agents/runRequests/{requestId}/runAsMe',
       'POST /api/agents/runRequests/{requestId}/withdraw',
-      'POST /api/agents/runs/{runId}/cancel',
-      'POST /api/agents/runs/{runId}/retry',
+      'POST /api/me/agents/runs/{runId}/cancel',
+      'POST /api/me/agents/runs/{runId}/retry',
     ],
     reason:
       'A genuine run or pending execution request needs an execution subject and a configured agent. The seed leaves runs, requests, and workers idle.',
@@ -175,7 +175,6 @@ export const scanConditions = [
       'POST /api/agents/chatAgents',
       'POST /api/agents/checkConnection',
       'POST /api/agents/discoverModels',
-      'PUT /api/aiAgents/assistant/models',
     ],
     reason:
       'No enabled chat model, provider key, or reachable model endpoint is configured for the isolated server.',
@@ -247,11 +246,6 @@ export const scanConditions = [
     errors: [{ status: 503 }],
   },
   {
-    on: ['POST /api/config/restart'],
-    reason: 'The standalone test server has no restart orchestrator.',
-    errors: [{ status: 400, message: 'restart orchestrator' }],
-  },
-  {
     on: [
       'POST /api/mail/settings/submissions/{submissionId}/cancel',
       'POST /api/mail/settings/submissions/{submissionId}/retry',
@@ -267,7 +261,10 @@ export const scanConditions = [
     errors: [{ status: 404 }],
   },
   {
-    on: ['POST /api/mail/accounts/connect', 'POST /api/mail/authorizations'],
+    on: [
+      'POST /api/me/mail/accounts/connect',
+      'POST /api/me/mail/authorizations',
+    ],
     reason:
       'No IMAP credentials or OAuth provider is available to connect an account.',
     errors: [{ status: 500 }],
@@ -301,8 +298,8 @@ export const scanConditions = [
       'POST /api/mail/accounts/{accountId}/messages/{messageId}/move',
       'POST /api/mail/accounts/{accountId}/messages/{messageId}/resolveDraftConflict',
       'POST /api/mail/accounts/{accountId}/messages/{messageId}/retryContent',
-      'POST /api/mail/accounts/{accountId}/previewSyncFolders',
-      'POST /api/mail/accounts/{accountId}/sync',
+      'POST /api/me/mail/accounts/{accountId}/previewSyncFolders',
+      'POST /api/me/mail/accounts/{accountId}/sync',
     ],
     reason:
       'The mailbox is revoked and has no stored credentials. Message changes, original downloads, and synchronization require an active provider account.',

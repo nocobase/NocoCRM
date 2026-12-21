@@ -155,7 +155,9 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
         status === 'failed'
           ? {
               category: 'permanent',
-              code: 'QUALITY_FAILURE',
+              // The delivery log shows an error's code; the plugin replaces
+              // its message with a fixed one.
+              code: body,
               message: body,
             }
           : null,
