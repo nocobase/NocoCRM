@@ -7,6 +7,7 @@ import {
 import { DemoModeMenu } from '@nocobase/app-plugin-demo-mode/client/menu';
 
 import { AssistantHeaderButton } from './components/crm/assistant-header-button.js';
+import { useInboxHeaderBadge } from './components/crm/menu-badges.js';
 
 /**
  * The application's own buttons in the header, left of the account menu, beside those its plugins register. Each is
@@ -36,4 +37,5 @@ export const headerActions: readonly AppClientHeaderActionDefinition[] =
 export const headerActionOverrides: readonly AppClientHeaderActionOverride[] =
   defineHeaderActionOverrides([
     { name: 'agent', component: AssistantHeaderButton },
+    { name: 'inbox', badge: useInboxHeaderBadge },
   ]);
