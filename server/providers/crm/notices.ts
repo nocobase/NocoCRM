@@ -1,9 +1,10 @@
-import type { Row } from '@nocobase/db';
+import type { QueryAdapter, Row } from '@nocobase/db';
 import type { Actor } from './authorization.js';
 import { asEntity, toText } from './schema.js';
 import { crmNotificationEventOf } from './notification-templates.js';
 import type { CrmService } from './service.js';
 import { jsonValue } from './values.js';
+import { DEAL_APPROVAL_FLOW } from './approval-flow.js';
 
 // What the CRM knows about the in-app notifications it sent a reader, for the
 // inbox's detail (the template's InboxSource `notices`): each by its
@@ -56,10 +57,17 @@ export async function noticesOf(
     const target = (jsonValue(item.target) ?? {}) as Row;
     // A record's page, /<entity>/<id>, or /crm/<entity>/<id> as a notice
     // sent before 2026-10-19 names it.
-    const match = /^(?:\/crm)?\/([a-z]+)\/([^/?#]+)/.exec(toText(target.path));
-    if (!match || !CRM_ENTITIES.has(match[1] ?? '')) continue;
-    const entity = match[1] ?? '';
-    const recordId = match[2] ?? '';
+    // An approval's is /approval-records/<id>, /approvals/<id> before the
+    // Approvals plugin, whose own notices name its document instead.
+    const match = /^(?:\/crm)?\/([a-z-]+)\/([^/?#]+)/.exec(toText(target.path));
+    const planned = APPROVAL_NOTICES[toText(item.kind)];
+    const event = planned ?? crmNotificationEventOf(toText(item.kind)) ?? '';
+    const entity =
+      match?.[1] === 'approval-records' ? 'approvals' : (match?.[1] ?? '');
+    const recordId = planned
+      ? await requestOf(query, toText(item.sourceId))
+      : (match?.[2] ?? '');
+    if (!recordId || !CRM_ENTITIES.has(entity)) continue;
     const comment =
       item.sourceType === 'crm.comment'
         ? await commentOf(
@@ -74,7 +82,7 @@ export async function noticesOf(
       notificationId: toText(item.notificationId),
       source: 'crm',
       kind: 'info',
-      type: crmNotificationEventOf(toText(item.kind)) ?? '',
+      type: event,
       subject: { type: entity, id: recordId, label: null },
       decisionKey: null,
       data: {
@@ -87,7 +95,7 @@ export async function noticesOf(
             actor,
             entity,
             recordId,
-            crmNotificationEventOf(toText(item.kind)) ?? '',
+            event,
             toText(item.createdAt),
           )),
         at: toText(item.createdAt),
@@ -152,6 +160,28 @@ async function causedBy(
     .limit(1)
     .executeTakeFirst();
   return change?.actorId ? toText(change.actorId) : null;
+}
+
+// The Approvals plugin's notices, as the CRM's own said the same.
+const APPROVAL_NOTICES: Record<string, string> = {
+  'approvalFlows.todo': 'pending',
+  'approvalFlows.approved': 'approved',
+  'approvalFlows.rejected': 'rejected',
+};
+
+// The CRM's request a document of the plugin's runs, none for another flow's.
+async function requestOf(
+  query: QueryAdapter,
+  documentId: string,
+): Promise<string> {
+  const row = await query
+    .selectFrom('approvalFlowDocuments')
+    .select('refKey')
+    .where('id', '=', documentId)
+    .where('approvalKey', '=', DEAL_APPROVAL_FLOW)
+    .executeTakeFirst()
+    .catch(() => undefined);
+  return toText(row?.refKey ?? '');
 }
 
 const CRM_ENTITIES = new Set([

@@ -1,0 +1,22 @@
+{
+  "approval.name": "Phê duyệt cơ hội",
+  "approval.category": "Bán hàng",
+  "node.approver": "Người phê duyệt",
+  "field.approvalId": "ID phê duyệt",
+  "field.name": "Tiêu đề",
+  "field.opportunity": "Cơ hội",
+  "field.topic": "Loại",
+  "field.description": "Mô tả",
+  "field.approver": "Người phê duyệt",
+  "option.topic.discount": "Chiết khấu",
+  "option.topic.paymentTerms": "Điều khoản thanh toán",
+  "option.topic.contractTerms": "Điều khoản hợp đồng",
+  "option.topic.commitment": "Cam kết",
+  "option.topic.other": "Khác",
+  "hook.submitted.title": "Gửi yêu cầu trong CRM",
+  "hook.submitted.description": "Đánh dấu yêu cầu phê duyệt là đã gửi.",
+  "hook.decided.title": "Ghi quyết định vào CRM",
+  "hook.decided.description": "Đánh dấu yêu cầu là đã phê duyệt hoặc bị từ chối, kèm nhận xét.",
+  "hook.withdrawn.title": "Rút yêu cầu trong CRM",
+  "hook.withdrawn.description": "Trả yêu cầu phê duyệt về cho người yêu cầu."
+}

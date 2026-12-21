@@ -1,0 +1,7 @@
+{
+  "name": "approval.name",
+  "icon": "list-checks",
+  "category": "approval.category",
+  "title": "{{name}}",
+  "summary": ["opportunity", "topic"]
+}

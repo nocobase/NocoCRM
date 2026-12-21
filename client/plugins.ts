@@ -25,6 +25,7 @@ import notification from '@nocobase/app-plugin-notification/client';
 import scheduler from '@nocobase/app-plugin-scheduler/client';
 import file from '@nocobase/app-plugin-file/client';
 import mail from '@nocobase/app-plugin-mail/client';
+import approvals from '@nocobase/app-plugin-approvals/client';
 import agents from '@nocobase/app-plugin-agents/client';
 import foundation from '@nocobase/app-plugin-foundation/client';
 import demoMode from '@nocobase/app-plugin-demo-mode/client';
@@ -68,6 +69,9 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   config(),
   // The plugin's mail pages, its entry under the CRM's Communication group.
   mail({ routes: { mail: { parent: 'crm:crm-communication', order: -1 } } }),
+  // The approval center (/approvals) and System settings › Approvals. The flow is approvals/deal; the CRM raises its
+  // requests from a deal (server/providers/crm/approvals.ts).
+  approvals(),
   // The assistant (Sales Expert) is the plugin's panel, header button and /chat pages; the CRM adds its cards and
   // wording around them (components/crm/agent-chat/extensions.tsx) and its prompt and tools on the server
   // (server/providers/crm-agents/assistant.ts).

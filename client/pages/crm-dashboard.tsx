@@ -40,6 +40,7 @@ import {
   type Entity,
 } from '../components/crm/api.js';
 import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
+import { recordPath } from '../components/crm/record-route.js';
 
 // The six risk cards: which list page they open, the metric key that page
 // filters by, and the icon. The number itself comes from the same rule the
@@ -172,7 +173,7 @@ export default function DashboardPage(): ReactElement {
     ? text(`greeting.${part}`, { name: user.name })
     : text(`greetingAlone.${part}`);
   const openList = (entity: Entity, metric: string): void =>
-    void navigate(`/${toText(entity)}?metric=${metric}`);
+    void navigate(`${recordPath(entity)}?metric=${metric}`);
 
   // A section of the page, under a heading of its own, set apart from what
   // is above it as the latest conversations are from the ask box.

@@ -281,6 +281,13 @@ test('lists and previews for an administrator and refuses everyone else', async 
     'crm.approval-withdrawn',
     'crm.approval-approved',
     'crm.approval-rejected',
+    // The Approvals plugin's, which tells of a deal's approval.
+    'approvalFlows.todo',
+    'approvalFlows.cc',
+    'approvalFlows.approved',
+    'approvalFlows.rejected',
+    'approvalFlows.returned',
+    'approvalFlows.terminated',
   ]);
   expect(
     (await admin.fetch('/notifications/kinds/crm.task-starting')).status,

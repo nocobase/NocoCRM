@@ -1,0 +1,36 @@
+{
+  "fields": [
+    {
+      "name": "approvalId",
+      "type": "string"
+    },
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "opportunity",
+      "type": "string"
+    },
+    {
+      "name": "topic",
+      "type": "enum",
+      "values": [
+        "discount",
+        "paymentTerms",
+        "contractTerms",
+        "commitment",
+        "other"
+      ]
+    },
+    {
+      "name": "description",
+      "type": "text"
+    },
+    {
+      "name": "approver",
+      "type": "belongsTo",
+      "target": "users"
+    }
+  ]
+}

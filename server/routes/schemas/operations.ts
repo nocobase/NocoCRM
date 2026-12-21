@@ -358,4 +358,18 @@ export const ApprovalActionInput = z.strictObject({
   }),
 });
 
+export const ApprovalDocumentParams = z.object({
+  documentId: z
+    .string()
+    .regex(/^\d{1,20}$/)
+    .meta({
+      description: "The document's number in the approval center.",
+      example: '1',
+    }),
+});
+
+export const ApprovalDocumentRequest = z.object({
+  approvalId: z.string().meta({ description: "The CRM's approval." }),
+});
+
 export { OpportunityContact };

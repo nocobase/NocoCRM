@@ -25,6 +25,7 @@ import { CrmFrame } from './common.js';
 import { useColleaguesMail } from './colleagues-mail.js';
 import { useMailSetup, useRecordMessages } from './mail.js';
 import type { MailTarget } from '../../../server/providers/crm/mail-target.js';
+import { recordPath } from './record-route.js';
 
 // A record page laid out as the lead's: no header, the record's heading in a
 // band over its particulars on the left and the tabs in the same band over
@@ -341,7 +342,7 @@ function DetailBack({ entity }: { entity: Entity }): ReactElement {
                 location.key === 'default'
                   ? null
                   : stepsToPageBefore(location.pathname);
-              if (steps === null) void navigate(`/${toText(entity)}`);
+              if (steps === null) void navigate(recordPath(entity));
               else void navigate(steps);
             }}
           />

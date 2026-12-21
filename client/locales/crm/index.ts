@@ -41,6 +41,10 @@ const wording = {
   workspace: ['Sales workspace', '销售工作台'],
   dashboard: ['Overview', '工作台'],
   // The overview's heading, by the time of day in the CRM's time zone.
+  approvalCenter: {
+    openRequest: ['Open request', '查看申请'],
+    chosenApprover: ['Approver chosen on the request', '申请中指定的审批人'],
+  },
   greeting: {
     morning: ['Morning, {{name}}', '早上好，{{name}}'],
     afternoon: ['Afternoon, {{name}}', '下午好，{{name}}'],
@@ -2011,8 +2015,8 @@ const wording = {
     heading: ['In-app notifications', '站内通知'],
     notifyApprovals: ['Approval notifications', '审批通知'],
     notifyApprovalsHint: [
-      'To the approver when a request is submitted or withdrawn, and to the applicant when it is approved or rejected.',
-      '申请提交或撤回时通知审批人，通过或驳回时通知申请人。',
+      'To the approver when a request is withdrawn. New requests and decisions are notified by the approval center itself.',
+      '申请撤回时通知审批人。新的申请和审批结果由审批中心通知。',
     ],
     notifyRecordChanges: ['Record change notifications', '记录变更通知'],
     notifyRecordChangesHint: [
@@ -3449,6 +3453,10 @@ const wording = {
     convertedReadOnly: [
       'Converted leads are read-only.',
       '已转化线索为只读状态。',
+    ],
+    approvalsClosed: [
+      'Approvals are not open yet. Ask an administrator to enable the flow in System settings › Approvals.',
+      '审批流程还没启用，请联系管理员在“系统设置 › 审批”中启用。',
     ],
     approvalLocked: [
       'This approval cannot be changed in its current state.',

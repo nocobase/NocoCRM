@@ -47,6 +47,16 @@ const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinitio
       routeId: INBOX_ROUTE_ID,
       componentLoader: () => import('./pages/inbox.js'),
     },
+    // The approval center, whose own layout leaves /approvals blank.
+    {
+      routeId: '@nocobase/app-plugin-approvals:approvals',
+      componentLoader: () => import('./pages/approval-center.js'),
+    },
+    // An approval's address from before /approvals became the plugin's center leads to the CRM's request.
+    {
+      routeId: '@nocobase/app-plugin-approvals:approvals-document',
+      componentLoader: () => import('./pages/approval-document.js'),
+    },
     ...agentPages.map(([name, route]) => ({
       routeId: `@nocobase/app-plugin-agents:${name}`,
       componentLoader: crmStyled(route.componentLoader),

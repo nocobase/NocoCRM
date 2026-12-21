@@ -1,0 +1,22 @@
+{
+  "approval.name": "Deal approval",
+  "approval.category": "Sales",
+  "node.approver": "Approver",
+  "field.approvalId": "Approval ID",
+  "field.name": "Title",
+  "field.opportunity": "Opportunity",
+  "field.topic": "Type",
+  "field.description": "Description",
+  "field.approver": "Approver",
+  "option.topic.discount": "Discount",
+  "option.topic.paymentTerms": "Payment terms",
+  "option.topic.contractTerms": "Contract terms",
+  "option.topic.commitment": "Commitment",
+  "option.topic.other": "Other",
+  "hook.submitted.title": "Submit the request in the CRM",
+  "hook.submitted.description": "Marks the deal's approval request as submitted.",
+  "hook.decided.title": "Record the decision in the CRM",
+  "hook.decided.description": "Marks the deal's approval request as approved or rejected, with the comment.",
+  "hook.withdrawn.title": "Withdraw the request in the CRM",
+  "hook.withdrawn.description": "Returns the deal's approval request to its applicant."
+}

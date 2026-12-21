@@ -109,6 +109,7 @@ import {
   CompanyCard,
   LeadCard,
 } from '../components/crm/related-records.js';
+import { recordPath } from '../components/crm/record-route.js';
 
 const RecordWhatsAppPanel = deferred(
   async () =>
@@ -892,7 +893,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
                 // Leave first: refreshing while still on the page refetches
                 // the record that no longer exists.
                 if (drawer?.inDrawer) drawer.close();
-                else void navigate(`/${toText(entity)}`);
+                else void navigate(recordPath(entity));
                 void refresh();
               } catch (e) {
                 setError(e);
@@ -920,7 +921,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
               form.entity !== entity
             ) {
               if (drawer) drawer.open(form.entity, toText(r.id));
-              else void navigate(`/${toText(form.entity)}/${toText(r.id)}`);
+              else void navigate(recordPath(form.entity, toText(r.id)));
             }
           }}
           andThen={

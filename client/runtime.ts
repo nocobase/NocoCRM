@@ -18,7 +18,12 @@ import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
  * models people talk to. The plugin has no option to turn a page off, hence the runtime's exclusion; its API and data
  * stay as they are, and taking the id out of this list brings the page back.
  */
-const excludedRouteIds = ['@nocobase/app-plugin-agents:runtimes'];
+const excludedRouteIds = [
+  '@nocobase/app-plugin-agents:runtimes',
+  // An approval is raised from its deal, which the center's own form would not know (server/providers/crm/approvals.ts).
+  '@nocobase/app-plugin-approvals:approvals-new',
+  '@nocobase/app-plugin-approvals:approvals-new-form',
+];
 
 const appRuntime = defineAppRuntime({
   packageName: 'crm',

@@ -1,0 +1,372 @@
+import { randomUUID } from 'node:crypto';
+import {
+  approvalFunctionsToken,
+  defineApprovalFunction,
+} from '@nocobase/app-plugin-approvals/server';
+import {
+  approvalDefinitionsServiceToken,
+  approvalDocumentsToken,
+  approvalEngineToken,
+} from '@nocobase/app-plugin-approvals/server/tokens';
+import { userScopeServiceToken } from '@nocobase/app-plugin-users/server/tokens';
+import type { QueryAdapter } from '@nocobase/db';
+import type { ServiceContainer } from '@nocobase/service-provider';
+import { z } from 'zod';
+
+import {
+  CHOSEN_APPROVER,
+  chosenApproverParams,
+} from '../../approvals-extension.js';
+import { crmActor, type Actor } from './authorization.js';
+import { CrmError, toText, type CrmRecord } from './schema.js';
+import type { CrmService } from './service.js';
+
+// The Approvals plugin runs a deal's approval (the flow `approvals/deal`):
+// who has to decide, the approval center, its messages. The CRM keeps the
+// request itself (crmApprovals: its deal, files, comments, AI review), whose
+// state follows the plugin's document through the flow's hooks, which call
+// `crm.dealApprovalMoved` inside the plugin's transaction, so both move or
+// neither does. A document names its request by `refKey`.
+export const DEAL_APPROVAL_FLOW = 'deal';
+
+export type ApprovalMove = 'submit' | 'withdraw' | 'approve' | 'reject';
+
+export interface ApprovalFlow {
+  // Hands the plugin the requests waiting without a document of its own,
+  // those submitted before it ran approvals and the demo's, while the flow
+  // is open, so its center lists them too.
+  adopt(): Promise<void>;
+  // At start: opens a flow nobody has opened or closed yet, so a new
+  // installation and one upgraded from before the plugin take approvals
+  // without a step of their own, then adopts. One an administrator closed
+  // stays closed.
+  begin(): Promise<void>;
+  // Opens the flow for a demo dataset, which no administrator would, and
+  // hands over its waiting requests.
+  openForDemo(): Promise<void>;
+  // Refuses while the flow takes no requests: an administrator opens it on
+  // System settings › Approvals. Read through the caller's query, so it may
+  // be asked inside a transaction.
+  requireOpen(query: QueryAdapter): Promise<void>;
+  // Whether the plugin holds the request, submitted and undecided. One
+  // submitted before the plugin ran approvals has no document, and is
+  // decided by the CRM alone.
+  holds(id: string, query: QueryAdapter): Promise<boolean>;
+  submit(actor: Actor, record: CrmRecord, opportunity: string): Promise<void>;
+  withdraw(actor: Actor, id: string): Promise<void>;
+  decide(
+    actor: Actor,
+    id: string,
+    action: 'approve' | 'reject',
+    comment: string,
+  ): Promise<void>;
+}
+
+const OPEN = ['running', 'returned'];
+
+// The request a document of the plugin's stands for. The plugin keeps
+// `refKey` to itself unless it is a plain number, and the request's id is
+// not worth a field on its page, so the CRM answers for its own readers.
+export async function requestOfDocument(
+  query: QueryAdapter,
+  documentId: string,
+): Promise<string | undefined> {
+  const row = await query
+    .selectFrom('approvalFlowDocuments')
+    .select('refKey')
+    .where('approvalKey', '=', DEAL_APPROVAL_FLOW)
+    .where('id', '=', documentId)
+    .executeTakeFirst();
+  return row?.refKey ? toText(row.refKey) : undefined;
+}
+
+async function openDocument(
+  query: QueryAdapter,
+  id: string,
+): Promise<string | undefined> {
+  const row = await query
+    .selectFrom('approvalFlowDocuments')
+    .select('id')
+    .where('approvalKey', '=', DEAL_APPROVAL_FLOW)
+    .where('refKey', '=', id)
+    .where('status', 'in', OPEN)
+    .executeTakeFirst();
+  return row ? toText(row.id) : undefined;
+}
+
+// The plugin's refusals in the CRM's terms; the CRM's own, thrown in a hook,
+// arrive wrapped and count as a refusal of the state.
+function refusal(error: unknown): unknown {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? toText(error.code)
+      : '';
+  if (code === 'APPROVAL_DISABLED') return new CrmError('approvalsClosed', 409);
+  if (['NOT_PARTICIPANT', 'NOT_ASSIGNEE', 'FORBIDDEN'].includes(code))
+    return new CrmError('forbidden', 403);
+  if (code === 'NO_ASSIGNEE') return new CrmError('invalidApprover');
+  if (
+    [
+      'DOCUMENT_CHANGED',
+      'TASK_CLOSED',
+      'INVALID_DOCUMENT_STATE',
+      'ACTION_NOT_ALLOWED',
+    ].includes(code)
+  )
+    return new CrmError('approvalLocked', 409);
+  return error;
+}
+
+const refused = async (work: Promise<unknown>): Promise<void> => {
+  await work.catch((error: unknown) => {
+    throw refusal(error);
+  });
+};
+
+export function createApprovalFlow(
+  service: CrmService,
+  container: ServiceContainer,
+): ApprovalFlow {
+  const viewer = (actor: Actor) => ({
+    id: actor.id,
+    authorization: actor.scope,
+    locale: actor.locale,
+  });
+  const documentOf = async (id: string): Promise<string> => {
+    const document = await openDocument(service.database.query(), id);
+    if (!document) throw new CrmError('approvalLocked', 409);
+    return document;
+  };
+  const isOpen = async (query: QueryAdapter): Promise<boolean> => {
+    const row = await query
+      .selectFrom('approvalFlowSettings')
+      .select('enabled')
+      .where('key', '=', DEAL_APPROVAL_FLOW)
+      .executeTakeFirst();
+    return Boolean(row?.enabled) && row?.enabled !== '0';
+  };
+  // Whether those waiting from before were handed over since the start.
+  let adopted = false;
+  const flow: ApprovalFlow = {
+    async adopt() {
+      const query = service.database.query();
+      if (!(await isOpen(query))) return;
+      adopted = true;
+      const waiting = await query
+        .selectFrom('crmApprovals')
+        .selectAll()
+        .where('status', '=', 'pending')
+        .orderBy('submittedAt', 'asc')
+        .execute();
+      for (const row of waiting) {
+        const record = row as CrmRecord;
+        const id = toText(record.id);
+        if (await flow.holds(id, query)) continue;
+        const deal = await query
+          .selectFrom('crmOpportunities')
+          .select('name')
+          .where('id', '=', toText(record.opportunityId))
+          .executeTakeFirst();
+        const applicant = crmActor(service.authz, { id: record.ownerId });
+        try {
+          await service.approvalAsking(id, applicant, () =>
+            flow.submit(applicant, record, toText(deal?.name ?? '')),
+          );
+        } catch (error) {
+          // It is decided in the CRM alone, as before (an approver who has
+          // left, say).
+          service.warnApproval?.(id, 'adopt', error);
+        }
+      }
+    },
+    async begin() {
+      const query = service.database.query();
+      const settings = await query
+        .selectFrom('approvalFlowSettings')
+        .select(['enabled', 'revision'])
+        .where('key', '=', DEAL_APPROVAL_FLOW)
+        .executeTakeFirst();
+      const activated = await query
+        .selectFrom('approvalFlowVersions')
+        .select('id')
+        .where('key', '=', DEAL_APPROVAL_FLOW)
+        .where('state', '=', 'ready')
+        .executeTakeFirst();
+      if (settings && !Number(settings.revision) && !activated)
+        await flow.openForDemo();
+      else await flow.adopt();
+    },
+    async openForDemo() {
+      const query = service.database.query();
+      if (!(await isOpen(query))) {
+        const version = await query
+          .selectFrom('approvalFlowVersions')
+          .select('id')
+          .where('key', '=', DEAL_APPROVAL_FLOW)
+          .orderBy('no', 'desc')
+          .executeTakeFirst();
+        // No version: the startup import is off (approvals.import).
+        if (!version) return;
+        await container
+          .resolve(approvalDefinitionsServiceToken)
+          .activate(DEAL_APPROVAL_FLOW, toText(version.id));
+      }
+      await flow.adopt();
+    },
+    async requireOpen(query) {
+      if (!(await isOpen(query))) throw new CrmError('approvalsClosed', 409);
+    },
+    async holds(id, query) {
+      return (await openDocument(query, id)) !== undefined;
+    },
+    async submit(actor, record, opportunity) {
+      const id = toText(record.id);
+      await refused(
+        container.resolve(approvalEngineToken).start({
+          key: DEAL_APPROVAL_FLOW,
+          actor: viewer(actor),
+          // One submission of the request as it stands, however often sent.
+          requestId: `crm-${id}-${toText(record.lifecycleVersion ?? record.updatedAt)}`,
+          submit: true,
+          refKey: id,
+          values: {
+            approvalId: id,
+            name: record.name,
+            opportunity,
+            topic: record.topic,
+            ...(record.description ? { description: record.description } : {}),
+            approver: { id: toText(record.approverId) },
+          },
+        }),
+      );
+      // The flow was opened after the application started.
+      if (!adopted)
+        void flow
+          .adopt()
+          .catch((error: unknown) =>
+            service.warnApproval?.(id, 'adopt', error),
+          );
+    },
+    async withdraw(actor, id) {
+      await refused(
+        container.resolve(approvalEngineToken).withdraw({
+          documentId: await documentOf(id),
+          actor: viewer(actor),
+          requestId: randomUUID(),
+        }),
+      );
+    },
+    async decide(actor, id, action, comment) {
+      const documents = container.resolve(approvalDocumentsToken);
+      const document = await documents
+        .document(await documentOf(id), viewer(actor))
+        .catch((error: unknown) => {
+          throw refusal(error);
+        });
+      const task = document.myTasks.find((item) => item.status === 'pending');
+      if (!task) throw new CrmError('forbidden', 403);
+      await refused(
+        documents.act(task.id, action, viewer(actor), {
+          requestId: randomUUID(),
+          ...(document.run ? { revision: document.run.revision } : {}),
+          ...(comment ? { comment } : {}),
+        }),
+      );
+    },
+  };
+  return flow;
+}
+
+// Deletes what the plugin keeps of the requests, with the requests: a demo
+// dataset's removal. All of the flow's when none are named.
+export async function removeApprovalDocuments(
+  query: QueryAdapter,
+  ids?: readonly string[],
+): Promise<void> {
+  let selection = query
+    .selectFrom('approvalFlowDocuments')
+    .select('id')
+    .where('approvalKey', '=', DEAL_APPROVAL_FLOW);
+  if (ids) {
+    if (!ids.length) return;
+    selection = selection.where('refKey', 'in', [...ids]);
+  }
+  const documents = (await selection.execute()).map((row) => row.id);
+  if (!documents.length) return;
+  const runs = (
+    await query
+      .selectFrom('approvalFlowRuns')
+      .select(['id', 'documentId'])
+      .where('documentId', 'in', documents)
+      .execute()
+  ).map((row) => row.id);
+  if (runs.length)
+    for (const table of [
+      'approvalFlowRequests',
+      'approvalFlowEvents',
+      'approvalFlowTasks',
+      'approvalFlowNodeRuns',
+    ])
+      await query.deleteFrom(table).where('runId', 'in', runs).execute();
+  await query
+    .deleteFrom('approvalFlowRuns')
+    .where('documentId', 'in', documents)
+    .execute();
+  await query
+    .deleteFrom('approvalFlowDocuments')
+    .where('id', 'in', documents)
+    .execute();
+}
+
+// What the flow needs of the application: who `crm-chosen-approver` names,
+// and the function its hooks move the CRM's request with.
+export function registerApprovalFlow(
+  service: CrmService,
+  container: ServiceContainer,
+): () => void {
+  const release = container.resolve(userScopeServiceToken).register({
+    key: CHOSEN_APPROVER,
+    title: 'Approver chosen on the request',
+    titleI18nKey: 'crm.approvalCenter.chosenApprover',
+    titleI18nNs: 'crm',
+    params: chosenApproverParams,
+    needs: ({ field }) => ({ variables: [`values.${field}`] }),
+    resolve: ({ field }, { variables }) => {
+      const values = variables?.values as Record<string, unknown> | undefined;
+      const chosen = values?.[field];
+      const id =
+        chosen && typeof chosen === 'object' && 'id' in chosen
+          ? chosen.id
+          : chosen;
+      return Promise.resolve(
+        typeof id === 'string' || typeof id === 'number' ? [String(id)] : [],
+      );
+    },
+  });
+  container.resolve(approvalFunctionsToken).register(
+    defineApprovalFunction({
+      name: 'crm.dealApprovalMoved',
+      title: 'Move the deal approval in the CRM',
+      readOnly: false,
+      args: z.strictObject({
+        id: z.string().min(1),
+        action: z.enum(['submit', 'withdraw', 'approve', 'reject']),
+        comment: z.string().nullable(),
+      }),
+      result: z.null(),
+      run: async (context, { id, action, comment }) => {
+        await service.approvalMoved(
+          'system' in context.actor ? undefined : context.actor.id,
+          id,
+          action,
+          comment ?? '',
+          context.transaction,
+          (work) => context.afterCommit(work),
+        );
+        return null;
+      },
+    }),
+  );
+  service.approvalFlow = createApprovalFlow(service, container);
+  return release;
+}

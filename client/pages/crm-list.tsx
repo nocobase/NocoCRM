@@ -97,6 +97,7 @@ import { ClaimButton } from '../components/crm/lead-pool.js';
 import { canClaim, inPool } from '../components/crm/lead-pool-rules.js';
 import { TaskCalendar } from '../components/crm/task-calendar.js';
 import { RecordBoard } from '../components/crm/record-board.js';
+import { recordPath, entityAt } from '../components/crm/record-route.js';
 
 // The list renders these editors only when a person opens one.
 const OpportunityCaptureDialog = lazy(async () => ({
@@ -196,7 +197,9 @@ export default function CrmListPage(): ReactElement {
   // The path's first segment: on the way to a record page this component
   // can render once more with the new location, and the last segment would
   // then be an id.
-  const entity = location.pathname.split('/').filter(Boolean)[0] as Entity;
+  const entity = entityAt(
+    location.pathname.split('/').filter(Boolean)[0],
+  ) as Entity;
   return (
     // Its filters live in the address (?search=, ?status=, ?ownerId=…), so
     // a link, a reload or Back opens the list as it was left.
@@ -1088,7 +1091,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                       <TableRow
                         className='cursor-pointer border-border'
                         onClick={openOnRowClick(
-                          `/${entity}/${toText(record.id)}`,
+                          recordPath(entity, toText(record.id)),
                           (path) => void navigate(path),
                         )}
                       >

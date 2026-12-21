@@ -20,6 +20,7 @@ import {
   useWording,
   type DecisionItem,
 } from './inbox-decisions-data.js';
+import { recordPath } from './record-route.js';
 
 // The record's pane, from the detail pages, loaded with the first
 // suggestion shown so the inbox's own code stays small.
@@ -246,7 +247,9 @@ export function RecordPaneFrame({
                   className='-mr-1.5'
                   nativeButton={false}
                   render={
-                    <Link to={`/${entity}/${recordId}/history${search}`} />
+                    <Link
+                      to={`${recordPath(entity, recordId, 'history')}${search}`}
+                    />
                   }
                 />
               }

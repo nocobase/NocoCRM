@@ -84,6 +84,7 @@ import { createLifecycleRuntime } from '../lifecycles.js';
 import { LONG_TEXT_LIMIT } from './limits.js';
 import { CrmComments } from './comments.js';
 import { CrmApprovals } from './approvals.js';
+import type { ApprovalFlow } from './approval-flow.js';
 import {
   recordHistory,
   recordSave,
@@ -670,6 +671,17 @@ export class CrmService {
   }
   checkApprover(...args: Parameters<CrmApprovals['checkApprover']>) {
     return this.approvals.checkApprover(...args);
+  }
+  // The Approvals plugin running the approvals (approval-flow.ts), set at
+  // boot; without it a request moves in the CRM alone.
+  approvalFlow?: ApprovalFlow;
+  // Told of a step that failed once the change it was part of had committed.
+  warnApproval?: (id: string, action: string, error: unknown) => void;
+  approvalAsking<T>(id: string, actor: Actor, work: () => Promise<T>) {
+    return this.approvals.asking(id, actor, work);
+  }
+  approvalMoved(...args: Parameters<CrmApprovals['approvalMoved']>) {
+    return this.approvals.approvalMoved(...args);
   }
   approvalAction(...args: Parameters<CrmApprovals['approvalAction']>) {
     return this.approvals.approvalAction(...args);

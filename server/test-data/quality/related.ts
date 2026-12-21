@@ -7,6 +7,7 @@ import {
   type Fixture,
 } from './fixtures.js';
 import type { QualityState } from './seed.js';
+import { recordPath } from '../../providers/crm/record-path.js';
 
 export interface Related {
   table: string;
@@ -140,7 +141,7 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
       sourceReferenceId: approval,
       ...dates,
     });
-    const target = { type: 'route', path: '/approvals/' + approval };
+    const target = { type: 'route', path: recordPath('approvals', approval) };
     const body = label(key);
     const deliveryId = add('notificationDeliveries', key, {
       notificationId,

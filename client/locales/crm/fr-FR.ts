@@ -35,6 +35,10 @@ export const crmFrFR: CrmWording = {
   opportunityName: 'Opportunité {{name}}',
   workspace: 'Espace commercial',
   dashboard: 'Accueil',
+  approvalCenter: {
+    openRequest: 'Ouvrir la demande',
+    chosenApprover: 'Approbateur choisi dans la demande',
+  },
   greeting: {
     morning: 'Bonjour, {{name}}',
     afternoon: 'Bon après-midi, {{name}}',
@@ -1305,7 +1309,7 @@ export const crmFrFR: CrmWording = {
     heading: "Notifications dans l'application",
     notifyApprovals: "Notifications d'approbation",
     notifyApprovalsHint:
-      "À l'approbateur lorsqu'une demande est soumise ou retirée, et au demandeur lorsqu'elle est approuvée ou refusée.",
+      'À l’approbateur lorsqu’une demande est retirée. Le centre d’approbation notifie lui-même les nouvelles demandes et les décisions.',
     notifyRecordChanges: 'Notifications de modification de fiche',
     notifyRecordChangesHint:
       "Au nouveau responsable lorsqu'une fiche change de mains, aux participants d'une tâche lorsqu'ils sont invités ou retirés ou que la tâche est replanifiée ou annulée, et aux personnes qui vendent à une entreprise lorsque l'IA trouve des actualités à son sujet.",
@@ -2851,6 +2855,8 @@ export const crmFrFR: CrmWording = {
     notFound: "La fiche n'est pas disponible ou vous n'y avez pas accès.",
     invalidOwner: 'Choisissez un commercial actif comme responsable.',
     convertedReadOnly: 'Les prospects convertis sont en lecture seule.',
+    approvalsClosed:
+      'Les approbations ne sont pas encore ouvertes. Demandez à un administrateur d’activer le circuit dans Paramètres système › Approbations.',
     approvalLocked:
       'Cette approbation ne peut pas être modifiée dans son état actuel.',
     relatedRecords:

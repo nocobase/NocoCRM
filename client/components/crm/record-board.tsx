@@ -25,6 +25,7 @@ import { CrmListFeedback, ListFeedbackActions } from './list-feedback.js';
 import { listStateShowsData, queryListState } from './list-state.js';
 import { AutoLoadMore } from './auto-load.js';
 import { inPool } from './lead-pool-rules.js';
+import { recordPath } from './record-route.js';
 
 // One board column, paging its own status through the list endpoint so the
 // board never loads every record. The header count is the server's total for
@@ -252,7 +253,7 @@ export function RecordBoard({
               )} ${toText(canDrag(record) ? 'active:cursor-grabbing' : '')}`}
               data-board-card=''
               onClick={openOnRowClick(
-                `/${entity}/${toText(record.id)}`,
+                recordPath(entity, toText(record.id)),
                 (path) => void navigate(path),
               )}
 

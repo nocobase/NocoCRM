@@ -35,6 +35,10 @@ export const crmJaJP: CrmWording = {
   opportunityName: '{{name}}の商談',
   workspace: '営業ワークスペース',
   dashboard: 'ホーム',
+  approvalCenter: {
+    openRequest: '申請を開く',
+    chosenApprover: '申請で指定された承認者',
+  },
   greeting: {
     morning: 'おはようございます、{{name}}さん',
     afternoon: 'こんにちは、{{name}}さん',
@@ -1287,7 +1291,7 @@ export const crmJaJP: CrmWording = {
     heading: 'アプリ内通知',
     notifyApprovals: '承認の通知',
     notifyApprovalsHint:
-      '申請が提出または取り下げられたときは承認者に、承認または却下されたときは申請者に通知します。',
+      '申請が取り下げられたときに承認者に通知します。新しい申請と承認結果は承認センターが通知します。',
     notifyRecordChanges: 'レコード変更の通知',
     notifyRecordChangesHint:
       'レコードの担当者が変わったときは新しい担当者に、タスクの参加者が招待・削除されたときやタスクの日程変更・キャンセル時には参加者に、AI が会社のニュースを見つけたときはその会社を担当する営業に通知します。',
@@ -2796,6 +2800,8 @@ export const crmJaJP: CrmWording = {
     notFound: 'このレコードは利用できないか、アクセス権がありません。',
     invalidOwner: '担当者には有効な営業ユーザーを選択してください。',
     convertedReadOnly: 'コンバート済みのリードは読み取り専用です。',
+    approvalsClosed:
+      '承認フローはまだ有効になっていません。管理者に「システム設定 › 承認」で有効にするよう依頼してください。',
     approvalLocked: '現在のステータスでは、この承認は変更できません。',
     relatedRecords:
       '関連レコードがあるため変更できません。先に関連付けを解除してください。',

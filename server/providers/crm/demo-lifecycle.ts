@@ -17,6 +17,7 @@ import {
 } from './demo.js';
 import { DEMO_MAIL_ROW, setDemoMailLanguage } from './demo-mail.js';
 import { removeDemoMailboxes } from './demo-mail-cleanup.js';
+import { removeApprovalDocuments } from './approval-flow.js';
 import { whatsappToken } from './whatsapp/service.js';
 
 const DEMO_BATCH_SIZE = 200;
@@ -162,6 +163,7 @@ export async function clearDemoBusiness(app: Application): Promise<void> {
     }
   }
   await crm.database.transaction(async ({ query: q }) => {
+    if (crm.approvalFlow) await removeApprovalDocuments(q);
     for (const table of [
       'crmPlanRows',
       'crmPlans',

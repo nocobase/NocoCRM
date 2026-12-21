@@ -1,0 +1,22 @@
+{
+  "approval.name": "Согласование сделки",
+  "approval.category": "Продажи",
+  "node.approver": "Согласующий",
+  "field.approvalId": "ID согласования",
+  "field.name": "Название",
+  "field.opportunity": "Сделка",
+  "field.topic": "Тип",
+  "field.description": "Описание",
+  "field.approver": "Согласующий",
+  "option.topic.discount": "Скидка",
+  "option.topic.paymentTerms": "Условия оплаты",
+  "option.topic.contractTerms": "Условия договора",
+  "option.topic.commitment": "Обязательство",
+  "option.topic.other": "Другое",
+  "hook.submitted.title": "Отправить запрос в CRM",
+  "hook.submitted.description": "Отмечает запрос на согласование как отправленный.",
+  "hook.decided.title": "Записать решение в CRM",
+  "hook.decided.description": "Отмечает запрос как одобренный или отклонённый, с комментарием.",
+  "hook.withdrawn.title": "Отозвать запрос в CRM",
+  "hook.withdrawn.description": "Возвращает запрос на согласование заявителю."
+}

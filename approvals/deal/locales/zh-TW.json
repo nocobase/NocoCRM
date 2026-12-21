@@ -1,0 +1,22 @@
+{
+  "approval.name": "商機審批",
+  "approval.category": "銷售",
+  "node.approver": "審批人",
+  "field.approvalId": "審批編號",
+  "field.name": "標題",
+  "field.opportunity": "商機",
+  "field.topic": "類型",
+  "field.description": "說明",
+  "field.approver": "審批人",
+  "option.topic.discount": "折扣",
+  "option.topic.paymentTerms": "付款條件",
+  "option.topic.contractTerms": "合約條款",
+  "option.topic.commitment": "特殊承諾",
+  "option.topic.other": "其他",
+  "hook.submitted.title": "在 CRM 中提交申請",
+  "hook.submitted.description": "把商機的審批申請標記為已提交。",
+  "hook.decided.title": "在 CRM 中記錄結果",
+  "hook.decided.description": "把商機的審批申請標記為已通過或已駁回，並記錄意見。",
+  "hook.withdrawn.title": "在 CRM 中撤回申請",
+  "hook.withdrawn.description": "把商機的審批申請退回給申請人。"
+}

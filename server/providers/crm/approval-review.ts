@@ -471,7 +471,16 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
     const text = toText(comment ?? '')
       .trim()
       .slice(0, LONG_TEXT_LIMIT);
-    return this.service.mutate(actor, async (prepared, query: QueryAdapter) => {
+    const waiting = async (person: Actor, query: QueryAdapter) => {
+      const approval = await this.service.get(
+        person,
+        'approvals',
+        approvalId,
+        query,
+      );
+      // The approver's review alone.
+      if (approval.approverId !== person.id)
+        throw new CrmError('forbidden', 403);
       const row = await query
         .selectFrom('crmHistory')
         .selectAll()
@@ -484,28 +493,43 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
       const entry = readEntry<ApprovalReview>(row);
       if (entry.status !== 'pending')
         throw new CrmError('evaluationDecided', 409);
-      const approval = await this.service.get(
-        prepared,
-        'approvals',
-        approvalId,
-        query,
+      return entry;
+    };
+    // What the card says once decided, written over what the approval's own
+    // move left on it (a review still waiting is retired with it).
+    const settle = async (
+      query: QueryAdapter,
+      entry: EvaluationEntry<ApprovalReview>,
+      status: 'accepted' | 'dismissed',
+    ) => {
+      const ai = {
+        ...entry.ai,
+        decidedById: actor.id,
+        decidedAt: new Date().toISOString(),
+        ...(decision === 'dismiss' ? {} : { decision, comment: text }),
+      };
+      await query
+        .updateTable('crmHistory')
+        .set({ aiStatus: status, ai: JSON.stringify(ai) })
+        .where('id', '=', entryId)
+        .execute();
+      return { ...entry, status, ai };
+    };
+    if (decision === 'dismiss')
+      return this.service.mutate(actor, async (prepared, query) =>
+        settle(query, await waiting(prepared, query), 'dismissed'),
       );
-      // The approver's review alone.
-      if (approval.approverId !== prepared.id)
-        throw new CrmError('forbidden', 403);
-      if (decision === 'dismiss') {
-        const ai = {
-          ...entry.ai,
-          decidedById: prepared.id,
-          decidedAt: new Date().toISOString(),
-        };
-        await query
-          .updateTable('crmHistory')
-          .set({ aiStatus: 'dismissed', ai: JSON.stringify(ai) })
-          .where('id', '=', entryId)
-          .execute();
-        return { ...entry, status: 'dismissed' as const, ai };
-      }
+    // The Approvals plugin decides in a transaction of its own
+    // (CrmApprovals.approvalAction), so the card is marked after it.
+    if (this.service.approvalFlow) {
+      const entry = await waiting(actor, this.service.database.query());
+      await this.service.approvalAction(actor, approvalId, decision, text);
+      return this.service.mutate(actor, (_prepared, query) =>
+        settle(query, entry, 'accepted'),
+      );
+    }
+    return this.service.mutate(actor, async (prepared, query) => {
+      const entry = await waiting(prepared, query);
       await this.service.approvalAction(
         prepared,
         approvalId,
@@ -513,19 +537,7 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
         text,
         query,
       );
-      const ai = {
-        ...entry.ai,
-        decidedById: prepared.id,
-        decidedAt: new Date().toISOString(),
-        decision,
-        comment: text,
-      };
-      await query
-        .updateTable('crmHistory')
-        .set({ aiStatus: 'accepted', ai: JSON.stringify(ai) })
-        .where('id', '=', entryId)
-        .execute();
-      return { ...entry, status: 'accepted' as const, ai };
+      return settle(query, entry, 'accepted');
     });
   }
 }

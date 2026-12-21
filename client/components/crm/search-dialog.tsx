@@ -36,6 +36,7 @@ import {
 import { ENTITY_ICONS } from './entity-icons.js';
 import { useDebounced } from './record-search.js';
 import { SearchRow } from './search-results.js';
+import { recordPath } from './record-route.js';
 
 // The global search's dialog and its menu entry (global-search.tsx holds
 // the state): a command palette over the page, finding records by keyword,
@@ -286,7 +287,7 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
                 <CommandItem
                   key={toText(row.id)}
                   value={`${group.entity}:${toText(row.id)}`}
-                  onSelect={() => go(`/${group.entity}/${toText(row.id)}`)}
+                  onSelect={() => go(recordPath(group.entity, toText(row.id)))}
                 >
                   <SearchRow
                     entity={group.entity}
@@ -301,7 +302,7 @@ function SearchPanel({ search }: { search: GlobalSearch }): ReactElement {
                   value={`${group.entity}:all`}
                   onSelect={() =>
                     go(
-                      `/${group.entity}?${new URLSearchParams({ search: q }).toString()}`,
+                      `${recordPath(group.entity)}?${new URLSearchParams({ search: q }).toString()}`,
                     )
                   }
                   className='text-muted-foreground'

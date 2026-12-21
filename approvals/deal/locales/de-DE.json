@@ -1,0 +1,22 @@
+{
+  "approval.name": "Genehmigung zur Verkaufschance",
+  "approval.category": "Vertrieb",
+  "node.approver": "Genehmiger",
+  "field.approvalId": "Genehmigungs-ID",
+  "field.name": "Titel",
+  "field.opportunity": "Verkaufschance",
+  "field.topic": "Art",
+  "field.description": "Beschreibung",
+  "field.approver": "Genehmiger",
+  "option.topic.discount": "Rabatt",
+  "option.topic.paymentTerms": "Zahlungsbedingungen",
+  "option.topic.contractTerms": "Vertragsbedingungen",
+  "option.topic.commitment": "Zusage",
+  "option.topic.other": "Sonstiges",
+  "hook.submitted.title": "Antrag im CRM einreichen",
+  "hook.submitted.description": "Markiert den Genehmigungsantrag als eingereicht.",
+  "hook.decided.title": "Entscheidung im CRM festhalten",
+  "hook.decided.description": "Markiert den Genehmigungsantrag mit Kommentar als genehmigt oder abgelehnt.",
+  "hook.withdrawn.title": "Antrag im CRM zurückziehen",
+  "hook.withdrawn.description": "Gibt den Genehmigungsantrag an den Antragsteller zurück."
+}

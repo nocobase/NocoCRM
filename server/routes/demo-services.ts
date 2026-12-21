@@ -43,6 +43,7 @@ const RECORD_TABLES: Record<string, string> = {
   contacts: 'crmContacts',
   tasks: 'crmTasks',
   approvals: 'crmApprovals',
+  'approval-records': 'crmApprovals',
 };
 
 export function demoServices(app: Application): {
@@ -370,12 +371,17 @@ export function demoServices(app: Application): {
             const target = (jsonValue(item.target) ?? {}) as {
               path?: unknown;
             };
-            const match = /^(?:\/crm)?\/([a-z]+)\/([^/?#]+)/.exec(
+            const match = /^(?:\/crm)?\/([a-z-]+)\/([^/?#]+)/.exec(
               toText(target.path),
             );
-            const table = match ? RECORD_TABLES[match[1] ?? ''] : undefined;
-            if (!match || !table) return [];
-            const id = match[2] ?? '';
+            const id = match?.[2] ?? '';
+            // A document of the Approvals plugin's center, by its number
+            // where the CRM's ids are UUIDs.
+            const table =
+              match?.[1] === 'approvals' && /^\d+$/.test(id)
+                ? 'approvalFlowDocuments'
+                : RECORD_TABLES[match?.[1] ?? ''];
+            if (!table) return [];
             byTable.set(table, (byTable.get(table) ?? new Set()).add(id));
             return [{ item, table, id }];
           });
