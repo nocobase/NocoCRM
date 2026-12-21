@@ -42,6 +42,8 @@ The list search (`CrmService.filtered`, so the global search and the agents' `li
 
 The company and contact context of the deal follow-up (`opportunity-evaluation.ts`) and of task preparation (`task-preparation.ts`) includes the values as `Label: value` lines (`customFieldLines`). No business rule, approval, automation or report depends on a custom field.
 
+The assistant and every agent that proposes plans are told (`crm-agents/rules.ts` and `skill.ts`) that a value the person states goes into the field that holds it, and to run `crm custom-fields list` before deciding that none does; a plan step writes it as `values.customFields` by key. The rules name no field, since each installation's differ. Without them the model saw bare keys, guessed one, was refused and left a comment instead.
+
 ## Not supported
 
 Formula and relation fields, per-field permissions, list columns and sorting by a custom field, and filtering by types other than `select`.

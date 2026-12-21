@@ -21,6 +21,7 @@ import {
 import { registerContextKinds } from '../../../server/providers/crm-agents/context.js';
 import { defaultSettings } from '../../../server/providers/crm/schema.js';
 import { crmConversationRules } from '../../../server/providers/crm-agents/rules.js';
+import { crmPlansSkill } from '../../../server/providers/crm-agents/skill.js';
 import {
   ASSISTANT_SCOPE,
   assistantActor,
@@ -1007,6 +1008,12 @@ describe("The assistant's conversations on the Agents plugin", () => {
     const named = await rules({} as never, { ownerName: '赵敏' } as never);
     expect(named.rules?.[0]).toContain('You work for 赵敏');
     expect(lines.rules?.some((rule) => rule.includes('web search'))).toBe(true);
+    // A value said in passing goes into its field, an administrator's own
+    // included, whose keys only this command names.
+    expect(
+      lines.rules?.some((rule) => rule.includes('crm custom-fields list')),
+    ).toBe(true);
+    expect(crmPlansSkill('tool')).toContain('crm custom-fields list');
     // The guidance's headings each lead a section.
     expect(lines.sections?.length).toBeGreaterThan(1);
     expect(
