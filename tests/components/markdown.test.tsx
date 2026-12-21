@@ -32,6 +32,34 @@ describe('record previews', () => {
 });
 
 describe('Markdown', () => {
+  it.each([
+    ['主页是 https://a.test/zhang，并清空微信号。', ['https://a.test/zhang']],
+    ['填 https://a.test/bid。客户等级不写', ['https://a.test/bid']],
+    [
+      '见（https://a.test/x?a=1&b=2）和www.b.test、完',
+      ['https://a.test/x?a=1&b=2', 'http://www.b.test'],
+    ],
+    [
+      'https://a.test/1、https://b.test/2。',
+      ['https://a.test/1', 'https://b.test/2'],
+    ],
+    ['见https://a.test/wiki_(x)这一页', ['https://a.test/wiki_(x)']],
+    ['见 (https://a.test/x)，完', ['https://a.test/x']],
+    // Written as a link, an address keeps its Chinese characters.
+    ['<https://a.test/中文，页>', ['https://a.test/中文，页']],
+    ['[说明，见此](https://a.test/x)', ['https://a.test/x']],
+    ['See https://a.test/x, then go.', ['https://a.test/x']],
+  ])('ends a bare address where Chinese text follows: %s', (text, links) => {
+    const { container } = render(<Markdown compact>{text}</Markdown>);
+    expect(
+      screen
+        .getAllByRole('link')
+        .map((link) => decodeURI(link.getAttribute('href') ?? '')),
+    ).toEqual(links);
+    // Nothing of the text is lost.
+    if (!/[<[]/.test(text)) expect(container.textContent).toBe(text);
+  });
+
   it('renders GFM structure', () => {
     render(
       <Markdown compact>
