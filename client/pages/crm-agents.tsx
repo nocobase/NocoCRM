@@ -3,6 +3,8 @@ import { usePageBreadcrumb, useApiClient } from '@nocobase/app-client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation } from 'react-router';
+import { useSetting } from '@nocobase/app-plugin-agents/client/chat';
+import { AssistantModelSetup } from '../components/crm/assistant-model-setup.js';
 import {
   Ban,
   CircleCheck,
@@ -924,14 +926,15 @@ function CapturePage(): ReactElement {
 
 // The assistant's page (/agents/assistant): its switch and tag, and the
 // models its conversations may answer with, the Agents plugin's Chat Agents,
-// which whoever manages the settings is led to.
+// which whoever manages the agents picks (assistant-model-setup.tsx) and
+// everyone else reads.
 function AssistantPage(): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
-  const admin = meta?.settingsAccess === true;
+  const manages = useSetting('agents.agents', 'manage');
   const name = useAssistantName();
   const description = useAssistantDescription();
-  const models = useChatModelChoices(true, true);
+  const models = useChatModelChoices();
   const [error, setError] = useState<unknown>();
   const parent = text('navigation.agentWork');
   const levels = useMemo(
@@ -963,31 +966,23 @@ function AssistantPage(): ReactElement {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className='space-y-2 text-sm'>
-            <p className='font-medium'>{text('agents.setup.chatModels')}</p>
-            <ul className='space-y-1 text-muted-foreground'>
-              {models.map((model) => (
-                <li key={`${model.modelService}/${model.model}`}>
-                  {model.modelLabel}
-                </li>
-              ))}
-            </ul>
-            {/* The Agents plugin's page, where they are added and removed. */}
-            {admin ? (
-              <Button
-                variant='outline'
-                size='sm'
-                render={<Link to='/settings/agents' />}
-                nativeButton={false}
-              >
-                {text('agentChat.manageAgents')}
-              </Button>
-            ) : (
+          {manages ? (
+            <AssistantModelSetup />
+          ) : (
+            <div className='space-y-2 text-sm'>
+              <p className='font-medium'>{text('agents.setup.chatModels')}</p>
+              <ul className='space-y-1 text-muted-foreground'>
+                {models.map((model) => (
+                  <li key={`${model.modelService}/${model.model}`}>
+                    {model.modelLabel}
+                  </li>
+                ))}
+              </ul>
               <p className='text-muted-foreground'>
                 {text('agents.adminOnly')}
               </p>
-            )}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </CrmFrame>

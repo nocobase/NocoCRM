@@ -14,9 +14,17 @@ are gone, and `/agent-chat` and `/agent-chat/:conversationId` lead to `/chat`
   started in the panel has the CRM's prompt and tools. A Coding Agent gets none:
   it works through the CLI. On an upgrade compare it with the plugin's file, keep
   `extraScope`, record it with `--merged` and run `pnpm nocobase plugin eject --check`.
-- **The models.** People pick a Chat Agent, one per model, managed on System
-  settings › AI › Agents (the plugin's page; only its Runtimes page is left out,
-  `excludedRouteIds` in `client/runtime.ts`). `provisionChatAgents`
+- **The models.** People pick a Chat Agent, one per model. Whoever manages the
+  agents (`agents.agents` manage) picks the models on the assistant's page
+  (`/agents/assistant`, `AssistantModelSetup` in
+  `client/components/crm/assistant-model-setup.tsx`): every chat model of the
+  enabled model services, several at once, and the default. It keeps no choice of
+  its own: a model picked is its Chat Agent added or enabled, one let go is it
+  disabled, the default is the team's default agent, all through the plugin's own
+  routes, and the CRM adds no route for it. The plugin's
+  own Agent page (and its Runtimes page) is left out, `excludedRouteIds` in
+  `client/runtime.ts`; a model's effort, web search, name and who may use it are changed through the
+  plugin's API alone. `provisionChatAgents`
   (`server/providers/crm-agents/chat-agents.ts`) makes them once at start from the
   models the assistant offered before (`crmSettings` row `ai-assistant-models`,
   which nothing writes any more), the default first, and later only for a model

@@ -1,3 +1,4 @@
+import { useChatAgents } from '@nocobase/app-plugin-agents/client/chat';
 import { useState, type ReactElement } from 'react';
 import { useAgentText } from '@nocobase/app-plugin-agents/client/chat';
 import { Link } from 'react-router';
@@ -125,7 +126,12 @@ function AssistantCard(): ReactElement {
   const [error, setError] = useState<unknown>();
   const name = useAssistantName();
   const description = useAssistantDescription();
-  const models = useChatModelChoices(true, true);
+  const models = useChatModelChoices();
+  // Each is a Chat Agent, whose name says its service already.
+  const agents = useChatAgents().data;
+  const start =
+    agents?.find((agent) => agent.isSystemDefault && agent.chatModel)?.name ??
+    models[0]?.modelLabel;
   return (
     <Card
       className={`${FRAME} relative h-full transition-colors hover:border-primary/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring`}
@@ -158,7 +164,7 @@ function AssistantCard(): ReactElement {
           <div className='mt-auto border-t border-border pt-3 text-xs text-muted-foreground'>
             {text('agents.setup.modelsSummary', {
               count: models.length,
-              model: `${models[0].serviceTitle} · ${models[0].modelLabel}`,
+              model: start,
             })}
           </div>
         ) : null}

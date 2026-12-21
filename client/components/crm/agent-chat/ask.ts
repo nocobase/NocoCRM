@@ -21,6 +21,7 @@ import {
   CHAT_ATTACHMENTS_PER_MESSAGE_MAX,
   PANEL_SOURCE,
 } from '@nocobase/app-plugin-agents/shared/conversations';
+import type { ModelService } from '@nocobase/app-plugin-agents/shared/models';
 import {
   limitBytes,
   useFileUploadLimit,
@@ -30,6 +31,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   toText,
   useCrmApi,
+  useCrmQuery,
   useCrmText,
   useMetadata,
   type Entity,
@@ -130,30 +132,47 @@ export const modelKey = (
 
 const MODEL_KEY = 'nococrm:agent-model';
 
-// Every chat model of the enabled services, DeepSeek's services first; with
-// `chatAgents`, those a conversation may answer with (the Chat Agents an
-// administrator added and the person may use).
-export function useChatModelChoices(
-  enabled = true,
-  chatAgents = false,
-): readonly ModelChoice[] {
-  const catalog = useChatModels(enabled, { chatAgents });
-  return useMemo(() => {
-    const services = catalog.data ?? [];
-    return [
-      ...services.filter((service) => service.provider === 'deepseek'),
-      ...services.filter((service) => service.provider !== 'deepseek'),
-    ].flatMap((service) =>
-      service.models
-        .filter((model) => model.kind === 'chat')
-        .map((model) => ({
-          modelService: service.name,
-          model: model.value,
-          modelLabel: model.label || model.value,
-          serviceTitle: service.title || service.name,
-        })),
-    );
-  }, [catalog.data]);
+// The services' chat models, DeepSeek's services first.
+const choicesOf = (
+  services: readonly Pick<
+    ModelService,
+    'name' | 'title' | 'provider' | 'models'
+  >[],
+): ModelChoice[] =>
+  [
+    ...services.filter((service) => service.provider === 'deepseek'),
+    ...services.filter((service) => service.provider !== 'deepseek'),
+  ].flatMap((service) =>
+    service.models
+      .filter((model) => model.kind === 'chat')
+      .map((model) => ({
+        modelService: service.name,
+        model: model.value,
+        modelLabel: model.label || model.value,
+        serviceTitle: service.title || service.name,
+      })),
+  );
+
+// The models a conversation may answer with: the Chat Agents an administrator
+// added and the person may use, each labelled as its Chat Agent is named,
+// which says its service already.
+export function useChatModelChoices(enabled = true): readonly ModelChoice[] {
+  const catalog = useChatModels(enabled, { chatAgents: true });
+  return useMemo(() => choicesOf(catalog.data ?? []), [catalog.data]);
+}
+
+// Every chat model of the enabled services, whether or not it has a Chat
+// Agent, to set the agents up with; for whoever may read the agents'
+// settings. The plugin's own catalog hook answers with the Chat Agents'
+// alone.
+export function useServiceModels(): {
+  models: readonly ModelChoice[] | undefined;
+  error: unknown;
+} {
+  const { data, error } = useCrmQuery<ModelService[]>(
+    'settings/agents/models?kind=chat',
+  );
+  return { models: useMemo(() => data && choicesOf(data), [data]), error };
 }
 
 // The models a new conversation may answer with and the one picked for the
@@ -164,7 +183,7 @@ export function useAgentModels(agent: ChatAgent | null): {
   model: ModelChoice | undefined;
   select: (key: string) => void;
 } {
-  const models = useChatModelChoices(Boolean(agent), true);
+  const models = useChatModelChoices(Boolean(agent));
   const [key, setKey] = useState(() => {
     try {
       return localStorage.getItem(MODEL_KEY) ?? '';

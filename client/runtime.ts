@@ -13,12 +13,13 @@ import serviceProviders from './service-provider.js';
 import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
 
 /**
- * A plugin page the CRM leaves out: the Agents plugin's Runtimes (System settings › AI) connects the machines that run
- * coding tools, which the CRM's AI does not use. Its Agent page is where an administrator manages the Chat Agents, the
- * models people talk to. The plugin has no option to turn a page off, hence the runtime's exclusion; its API and data
- * stay as they are, and taking the id out of this list brings the page back.
+ * Plugin pages the CRM leaves out. The Agents plugin's Agent page (System settings › AI) manages the Chat Agents, the
+ * models people talk to, which the assistant's page picks (client/components/crm/assistant-model-setup.tsx); its Runtimes page connects the machines that run coding tools, which the CRM's AI does not use. The
+ * plugin has no option to turn a page off, hence the runtime's exclusion; its API and data stay as they are, and taking
+ * an id out of this list brings the page back.
  */
 const excludedRouteIds = [
+  '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',
   // An approval is raised from its deal, which the center's own form would not know (server/providers/crm/approvals.ts).
   '@nocobase/app-plugin-approvals:approvals-new',

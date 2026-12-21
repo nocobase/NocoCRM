@@ -302,6 +302,14 @@ export const crmPtBR: CrmWording = {
     setup: {
       title: 'Configurações',
       chatModels: 'Modelos disponíveis',
+      chatModelsHint:
+        'As conversas podem responder com estes modelos. A escolha é entre os modelos de chat dos serviços ativados.',
+      chatModelsRequired: 'Escolha pelo menos um modelo.',
+      startModel: 'Modelo padrão',
+      startModelHint:
+        'Uma conversa nova começa com ele; é possível trocar na conversa.',
+      startModelAuto: 'Automático (o primeiro disponível)',
+      noMatchingModels: 'Nenhum modelo corresponde',
       modelsSummary: '{{count}} modelos · padrão {{model}}',
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
@@ -1492,6 +1500,7 @@ export const crmPtBR: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: 'Alterações sugeridas · {{time}}',
     meta: 'Alterações sugeridas por {{agent}} · {{time}}',
     status: {
       pending: 'Aguardando',

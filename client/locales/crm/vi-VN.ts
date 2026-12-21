@@ -300,6 +300,14 @@ export const crmViVN: CrmWording = {
     setup: {
       title: 'Cài đặt',
       chatModels: 'Mô hình khả dụng',
+      chatModelsHint:
+        'Cuộc trò chuyện có thể trả lời bằng các mô hình này. Có thể chọn trong các mô hình trò chuyện của dịch vụ đã bật.',
+      chatModelsRequired: 'Chọn ít nhất một mô hình.',
+      startModel: 'Mô hình mặc định',
+      startModelHint:
+        'Cuộc trò chuyện mới bắt đầu với mô hình này; có thể đổi trong cuộc trò chuyện.',
+      startModelAuto: 'Tự động (mô hình khả dụng đầu tiên)',
+      noMatchingModels: 'Không có mô hình phù hợp',
       modelsSummary: '{{count}} mô hình · mặc định {{model}}',
       model: 'Mô hình',
       defaultModel: 'Mặc định ({{model}})',
@@ -1480,6 +1488,7 @@ export const crmViVN: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: 'Thay đổi được đề xuất · {{time}}',
     meta: 'Thay đổi do {{agent}} đề xuất · {{time}}',
     status: {
       pending: 'Đang chờ',

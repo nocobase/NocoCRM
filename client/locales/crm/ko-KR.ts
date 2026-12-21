@@ -296,6 +296,14 @@ export const crmKoKR: CrmWording = {
     setup: {
       title: '설정',
       chatModels: '사용 가능한 모델',
+      chatModelsHint:
+        '대화는 이 모델들로 답합니다. 활성화된 모델 서비스의 채팅 모델 중에서 선택합니다.',
+      chatModelsRequired: '모델을 하나 이상 선택하세요.',
+      startModel: '기본 모델',
+      startModelHint:
+        '새 대화는 이 모델로 시작하며, 대화 중에 바꿀 수 있습니다.',
+      startModelAuto: '자동(사용 가능한 첫 번째 모델)',
+      noMatchingModels: '일치하는 모델이 없습니다',
       modelsSummary: '모델 {{count}}개 · 기본 {{model}}',
       model: '모델',
       defaultModel: '기본값 ({{model}})',
@@ -1459,6 +1467,7 @@ export const crmKoKR: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: '제안된 변경 · {{time}}',
     meta: '{{agent}}이(가) 제안한 변경 사항 · {{time}}',
     status: {
       pending: '대기 중',

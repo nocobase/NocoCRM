@@ -51,6 +51,9 @@ const TONES: Record<
   superseded: 'muted',
 };
 
+// The assistant as plans record it (server/providers/crm-agents/assistant.ts).
+const ASSISTANT_ID = 'crm-assistant';
+
 export function PlanCard({ plan }: { plan: PlanView }): ReactElement {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
@@ -102,10 +105,19 @@ export function PlanCard({ plan }: { plan: PlanView }): ReactElement {
       <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
         <ClipboardList className='size-3.5' aria-hidden />
         <span>
-          {text('plans.meta', {
-            agent: plan.agentName ?? text('plans.agent'),
-            time: relativeTime(plan.createdAt, language, now, text('justNow')),
-          })}
+          {/* In the assistant's own conversation it needs no name. */}
+          {text(
+            plan.agentId === ASSISTANT_ID ? 'plans.ownMeta' : 'plans.meta',
+            {
+              agent: plan.agentName ?? text('plans.agent'),
+              time: relativeTime(
+                plan.createdAt,
+                language,
+                now,
+                text('justNow'),
+              ),
+            },
+          )}
         </span>
         <StatusBadge tone={TONES[plan.status]} className='ml-auto'>
           {text(`plans.status.${plan.status}`)}

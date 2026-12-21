@@ -29,7 +29,7 @@ import {
   useRefresh,
 } from './api.js';
 import { ErrorNotice, Loading } from './common.js';
-import { modelKey, useChatModelChoices } from './agent-chat/ask.js';
+import { modelKey, useServiceModels } from './agent-chat/ask.js';
 
 // How a work agent is set up (server/providers/crm-agents/work-agents.ts),
 // at the top of the Settings card on its page for whoever manages the
@@ -70,7 +70,7 @@ export function WorkAgentSetup({
   const api = useCrmApi();
   const refresh = useRefresh();
   const query = useCrmQuery<Setup>(`aiAgents/${agent}/setup`);
-  const models = useChatModelChoices();
+  const models = useServiceModels().models ?? [];
   const [model, setModel] = useState<string | null>(null);
   const [skills, setSkills] = useState<string[] | null>(null);
   const [instructions, setInstructions] = useState<string | null>(null);
@@ -103,9 +103,13 @@ export function WorkAgentSetup({
     try {
       const picked = models.find((choice) => modelKey(choice) === chosen);
       await api(`aiAgents/${agent}/setup`, 'PUT', {
-        model: picked
-          ? { modelService: picked.modelService, model: picked.model }
-          : null,
+        // One left as it was stays, listed or not.
+        model:
+          chosen === savedModel
+            ? setup.model
+            : picked
+              ? { modelService: picked.modelService, model: picked.model }
+              : null,
         // In the library's order.
         skills: setup.library
           .map((skill) => skill.id)

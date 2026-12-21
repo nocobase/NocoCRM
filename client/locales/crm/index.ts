@@ -442,6 +442,24 @@ const wording = {
     setup: {
       title: ['Settings', '设置'],
       chatModels: ['Available models', '可用模型'],
+      chatModelsHint: [
+        'Conversations may answer with these. The choice is among the chat models of the enabled model services.',
+        '对话可以用这些模型回答。可选的是已启用模型服务里的对话模型。',
+      ],
+      chatModelsRequired: [
+        'Choose at least one model.',
+        '请至少选择一个模型。',
+      ],
+      startModel: ['Default model', '默认模型'],
+      startModelHint: [
+        'A new conversation starts on it; people can switch in the conversation.',
+        '新对话默认使用它，对话中可以切换。',
+      ],
+      startModelAuto: [
+        'Automatic (the first available)',
+        '自动（第一个可用的模型）',
+      ],
+      noMatchingModels: ['No matching model', '没有匹配的模型'],
       modelsSummary: [
         '{{count}} models · default {{model}}',
         '{{count}} 个模型 · 默认 {{model}}',
@@ -2323,6 +2341,8 @@ const wording = {
   // The plans an agent proposes, decided by the person they were proposed to.
   plans: {
     agent: ['Agent', 'Agent'],
+    // The assistant's own, in its conversation.
+    ownMeta: ['Suggested changes · {{time}}', '建议的改动 · {{time}}'],
     meta: [
       'Changes suggested by {{agent}} · {{time}}',
       '{{agent}} 建议的改动 · {{time}}',

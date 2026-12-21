@@ -288,6 +288,13 @@ export const crmZhTW: CrmWording = {
     setup: {
       title: '設定',
       chatModels: '可用模型',
+      chatModelsHint:
+        '對話可以用這些模型回答。可選的是已啟用模型服務裡的對話模型。',
+      chatModelsRequired: '請至少選擇一個模型。',
+      startModel: '預設模型',
+      startModelHint: '新對話預設使用它，對話中可以切換。',
+      startModelAuto: '自動（第一個可用的模型）',
+      noMatchingModels: '沒有符合的模型',
       modelsSummary: '{{count}} 個模型 · 預設 {{model}}',
       model: '模型',
       defaultModel: '預設（{{model}}）',
@@ -1408,6 +1415,7 @@ export const crmZhTW: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: '建議的變更 · {{time}}',
     meta: '{{agent}} 建議的變更 · {{time}}',
     status: {
       pending: '待決定',

@@ -299,6 +299,14 @@ export const crmJaJP: CrmWording = {
     setup: {
       title: '設定',
       chatModels: '利用できるモデル',
+      chatModelsHint:
+        '会話はこれらのモデルで回答します。有効なモデルサービスのチャットモデルから選べます。',
+      chatModelsRequired: 'モデルを 1 つ以上選択してください。',
+      startModel: '既定のモデル',
+      startModelHint:
+        '新しい会話はこのモデルで始まります。会話中に切り替えられます。',
+      startModelAuto: '自動（最初に利用できるモデル）',
+      noMatchingModels: '一致するモデルはありません',
       modelsSummary: '{{count}} 個のモデル · 既定 {{model}}',
       model: 'モデル',
       defaultModel: '既定（{{model}}）',
@@ -1479,6 +1487,7 @@ export const crmJaJP: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: '提案された変更 · {{time}}',
     meta: '{{agent}} が提案した変更 · {{time}}',
     status: {
       pending: '判断待ち',

@@ -83,17 +83,16 @@ describe('System settings', () => {
       '/settings/usage',
       '/settings/mail',
     ]);
-    // The Agents plugin's Agent page manages the Chat Agents, the models
-    // people talk to; its Runtimes page is left out (client/runtime.ts).
+    // The Agents plugin's Agent and Runtimes pages are left out
+    // (client/runtime.ts): the assistant's page picks the models people
+    // talk to.
     const ids = routes.map((route) => route.id);
-    expect(byId(routes, '@nocobase/app-plugin-agents:agents').path).toBe(
-      '/settings/agents',
-    );
+    expect(ids).not.toContain('@nocobase/app-plugin-agents:agents');
     expect(ids).not.toContain('@nocobase/app-plugin-agents:runtimes');
     expect(
       routes
         .map((route) => route.path)
-        .filter((path) => /^\/settings\/runtimes(\/|$)/u.test(path)),
+        .filter((path) => /^\/settings\/(agents|runtimes)(\/|$)/u.test(path)),
     ).toEqual([]);
     // Each address is one page's.
     const paths = routes

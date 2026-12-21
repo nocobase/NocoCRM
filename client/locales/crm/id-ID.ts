@@ -302,6 +302,14 @@ export const crmIdID: CrmWording = {
     setup: {
       title: 'Pengaturan',
       chatModels: 'Model yang tersedia',
+      chatModelsHint:
+        'Percakapan dapat menjawab dengan model ini. Pilihannya adalah model chat dari layanan yang aktif.',
+      chatModelsRequired: 'Pilih setidaknya satu model.',
+      startModel: 'Model bawaan',
+      startModelHint:
+        'Percakapan baru dimulai dengan model ini; bisa diganti di dalam percakapan.',
+      startModelAuto: 'Otomatis (yang pertama tersedia)',
+      noMatchingModels: 'Tidak ada model yang cocok',
       modelsSummary: '{{count}} model · bawaan {{model}}',
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
@@ -1489,6 +1497,7 @@ export const crmIdID: CrmWording = {
   },
   plans: {
     agent: 'Agent',
+    ownMeta: 'Perubahan yang disarankan · {{time}}',
     meta: 'Perubahan yang disarankan oleh {{agent}} · {{time}}',
     status: {
       pending: 'Menunggu',
