@@ -49,71 +49,14 @@ export const crmIdID: CrmWording = {
   reportSections: 'Bagian laporan',
   reportsTitle: 'Laporan',
   keyFigures: 'Angka utama',
-  mailManageAccounts: 'Kelola akun email',
   dock: {
     placeholder: 'Tanyakan apa saja…',
     attach: 'Lampirkan file',
     model: 'Model',
-    placeholderFor: {
-      leads: 'Tanyakan apa saja tentang prospek ini…',
-      opportunities: 'Tanyakan apa saja tentang peluang ini…',
-      companies: 'Tanyakan apa saja tentang perusahaan ini…',
-      contacts: 'Tanyakan apa saja tentang kontak ini…',
-      tasks: 'Tanyakan apa saja tentang tugas ini…',
-      approvals: 'Tanyakan apa saja tentang persetujuan ini…',
-    },
-    open: 'Tanya AI',
     suggestions: 'Pertanyaan yang disarankan',
     q: {
       home: {
         analyze: 'Analisis penjualan dan buat laporan',
-      },
-      leads: {
-        first: 'Prospek baru mana yang harus saya hubungi lebih dulu?',
-        quiet: 'Prospek mana yang sudah lama tidak aktif?',
-      },
-      opportunities: {
-        closing: 'Peluang mana yang diperkirakan closing bulan ini?',
-        risk: 'Peluang mana yang berisiko?',
-      },
-      companies: {
-        quiet: 'Perusahaan mana yang belum dihubungi akhir-akhir ini?',
-      },
-      contacts: {
-        quiet: 'Siapa yang belum saya hubungi akhir-akhir ini?',
-      },
-      tasks: {
-        overdue: 'Apa saja yang terlambat?',
-        week: 'Apa saja tugas saya minggu ini?',
-      },
-      approvals: {
-        waiting: 'Persetujuan mana yang menunggu saya?',
-      },
-      lead: {
-        next: 'Apakah prospek ini layak dikejar, dan apa langkah berikutnya?',
-        summary: 'Ringkas prospek ini',
-        email: 'Buat draf email tindak lanjut',
-      },
-      opportunity: {
-        missing: 'Apa yang kurang untuk memajukan peluang ini?',
-        risk: 'Apa saja risiko peluang ini?',
-        progress: 'Ringkas kemajuan terbaru',
-      },
-      company: {
-        latest: 'Apa kabar terbaru dari perusahaan ini?',
-        contacts: 'Siapa kontak utamanya?',
-        deals: 'Peluang mana yang masih terbuka?',
-      },
-      contact: {
-        exchanges: 'Ringkas komunikasi saya dengan orang ini',
-        deals: 'Peluang mana yang melibatkan orang ini?',
-        email: 'Buat draf email tindak lanjut',
-      },
-      task: {
-        prepare: 'Bantu saya bersiap untuk tugas ini',
-      },
-      approval: {
-        decide: 'Apakah permintaan ini sebaiknya disetujui?',
       },
     },
   },
@@ -355,14 +298,6 @@ export const crmIdID: CrmWording = {
     setup: {
       title: 'Pengaturan',
       chatModels: 'Model yang tersedia',
-      chatModelsHint:
-        'Percakapan dapat menjawab dengan model ini. Jika tidak ada yang dipilih, semua model dari layanan yang aktif ditawarkan, termasuk yang ditambahkan kemudian.',
-      allModels: 'Semua model yang aktif',
-      startModel: 'Model bawaan',
-      startModelHint:
-        'Percakapan baru dimulai dengan model ini; bisa diganti di dalam percakapan.',
-      startModelAuto: 'Otomatis ({{model}})',
-      noMatchingModels: 'Tidak ada model yang cocok',
       modelsSummary: '{{count}} model · bawaan {{model}}',
       model: 'Model',
       defaultModel: 'Bawaan ({{model}})',
@@ -1206,8 +1141,6 @@ export const crmIdID: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'Pencarian CRM',
   authz: {
-    group: 'CRM',
-    capabilities: 'Kemampuan CRM',
     sales: 'Kemampuan penjualan',
     roles: {
       salesManager: 'Manajer penjualan',
@@ -1231,19 +1164,14 @@ export const crmIdID: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agen (dari runner)',
       reports: 'Laporan',
-      agentChat: 'Percakapan AI',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'Saran AI',
-    showHandled: 'Tampilkan saran yang sudah ditangani',
-    hideHandled: 'Sembunyikan',
-    noHandled: 'Belum ada saran yang ditangani.',
   },
   decisions: {
     empty: 'Tidak ada yang menunggu Anda.',
-    handled: 'Ditangani',
   },
   settings: 'Umum',
   leadCapture: {
@@ -1512,14 +1440,6 @@ export const crmIdID: CrmWording = {
       'Tinjau permintaan persetujuan ini. Ringkas risiko dan informasi yang kurang tanpa mengambil keputusan.',
   },
   agentPanel: {
-    title: 'AI',
-    history: 'Percakapan',
-    newConversation: 'Percakapan baru',
-    openFullPage: 'Buka halaman penuh',
-    close: 'Tutup',
-    attachHint:
-      'Lampirkan file: AI dapat melihat gambar, dan hanya nama file lainnya',
-    model: 'Model',
     removePin: 'Hapus {{label}}',
     notSetUp:
       'Asisten tidak tersedia. Minta administrator untuk menyiapkan layanan model di Pengaturan sistem → AI → Model.',
@@ -1530,43 +1450,11 @@ export const crmIdID: CrmWording = {
     tooManyFiles: 'Satu pesan dapat memuat paling banyak {{count}} file.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: 'Administrator telah menonaktifkan {{name}}.',
-    new: 'Percakapan baru',
-    collapse: 'Ciutkan',
-    collapseHint:
-      'Kembali ke halaman sebelumnya, dengan percakapan di panel samping',
-    actions: 'Tindakan percakapan',
-    lastYours: 'Anda: ',
-    lastFrom: '{{name}}: ',
     copy: 'Salin',
     copied: 'Disalin',
-    list: 'Percakapan',
-    startedFrom: 'Dimulai dari',
-    aiCard: 'Saran AI',
-    archivedList: 'Percakapan yang diarsipkan',
-    empty: 'Belum ada percakapan',
-    emptyDescription:
-      'Tanyakan kepada Agent tentang data Anda; perubahan yang diusulkannya dijalankan setelah Anda mengonfirmasinya.',
-    nothingOpen: 'Pilih percakapan atau mulai yang baru',
-    noAgent: 'Belum ada Agent',
-    noAgentDescription:
-      'Siapkan layanan model di Pengaturan sistem → AI → Model.',
     manageAgents: 'Siapkan model',
-    send: 'Kirim',
-    sending: 'Mengirim…',
-    notSent: 'Tidak terkirim',
-    sendAgain: 'Kirim lagi',
-    archive: 'Arsipkan',
-    restore: 'Pulihkan',
-    showArchived: 'Tampilkan yang diarsipkan',
-    hideArchived: 'Sembunyikan yang diarsipkan',
-    noArchived: 'Tidak ada percakapan yang diarsipkan',
-    archivedNote: 'Percakapan ini diarsipkan.',
     unread: 'Belum dibaca',
-    jumpToLatest: 'Ke yang terbaru',
     untitled: 'Percakapan tanpa judul',
-    you: 'Anda',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'berpikir…',
@@ -1584,14 +1472,6 @@ export const crmIdID: CrmWording = {
       reading: 'membaca…',
       working: 'mengerjakannya…',
       plan: 'menyusun perubahan ke dalam rencana untuk Anda…',
-    },
-    notFound: 'Percakapan ini tidak ada.',
-    backToList: 'Kembali ke percakapan',
-    retry: 'Coba lagi',
-    outcome: {
-      failed: 'Jawaban tidak selesai.',
-      cancelled: 'Jawaban dihentikan.',
-      interrupted: 'Jawaban terputus.',
     },
     offline: {
       agentMissing: 'Agent ini sudah tidak ada',
@@ -1963,11 +1843,8 @@ export const crmIdID: CrmWording = {
   navigation: {
     customFields: 'Bidang kustom',
     reports: 'Laporan',
-    inbox: 'Kotak masuk',
-    conversations: 'Semua percakapan',
     records: 'Data',
     communication: 'Komunikasi',
-    mailbox: 'Surat',
     whatsapp: 'WhatsApp',
     settings: 'Pengaturan',
     users: 'Pengguna',
@@ -2202,7 +2079,6 @@ export const crmIdID: CrmWording = {
         administration: 'Administrasi',
       },
       pages: {
-        'crm-agent-chat': 'Percakapan Agent',
         'crm-record': 'Halaman data',
         'crm-decisions': 'Saran AI',
         agents: 'Agen runner',
@@ -2781,9 +2657,6 @@ export const crmIdID: CrmWording = {
     timeZone: 'Zona waktu bisnis',
     aiLanguage: 'Bahasa kerja AI',
     businessGuidance: 'Panduan bisnis',
-    assistantDock: 'Kotak tanya di bagian bawah halaman',
-    assistantDockHint:
-      'Untuk semua orang. Jika nonaktif, AI ditanya dari tombol ✨ di kanan atas.',
     decision: 'Keputusan',
     comment: 'Komentar',
     taskReminderMinutes: 'Pengingat tugas (menit sebelumnya)',

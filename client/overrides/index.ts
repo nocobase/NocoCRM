@@ -5,14 +5,6 @@ import {
 } from '@nocobase/app-client/plugins';
 
 const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinition[] =
-  defineClientRouteComponentOverrides([
-    {
-      routeId: '@nocobase/app-plugin-users:settingsUsers',
-      componentEntry: './@nocobase/app-plugin-users/pages/users/users.js',
-      componentLoader: () =>
-        import('./@nocobase/app-plugin-users/pages/users/users.js'),
-      presentation: 'inherit',
-    },
-  ]);
+  defineClientRouteComponentOverrides([]);
 
 export default routeComponentOverrides;

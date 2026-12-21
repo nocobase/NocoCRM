@@ -3,9 +3,16 @@ import {
   SidebarPreferenceProvider,
 } from '../../client/layouts/use-sidebar-preference.js';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { act, screen, waitFor } from '@testing-library/react';
+import { apiClientToken } from '@nocobase/app-client';
+import {
+  AuthorizationClient,
+  authorizationClientToken,
+  type AuthorizationSnapshot,
+} from '@nocobase/app-plugin-authorization/client';
+import { answerApi, renderWithApp } from '@nocobase/app-testing/client';
+import packageMetadata from '../../package.json' with { type: 'json' };
+import enUS from '../../client/locales/en-US.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useRouteNavigation,
@@ -16,16 +23,7 @@ import { AppSidebarProvider } from '../../client/layouts/components/app-sidebar'
 
 const sidebarPreference = createAppSidebarPreferenceStore('/main');
 
-const auth = vi.hoisted(() => ({ revision: 0, client: { can: vi.fn() } }));
-vi.mock('@nocobase/app-plugin-authorization/client', () => ({
-  useAuthorizationClient: () => auth.client,
-  useAuthorizationRevision: () => auth.revision,
-}));
-vi.mock('@nocobase/i18n/client', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
 beforeEach(() => {
-  auth.revision = 0;
   localStorage.clear();
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
@@ -47,20 +45,28 @@ function page(name: string): AppClientRegisteredRoute {
     componentLoader: async () => ({ default: () => null }),
   };
 }
-const visible = page('Allowed');
+const visible = {
+  ...page('Allowed'),
+  authz: [
+    { resource: { type: 'page', id: 'Denied' }, action: 'access' },
+    { resource: { type: 'page', id: 'Allowed' }, action: 'access' },
+  ],
+};
 const hidden = page('Denied');
 const routes: AppClientRegisteredRoute[] = [
   { ...page('Group'), componentLoader: undefined, children: [visible, hidden] },
   { ...page('Empty'), componentLoader: undefined, children: [hidden] },
 ];
 function Menu() {
-  const { items } = useRouteNavigation(routes);
+  const { items, loading } = useRouteNavigation(routes);
   return (
-    <NavigationMenu
-      items={items}
-      label='Navigation'
-      selectedKey={routeKey(visible)}
-    />
+    <section aria-label='Permission status' aria-busy={loading}>
+      <NavigationMenu
+        items={items}
+        label='Navigation'
+        selectedKey={routeKey(visible)}
+      />
+    </section>
   );
 }
 describe.each(['expanded', 'collapsed', 'mobile'])(
@@ -70,49 +76,88 @@ describe.each(['expanded', 'collapsed', 'mobile'])(
       if (mode === 'mobile') vi.stubGlobal('innerWidth', 390);
       if (mode === 'collapsed')
         localStorage.setItem('nocobase:sidebar:collapsed:app:/main', 'true');
-      const resolve: ((allowed: boolean) => void)[] = [];
-      auth.client.can.mockImplementation(
-        () => new Promise<boolean>((done) => resolve.push(done)),
+      const response = Promise.withResolvers<{ data: AuthorizationSnapshot }>();
+      let permissions: AuthorizationSnapshot = {
+        unrestricted: false,
+        permissions: [],
+      };
+      let pending = true;
+      const { app } = await renderWithApp(
+        <SidebarPreferenceProvider value={sidebarPreference}>
+          <AppSidebarProvider>
+            <Menu />
+          </AppSidebarProvider>
+        </SidebarPreferenceProvider>,
+        {
+          namespace: packageMetadata.name,
+          namespaces: {
+            [packageMetadata.name]: enUS,
+            test: {
+              Allowed: 'Allowed',
+              Denied: 'Denied',
+              Group: 'Group',
+              Empty: 'Empty',
+            },
+          },
+          fetch: answerApi(({ path }) =>
+            path === 'authorization/permissions'
+              ? pending
+                ? response.promise
+                : { data: permissions }
+              : new Response(null, { status: 404 }),
+          ),
+          services: (app) => {
+            app.container.singleton(
+              authorizationClientToken,
+              (resolver) =>
+                new AuthorizationClient(resolver.resolve(apiClientToken)),
+            );
+          },
+        },
       );
-      const tree = () => (
-        <MemoryRouter>
-          <SidebarPreferenceProvider value={sidebarPreference}>
-            <AppSidebarProvider>
-              <Menu />
-            </AppSidebarProvider>
-          </SidebarPreferenceProvider>
-        </MemoryRouter>
-      );
-      const { rerender } = render(tree());
       expect(screen.queryByText('Group')).not.toBeInTheDocument();
       await act(async () => {
-        resolve.forEach((done, i) => done(i === 0));
+        permissions = {
+          unrestricted: false,
+          permissions: [
+            { resource: { type: 'page', id: 'Allowed' }, actions: ['access'] },
+          ],
+        };
+        pending = false;
+        response.resolve({ data: permissions });
       });
-      const user = userEvent.setup();
-      if (mode === 'collapsed') {
-        await user.hover(await screen.findByRole('button', { name: 'Group' }));
-        expect(
-          within(await screen.findByRole('dialog')).getByRole('link', {
-            name: 'Allowed',
-          }),
-        ).toHaveAttribute('href', '/Allowed');
-      } else {
-        expect(
-          await screen.findByRole('link', { name: 'Allowed' }),
-        ).toBeVisible();
-      }
+      // Group is a section: its entries show in every mode, as icons in the collapsed sidebar.
+      expect(
+        await screen.findByRole('link', { name: 'Allowed' }),
+      ).toHaveAttribute('href', '/Allowed');
       expect(screen.queryByText('Denied')).not.toBeInTheDocument();
       expect(screen.queryByText('Empty')).not.toBeInTheDocument();
-      auth.client.can.mockResolvedValue(false);
-      auth.revision++;
-      rerender(tree());
+      const allowedPermissions = permissions;
+      await act(async () => {
+        permissions = { unrestricted: false, permissions: [] };
+        const authorization = app.container.resolve(authorizationClientToken);
+        authorization.invalidate();
+        await authorization.snapshot();
+      });
       await waitFor(() =>
-        expect(screen.queryByText('Group')).not.toBeInTheDocument(),
+        expect(
+          screen.getByRole('region', { name: 'Permission status' }),
+        ).toHaveAttribute('aria-busy', 'false'),
       );
+      expect(screen.queryByText('Group')).not.toBeInTheDocument();
       expect(
         screen.queryByRole('link', { name: 'Allowed' }),
       ).not.toBeInTheDocument();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await act(async () => {
+        permissions = allowedPermissions;
+        const authorization = app.container.resolve(authorizationClientToken);
+        authorization.invalidate();
+        await authorization.snapshot();
+      });
+      expect(
+        await screen.findByRole('link', { name: 'Allowed' }),
+      ).toBeVisible();
     });
   },
 );

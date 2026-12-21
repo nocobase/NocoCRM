@@ -3,7 +3,7 @@ import type {
   AgentsAccess,
   CallerIdentity,
 } from '@nocobase/app-plugin-agents/server/tokens';
-import type { KeyScope } from '@nocobase/authorization/core';
+import { actionAccess, type KeyScope } from '@nocobase/authorization/core';
 import { capability, conditions, type Actor } from '../crm/authorization.js';
 import type { CrmService } from '../crm/service.js';
 import { entities } from '../crm/schema.js';
@@ -36,8 +36,36 @@ const PLUGIN_ACTIONS: Readonly<
     { readonly resource: { type: string; id: string }; readonly action: string }
   >
 > = {
-  'user/read': { resource: { type: 'user', id: '*' }, action: 'read' },
+  'users/view': actionAccess('users', 'view'),
 };
+
+// Every business action the plugins register (mail, users, schedules …) that
+// the caller holds, by the permission of the same name: what the Agents
+// plugin's own gate answers where an application sets none. The CRM's actions
+// are heldActions' to decide, as its services read them.
+async function heldPluginActions(
+  service: CrmService,
+  identity: CallerIdentity,
+): Promise<string[]> {
+  const scope = service.authz.for({
+    principal: { type: 'user', id: identity.userId },
+    subjects: [{ type: 'authenticated', id: '*' }],
+    ...(identity.keyScope ? { keyScope: identity.keyScope } : {}),
+  });
+  const registered = service.authz.resources
+    .list()
+    .filter((resource) => !resource.id.startsWith('crm.'))
+    .flatMap((resource) =>
+      Object.keys(resource.actions).map((action) => ({
+        key: `${resource.id}/${action}`,
+        request: { resource: { type: 'resource', id: resource.id }, action },
+      })),
+    );
+  const held = await Promise.all(
+    registered.map(({ request }) => scope.can(request)),
+  );
+  return registered.filter((_, index) => held[index]).map(({ key }) => key);
+}
 
 // What a person may do, read from their permission sets as the services
 // decide it, and kept to the scope of the API key they call with.
@@ -102,7 +130,11 @@ export function crmActionGate(service: CrmService): ActionGate {
         identity.userId,
         identity.keyScope,
       );
-      if (identity.kind !== 'run') return held;
+      if (identity.kind !== 'run') {
+        for (const key of await heldPluginActions(service, identity))
+          held.add(key);
+        return held;
+      }
       const configured = new Set(identity.agent?.actions ?? []);
       return new Set(
         [...held].filter(
@@ -118,16 +150,15 @@ export function crmActionGate(service: CrmService): ActionGate {
 
 // How far the Agents plugin's own business action (changing agents and
 // skills) reaches for a caller, from the levels their permission sets give
-// on the plugin's `agents` resource type: every agent, or the ones they own.
+// on the plugin's `agents.workspace` resource: every agent, or the ones they own.
 export function crmAgentsAccess(service: CrmService): AgentsAccess {
   return {
     async scopeOf(identity, key) {
       const scope = service.authz.for(identity);
-      const business = key.slice(0, key.indexOf('/'));
       const action = key.slice(key.indexOf('/') + 1);
       const can = (level: string) =>
         scope.can({
-          resource: { type: 'agents', id: business },
+          resource: { type: 'resource', id: 'agents.workspace' },
           action: `${action}.${level}`,
         });
       if (await can('all')) return 'all';

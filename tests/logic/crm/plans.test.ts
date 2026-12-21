@@ -113,18 +113,19 @@ describe('agents and plans', () => {
     // The Users plugin's user scope commands (Users · View), which the CRM's
     // gate answers for since template 2.0.0-beta.13: an administrator holds
     // it, and a run its agent is configured with; nobody else. The Users
-    // plugin is not set up here, so its resource type is added as it adds it.
-    if (!authorization.resourceTypes.has('user'))
-      authorization.resourceTypes.add({
-        type: 'user',
-        actions: [{ name: 'read' }],
+    // plugin is not set up here, so its resource is added as it adds it.
+    if (!authorization.resources.get('users'))
+      authorization.resources.define({
+        id: 'users',
+        title: 'Users',
+        actions: { view: { title: 'View' } },
       });
-    expect((await heldActions(service, 'admin')).has('user/read')).toBe(true);
-    expect((await heldActions(service, 'outsider')).has('user/read')).toBe(
+    expect((await heldActions(service, 'admin')).has('users/view')).toBe(true);
+    expect((await heldActions(service, 'outsider')).has('users/view')).toBe(
       false,
     );
-    expect([...(await run(['user/read'], 'admin'))]).toEqual(['user/read']);
-    expect((await run([], 'admin')).has('user/read')).toBe(false);
+    expect([...(await run(['users/view'], 'admin'))]).toEqual(['users/view']);
+    expect((await run([], 'admin')).has('users/view')).toBe(false);
   });
 
   it('lets a run read what its agent holds and turns every write into a plan', async () => {

@@ -211,20 +211,17 @@ function checkManifestOperations(
       action: operation['x-cli']?.action,
     })),
   );
-  for (const op of operations) {
-    if (
-      op.action &&
-      !manifest.authentication.signedInActions.includes(op.action)
-    )
-      continue;
-    expect(
-      manifest.declarations.some(
+  const undeclared = operations.filter(
+    (op) =>
+      (!op.action ||
+        manifest.authentication.signedInActions.includes(op.action)) &&
+      !manifest.declarations.some(
         (d) =>
           (d.action || (d.access && d.reason)) &&
           d.on.some((pattern) => matches(pattern, op)),
       ),
-    ).toBe(true);
-  }
+  );
+  expect(undeclared.map((op) => op.key)).toEqual([]);
   // The scanner indexes markers by the base record, then applies matching overrides.
   const base = manifest.protected.filter((entry) => !entry.on);
   const ids = new Set(base.map((entry) => entry.id));
@@ -270,8 +267,9 @@ test(
       expect.arrayContaining([
         'crm.leads/view',
         'crm.sales/sendWhatsApp',
-        'page:mail.workspace/access',
+        'mail.workspace/use',
         'page:crm-whatsapp/access',
+        'resource:crm.whatsapp/view',
         'crm.leads/edit.related',
         'crm.approvals/delete.related',
       ]),
@@ -293,16 +291,16 @@ test(
     const admin = identity('administrator').grants;
     expect(admin).toEqual(
       expect.arrayContaining([
-        'config.application/read',
-        'config.application/update',
-        'user/read',
+        'users/view',
         'agents.agents/view',
-        'page:mail.workspace/access',
-        'settings:mail.admin/manage',
-        'mail:mail.management/view',
-        'mail:mail.management/process',
-        'settings:crm/manage',
-        'user/manage',
+        'mail.workspace/use',
+        'mail.admin/read',
+        'mail.team/view',
+        'mail.team/process',
+        'resource:mail.admin/manage',
+        'resource:config.appearance/manage',
+        'resource:crm.settings/manage',
+        'resource:users/edit',
       ]),
     );
     expect(new Set(admin).size).toBe(admin.length);
@@ -503,27 +501,26 @@ test(
       if (!action || action.startsWith('crm.') || path.includes('{')) continue;
       for (const { key, grants } of manifest.identities) {
         const response = await call(key, 'GET', path);
-        expect([200, 401, 403]).toContain(response.status);
-        agree(`${key} GET ${path}`, grants.includes(action), response.ok);
+        // A read that needs a query (a search) refuses the bare address
+        // only after letting the caller in.
+        const allowed = response.ok || response.status === 400;
+        expect([200, 400, 401, 403], `${key} GET ${path}`).toContain(
+          response.status,
+        );
+        agree(`${key} GET ${path}`, grants.includes(action), allowed);
       }
     }
-    const expectedRevision = app.config.revisions?.().store;
     for (const { key, grants } of manifest.identities) {
-      const preview = await call(key, 'PATCH', '/api/config', {
-        expectedRevision,
-        dryRun: true,
-        changes: [{ op: 'set', path: 'logging.level', value: 'warn' }],
-      });
-      expect(preview.status).toBe(key === 'administrator' ? 200 : 403);
+      const appearance = await call(key, 'GET', '/api/config/appearance');
+      expect(appearance.status).toBe(key === 'administrator' ? 200 : 403);
       agree(
-        `${key} PATCH /api/config`,
-        grants.includes('config.application/update'),
-        preview.ok,
+        `${key} GET /api/config/appearance`,
+        grants.includes('resource:config.appearance/manage'),
+        appearance.ok,
       );
       const colleagues = await call(key, 'GET', '/api/colleagues');
       expect(colleagues.ok).toBe(grants.includes('crm.leads/view'));
     }
-    expect(app.config.revisions?.().store).toBe(expectedRevision);
     // The scanner recognizes IDs in paths and read queries. Check foreign
     // IDs in write bodies directly with a real, signed-in nonowner.
     for (const action of ['update', 'delete']) {

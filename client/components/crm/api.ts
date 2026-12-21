@@ -70,10 +70,6 @@ export interface Metadata {
   // Whether an administrator has left the assistant switched on, whether
   // or not the AI can answer (the Agents page's switch).
   assistantSwitch?: boolean;
-  // The models a conversation with the assistant may answer with, as
-  // `service/model`, the one a new conversation starts on first (an
-  // administrator's choice on its page).
-  assistantModels?: string[];
   // The CRM's work agents' names as written and the references translating
   // them, by work (crm-agents/work-agents.ts): the dialogs doing that work
   // name it.

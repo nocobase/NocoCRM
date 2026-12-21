@@ -97,6 +97,7 @@ function GuidanceForm({ settings }: { settings: CrmSettings }): ReactElement {
         </p>
       )}
       <div className='space-y-3'>
+        {/* ui-component-exception: one text with its own Save and Restore, outside any overlay */}
         <Textarea
           aria-label={toText(text('guidance'))}
           value={draft ?? (custom ? value : shipped)}

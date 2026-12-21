@@ -49,71 +49,14 @@ export const crmZhTW: CrmWording = {
   reportSections: '報表導覽',
   reportsTitle: '報表',
   keyFigures: '關鍵數字',
-  mailManageAccounts: '管理信箱帳戶',
   dock: {
     placeholder: '問任何問題…',
     attach: '上傳檔案',
     model: '模型',
-    placeholderFor: {
-      leads: '關於此線索，問任何問題…',
-      opportunities: '關於此商機，問任何問題…',
-      companies: '關於此公司，問任何問題…',
-      contacts: '關於此聯絡人，問任何問題…',
-      tasks: '關於此任務，問任何問題…',
-      approvals: '關於此審批，問任何問題…',
-    },
-    open: '問 AI',
     suggestions: '推薦問題',
     q: {
       home: {
         analyze: '分析銷售情況並產生報告',
-      },
-      leads: {
-        first: '哪些新線索應該先聯絡？',
-        quiet: '哪些線索很久沒有跟進了？',
-      },
-      opportunities: {
-        closing: '本月預計成交哪些商機？',
-        risk: '哪些商機有風險？',
-      },
-      companies: {
-        quiet: '哪些公司最近沒有聯絡？',
-      },
-      contacts: {
-        quiet: '最近有哪些聯絡人沒有聯絡？',
-      },
-      tasks: {
-        overdue: '有哪些逾期的任務？',
-        week: '我這週有哪些任務？',
-      },
-      approvals: {
-        waiting: '哪些審批在等我處理？',
-      },
-      lead: {
-        next: '這條線索值得跟進嗎？下一步做什麼？',
-        summary: '總結一下這條線索',
-        email: '草擬一封跟進郵件',
-      },
-      opportunity: {
-        missing: '推進這個商機還缺什麼？',
-        risk: '這個商機有哪些風險？',
-        progress: '總結最近的進展',
-      },
-      company: {
-        latest: '這間公司最近有什麼進展？',
-        contacts: '主要聯絡人是誰？',
-        deals: '有哪些進行中的商機？',
-      },
-      contact: {
-        exchanges: '總結我和這位聯絡人的往來',
-        deals: '這位聯絡人參與了哪些商機？',
-        email: '草擬一封跟進郵件',
-      },
-      task: {
-        prepare: '幫我為這個任務做準備',
-      },
-      approval: {
-        decide: '這個審批該批准嗎？',
       },
     },
   },
@@ -341,13 +284,6 @@ export const crmZhTW: CrmWording = {
     setup: {
       title: '設定',
       chatModels: '可用模型',
-      chatModelsHint:
-        '對話可以用這些模型回答。不選時提供所有已啟用服務的模型，之後新加的也會自動提供。',
-      allModels: '全部已啟用的模型',
-      startModel: '預設模型',
-      startModelHint: '新對話預設使用它，對話中可以切換。',
-      startModelAuto: '自動（{{model}}）',
-      noMatchingModels: '沒有符合的模型',
       modelsSummary: '{{count}} 個模型 · 預設 {{model}}',
       model: '模型',
       defaultModel: '預設（{{model}}）',
@@ -1156,8 +1092,6 @@ export const crmZhTW: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'CRM 搜尋',
   authz: {
-    group: 'CRM',
-    capabilities: 'CRM 能力',
     sales: '銷售能力',
     roles: {
       salesManager: '銷售經理',
@@ -1181,19 +1115,14 @@ export const crmZhTW: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agent（來自執行器）',
       reports: '報表',
-      agentChat: 'AI 對話',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'AI 建議',
-    showHandled: '查看已處理的建議',
-    hideHandled: '收合',
-    noHandled: '還沒有已處理的建議。',
   },
   decisions: {
     empty: '沒有等你處理的事。',
-    handled: '已處理',
   },
   settings: '一般',
   leadCapture: {
@@ -1430,13 +1359,6 @@ export const crmZhTW: CrmWording = {
     approvals: '審閱此審批申請，總結風險與缺漏資訊，不替審批人做決定。',
   },
   agentPanel: {
-    title: 'AI',
-    history: '對話清單',
-    newConversation: '新增對話',
-    openFullPage: '以整頁開啟',
-    close: '關閉',
-    attachHint: '新增附件：AI 能看到圖片，其他檔案只能看到檔名',
-    model: '模型',
     removePin: '移除{{label}}',
     notSetUp:
       '助理暫時無法使用，請聯絡管理員在 系統設定 → AI → 模型 裡設定模型服務。',
@@ -1447,41 +1369,11 @@ export const crmZhTW: CrmWording = {
     tooManyFiles: '一則訊息最多附 {{count}} 個檔案。',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: '管理員已關閉{{name}}。',
-    new: '新增對話',
-    collapse: '收合',
-    collapseHint: '回到之前的頁面，在右側面板裡繼續這段對話',
-    actions: '對話操作',
-    lastYours: '你：',
-    lastFrom: '{{name}}：',
     copy: '複製',
     copied: '已複製',
-    list: '對話',
-    startedFrom: '對話起點',
-    aiCard: 'AI 建議',
-    archivedList: '已封存的對話',
-    empty: '還沒有對話',
-    emptyDescription:
-      '問 Agent 關於你的記錄的問題，它提出的變更由你確認後執行。',
-    nothingOpen: '選擇一個對話，或新增一個',
-    noAgent: '還沒有 Agent',
-    noAgentDescription: '在 系統設定 → AI → 模型 裡設定模型服務。',
     manageAgents: '設定模型',
-    send: '傳送',
-    sending: '傳送中…',
-    notSent: '未傳送',
-    sendAgain: '重新傳送',
-    archive: '封存',
-    restore: '還原',
-    showArchived: '顯示已封存',
-    hideArchived: '隱藏已封存',
-    noArchived: '沒有已封存的對話',
-    archivedNote: '這個對話已封存。',
     unread: '未讀',
-    jumpToLatest: '回到最新',
     untitled: '未命名對話',
-    you: '你',
     working: '{{agent}}：{{step}}',
     step: {
       thinking: '正在思考…',
@@ -1499,14 +1391,6 @@ export const crmZhTW: CrmWording = {
       reading: '正在查閱資料…',
       working: '正在處理…',
       plan: '正在整理建議的變更，等你確認…',
-    },
-    notFound: '這個對話不存在。',
-    backToList: '返回對話清單',
-    retry: '重試',
-    outcome: {
-      failed: '回答沒有完成。',
-      cancelled: '已停止回答。',
-      interrupted: '回答被中斷。',
     },
     offline: {
       agentMissing: '這個 Agent 已不存在',
@@ -1859,11 +1743,8 @@ export const crmZhTW: CrmWording = {
   navigation: {
     customFields: '自訂欄位',
     reports: '報表',
-    inbox: '收件匣',
-    conversations: '全部對話',
     records: '記錄',
     communication: '溝通',
-    mailbox: '郵件',
     whatsapp: 'WhatsApp',
     settings: '設定',
     users: '使用者',
@@ -2080,7 +1961,6 @@ export const crmZhTW: CrmWording = {
         administration: '管理',
       },
       pages: {
-        'crm-agent-chat': 'Agent 對話',
         'crm-record': '記錄詳情頁',
         'crm-decisions': 'AI 建議',
         agents: 'Runner Agent',
@@ -2627,8 +2507,6 @@ export const crmZhTW: CrmWording = {
     timeZone: '業務時區',
     aiLanguage: 'AI 工作語言',
     businessGuidance: '業務指引',
-    assistantDock: '頁面底部的 AI 對話框',
-    assistantDockHint: '對所有人生效。關閉後，從右上角的 ✨ 按鈕使用 AI。',
     decision: '處理',
     comment: '意見',
     taskReminderMinutes: '任務提前提醒（分鐘）',

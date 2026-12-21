@@ -1,11 +1,12 @@
 import { jsonValue } from '../crm/values.js';
 import type { Agents } from '@nocobase/app-plugin-agents/server/tokens';
 import type { DatabaseManager } from '@nocobase/db';
-import { upsertCrmSetting } from '../crm/upsert-setting.js';
 import { chatModels } from './work-agents.js';
 
-// The models a conversation with the assistant may answer with, as an
-// administrator chose them on its page (/agents/assistant): those picked,
+// The models the assistant offered before its conversations moved to the
+// Agents plugin's panel (template 3.0.0-beta.11), whose Chat Agents are the
+// models now. Read once, to make those (chat-agents.ts). As an administrator
+// chose them on its page (/agents/assistant): those picked,
 // or every chat model of the enabled services while none is picked, so a
 // service added later is offered at once; and the one a new conversation
 // starts on. Kept in `crmSettings`, as the work agents' setup is. A model
@@ -13,7 +14,7 @@ import { chatModels } from './work-agents.js';
 // when none picked is offered any more, every model is, so a conversation
 // always has one.
 
-export const ASSISTANT_MODELS = 'ai-assistant-models';
+const ASSISTANT_MODELS = 'ai-assistant-models';
 
 // A model as the Agents plugin names it in a conversation's configuration.
 export const modelKeyOf = (model: {
@@ -21,14 +22,14 @@ export const modelKeyOf = (model: {
   model: string;
 }): string => `${model.modelService}/${model.model}`;
 
-export interface AssistantModelSetting {
+interface AssistantModelSetting {
   // The models picked, as `service/model`; empty for every one.
   models: string[];
   // The one a new conversation starts on; null for the first offered.
   defaultModel: string | null;
 }
 
-export async function assistantModelSetting(
+async function assistantModelSetting(
   database: DatabaseManager,
 ): Promise<AssistantModelSetting> {
   const row = await database
@@ -75,29 +76,4 @@ export function offeredModels(
       ? setting.defaultModel
       : undefined;
   return first ? [first, ...models.filter((key) => key !== first)] : models;
-}
-
-// An administrator's choice. A model no enabled service offers is refused,
-// and so is a default outside the models picked; the caller has checked
-// who may change it.
-export async function saveAssistantModels(
-  agents: Agents,
-  database: DatabaseManager,
-  setting: AssistantModelSetting,
-): Promise<{ invalid: 'models' | 'defaultModel' } | null> {
-  const offered = (await chatModels(agents)).map(modelKeyOf);
-  const models = [...new Set(setting.models)];
-  if (models.some((key) => !offered.includes(key)))
-    return { invalid: 'models' };
-  if (
-    setting.defaultModel &&
-    !(models.length ? models : offered).includes(setting.defaultModel)
-  )
-    return { invalid: 'defaultModel' };
-  await upsertCrmSetting(database, ASSISTANT_MODELS, {
-    version: 1,
-    models,
-    defaultModel: setting.defaultModel,
-  });
-  return null;
 }

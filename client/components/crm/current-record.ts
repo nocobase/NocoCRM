@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-// The record the page shows, for the assistant's dock (assistant-dock.tsx),
+// The record the page shows, for the assistant (agent-chat/page-context.tsx),
 // which sits in the layout and so cannot see the page: a question asked from
 // a record's page starts its conversation from that record, as the record's
 // "Ask AI" once did. Record pages announce their record; the newest

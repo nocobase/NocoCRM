@@ -86,7 +86,7 @@
   }
 
   body {
-    @apply min-h-svh bg-background font-sans text-base text-foreground antialiased;
+    @apply min-h-dvh bg-background font-sans text-base text-foreground antialiased;
     margin: 0;
   }
 
@@ -150,23 +150,6 @@
 @supports (backdrop-filter: blur(0)) {
   .fixed.inset-0.z-50[class*='bg-black/'] {
     backdrop-filter: blur(var(--blur-xs, 4px));
-  }
-}
-
-/* Application change: the assistant's panel (28rem, client/components/crm/
-   agent-chat/panel.tsx) sits beside the page only where both fit, from
-   1280px; the page makes room for exactly its width. Narrower screens show
-   the panel over the page. */
-@media (min-width: 1280px) {
-  body.crm-agent-panel-open .crm-page-main {
-    margin-right: 28rem;
-    transition: margin-right 200ms ease-in-out;
-  }
-  /* The record drawer (crm-detail.tsx's RecordDrawer), also from the right,
-     moves left of the panel rather than lying under it. */
-  body.crm-agent-panel-open .crm-record-drawer {
-    right: 28rem;
-    transition: right 200ms ease-in-out;
   }
 }
 
@@ -613,15 +596,18 @@ label:has(> .sr-only:focus-visible),
   overflow-wrap: anywhere;
   text-align: center;
 }
-[data-slot='dialog-content'] > [data-slot='dialog-close'] {
+/* Route overlays compose the dialog primitives, so their close button sits where a dialog's does: at the end of
+   the first line, on the left in a right-to-left language, with the header keeping clear of it on the same side. */
+:is([data-slot='dialog-content'], [data-slot='route-overlay-content'])
+  > [data-slot='dialog-close'] {
   top: calc(var(--spacing) * 4);
-  right: calc(var(--spacing) * 4);
+  inset-inline-end: calc(var(--spacing) * 4);
 }
 /* Room for the close button, only where there is one: a dialog without
    it keeps its header's end (a capture's agent) level with its body's. */
 [data-slot='dialog-content']:has(> [data-slot='dialog-close'])
   [data-slot='dialog-header'] {
-  padding-right: calc(var(--spacing) * 8);
+  padding-inline-end: calc(var(--spacing) * 8);
 }
 [data-slot='alert-dialog-media'] {
   border-radius: var(--radius-lg);
@@ -724,4 +710,271 @@ label:has(> .sr-only:focus-visible),
 }
 [data-slot='alert']:has([data-slot='alert-action']) {
   padding-right: calc(var(--spacing) * 24);
+}
+
+/* The header's height (layouts/components/layout-header.tsx), in spacing units so it follows the density preset.
+   Pages that fill the content area use `h-full` rather than subtracting it from the viewport; the variable is for
+   what has to line up with the header, such as the sidebar's brand row. */
+:root {
+  --app-header-height: calc(var(--spacing) * 16);
+}
+
+/* The sidebar navigation rows (application, system settings, and personal
+   settings alike) are roomier than the sidebar primitive's: 10 units high with
+   half a unit between them, nested rows 8.5 high, in a sidebar 64 units wide
+   (layouts/components/app-sidebar.tsx). The primitive's important icon-mode
+   sizes still control the collapsed rail. */
+.app-navigation [data-slot='sidebar-menu'] {
+  gap: calc(var(--spacing) * 0.5);
+}
+/* Top-level groups only: a section nested in a menu sits flush. */
+.app-navigation > nav > [data-slot='sidebar-group'] {
+  padding: calc(var(--spacing) * 2);
+}
+/* A section's heading reads as a heading over its entries, not as one of
+   them: half the menu's foreground, mixed toward its ground, so both colour
+   schemes follow. */
+.app-navigation [data-sidebar='group-label'] {
+  height: calc(var(--spacing) * 8);
+  padding-inline: calc(var(--spacing) * 3.5);
+  color: color-mix(in oklch, var(--sidebar-foreground) 50%, var(--sidebar));
+}
+.app-navigation [data-slot='sidebar-menu-button'] {
+  height: calc(var(--spacing) * 10);
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3.5);
+}
+/* The primitive places a row's count and its expand button for 8-unit rows;
+   both are 5 units high, so this centres them on the taller rows. */
+.app-navigation
+  [data-slot='sidebar-menu-item']
+  > :is([data-slot='sidebar-menu-badge'], [data-slot='sidebar-menu-action']) {
+  top: calc(var(--spacing) * 2.5);
+}
+.app-navigation
+  [data-slot='sidebar-menu-sub-item']
+  > [data-slot='sidebar-menu-action'] {
+  top: calc(var(--spacing) * 1.75);
+}
+.app-navigation [data-slot='sidebar-menu-button'] > svg {
+  width: calc(var(--spacing) * 4);
+  height: calc(var(--spacing) * 4);
+}
+/* A page entry with a sub-menu leaves room for its expand button at the
+   row's end, which the primitive's own padding would otherwise lose to the
+   row padding above. A collapsible row keeps `data-sidebar` but not the
+   item's `data-slot`. */
+.app-navigation
+  [data-sidebar='menu-item']:has(> [data-slot='sidebar-menu-action'])
+  > [data-slot='sidebar-menu-button'] {
+  padding-right: calc(var(--spacing) * 9);
+}
+/* An entry with a count (navigation-menu.tsx) leaves room for it at the
+   row's end, so a long label truncates before reaching it. */
+.app-navigation
+  [data-slot='sidebar-menu-item']:has(> [data-slot='sidebar-menu-badge'])
+  > [data-slot='sidebar-menu-button'] {
+  padding-right: calc(var(--spacing) * 10);
+}
+/* A page entry with a sub-menu has its expand button at the row's end, so
+   its count sits left of that button (right-8) and the label stops before
+   both: 8 units for the button, up to 8 for a 99+ count, and a unit apart. */
+.app-navigation
+  [data-sidebar='menu-item']:has(> [data-slot='sidebar-menu-badge']):has(
+    > [data-slot='sidebar-menu-action']
+  )
+  > [data-slot='sidebar-menu-button'] {
+  padding-right: calc(var(--spacing) * 17);
+}
+.app-navigation [data-slot='sidebar-menu-sub'] {
+  gap: calc(var(--spacing) * 0.5);
+  padding-block: calc(var(--spacing) * 1);
+}
+.app-navigation [data-slot='sidebar-menu-sub-button'] {
+  height: calc(var(--spacing) * 8.5);
+  gap: calc(var(--spacing) * 2);
+  padding-inline: calc(var(--spacing) * 2.5);
+}
+.app-navigation [data-slot='sidebar-menu-sub-button'] > svg {
+  width: calc(var(--spacing) * 4);
+  height: calc(var(--spacing) * 4);
+}
+
+/* The preset pictures on Preferences (pages/me/appearance.tsx) draw a page in
+   the preset's own tokens. Their lengths follow the preset's --spacing ten
+   times as steeply as the page does, so the step from Compact (0.225rem) to
+   Spacious (0.25rem) reads at thumbnail size: rows of 13 and 18 pixels. */
+.theme-preview {
+  --preview-pad: calc(var(--spacing) * 7.5 - 1.3125rem);
+  --preview-gap: calc(var(--spacing) * 7.5 - 1.4375rem);
+  --preview-row: calc(var(--spacing) * 12.5 - 2rem);
+}
+
+/* Brand tint belongs to the application shell, independent of each page's content. */
+.app-brand-surface {
+  background-image: radial-gradient(
+    ellipse at 100% 0%,
+    color-mix(in srgb, var(--primary) 6%, transparent),
+    transparent 70%
+  );
+  background-size: 100% 18rem;
+  background-repeat: no-repeat;
+}
+
+/* Shared table hierarchy stays neutral so semantic status colors remain distinct. */
+[data-slot='table-header'] {
+  background: var(--hover);
+}
+[data-slot='table-header'] [data-slot='table-row']:hover {
+  background: transparent;
+}
+/* A row under the pointer takes the --hover grey, as every hovered row and
+   list item does, rather than the primitive's half of --muted. Matched by
+   that class, so a row given another hover keeps it, and a selected row
+   keeps its own ground. */
+[data-slot='table-row'][class~='hover:bg-muted/50']:hover:not(
+    [data-state='selected']
+  ) {
+  background: var(--hover);
+}
+[data-slot='table-head'] {
+  height: calc(var(--spacing) * 12);
+  padding-inline: calc(var(--spacing) * 3);
+  color: color-mix(in srgb, var(--foreground) 80%, var(--muted-foreground));
+  font-weight: 600;
+}
+[data-slot='table-cell'] {
+  padding-inline: calc(var(--spacing) * 3);
+}
+[data-slot='table-head'][aria-sort]:not([aria-sort='none']) {
+  color: var(--primary);
+}
+[data-slot='table-head'] button {
+  font-weight: inherit;
+}
+[data-slot='table-head'] button:hover {
+  color: var(--primary);
+}
+
+/* A card's frame in the general border, as every other line: the card
+   primitive and the plugins' copies draw their ring at a tenth of the
+   foreground. Matched by that class, so a card given another ring colour
+   keeps it; unlayered, so it wins over the utility. */
+[data-slot='card'][class~='ring-foreground/10'] {
+  --tw-ring-color: var(--border);
+}
+
+/* Line tabs as a record page's tabs: from the left, the open one in the
+   foreground over a 2px line that sits on a thin rule under the row, the
+   others muted until hovered. Unlayered, so it wins over the primitive's
+   utilities. A row whose tabs keep off its edges sets --tabs-inset; its rule
+   still runs edge to edge. */
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal'] {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: calc(var(--spacing) * 5);
+  padding: 0 var(--tabs-inset, 0px);
+  border-bottom: 1px solid var(--border);
+}
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
+  > [data-slot='tabs-trigger'] {
+  flex: none;
+  height: calc(var(--spacing) * 10);
+  padding-inline: 0;
+  border-inline-width: 0;
+  color: var(--muted-foreground);
+}
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
+  > [data-slot='tabs-trigger']:is(:hover, [data-active]) {
+  color: var(--foreground);
+}
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
+  > [data-slot='tabs-trigger']::after {
+  bottom: -1px;
+  height: 2px;
+}
+
+/* Every scrollbar, across and down: a thin rounded bar in a faint grey on no
+   track, drawn only while its element scrolls or the mouse is near the edge
+   it runs along (revealScrollbarsWhileScrolling
+   in client/lib/scrollbar.ts marks it `data-scrolling` until it has been
+   still for a moment) and transparent otherwise, so showing it moves nothing;
+   a little firmer under the pointer. Chromium and Safari draw it through the
+   -webkit- pseudo-elements, which allow a thinner bar than
+   `scrollbar-width: thin`; they ignore those wherever the standard properties
+   are set (scrollbar-color is inherited), so the standard ones are given only
+   to a browser without them (Firefox). */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: transparent;
+}
+[data-scrolling]::-webkit-scrollbar-thumb {
+  background-color: color-mix(
+    in oklab,
+    var(--muted-foreground) 20%,
+    transparent
+  );
+}
+[data-scrolling]::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--muted-foreground) 30%,
+    transparent
+  );
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  [data-scrolling] {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 20%,
+        transparent
+      )
+      transparent;
+  }
+}
+
+/* A scroller whose bar always shows, thicker, to be dragged: one wider than
+   the page, such as a board, which a mouse without a sideways wheel moves
+   only by its bar. Plain rules beside the ones above rather than a utility,
+   which their unlayered rules would outrank. */
+.scroll-shown::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-shown::-webkit-scrollbar-thumb {
+  background-color: color-mix(
+    in oklab,
+    var(--muted-foreground) 25%,
+    transparent
+  );
+}
+.scroll-shown::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--muted-foreground) 40%,
+    transparent
+  );
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-shown {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 25%,
+        transparent
+      )
+      transparent;
+  }
 }

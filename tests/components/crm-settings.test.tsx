@@ -28,7 +28,11 @@ const api = vi.fn((call: ApiCall): unknown => {
   if (call.method === 'GET' && call.path === 'scheduler/schedules')
     return {
       data: [
-        { id: 's-recall', key: 'crm.lead-pool-recall', enabled: recallEnabled },
+        {
+          id: 's-recall',
+          jobName: 'crm.lead-pool-recall',
+          enabled: recallEnabled,
+        },
       ],
       meta: { total: 1 },
     };
@@ -40,7 +44,7 @@ const options = {
   metadata: { settingsAccess: true },
   grants: [
     {
-      resource: { type: 'settings', id: 'scheduler.schedules' },
+      resource: { type: 'resource', id: 'scheduler.schedules' },
       actions: ['manage'],
     },
   ],

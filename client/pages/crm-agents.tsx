@@ -70,10 +70,9 @@ import {
   AgentsOverview,
   AssistantControls,
 } from '../components/crm/agents-overview.js';
-import { AssistantModelSetup } from '../components/crm/assistant-model-setup.js';
 import {
   useAssistantDescription,
-  useAssistantModelChoices,
+  useChatModelChoices,
   useAssistantName,
 } from '../components/crm/agent-chat/ask.js';
 import GuidancePage from './crm-guidance.js';
@@ -304,7 +303,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   // (skill-drawer.tsx) for whoever may read the skill library, which
   // agentsGetSkill checks.
   const { can: canSkills } = useCan({
-    resource: { type: 'settings', id: 'agents.skills' },
+    resource: { type: 'resource', id: 'agents.skills' },
     action: 'read',
   });
   const [openSkill, setOpenSkill] = useState<string | null>(null);
@@ -314,7 +313,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
   // settings item, which its API checks (since template 2.0.0-beta.7; the
   // page grant of the same id before).
   const { can: canSchedules } = useCan({
-    resource: { type: 'settings', id: 'scheduler.schedules' },
+    resource: { type: 'resource', id: 'scheduler.schedules' },
     action: 'manage',
   });
   const apiClient = useApiClient();
@@ -329,7 +328,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
     enabled: Boolean(scheduleKey && canSchedules),
   });
   const schedule = canSchedules
-    ? schedules.data?.data.find((row) => row.key === scheduleKey)
+    ? schedules.data?.data.find((row) => row.jobName === scheduleKey)
     : undefined;
   const followSchedule = useFollowDailySchedule();
   const save = async (input: Data): Promise<void> => {
@@ -600,6 +599,7 @@ function AgentView({ agent }: { agent: AgentName }): ReactElement {
           {runs.length ? (
             <ul className='divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs'>
               {runs.map((run) => (
+                // ui-component-exception: a feed of the agent's recent runs, each a few lines
                 <li
                   key={toText(run.id)}
                   className='grid gap-1 px-4 py-3 text-sm @container md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-4'
@@ -788,7 +788,7 @@ function CapturePage(): ReactElement {
   );
   usePageBreadcrumb(levels);
   const { can: canSkills } = useCan({
-    resource: { type: 'settings', id: 'agents.skills' },
+    resource: { type: 'resource', id: 'agents.skills' },
     action: 'read',
   });
   const [openSkill, setOpenSkill] = useState<string | null>(null);
@@ -923,16 +923,15 @@ function CapturePage(): ReactElement {
 }
 
 // The assistant's page (/agents/assistant): its switch and tag, and the
-// models its conversations may answer with (assistant-model-setup.tsx),
-// which whoever manages the settings chooses; anyone else reads them, the
-// default first.
+// models its conversations may answer with, the Agents plugin's Chat Agents,
+// which whoever manages the settings is led to.
 function AssistantPage(): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
   const admin = meta?.settingsAccess === true;
   const name = useAssistantName();
   const description = useAssistantDescription();
-  const models = useAssistantModelChoices();
+  const models = useChatModelChoices(true, true);
   const [error, setError] = useState<unknown>();
   const parent = text('navigation.agentWork');
   const levels = useMemo(
@@ -964,26 +963,31 @@ function AssistantPage(): ReactElement {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {admin ? (
-            <AssistantModelSetup />
-          ) : (
-            <div className='space-y-2 text-sm'>
-              <p className='font-medium'>{text('agents.setup.chatModels')}</p>
-              <ul className='space-y-1 text-muted-foreground'>
-                {models.map((model, index) => (
-                  <li key={`${model.modelService}/${model.model}`}>
-                    {model.serviceTitle} · {model.modelLabel}
-                    {index === 0
-                      ? ` (${toText(text('agents.setup.startModel'))})`
-                      : ''}
-                  </li>
-                ))}
-              </ul>
+          <div className='space-y-2 text-sm'>
+            <p className='font-medium'>{text('agents.setup.chatModels')}</p>
+            <ul className='space-y-1 text-muted-foreground'>
+              {models.map((model) => (
+                <li key={`${model.modelService}/${model.model}`}>
+                  {model.modelLabel}
+                </li>
+              ))}
+            </ul>
+            {/* The Agents plugin's page, where they are added and removed. */}
+            {admin ? (
+              <Button
+                variant='outline'
+                size='sm'
+                render={<Link to='/settings/agents' />}
+                nativeButton={false}
+              >
+                {text('agentChat.manageAgents')}
+              </Button>
+            ) : (
               <p className='text-muted-foreground'>
                 {text('agents.adminOnly')}
               </p>
-            </div>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
     </CrmFrame>

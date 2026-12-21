@@ -13,10 +13,13 @@ const frFR: AppResource = {
   'auth.passwordResetSuccess':
     'Votre mot de passe a été réinitialisé. Connectez-vous avec votre nouveau mot de passe.',
   'auth.requestNewResetLink': 'Demander un nouveau lien de réinitialisation',
-  'auth.preparingSession': 'Préparation de votre session…',
-  'auth.connectionFailed': 'Connexion impossible',
-  'auth.connectionFailedDescription':
-    'La connexion en temps réel n’a pas pu être établie. Réessayez pour accéder à l’application, ou déconnectez-vous.',
+  'network.offline': 'Vous êtes hors ligne. Vérifiez votre connexion réseau.',
+  'network.unstable':
+    'La connexion réseau est instable : les pages ne peuvent pas s’actualiser automatiquement pour le moment. Reconnexion…',
+  'network.retry': 'Réessayer maintenant',
+  'network.showMore': 'Afficher l’avis complet',
+  'network.showLess': 'Afficher moins',
+  'navigation.contentFailed': 'Impossible de charger cette navigation.',
   // The template's Database Explorer copy, translated in ./database-explorer/.
   databaseExplorer,
   taskProgress: {
@@ -178,217 +181,9 @@ const frFR: AppResource = {
     buildReliableSystems: 'Build reliable business systems',
     basedOnTemplate: 'Basé sur le modèle {{name}} v{{version}}',
   },
-  home: {
-    platform: "NocoBase · Plateforme d'applications native IA",
-    title: 'Décrivez-le, votre agent le construit',
-    description:
-      "Cette application se développe en dialoguant avec votre agent de code. Expliquez en termes simples ce dont l'activité a besoin, et il écrit les pages, les modèles de données, les API et les processus métier de ce projet.",
-    steps: {
-      describe: {
-        title: 'Décrire le besoin',
-        description:
-          'Indiquez qui l’utilise, quelles données elle conserve et ce qui doit se passer.',
-      },
-      build: {
-        title: "Laisser l'agent construire",
-        description:
-          'Il lit ce projet et ses fonctionnalités intégrées, puis écrit le code.',
-      },
-      review: {
-        title: 'Vérifier et affiner',
-        description:
-          'Actualisez la page pour l’essayer, puis demandez des modifications de la même façon.',
-      },
-    },
-    example: {
-      title: 'Essayez une demande comme celle-ci',
-      text: "Crée une application de bons de commande.\n\nUne commande comporte un numéro, un article, un demandeur, un montant et un statut d'approbation. Les demandeurs créent des commandes et ne voient que les leurs ; les approbateurs voient toutes les commandes en attente et les approuvent ou les refusent.\nAprès une décision, informe le demandeur dans la boîte de réception avec un lien vers la commande.",
-      hint: 'Collez-la dans Claude Code, Codex, Cursor ou tout autre agent de code ouvert dans ce projet.',
-    },
-    capabilitiesTitle: 'Fonctionnalités intégrées',
-    capabilitiesDescription:
-      'Votre agent les utilise directement au lieu de les développer de zéro. Ouvrez-en une pour obtenir un prompt que vous pouvez modifier et copier.',
-    viewPrompts: 'Voir les prompts ({{count}})',
-    prompt: {
-      label: 'Prompt',
-      hint: 'Adaptez le prompt à votre activité avant de le copier. Les modifications ne sont pas conservées après la fermeture de la fenêtre.',
-      copy: 'Copier',
-      copiedShort: 'Copié',
-      copied: 'Prompt copié',
-      copyFailed:
-        'Copie impossible. Sélectionnez le texte et copiez-le manuellement.',
-      reset: 'Rétablir par défaut',
-    },
-    capabilities: {
-      auth: {
-        title: 'Authentification',
-        description:
-          'Connexion, inscription, réinitialisation du mot de passe et authentification unique (SSO) d’entreprise.',
-        prompts: {
-          disableSignUp: {
-            label: 'Fermer les inscriptions',
-            text: "Cette application est réservée aux employés de l'entreprise. Les administrateurs créent tous les comptes.\nDésactive l'inscription libre et retire le lien d'inscription de la page de connexion.\nLes employés existants doivent toujours pouvoir se connecter avec leur compte et leur mot de passe.\nConserve le lien « Mot de passe oublié ».",
-          },
-          companySso: {
-            label: 'SSO d’entreprise',
-            text: "Permets aux employés de se connecter via la plateforme d'identité de l'entreprise en OIDC.\n\nConserve la connexion par compte et mot de passe et ajoute un bouton « Compte d'entreprise ».\nLe bouton ouvre la plateforme d'identité de l'entreprise. Après une connexion réussie, reviens à la page d'accueil de l'application.\n\nAutorise la première connexion à créer un compte applicatif, identifié par l'identifiant utilisateur stable de la plateforme.\nNe lie pas automatiquement les comptes en comparant les noms ou les e-mails. Les nouveaux comptes reçoivent les autorisations par défaut de l'application.\n\nListe les informations que l'administrateur de la plateforme d'identité doit fournir et l'URL de rappel qu'il doit enregistrer.",
-          },
-          apiKeys: {
-            label: 'Clés API',
-            text: "Ajoute une entrée « Clés d'intégration » au menu utilisateur, en utilisant la fonctionnalité de clés API intégrée à l'application.\nLes employés ne gèrent que les clés qu'ils ont créées, en saisissant un objet et une durée de validité en jours.\nAffiche la clé complète une seule fois après sa création, en invitant à la copier et à la conserver immédiatement.\nListe pour chaque clé son nom, un fragment identifiable, son statut, son expiration et sa dernière utilisation, et permets de la révoquer après confirmation.\nN'affiche jamais la clé complète dans la liste, les journaux ou les détails.",
-          },
-        },
-      },
-      dataSources: {
-        title: 'Sources de données',
-        description:
-          "Choisissez la base de données de l'application et exploitez les données métier de bases externes existantes.",
-        prompts: {
-          postgres: {
-            label: 'Changer de base de données',
-            text: "Passe la base de données de l'application de SQLite à PostgreSQL.\nLis les informations de connexion depuis la configuration d'exécution du serveur, pas depuis le code source.\nExplique quel pilote de base de données installer et quels paramètres renseigner, et rappelle-moi que les données existantes ne sont pas migrées automatiquement.",
-          },
-          externalDatabase: {
-            label: 'Base de données externe',
-            text: "Connecte la base de données financière existante de l'entreprise comme source de données externe en lecture seule ; ne modifie pas ses tables.\nAssocie les enregistrements par numéro de fournisseur et ajoute une section « Règlement » aux détails du fournisseur, affichant le cycle de règlement, la limite de crédit et le statut de règlement, avec l'indication de sa source.\nContinue de lire les coordonnées des fournisseurs depuis la base de données de l'application, et lis les données de règlement directement depuis la base externe sans les importer.\nLis les identifiants de connexion depuis la configuration d'exécution du serveur.",
-          },
-        },
-      },
-      authorization: {
-        title: 'Autorisations',
-        description:
-          'Contrôlez qui peut ouvrir quelles pages, exécuter quelles actions et voir quelles données.',
-        prompts: {
-          jobs: {
-            label: 'Postes',
-            text: "Crée les postes « Demandeur d'achat » et « Approbateur de commandes » pour l'application.\nLes demandeurs d'achat peuvent accéder à la page des commandes et voir les commandes qu'ils ont demandées.\nLes approbateurs de commandes peuvent accéder à la page des commandes, voir les commandes, et approuver ou refuser les commandes en attente.\nSeuls les administrateurs de l'application peuvent modifier les autorisations et les affectations.\nUtilise la fonctionnalité d'autorisation existante de l'application afin que les administrateurs puissent ajuster les autorisations et affecter des personnes par la suite.",
-          },
-          dataScopes: {
-            label: 'Périmètres de données',
-            text: "Permets aux demandeurs d'achat de ne voir que leurs propres commandes, en utilisant le champ demandeur de la commande pour déterminer à qui elle appartient.\nLes approbateurs de commandes peuvent voir toutes les commandes et traiter les approbations en attente.\nLes administrateurs peuvent ajuster le périmètre de consultation des commandes de chaque poste dans son ensemble d'autorisations.",
-          },
-          restrictions: {
-            label: 'Restrictions',
-            text: "Bob aide temporairement à vérifier les bons de commande et ne peut voir que les commandes de 2 000 ou moins.\nAjoute une limite de montant à son action « Voir les commandes », en conservant son poste et ses périmètres de données existants.\nApplique la limite à ses propres commandes et aux commandes partagées avec lui.\nLes administrateurs peuvent modifier le montant ou supprimer la règle ; avant la suppression, explique que son périmètre visible peut s'élargir.",
-          },
-        },
-      },
-      workflow: {
-        title: 'Flux de travail',
-        description:
-          'Faites avancer les documents métier par étapes, avec attentes, délais, nouvelles tentatives et un historique de qui a fait quoi.',
-        prompts: {
-          stages: {
-            label: 'Étapes',
-            text: "Ajoute un processus aux bons de commande : En attente d'approbation → En attente d'achat → Reçue → Terminée.\nLes approbateurs approuvent ou refusent ; un refus exige un motif et renvoie la commande au demandeur pour qu'il la corrige et la soumette à nouveau.\nUne fois l'achat passé par l'acheteur, la commande est en attente d'achat ; la confirmation de livraison avec un bon de réception signé la fait passer à Reçue, et la confirmation du demandeur la termine.\nLes détails de la commande ne proposent que les actions de l'étape en cours, et une modification ordinaire ne peut pas changer l'étape.\nVérifie les étapes et les informations obligatoires côté serveur, et n'écrase jamais un résultat déjà soumis par quelqu'un d'autre.",
-          },
-          backgroundExport: {
-            label: 'Export en arrière-plan',
-            text: "Ajoute une page de rapport des commandes qui exporte les commandes existantes au format CSV.\nAprès soumission, l'export attend d'être traité, est généré en arrière-plan et se termine avec un lien de téléchargement.\nAffiche l'étape en cours, le nom du fichier, le nombre de commandes exportées, ainsi que l'historique de la soumission et du traitement par le système.\nRelance la génération en échec selon des règles, et conserve un échec définitif pour que le responsable le traite ; une nouvelle exécution ne doit pas créer de fichiers de rapport en double.\nConserve la progression et le résultat visibles après une actualisation de la page, et n'autorise que les personnes habilitées à exporter les commandes.",
-          },
-          history: {
-            label: 'Historique',
-            text: "Affiche l'étape en cours et l'historique de traitement dans les détails de la commande.\nChaque entrée indique qui a agi, quand, l'action, l'étape avant et après, ainsi que le motif de refus ou le bon de réception signé le cas échéant.\nIndique que les actions exécutées automatiquement l'ont été par le système.\nConserve la progression et l'historique après une actualisation de la page, afin de pouvoir revoir tout le processus une fois terminé.",
-          },
-        },
-      },
-      scheduler: {
-        title: 'Tâches planifiées',
-        description:
-          'Exécutez des traitements métier à heures fixes, et consultez la prochaine exécution et ses résultats.',
-        prompts: {
-          reminder: {
-            label: 'Rappel quotidien',
-            text: "Ajoute un rappel « Commandes en attente » à l'application de commandes existante.\n\nChaque jour ouvré à 09:00, heure de Pékin, recherche les commandes en attente d'approbation, regroupe-les par approbateur et envoie à chaque approbateur une notification dans l'application.\nIndique le nombre de commandes en attente avec un lien vers la liste des commandes en attente. N'envoie rien s'il n'y a aucune commande en attente.\nLes administrateurs peuvent consulter la planification et l'historique des exécutions, et suspendre ou reprendre les rappels.",
-          },
-          weeklyReport: {
-            label: 'Rapport hebdomadaire',
-            text: "Chaque lundi à 08:00, heure de Pékin, génère la synthèse des ventes de la semaine précédente et notifie le responsable commercial.\nInclus le chiffre d'affaires, le nombre de commandes et les totaux par région. Les administrateurs peuvent consulter la tâche et l'historique des exécutions.",
-          },
-        },
-      },
-      notification: {
-        title: 'Notifications',
-        description:
-          "Envoyez des messages dans l'application, des e-mails ou des messages de bot de groupe lorsqu'un événement se produit.",
-        prompts: {
-          inApp: {
-            label: "Message dans l'application",
-            text: "Ajoute l'approbation des commandes à l'application actuelle et informe les demandeurs des résultats par des messages dans l'application.\n\nLes commandes comportent un numéro, un nom, un demandeur, un montant et un statut d'approbation.\nLes demandeurs peuvent voir leurs propres commandes. Les approbateurs peuvent voir les commandes en attente et les approuver ou les refuser. Réutilise les fonctionnalités de commande et d'approbation existantes si elles sont disponibles.\n\nAprès approbation ou refus, envoie un seul message dans l'application, uniquement au demandeur de la commande.\nLe titre indique si la commande a été approuvée ou refusée. Le corps comprend le numéro de commande, le nom et le résultat de l'approbation.\nUn clic sur le message ouvre les détails de la commande correspondante.\nN'envoie rien tant que l'approbation est en attente. Ne notifie qu'une seule fois pour un même résultat d'approbation.\nUn échec de notification n'affecte pas le résultat d'approbation enregistré.",
-          },
-          email: {
-            label: 'E-mail',
-            text: "Ajoute l'e-mail aux notifications d'approbation de commande existantes, en utilisant le canal e-mail configuré dans l'application.\n\nAprès l'approbation ou le refus d'une commande, envoie le résultat à l'adresse e-mail du compte du demandeur.\nIndique le numéro de commande dans l'objet, et le nom de la commande et le résultat dans le corps.\nConserve les messages existants dans l'application. Si le demandeur n'a pas d'adresse e-mail, envoie uniquement le message dans l'application.\nUn échec d'envoi de l'e-mail ne doit pas affecter le résultat de l'approbation ni le message dans l'application.",
-          },
-        },
-      },
-      mail: {
-        title: 'E-mail',
-        description:
-          'Connectez des boîtes mail personnelles, puis lisez, répondez et envoyez des e-mails professionnels.',
-        prompts: {
-          providers: {
-            label: 'Fournisseur de messagerie',
-            text: "Configure mailbox.org pour l'application dans mail.providers de la configuration du serveur :\n- Serveur entrant IMAP : imap.mailbox.org, port 993, SSL/TLS.\n- Serveur sortant SMTP : smtp.mailbox.org, port 465, SSL/TLS.\nLes utilisateurs saisissent leur propre adresse e-mail, nom d'utilisateur et mot de passe sur la page des comptes de messagerie, et choisissent la date à partir de laquelle démarre la première synchronisation ; n'écris jamais les mots de passe des boîtes mail dans la configuration ou le code source.",
-          },
-          mailCenter: {
-            label: 'Centre de messagerie',
-            text: "La messagerie est intégrée à cette application ; réutilise-la au lieu de la redévelopper ou d'installer un autre plugin.\nAjoute à la navigation les pages « Centre de messagerie » et « Comptes de messagerie », en utilisant l'espace de travail de messagerie et la page des comptes de messagerie fournis par la fonctionnalité de messagerie.\nLes utilisateurs peuvent connecter leurs propres boîtes mail, synchroniser les messages entrants, lire les messages et les pièces jointes, et répondre en conservant l'objet et le contexte de la conversation d'origine, la réponse étant adressée à l'expéditeur d'origine.\nChaque utilisateur travaille avec ses propres boîtes mail connectées.",
-          },
-          correspondence: {
-            label: 'E-mails clients',
-            text: "Ajoute une section de correspondance aux détails du client, en réutilisant les composants intégrés de lecture et de rédaction d'e-mails de l'application.\nAffiche les messages dont l'expéditeur ou le destinataire correspond aux adresses e-mail des contacts du client actuel. Les commerciaux peuvent lire les messages, consulter les pièces jointes et répondre depuis leurs propres boîtes mail connectées.",
-          },
-        },
-      },
-      file: {
-        title: 'Fichiers',
-        description:
-          'Importez des fichiers, rattachez-les à des fiches, et prévisualisez-les ou téléchargez-les.',
-        prompts: {
-          attachments: {
-            label: 'Pièces jointes',
-            text: "Ajoute des pièces jointes d'achat à mon application de gestion des commandes existante.\n\nAjoute une zone de pièces jointes aux détails de la commande. Chaque commande peut comporter plusieurs fichiers, notamment des PDF, des images et des DOCX.\nAffiche les noms et tailles des fichiers, avec des actions pour prévisualiser, télécharger et retirer les pièces jointes.\nAprès l'import, permets aux utilisateurs d'enregistrer les pièces jointes sur la commande en cours. Elles doivent rester disponibles lorsque la commande est rouverte.\nToute personne ayant accès à une commande peut voir et télécharger ses pièces jointes. Les demandeurs et les approbateurs peuvent ajouter ou retirer des pièces jointes.\nRetirer une pièce jointe la dissocie seulement de la commande en cours ; conserve le fichier.",
-          },
-          avatar: {
-            label: 'Avatar',
-            text: "Ajoute un avatar à chaque employé, avec une image par employé.\nPermets d'importer et de remplacer l'avatar, et affiche-le dans les listes et les détails des employés.\nUtilise le nouvel avatar après remplacement et garde-le visible après l'actualisation de la page.",
-          },
-        },
-      },
-      i18n: {
-        title: 'Langues',
-        description:
-          "Changez la langue de l'interface, ajoutez des langues et définissez la langue par défaut.",
-        prompts: {
-          addLanguage: {
-            label: 'Ajouter une langue',
-            text: "Ajoute l'espagnol à mon application. Traduis l'interface et les messages du serveur, et ajoute l'espagnol au menu des langues.",
-          },
-          defaultLanguage: {
-            label: 'Langue par défaut',
-            text: "Fais du chinois simplifié la langue par défaut de l'application pour les personnes qui n'en ont pas choisi. Garde l'anglais disponible dans le menu des langues.",
-          },
-        },
-      },
-      theme: {
-        title: 'Thèmes',
-        description:
-          'Ajustez les couleurs, les polices et la densité, et basculez entre clair et sombre.',
-        prompts: {
-          changeTheme: {
-            label: 'Modifier un thème',
-            text: 'Modifie le thème Compact : utilise le bleu comme couleur principale et augmente légèrement l’arrondi des angles. Conserve les polices, les tailles de texte et l’espacement compact actuels.',
-          },
-          newTheme: {
-            label: 'Nouveau thème',
-            text: 'Crée un thème Forêt avec le vert comme couleur principale, des arrière-plans doux, des angles modérément arrondis et des ombres discrètes.',
-          },
-        },
-      },
-    },
-  },
   appearance: {
+    saveFailed:
+      'Impossible d’enregistrer votre préférence. Veuillez réessayer.',
     title: 'Apparence',
     mode: 'Mode de couleur',
     preset: 'Thème',
@@ -604,15 +399,6 @@ const frFR: AppResource = {
     // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Gérer les comptes, les accès et les sessions actives.',
-  },
-  // Application change: the in-app notification plugin's inbox page names
-  // its views for what the CRM shows in them, its notifications and the AI's
-  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
-  // of its block the CRM kept until template 2.0.0-beta.7 did.
-  overrides: {
-    '@nocobase/app-plugin-notification-in-app': {
-      inbox: { views: { all: 'Notifications', todo: "Suggestions de l'IA" } },
-    },
   },
   crm: crmFrFR,
 };

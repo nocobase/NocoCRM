@@ -14,6 +14,21 @@ import {
  * without the report. Distributed jobs require an explicitly registered backend plugin, see config.example.yml.
  */
 const jobs: AppConfigFactory<AppJobsConfig> = defineAppConfig({
+  fields: {
+    default: { type: 'string', references: 'jobs.backends' },
+    'backends.*.concurrency': { type: 'number' },
+    'backends.*.attempts': { type: 'number' },
+    'backends.*.persistence.path': { type: 'string' },
+  },
+  variants: {
+    'backends.*': {
+      by: 'adapter',
+      fields: {
+        memory: ['namespace', 'concurrency', 'attempts', 'persistence'],
+      },
+    },
+  },
+  secret: ['backends.*.connection.password', 'backends.*.connection.url'],
   defaults: ({ paths }) => ({
     backends: {
       memory: {

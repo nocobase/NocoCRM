@@ -49,71 +49,14 @@ export const crmFrFR: CrmWording = {
   reportSections: 'Sections des rapports',
   reportsTitle: 'Rapports',
   keyFigures: 'Chiffres clés',
-  mailManageAccounts: 'Gérer les comptes e-mail',
   dock: {
     placeholder: 'Posez votre question…',
     attach: 'Joindre des fichiers',
     model: 'Modèle',
-    placeholderFor: {
-      leads: 'Posez une question sur ce prospect…',
-      opportunities: 'Posez une question sur cette opportunité…',
-      companies: 'Posez une question sur cette entreprise…',
-      contacts: 'Posez une question sur ce contact…',
-      tasks: 'Posez une question sur cette tâche…',
-      approvals: 'Posez une question sur cette approbation…',
-    },
-    open: "Demander à l'IA",
     suggestions: 'Questions suggérées',
     q: {
       home: {
         analyze: 'Analyser les ventes et rédiger un rapport',
-      },
-      leads: {
-        first: 'Quels nouveaux prospects contacter en premier ?',
-        quiet: 'Quels prospects sont devenus silencieux ?',
-      },
-      opportunities: {
-        closing: 'Quelles opportunités devraient être conclues ce mois-ci ?',
-        risk: 'Quelles opportunités sont à risque ?',
-      },
-      companies: {
-        quiet: "Quelles entreprises n'ont pas été contactées récemment ?",
-      },
-      contacts: {
-        quiet: "Avec qui n'ai-je pas été en contact récemment ?",
-      },
-      tasks: {
-        overdue: "Qu'est-ce qui est en retard ?",
-        week: "Qu'ai-je au programme cette semaine ?",
-      },
-      approvals: {
-        waiting: 'Quelles approbations attendent ma décision ?',
-      },
-      lead: {
-        next: "Ce prospect vaut-il la peine d'être suivi, et quelle est la prochaine étape ?",
-        summary: 'Résumer ce prospect',
-        email: 'Rédiger un e-mail de suivi',
-      },
-      opportunity: {
-        missing: 'Que manque-t-il pour faire avancer cette opportunité ?',
-        risk: 'Quels sont les risques de cette opportunité ?',
-        progress: 'Résumer les avancées récentes',
-      },
-      company: {
-        latest: 'Quoi de neuf avec cette entreprise ?',
-        contacts: 'Qui sont les contacts clés ?',
-        deals: 'Quelles opportunités sont en cours ?',
-      },
-      contact: {
-        exchanges: 'Résumer mes échanges avec cette personne',
-        deals: 'Dans quelles opportunités cette personne est-elle impliquée ?',
-        email: 'Rédiger un e-mail de suivi',
-      },
-      task: {
-        prepare: 'Aidez-moi à préparer cette tâche',
-      },
-      approval: {
-        decide: 'Faut-il approuver cette demande ?',
       },
     },
   },
@@ -357,14 +300,6 @@ export const crmFrFR: CrmWording = {
     setup: {
       title: 'Paramètres',
       chatModels: 'Modèles disponibles',
-      chatModelsHint:
-        'Les conversations peuvent répondre avec ceux-ci. Sans choix, tous les modèles des services activés sont proposés, y compris ceux ajoutés plus tard.',
-      allModels: 'Tous les modèles activés',
-      startModel: 'Modèle par défaut',
-      startModelHint:
-        'Une nouvelle conversation commence avec lui ; on peut en changer dans la conversation.',
-      startModelAuto: 'Automatique ({{model}})',
-      noMatchingModels: 'Aucun modèle correspondant',
       modelsSummary: '{{count}} modèles · par défaut {{model}}',
       model: 'Modèle',
       defaultModel: 'Par défaut ({{model}})',
@@ -1213,8 +1148,6 @@ export const crmFrFR: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'Recherche CRM',
   authz: {
-    group: 'CRM',
-    capabilities: 'Capacités CRM',
     sales: 'Capacités commerciales',
     roles: {
       salesManager: 'Responsable commercial',
@@ -1238,19 +1171,14 @@ export const crmFrFR: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agents (des exécuteurs)',
       reports: 'Rapports',
-      agentChat: 'Conversations IA',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: "Suggestions de l'IA",
-    showHandled: 'Afficher les suggestions traitées',
-    hideHandled: 'Masquer',
-    noHandled: "Aucune suggestion traitée pour l'instant.",
   },
   decisions: {
     empty: 'Rien ne vous attend.',
-    handled: 'Traitées',
   },
   settings: 'Général',
   leadCapture: {
@@ -1530,14 +1458,6 @@ export const crmFrFR: CrmWording = {
       "Analysez cette demande d'approbation. Résumez les risques et les informations manquantes sans prendre la décision.",
   },
   agentPanel: {
-    title: 'IA',
-    history: 'Conversations',
-    newConversation: 'Nouvelle conversation',
-    openFullPage: 'Ouvrir en pleine page',
-    close: 'Fermer',
-    attachHint:
-      "Joindre des fichiers : l'IA voit les images, et seulement le nom des autres fichiers",
-    model: 'Modèle',
     removePin: 'Retirer {{label}}',
     notSetUp:
       "L'assistant n'est pas disponible. Demandez à un administrateur de configurer un service de modèle dans Paramètres système → AI → Modèles.",
@@ -1549,43 +1469,11 @@ export const crmFrFR: CrmWording = {
     tooManyFiles: 'Un message peut contenir au plus {{count}} fichiers.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: 'Un administrateur a désactivé {{name}}.',
-    new: 'Nouvelle conversation',
-    collapse: 'Réduire',
-    collapseHint:
-      'Retour à la page précédente, avec la conversation dans le panneau latéral',
-    actions: 'Actions de la conversation',
-    lastYours: 'Vous : ',
-    lastFrom: '{{name}} : ',
     copy: 'Copier',
     copied: 'Copié',
-    list: 'Conversations',
-    startedFrom: 'Démarrée depuis',
-    aiCard: "Suggestion de l'IA",
-    archivedList: 'Conversations archivées',
-    empty: "Aucune conversation pour l'instant",
-    emptyDescription:
-      "Posez des questions à un Agent sur vos fiches ; les modifications qu'il propose sont appliquées une fois que vous les avez confirmées.",
-    nothingOpen: 'Choisissez une conversation ou démarrez-en une nouvelle',
-    noAgent: "Aucun Agent pour l'instant",
-    noAgentDescription:
-      'Configurez un service de modèles dans Paramètres système → AI → Modèles.',
     manageAgents: 'Configurer les modèles',
-    send: 'Envoyer',
-    sending: 'Envoi…',
-    notSent: 'Non envoyé',
-    sendAgain: 'Renvoyer',
-    archive: 'Archiver',
-    restore: 'Restaurer',
-    showArchived: 'Afficher les archives',
-    hideArchived: 'Masquer les archives',
-    noArchived: 'Aucune conversation archivée',
-    archivedNote: 'Cette conversation est archivée.',
     unread: 'Non lu',
-    jumpToLatest: 'Aller au plus récent',
     untitled: 'Conversation sans titre',
-    you: 'Vous',
     working: '{{agent}} : {{step}}',
     step: {
       thinking: 'réflexion…',
@@ -1603,14 +1491,6 @@ export const crmFrFR: CrmWording = {
       reading: 'lecture…',
       working: 'traitement en cours…',
       plan: 'regroupement des modifications dans un plan pour vous…',
-    },
-    notFound: "Cette conversation n'existe pas.",
-    backToList: 'Retour aux conversations',
-    retry: 'Réessayer',
-    outcome: {
-      failed: 'La réponse n’a pas abouti.',
-      cancelled: 'La réponse a été arrêtée.',
-      interrupted: 'La réponse a été interrompue.',
     },
     offline: {
       agentMissing: "Cet Agent n'existe plus",
@@ -1985,11 +1865,8 @@ export const crmFrFR: CrmWording = {
   navigation: {
     customFields: 'Champs personnalisés',
     reports: 'Rapports',
-    inbox: 'Boîte de réception',
-    conversations: 'Toutes les conversations',
     records: 'Fiches',
     communication: 'Communication',
-    mailbox: 'Courrier',
     whatsapp: 'WhatsApp',
     settings: 'Paramètres',
     users: 'Utilisateurs',
@@ -2227,7 +2104,6 @@ export const crmFrFR: CrmWording = {
         administration: 'Administration',
       },
       pages: {
-        'crm-agent-chat': 'Conversations avec les Agents',
         'crm-record': 'Pages des fiches',
         'crm-decisions': "Suggestions de l'IA",
         agents: 'Agents des runners',
@@ -2808,9 +2684,6 @@ export const crmFrFR: CrmWording = {
     timeZone: "Fuseau horaire de l'entreprise",
     aiLanguage: "Langue de travail de l'IA",
     businessGuidance: 'Directives commerciales',
-    assistantDock: 'Zone de question en bas des pages',
-    assistantDockHint:
-      "Pour tous. Désactivée, l'IA s'interroge depuis le bouton ✨ en haut à droite.",
     decision: 'Décision',
     comment: 'Commentaire',
     taskReminderMinutes: 'Rappel de tâche (minutes avant)',

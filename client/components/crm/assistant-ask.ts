@@ -15,10 +15,8 @@ import {
 import type { Entity } from './api.js';
 import type { CurrentRecord } from './current-record.js';
 
-// What the assistant's ask boxes share: the dock at the bottom of the pages
-// (assistant-dock.tsx) and the box at the top of the overview
-// (assistant-ask-box.tsx). They ask the assistant, the CRM's agent on the Agents
-// plugin, in its panel (agent-chat/).
+// What the overview's ask box (assistant-ask-box.tsx) does: it asks the
+// assistant in the Agents plugin's panel (agent-chat/ask.ts).
 
 // When the panel closes, focus left inside it (or fallen to the page) comes
 // back to the box that `target` gives, when the reader was last in the box
@@ -71,11 +69,6 @@ export function useFocusReturn(
     }
     wasOpenRef.current = panelOpen;
   }, [panelOpen]);
-}
-
-// Whether the panel shows: the dock hides then.
-export function usePanelOpen(): boolean {
-  return useChatPanel().open;
 }
 
 // A question being written in one of the ask boxes: its text, its files and

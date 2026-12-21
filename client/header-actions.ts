@@ -6,6 +6,7 @@ import {
 } from '@nocobase/app-client/plugins';
 import { DemoModeMenu } from '@nocobase/app-plugin-demo-mode/client/menu';
 
+import { SearchHeaderButton } from './components/crm/search-buttons.js';
 import { AssistantHeaderButton } from './components/crm/assistant-header-button.js';
 
 /**
@@ -13,9 +14,9 @@ import { AssistantHeaderButton } from './components/crm/assistant-header-button.
  * `{ name, order, component, auth?, badge? }`; lower `order` goes further left.
  *
  * Application changes: the Demo Mode plugin's standalone demo entry first (it renders nothing outside a demo
- * deployment), then the CRM's assistant, reachable from every page, the ones without the floating dock included
- * (assistant-header-button.tsx). The template's appearance button is not among them: the colour mode and theme are in
- * the account menu (appearance-menu.tsx), leaving the phone's header room for the whole brand. Both stay inline beside
+ * deployment), then the global search. The Agents plugin's button opens the assistant
+ * (assistant-header-button.tsx leaves it out while the assistant is switched off). The template's appearance button is not among them: the colour mode and theme are in
+ * the account menu, leaving the phone's header room for the whole brand. They stay inline beside
  * the account menu on a phone, as they were before the header took registrations (template 2.0.0-beta.7).
  */
 export const headerActions: readonly AppClientHeaderActionDefinition[] =
@@ -27,10 +28,10 @@ export const headerActions: readonly AppClientHeaderActionDefinition[] =
       component: DemoModeMenu,
     },
     {
-      name: 'crm-assistant',
-      order: 20,
+      name: 'crm-search',
+      order: 15,
       placement: 'beforeAccount',
-      component: AssistantHeaderButton,
+      component: SearchHeaderButton,
     },
   ]);
 
@@ -39,4 +40,6 @@ export const headerActions: readonly AppClientHeaderActionDefinition[] =
  * `{ name: 'inbox', component: MyInboxButton }`.
  */
 export const headerActionOverrides: readonly AppClientHeaderActionOverride[] =
-  defineHeaderActionOverrides([]);
+  defineHeaderActionOverrides([
+    { name: 'agent', component: AssistantHeaderButton },
+  ]);

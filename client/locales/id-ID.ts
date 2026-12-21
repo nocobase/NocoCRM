@@ -13,10 +13,13 @@ const idID: AppResource = {
   'auth.passwordResetSuccess':
     'Kata sandi Anda telah diatur ulang. Masuk dengan kata sandi baru Anda.',
   'auth.requestNewResetLink': 'Minta tautan atur ulang baru',
-  'auth.preparingSession': 'Menyiapkan sesi Anda…',
-  'auth.connectionFailed': 'Tidak dapat terhubung',
-  'auth.connectionFailedDescription':
-    'Koneksi waktu nyata tidak dapat disiapkan. Coba lagi untuk masuk ke aplikasi, atau keluar.',
+  'network.offline': 'Anda sedang offline. Periksa koneksi jaringan Anda.',
+  'network.unstable':
+    'Koneksi jaringan tidak stabil, sehingga halaman belum dapat diperbarui otomatis. Menyambungkan kembali…',
+  'network.retry': 'Coba lagi sekarang',
+  'network.showMore': 'Tampilkan pemberitahuan lengkap',
+  'network.showLess': 'Tampilkan lebih sedikit',
+  'navigation.contentFailed': 'Tidak dapat memuat navigasi ini.',
   // The template's Database Explorer copy, translated in ./database-explorer/.
   databaseExplorer,
   taskProgress: {
@@ -174,217 +177,8 @@ const idID: AppResource = {
     buildReliableSystems: 'Build reliable business systems',
     basedOnTemplate: 'Berdasarkan template {{name}} v{{version}}',
   },
-  home: {
-    platform: 'NocoBase · Platform aplikasi berbasis AI',
-    title: 'Jelaskan, dan agen Anda yang membangunnya',
-    description:
-      'Aplikasi ini dikembangkan dengan berbicara kepada agen coding Anda. Sampaikan kebutuhan bisnis dengan bahasa sehari-hari, dan agen akan menulis halaman, model data, API, dan proses bisnis di proyek ini.',
-    steps: {
-      describe: {
-        title: 'Jelaskan kebutuhan',
-        description:
-          'Sebutkan siapa penggunanya, data apa yang disimpan, dan apa yang harus terjadi.',
-      },
-      build: {
-        title: 'Biarkan agen membangun',
-        description:
-          'Agen membaca proyek ini dan kapabilitas bawaannya, lalu menulis kodenya.',
-      },
-      review: {
-        title: 'Periksa dan sempurnakan',
-        description:
-          'Muat ulang halaman untuk mencobanya, lalu minta perubahan dengan cara yang sama.',
-      },
-    },
-    example: {
-      title: 'Coba permintaan seperti ini',
-      text: 'Buat aplikasi pesanan pembelian.\n\nSebuah pesanan memiliki nomor, barang, pemohon, jumlah, dan status persetujuan. Pemohon membuat pesanan dan hanya melihat pesanan miliknya; peninjau melihat semua pesanan yang menunggu dan menyetujui atau menolaknya.\nSetelah ada keputusan, beri tahu pemohon di kotak masuk dengan tautan ke pesanan tersebut.',
-      hint: 'Tempelkan ke Claude Code, Codex, Cursor, atau agen coding apa pun yang dibuka di proyek ini.',
-    },
-    capabilitiesTitle: 'Kapabilitas bawaan',
-    capabilitiesDescription:
-      'Agen Anda langsung menggunakan ini alih-alih membangunnya dari nol. Buka salah satunya untuk mendapatkan prompt yang dapat Anda edit dan salin.',
-    viewPrompts: 'Lihat prompt ({{count}})',
-    prompt: {
-      label: 'Prompt',
-      hint: 'Edit prompt agar sesuai dengan bisnis Anda sebelum menyalin. Perubahan tidak disimpan setelah dialog ditutup.',
-      copy: 'Salin',
-      copiedShort: 'Disalin',
-      copied: 'Prompt disalin',
-      copyFailed:
-        'Tidak dapat menyalin. Pilih teksnya dan salin secara manual.',
-      reset: 'Pulihkan bawaan',
-    },
-    capabilities: {
-      auth: {
-        title: 'Autentikasi',
-        description:
-          'Masuk, pendaftaran, atur ulang kata sandi, dan single sign-on perusahaan.',
-        prompts: {
-          disableSignUp: {
-            label: 'Tutup pendaftaran',
-            text: 'Aplikasi ini hanya untuk karyawan perusahaan. Administrator membuat semua akun.\nNonaktifkan pendaftaran mandiri dan hapus tautan pendaftaran dari halaman masuk.\nKaryawan yang sudah ada tetap harus dapat masuk dengan akun dan kata sandi mereka.\nPertahankan tautan lupa kata sandi.',
-          },
-          companySso: {
-            label: 'SSO perusahaan',
-            text: 'Izinkan karyawan masuk dengan platform identitas perusahaan kami menggunakan OIDC.\n\nPertahankan masuk dengan akun dan kata sandi, lalu tambahkan tombol Akun perusahaan.\nTombol tersebut membuka platform identitas perusahaan. Setelah berhasil masuk, kembali ke beranda aplikasi.\n\nIzinkan masuk pertama kali membuat akun aplikasi, yang diidentifikasi dengan pengenal pengguna platform yang stabil.\nJangan menautkan akun secara otomatis dengan mencocokkan nama atau email. Akun baru menggunakan izin bawaan aplikasi.\n\nSebutkan informasi yang harus diberikan administrator platform identitas dan URL callback yang perlu mereka daftarkan.',
-          },
-          apiKeys: {
-            label: 'Kunci API',
-            text: 'Tambahkan entri Kunci integrasi ke menu pengguna, menggunakan kapabilitas kunci API bawaan aplikasi.\nKaryawan hanya mengelola kunci yang mereka buat, dengan mengisi tujuan dan masa berlaku dalam hari.\nTampilkan kunci lengkap hanya sekali setelah dibuat, dengan pesan untuk segera menyalin dan menyimpannya.\nTampilkan nama, fragmen pengenal, status, masa berlaku, dan penggunaan terakhir setiap kunci, dan izinkan pencabutannya setelah konfirmasi.\nJangan pernah menampilkan kunci lengkap di daftar, log, atau detail.',
-          },
-        },
-      },
-      dataSources: {
-        title: 'Sumber data',
-        description:
-          'Pilih database aplikasi dan gunakan data bisnis dari database eksternal yang sudah ada.',
-        prompts: {
-          postgres: {
-            label: 'Ganti database',
-            text: 'Ganti database aplikasi dari SQLite ke PostgreSQL.\nBaca detail koneksi dari konfigurasi runtime server, bukan dari kode sumber.\nJelaskan driver database mana yang perlu dipasang dan pengaturan mana yang perlu diisi, serta ingatkan saya bahwa data yang sudah ada tidak dimigrasikan secara otomatis.',
-          },
-          externalDatabase: {
-            label: 'Database eksternal',
-            text: 'Hubungkan database keuangan perusahaan yang sudah ada sebagai sumber data eksternal hanya-baca; jangan ubah tabelnya.\nCocokkan data berdasarkan nomor pemasok dan tambahkan bagian Penyelesaian di detail pemasok yang menampilkan siklus penyelesaian, batas kredit, dan status penyelesaian, dengan label sumbernya.\nTetap baca detail kontak pemasok dari database aplikasi, dan baca data penyelesaian langsung dari database eksternal tanpa mengimpornya.\nBaca kredensial koneksi dari konfigurasi runtime server.',
-          },
-        },
-      },
-      authorization: {
-        title: 'Izin',
-        description:
-          'Atur siapa yang dapat membuka halaman mana, menjalankan tindakan mana, dan melihat data mana.',
-        prompts: {
-          jobs: {
-            label: 'Jabatan',
-            text: 'Buat jabatan Pemohon pembelian dan Peninjau pesanan untuk aplikasi.\nPemohon pembelian dapat membuka halaman pesanan dan melihat pesanan yang mereka ajukan.\nPeninjau pesanan dapat membuka halaman pesanan, melihat pesanan, serta menyetujui atau menolak pesanan yang menunggu.\nHanya administrator aplikasi yang dapat mengubah izin dan penugasan.\nGunakan kapabilitas otorisasi aplikasi yang sudah ada agar administrator dapat menyesuaikan izin dan menugaskan orang nanti.',
-          },
-          dataScopes: {
-            label: 'Cakupan data',
-            text: 'Izinkan pemohon pembelian hanya melihat pesanan mereka sendiri, menggunakan kolom pemohon pada pesanan untuk menentukan kepemilikan.\nPeninjau pesanan dapat melihat semua pesanan dan memproses persetujuan yang menunggu.\nAdministrator dapat menyesuaikan cakupan tampilan pesanan setiap jabatan di set izinnya.',
-          },
-          restrictions: {
-            label: 'Pembatasan',
-            text: 'Bob untuk sementara membantu meninjau pesanan pembelian dan hanya boleh melihat pesanan senilai 2.000 atau kurang.\nTambahkan batas jumlah pada tindakan Lihat pesanan miliknya, dengan tetap mempertahankan jabatan dan cakupan datanya yang sudah ada.\nTerapkan batas tersebut pada pesanannya sendiri dan pesanan yang dibagikan kepadanya.\nAdministrator dapat mengubah jumlahnya atau menghapus aturan; sebelum menghapus, jelaskan bahwa cakupan yang dapat dilihatnya mungkin bertambah.',
-          },
-        },
-      },
-      workflow: {
-        title: 'Alur kerja',
-        description:
-          'Gerakkan data bisnis melalui tahap-tahap, dengan penantian, batas waktu, percobaan ulang, dan riwayat siapa melakukan apa.',
-        prompts: {
-          stages: {
-            label: 'Tahap',
-            text: 'Tambahkan proses pada pesanan pembelian: Menunggu persetujuan → Menunggu pembelian → Diterima → Selesai.\nPeninjau menyetujui atau menolak; penolakan wajib disertai alasan dan mengembalikan pesanan ke pemohon untuk direvisi dan diajukan ulang.\nSetelah pembeli melakukan pembelian, pesanan berstatus menunggu pembelian; konfirmasi pengiriman dengan tanda terima yang ditandatangani memindahkannya ke Diterima, dan konfirmasi pemohon menyelesaikannya.\nDetail pesanan hanya menawarkan tindakan tahap saat ini, dan pengeditan biasa tidak dapat mengubah tahap.\nPeriksa tahap dan informasi wajib di server, dan jangan pernah menimpa hasil yang sudah dikirim orang lain.',
-          },
-          backgroundExport: {
-            label: 'Ekspor di latar belakang',
-            text: 'Tambahkan halaman laporan pesanan yang mengekspor pesanan yang ada ke CSV.\nSetelah diajukan, ekspor menunggu untuk diproses, dibuat di latar belakang, dan selesai dengan tautan unduhan.\nTampilkan tahap saat ini, nama file, jumlah pesanan yang diekspor, serta catatan pengajuan dan pemrosesan sistem.\nCoba ulang pembuatan yang gagal sesuai aturan, dan simpan kegagalan akhir untuk ditangani pemiliknya; menjalankannya lagi tidak boleh membuat file laporan ganda.\nPertahankan kemajuan dan hasil tetap terlihat setelah halaman dimuat ulang, dan hanya izinkan orang yang berwenang untuk mengekspor pesanan.',
-          },
-          history: {
-            label: 'Riwayat',
-            text: 'Tampilkan tahap saat ini dan riwayat pemrosesan di detail pesanan.\nSetiap entri menunjukkan siapa yang bertindak, kapan, tindakannya, tahap sebelum dan sesudahnya, serta alasan penolakan atau tanda terima yang ditandatangani, jika ada.\nTandai tindakan yang dilakukan secara otomatis sebagai dilakukan oleh sistem.\nPertahankan kemajuan dan riwayat setelah halaman dimuat ulang, sehingga seluruh proses dapat ditinjau setelah selesai.',
-          },
-        },
-      },
-      scheduler: {
-        title: 'Tugas terjadwal',
-        description:
-          'Jalankan pekerjaan bisnis pada waktu yang ditentukan, dan lihat jadwal berikutnya beserta hasilnya.',
-        prompts: {
-          reminder: {
-            label: 'Pengingat harian',
-            text: 'Tambahkan Pengingat pesanan tertunda ke aplikasi pesanan yang sudah ada.\n\nPukul 09.00 waktu Beijing setiap hari kerja, cari pesanan yang menunggu persetujuan, kelompokkan menurut peninjau, dan kirim satu notifikasi dalam aplikasi ke setiap peninjau.\nSertakan jumlah pesanan tertunda dan tautan ke daftar pesanan tertunda. Jangan kirim apa pun jika tidak ada pesanan tertunda.\nAdministrator dapat melihat jadwal dan catatan eksekusi, serta menjeda atau melanjutkan pengingat.',
-          },
-          weeklyReport: {
-            label: 'Laporan mingguan',
-            text: 'Pukul 08.00 waktu Beijing setiap Senin, buat ringkasan penjualan minggu lalu dan beri tahu manajer penjualan.\nSertakan pendapatan penjualan, jumlah pesanan, dan total per wilayah. Administrator dapat melihat tugas dan catatan eksekusinya.',
-          },
-        },
-      },
-      notification: {
-        title: 'Notifikasi',
-        description:
-          'Kirim pesan dalam aplikasi, email, atau pesan bot grup saat sesuatu terjadi.',
-        prompts: {
-          inApp: {
-            label: 'Pesan dalam aplikasi',
-            text: 'Tambahkan persetujuan pesanan ke aplikasi saat ini dan beri tahu pemohon hasilnya melalui pesan dalam aplikasi.\n\nPesanan mencakup nomor, nama, pemohon, jumlah, dan status persetujuan.\nPemohon dapat melihat pesanan mereka sendiri. Peninjau dapat melihat pesanan yang menunggu serta menyetujui atau menolaknya. Gunakan kembali fitur pesanan dan persetujuan yang ada jika tersedia.\n\nSetelah disetujui atau ditolak, kirim satu pesan dalam aplikasi hanya kepada pemohon pesanan.\nJudulnya menunjukkan apakah pesanan disetujui atau ditolak. Isinya mencakup nomor pesanan, nama, dan hasil persetujuan.\nMengklik pesan membuka detail pesanan yang bersangkutan.\nJangan kirim selama persetujuan masih menunggu. Beri tahu hanya sekali untuk hasil persetujuan yang sama.\nKegagalan notifikasi tidak memengaruhi hasil persetujuan yang telah disimpan.',
-          },
-          email: {
-            label: 'Email',
-            text: 'Tambahkan email ke notifikasi persetujuan pesanan yang sudah ada, menggunakan saluran email yang telah dikonfigurasi di aplikasi.\n\nSetelah pesanan disetujui atau ditolak, kirim hasilnya ke email akun pemohon.\nSertakan nomor pesanan di subjek serta nama pesanan dan hasilnya di isi email.\nPertahankan pesan dalam aplikasi yang sudah ada. Jika pemohon tidak memiliki alamat email, kirim hanya pesan dalam aplikasi.\nKegagalan email tidak boleh memengaruhi hasil persetujuan atau pesan dalam aplikasi.',
-          },
-        },
-      },
-      mail: {
-        title: 'Email',
-        description:
-          'Hubungkan kotak surat pribadi, lalu baca, balas, dan kirim email bisnis.',
-        prompts: {
-          providers: {
-            label: 'Penyedia email',
-            text: 'Konfigurasikan mailbox.org untuk aplikasi di mail.providers pada konfigurasi server:\n- Server masuk IMAP: imap.mailbox.org, port 993, SSL/TLS.\n- Server keluar SMTP: smtp.mailbox.org, port 465, SSL/TLS.\nPengguna memasukkan alamat email, nama pengguna, dan kata sandi mereka sendiri di halaman akun kotak surat dan memilih tanggal mulai sinkronisasi pertama; jangan pernah menulis kata sandi kotak surat ke konfigurasi atau kode sumber.',
-          },
-          mailCenter: {
-            label: 'Pusat email',
-            text: 'Email sudah tersedia di aplikasi ini; gunakan kembali alih-alih membangunnya lagi atau memasang plugin lain.\nTambahkan halaman Pusat email dan Akun kotak surat ke navigasi, menggunakan halaman ruang kerja email dan akun kotak surat yang disediakan kapabilitas email.\nPengguna dapat menghubungkan kotak surat mereka sendiri, menyinkronkan pesan masuk, membaca pesan dan lampiran, serta membalas dengan mempertahankan subjek asli dan konteks percakapan, dan membalas ke pengirim asli.\nSetiap pengguna bekerja dengan kotak surat yang mereka hubungkan sendiri.',
-          },
-          correspondence: {
-            label: 'Email pelanggan',
-            text: 'Tambahkan bagian korespondensi ke detail pelanggan, dengan menggunakan kembali komponen baca dan tulis email bawaan aplikasi.\nTampilkan pesan yang pengirim atau penerimanya cocok dengan alamat email kontak pelanggan saat ini. Tenaga penjualan dapat membaca pesan, melihat lampiran, dan membalas menggunakan kotak surat yang mereka hubungkan sendiri.',
-          },
-        },
-      },
-      file: {
-        title: 'File',
-        description:
-          'Unggah file, lampirkan ke data, dan pratinjau atau unduh.',
-        prompts: {
-          attachments: {
-            label: 'Lampiran',
-            text: 'Tambahkan lampiran pembelian ke aplikasi manajemen pesanan saya yang sudah ada.\n\nTambahkan area lampiran ke detail pesanan. Setiap pesanan dapat memiliki beberapa file, termasuk PDF, gambar, dan DOCX.\nTampilkan nama file dan ukurannya, dengan tindakan untuk mempratinjau, mengunduh, dan menghapus lampiran.\nSetelah mengunggah, izinkan pengguna menyimpan lampiran ke pesanan saat ini. Pastikan lampiran tetap tersedia saat pesanan dibuka kembali.\nSiapa pun yang memiliki akses ke pesanan dapat melihat dan mengunduh lampirannya. Pemohon dan peninjau dapat menambahkan atau menghapus lampiran.\nMenghapus lampiran hanya melepas tautannya dari pesanan saat ini; file tetap disimpan.',
-          },
-          avatar: {
-            label: 'Avatar',
-            text: 'Tambahkan avatar untuk setiap karyawan, dengan satu gambar per karyawan.\nDukung pengunggahan dan penggantian avatar, dan tampilkan di daftar dan detail karyawan.\nGunakan avatar baru setelah diganti dan pastikan tetap terlihat setelah halaman dimuat ulang.',
-          },
-        },
-      },
-      i18n: {
-        title: 'Bahasa',
-        description:
-          'Ganti bahasa antarmuka, tambahkan bahasa, dan atur bahasa bawaan.',
-        prompts: {
-          addLanguage: {
-            label: 'Tambah bahasa',
-            text: 'Tambahkan bahasa Spanyol ke aplikasi saya. Terjemahkan antarmuka dan pesan server, dan tambahkan bahasa Spanyol ke menu bahasa.',
-          },
-          defaultLanguage: {
-            label: 'Bahasa bawaan',
-            text: 'Jadikan bahasa Tionghoa Sederhana sebagai bahasa bawaan aplikasi bagi orang yang belum memilih bahasa. Tetap sediakan bahasa Inggris di menu bahasa.',
-          },
-        },
-      },
-      theme: {
-        title: 'Tema',
-        description:
-          'Sesuaikan warna, font, dan kerapatan, serta beralih antara terang dan gelap.',
-        prompts: {
-          changeTheme: {
-            label: 'Ubah tema',
-            text: 'Perbarui tema Ringkas: gunakan biru sebagai warna utama dan sedikit perbesar radius sudut. Pertahankan font, ukuran teks, dan jarak ringkas yang sekarang.',
-          },
-          newTheme: {
-            label: 'Tema baru',
-            text: 'Buat tema Hutan dengan hijau sebagai warna utama, latar belakang lembut, sudut yang cukup membulat, dan bayangan halus.',
-          },
-        },
-      },
-    },
-  },
   appearance: {
+    saveFailed: 'Tidak dapat menyimpan preferensi Anda. Silakan coba lagi.',
     title: 'Tampilan',
     mode: 'Mode warna',
     preset: 'Tema',
@@ -600,15 +394,6 @@ const idID: AppResource = {
     // client/overrides/@nocobase/app-plugin-users/pages/users/users.tsx, its other
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Kelola akun, akses, dan sesi aktif.',
-  },
-  // Application change: the in-app notification plugin's inbox page names
-  // its views for what the CRM shows in them, its notifications and the AI's
-  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
-  // of its block the CRM kept until template 2.0.0-beta.7 did.
-  overrides: {
-    '@nocobase/app-plugin-notification-in-app': {
-      inbox: { views: { all: 'Notifikasi', todo: 'Saran AI' } },
-    },
   },
   crm: crmIdID,
 };

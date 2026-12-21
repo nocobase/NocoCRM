@@ -1,26 +1,21 @@
 import {
-  defineCompositeResource,
   type AuthorizationTitle,
-  type CompositeResourceContribution,
   type PermissionGrant,
+  type ResourceDefinition,
 } from '@nocobase/authorization/core';
 import { definePermissionSet } from '@nocobase/authorization/permission-sets';
-import {
-  defineDatabasePermission,
-  recordAccess,
-} from '@nocobase/app-plugin-authorization/server';
+import { recordAccess } from '@nocobase/app-plugin-authorization/server';
 import { definitions, entities, type Entity } from './schema.js';
 import { roleKey } from './roles.js';
 
-// The CRM's permission model as the authorization plugin's composite
-// resources (its business operations): what each object supports (view, create, edit, delete, each
-// with the record scopes it can be limited to) and the three capabilities
-// beyond one's own records (assign, approve, manage). Declaring them this
-// way is what makes the permission sets readable and editable on the
-// Permission Sets page; the grants a set stores reference these composites
-// and the plugin expands them into the collection grants the service layer
-// authorizes against, so `conditions()` and `capability()` are unchanged.
-// Portable: no registration, no database, no assignment happens here.
+// The CRM's permission model as the authorization plugin's resources: what
+// each object supports (view, create, edit, delete, each with the record
+// scopes it can be limited to) and the capabilities beyond one's own records.
+// Declaring them this way is what makes the permission sets readable and
+// editable on the Roles and permissions pages; the grants a set stores name
+// these resources, and the plugin expands them into the collection grants
+// `conditions()` authorizes against. Portable: no registration, no database,
+// no assignment happens here.
 
 // The application's locale namespace is its package name, `crm`, and the
 // CRM's own keys sit under `crm.` inside it (client/locales/crm).
@@ -29,11 +24,6 @@ const crm = (key: string): AuthorizationTitle => ({
   ns: 'crm',
 });
 
-// The permission workspace's subsections the CRM's composites are listed in:
-// the objects under Business, the capabilities (which grant the CRM's own
-// resource type rather than collections) under Administration.
-export const CRM_GROUP = 'crm';
-export const CRM_CAPABILITIES_GROUP = 'crm-capabilities';
 export const CRM_SALES_RESOURCE = 'crm.sales';
 // One scope key for every object operation: the set stores
 // `{ view: { records: 'allRecords' } }` and the page shows one selector.
@@ -62,90 +52,41 @@ export function entityResourceName(entity: Entity): string {
   return `crm.${entity}`;
 }
 
-function entityResource(entity: Entity) {
-  const table = definitions[entity].table;
-  // The permission is validated when defined, so each operation is added
-  // inside the definition.
-  const data = (
-    configure: (
-      permission: ReturnType<
-        ReturnType<typeof defineDatabasePermission>['title']
-      >,
-    ) => ReturnType<typeof defineDatabasePermission>,
-  ) =>
-    defineDatabasePermission((p) =>
-      configure(p.collection(table).title(crm(`entities.${entity}`))),
-    );
-  return defineCompositeResource(entityResourceName(entity), (r) =>
-    r
-      .title(crm(`entities.${entity}`))
-      .action('view', (a) =>
-        a.title(crm('authz.actions.view')).grant(
-          RECORDS_SCOPE,
-          data((p) =>
-            p
-              .read('*')
-              .options(recordScopes.allRecords, recordScopes.recordsIOwn)
-              .default(recordScopes.allRecords),
-          ),
-        ),
-      )
-      // Creating has no record scope: the grant is bound without a scope
-      // key, so the page shows no selector for it.
-      .action('create', (a) =>
-        a.title(crm('authz.actions.create')).grant({
-          build: () => ({ grants: [data((p) => p.create('*')).build()] }),
-        }),
-      )
-      .action('edit', (a) =>
-        a.title(crm('authz.actions.edit')).grant(
-          RECORDS_SCOPE,
-          data((p) =>
-            p
-              .update('*')
-              .options(recordScopes.allRecords, recordScopes.recordsIOwn)
-              .default(recordScopes.recordsIOwn),
-          ),
-        ),
-      )
-      .action('delete', (a) =>
-        a.title(crm('authz.actions.delete')).grant(
-          RECORDS_SCOPE,
-          data((p) =>
-            p
-              .delete()
-              .options(
-                recordScopes.allRecords,
-                recordScopes.recordsICreated,
-                recordScopes.recordsIOwn,
-              )
-              .default(recordScopes.recordsIOwn),
-          ),
-        ),
-      ),
-  );
+// Each object's operations on its own table, in one slot named `records`, so a
+// set stores `{ view: { records: 'allRecords' } }` and the page shows one
+// selector. Creating has no existing row to select, so it takes no scope.
+function entityResource(entity: Entity): ResourceDefinition {
+  const action = (
+    name: EntityAction,
+    on: 'read' | 'create' | 'update' | 'delete',
+  ) => ({
+    title: crm(`authz.actions.${name}`),
+    scopes: [{ slot: RECORDS_SCOPE, on, fields: '*' as const }],
+  });
+  return {
+    id: entityResourceName(entity),
+    title: crm(`entities.${entity}`),
+    usedOn: [`crm-${entity}`],
+    collections: { [RECORDS_SCOPE]: definitions[entity].table },
+    objectSlot: RECORDS_SCOPE,
+    recordAccess: Object.keys(recordScopes),
+    actions: {
+      view: action('view', 'read'),
+      create: action('create', 'create'),
+      edit: action('edit', 'update'),
+      delete: action('delete', 'delete'),
+    },
+  };
 }
 
 export const crmEntityResources = Object.fromEntries(
   entities.map((entity) => [entity, entityResource(entity)]),
-) as Record<Entity, ReturnType<typeof entityResource>>;
+) as Record<Entity, ResourceDefinition>;
 
-// A capability is a plain grant on the CRM's own resource type (`crm/sales`),
-// which `capability()` asks for; wrapped as a contribution so it can be an
-// action of a composite. Assign: give a record to someone else;
-// approve: decide approval requests; export: take records out as a file.
-// Whether a user may act on records they do not own is not a capability
-// but the edit scope of each object.
-function capability(action: string): CompositeResourceContribution {
-  return {
-    build: () => ({
-      grants: [
-        { resource: { type: 'crm', id: 'sales' }, actions: [{ action }] },
-      ],
-    }),
-  };
-}
-
+// The capabilities beyond one's own records, which `capability()` asks for.
+// Assign: give a record to someone else; approve: decide approval requests;
+// export: take records out as a file. Whether a user may act on records they
+// do not own is not a capability but the edit scope of each object.
 export const capabilityActions = [
   'assign',
   'approve',
@@ -154,30 +95,42 @@ export const capabilityActions = [
 ] as const;
 export type CapabilityAction = (typeof capabilityActions)[number];
 
-export const crmSalesResource = defineCompositeResource(
-  CRM_SALES_RESOURCE,
-  (r) =>
-    r
-      .title(crm('authz.sales'))
-      .action('assign', (a) =>
-        a.title(crm('authz.actions.assign')).grant(capability('assign')),
-      )
-      .action('approve', (a) =>
-        a.title(crm('authz.actions.approve')).grant(capability('approve')),
-      )
-      .action('export', (a) =>
-        a.title(crm('authz.actions.export')).grant(capability('export')),
-      )
-      // Replying to customers on WhatsApp from the CRM (whatsapp/service.ts
-      // send()); both sales roles hold it.
-      .action('sendWhatsApp', (a) =>
-        a
-          .title(crm('authz.actions.sendWhatsApp'))
-          .grant(capability('sendWhatsApp')),
-      ),
-);
+export const crmSalesResource: ResourceDefinition = {
+  id: CRM_SALES_RESOURCE,
+  title: crm('authz.sales'),
+  actions: {
+    assign: { title: crm('authz.actions.assign') },
+    approve: { title: crm('authz.actions.approve') },
+    export: { title: crm('authz.actions.export') },
+    // Replying to customers on WhatsApp from the CRM (whatsapp/service.ts
+    // send()); both sales roles hold it.
+    sendWhatsApp: { title: crm('authz.actions.sendWhatsApp') },
+  },
+};
 
-// The Mail plugin's page grant for its workspace and personal mail API,
+// The company's WhatsApp conversations not linked to a record yet
+// (whatsapp/service.ts); one linked to a record is read by whoever reads it.
+export const CRM_WHATSAPP_RESOURCE = 'crm.whatsapp';
+export const crmWhatsappResource: ResourceDefinition = {
+  id: CRM_WHATSAPP_RESOURCE,
+  title: crm('authz.pages.whatsapp'),
+  usedOn: ['crm-whatsapp'],
+  actions: { view: { title: crm('authz.actions.view') } },
+};
+
+// The CRM's own settings: General, custom fields, the approval flow, the
+// WhatsApp numbers and the business guidance.
+export const CRM_SETTINGS_RESOURCE = 'crm.settings';
+export const CRM_SETTINGS_PAGE = 'settings.crm';
+export const crmSettingsResource: ResourceDefinition = {
+  id: CRM_SETTINGS_RESOURCE,
+  surface: 'settings',
+  title: crm('settings'),
+  usedOn: [CRM_SETTINGS_PAGE],
+  actions: { manage: { title: crm('authz.actions.manage') } },
+};
+
+// The Mail plugin's workspace, by the one id of its page and its actions,
 // which the CRM's Mailbox and Mail accounts pages declare.
 export const MAIL_WORKSPACE_PAGE = 'mail.workspace';
 
@@ -198,7 +151,6 @@ export const crmPages: readonly { name: string; title: AuthorizationTitle }[] =
     // The Agents section's three pages share one grant (client/routes.ts).
     { name: 'crm-agents', title: crm('authz.pages.agents') },
     { name: 'crm-reports', title: crm('authz.pages.reports') },
-    { name: 'crm-agent-chat', title: crm('authz.pages.agentChat') },
     // The company's WhatsApp conversations (whatsapp/service.ts); a
     // conversation linked to a record is also read by whoever reads it.
     { name: 'crm-whatsapp', title: crm('authz.pages.whatsapp') },
@@ -209,6 +161,28 @@ export function pageGrant(name: string): PermissionGrant {
     resource: { type: 'page', id: name },
     actions: [{ action: 'access' }],
   };
+}
+
+// What opening a page needs beside the page itself: the actions its API asks
+// for, which a page grant never carries.
+export function pageGrants(name: string): PermissionGrant[] {
+  const actions: Record<string, [string, string][]> = {
+    'crm-whatsapp': [[CRM_WHATSAPP_RESOURCE, 'view']],
+    [MAIL_WORKSPACE_PAGE]: [
+      [MAIL_WORKSPACE_PAGE, 'use'],
+      [MAIL_WORKSPACE_PAGE, 'send'],
+    ],
+  };
+  const byResource = new Map<string, string[]>();
+  for (const [id, action] of actions[name] ?? [])
+    byResource.set(id, [...(byResource.get(id) ?? []), action]);
+  return [
+    pageGrant(name),
+    ...[...byResource].map(([id, names]) => ({
+      resource: { type: 'resource', id },
+      actions: names.map((action) => ({ action })),
+    })),
+  ];
 }
 
 // A set's selection per operation: the record scope of view, edit and
@@ -225,13 +199,30 @@ export function entityGrant(
   entity: Entity,
   scopes: EntityScopes,
 ): PermissionGrant {
-  return crmEntityResources[entity].reference().grant(scopes);
+  return {
+    resource: { type: 'resource', id: entityResourceName(entity) },
+    actions: Object.entries(scopes).map(([action, selected]) => {
+      const records = (selected as { records?: RecordScope }).records;
+      return records
+        ? {
+            action,
+            policy: {
+              type: 'composite',
+              scopes: { [RECORDS_SCOPE]: records },
+            },
+          }
+        : { action };
+    }),
+  };
 }
 
 export function salesGrant(
   ...actions: [CapabilityAction, ...CapabilityAction[]]
 ): PermissionGrant {
-  return crmSalesResource.reference().grant(...actions);
+  return {
+    resource: { type: 'resource', id: CRM_SALES_RESOURCE },
+    actions: actions.map((action) => ({ action })),
+  };
 }
 
 // The two sales roles as the plugin's permission sets: values, saved once
@@ -247,10 +238,11 @@ export function crmPermissionSet(role: string) {
       manager ? 'authz.roles.salesManager' : 'authz.roles.salesRepresentative',
     ),
   );
-  for (const page of crmPages) set = set.grant(pageGrant(page.name));
-  // The Mail plugin's workspace page, which also opens its API: everyone in
-  // sales reads and sends their own mail from the CRM.
-  set = set.grant(pageGrant(MAIL_WORKSPACE_PAGE));
+  for (const page of crmPages)
+    for (const grant of pageGrants(page.name)) set = set.grant(grant);
+  // The Mail plugin's workspace: everyone in sales reads and sends their own
+  // mail from the CRM.
+  for (const grant of pageGrants(MAIL_WORKSPACE_PAGE)) set = set.grant(grant);
   for (const entity of entities)
     set = set.grant(
       entityGrant(entity, {

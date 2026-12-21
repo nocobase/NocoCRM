@@ -209,8 +209,8 @@ export async function seedPerformanceData(app: Application, password: string) {
   const schedule = await database
     .query()
     .selectFrom('scheduleDefinitions')
-    .select(['id', 'key'])
-    .where('key', '=', 'crm.lead-signals')
+    .select(['id', 'jobName'])
+    .where('jobName', '=', 'crm.lead-signals')
     .executeTakeFirstOrThrow();
   entities.scheduleDefinitions = [schedule];
   const query = database.query();

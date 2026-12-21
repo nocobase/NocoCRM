@@ -367,6 +367,7 @@ function AppForm({
     }
   };
   return (
+    // ui-component-exception: one secret on its own card; the form asks before leaving by itself
     <form
       ref={inputRef}
       id={FORM_ID}
@@ -542,6 +543,7 @@ function Numbers({
       )}
       <ul className='flex flex-col gap-3 empty:hidden'>
         {connection.numbers.map((number) => (
+          // ui-component-exception: a number's card with its own checks and actions
           <li
             key={number.id}
             className='flex flex-col gap-3 rounded-lg border border-border p-4'
@@ -606,6 +608,7 @@ function Numbers({
             phone among their messages, a reply alone ending the wait), so
             they show as such. */}
         {(connection.demoNumbers ?? []).map((number) => (
+          // ui-component-exception: a demo number's card, as the numbers above
           <li
             key={number.id}
             className='flex flex-col gap-2 rounded-lg border border-dashed border-border p-4'

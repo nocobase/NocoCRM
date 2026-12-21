@@ -49,71 +49,14 @@ export const crmKoKR: CrmWording = {
   reportSections: '보고서 섹션',
   reportsTitle: '보고서',
   keyFigures: '핵심 지표',
-  mailManageAccounts: '메일 계정 관리',
   dock: {
     placeholder: '무엇이든 물어보세요…',
     attach: '파일 첨부',
     model: '모델',
-    placeholderFor: {
-      leads: '이 리드에 대해 무엇이든 물어보세요…',
-      opportunities: '이 영업 기회에 대해 무엇이든 물어보세요…',
-      companies: '이 회사에 대해 무엇이든 물어보세요…',
-      contacts: '이 연락처에 대해 무엇이든 물어보세요…',
-      tasks: '이 작업에 대해 무엇이든 물어보세요…',
-      approvals: '이 승인에 대해 무엇이든 물어보세요…',
-    },
-    open: 'AI에게 묻기',
     suggestions: '추천 질문',
     q: {
       home: {
         analyze: '매출을 분석하고 보고서 작성',
-      },
-      leads: {
-        first: '어떤 새 리드에 먼저 연락해야 하나요?',
-        quiet: '연락이 끊긴 리드는 어떤 것인가요?',
-      },
-      opportunities: {
-        closing: '이번 달에 성사될 것으로 예상되는 영업 기회는 무엇인가요?',
-        risk: '위험한 영업 기회는 무엇인가요?',
-      },
-      companies: {
-        quiet: '최근 연락하지 않은 회사는 어디인가요?',
-      },
-      contacts: {
-        quiet: '최근 연락하지 않은 사람은 누구인가요?',
-      },
-      tasks: {
-        overdue: '기한이 지난 것은 무엇인가요?',
-        week: '이번 주에 할 일은 무엇인가요?',
-      },
-      approvals: {
-        waiting: '내 결정을 기다리는 승인은 무엇인가요?',
-      },
-      lead: {
-        next: '이 리드는 추진할 가치가 있나요? 다음 단계는 무엇인가요?',
-        summary: '이 리드 요약',
-        email: '후속 조치 이메일 초안 작성',
-      },
-      opportunity: {
-        missing: '이 영업 기회를 진전시키려면 무엇이 부족한가요?',
-        risk: '이 영업 기회의 위험 요소는 무엇인가요?',
-        progress: '최근 진행 상황 요약',
-      },
-      company: {
-        latest: '이 회사의 최근 소식은 무엇인가요?',
-        contacts: '주요 연락처는 누구인가요?',
-        deals: '진행 중인 영업 기회는 무엇인가요?',
-      },
-      contact: {
-        exchanges: '이 사람과 주고받은 내용 요약',
-        deals: '이 사람이 관여한 영업 기회는 무엇인가요?',
-        email: '후속 조치 이메일 초안 작성',
-      },
-      task: {
-        prepare: '이 작업 준비 도와주기',
-      },
-      approval: {
-        decide: '이 요청을 승인해야 하나요?',
       },
     },
   },
@@ -349,14 +292,6 @@ export const crmKoKR: CrmWording = {
     setup: {
       title: '설정',
       chatModels: '사용 가능한 모델',
-      chatModelsHint:
-        '대화는 이 모델들로 답합니다. 선택하지 않으면 활성화된 서비스의 모든 모델(나중에 추가된 모델 포함)이 제공됩니다.',
-      allModels: '활성화된 모든 모델',
-      startModel: '기본 모델',
-      startModelHint:
-        '새 대화는 이 모델로 시작하며, 대화 중에 바꿀 수 있습니다.',
-      startModelAuto: '자동({{model}})',
-      noMatchingModels: '일치하는 모델이 없습니다',
       modelsSummary: '모델 {{count}}개 · 기본 {{model}}',
       model: '모델',
       defaultModel: '기본값 ({{model}})',
@@ -1186,8 +1121,6 @@ export const crmKoKR: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'CRM 검색',
   authz: {
-    group: 'CRM',
-    capabilities: 'CRM 기능',
     sales: '영업 기능',
     roles: {
       salesManager: '영업 관리자',
@@ -1211,19 +1144,14 @@ export const crmKoKR: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agent (러너 제공)',
       reports: '보고서',
-      agentChat: 'AI 대화',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'AI 제안',
-    showHandled: '처리된 제안 보기',
-    hideHandled: '숨기기',
-    noHandled: '아직 처리된 제안이 없습니다.',
   },
   decisions: {
     empty: '기다리고 있는 항목이 없습니다.',
-    handled: '처리됨',
   },
   settings: '일반',
   leadCapture: {
@@ -1483,14 +1411,6 @@ export const crmKoKR: CrmWording = {
       '이 승인 요청을 검토하세요. 결정은 내리지 말고 위험 요소와 누락된 정보를 요약하세요.',
   },
   agentPanel: {
-    title: 'AI',
-    history: '대화',
-    newConversation: '새 대화',
-    openFullPage: '전체 페이지로 열기',
-    close: '닫기',
-    attachHint:
-      '파일 첨부: AI는 이미지를 볼 수 있으며, 다른 파일은 이름만 볼 수 있습니다',
-    model: '모델',
     removePin: '{{label}} 제거',
     notSetUp:
       '어시스턴트를 사용할 수 없습니다. 관리자에게 시스템 설정 → AI → 모델에서 모델 서비스를 설정하도록 요청하세요.',
@@ -1501,41 +1421,11 @@ export const crmKoKR: CrmWording = {
     tooManyFiles: '메시지 하나에 최대 {{count}}개의 파일을 첨부할 수 있습니다.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: '관리자가 {{name}}을(를) 껐습니다.',
-    new: '새 대화',
-    collapse: '접기',
-    collapseHint: '이전 페이지로 돌아가고 대화는 사이드 패널에 표시합니다',
-    actions: '대화 작업',
-    lastYours: '나: ',
-    lastFrom: '{{name}}: ',
     copy: '복사',
     copied: '복사됨',
-    list: '대화',
-    startedFrom: '시작 위치',
-    aiCard: 'AI 제안',
-    archivedList: '보관된 대화',
-    empty: '아직 대화가 없습니다',
-    emptyDescription:
-      'Agent에게 레코드에 대해 물어보세요. Agent가 제안한 변경 사항은 확인한 후에 적용됩니다.',
-    nothingOpen: '대화를 선택하거나 새 대화를 시작하세요',
-    noAgent: '아직 Agent가 없습니다',
-    noAgentDescription: '시스템 설정 → AI → 모델에서 모델 서비스를 설정하세요.',
     manageAgents: '모델 설정',
-    send: '보내기',
-    sending: '보내는 중…',
-    notSent: '보내지 못함',
-    sendAgain: '다시 보내기',
-    archive: '보관',
-    restore: '복원',
-    showArchived: '보관된 항목 보기',
-    hideArchived: '보관된 항목 숨기기',
-    noArchived: '보관된 대화가 없습니다',
-    archivedNote: '보관된 대화입니다.',
     unread: '읽지 않음',
-    jumpToLatest: '최신 메시지로 이동',
     untitled: '제목 없는 대화',
-    you: '나',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: '생각하는 중…',
@@ -1553,14 +1443,6 @@ export const crmKoKR: CrmWording = {
       reading: '읽는 중…',
       working: '작업하는 중…',
       plan: '변경 사항을 계획으로 정리하는 중…',
-    },
-    notFound: '이 대화는 존재하지 않습니다.',
-    backToList: '대화 목록으로 돌아가기',
-    retry: '다시 시도',
-    outcome: {
-      failed: '답변이 완료되지 않았습니다.',
-      cancelled: '답변이 중지되었습니다.',
-      interrupted: '답변이 중단되었습니다.',
     },
     offline: {
       agentMissing: '이 Agent는 더 이상 존재하지 않습니다',
@@ -1927,11 +1809,8 @@ export const crmKoKR: CrmWording = {
   navigation: {
     customFields: '사용자 지정 필드',
     reports: '보고서',
-    inbox: '수신함',
-    conversations: '모든 대화',
     records: '레코드',
     communication: '커뮤니케이션',
-    mailbox: '메일',
     whatsapp: 'WhatsApp',
     settings: '설정',
     users: '사용자',
@@ -2159,7 +2038,6 @@ export const crmKoKR: CrmWording = {
         administration: '관리',
       },
       pages: {
-        'crm-agent-chat': 'Agent 대화',
         'crm-record': '레코드 페이지',
         'crm-decisions': 'AI 제안',
         agents: '러너 Agent',
@@ -2729,9 +2607,6 @@ export const crmKoKR: CrmWording = {
     timeZone: '비즈니스 시간대',
     aiLanguage: 'AI 작업 언어',
     businessGuidance: '비즈니스 가이드',
-    assistantDock: '페이지 하단의 질문 상자',
-    assistantDockHint:
-      '모든 사용자에게 적용됩니다. 끄면 오른쪽 위의 ✨ 버튼으로 AI에게 질문합니다.',
     decision: '결정',
     comment: '댓글',
     taskReminderMinutes: '작업 알림 (몇 분 전)',

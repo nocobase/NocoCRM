@@ -1580,7 +1580,7 @@ describe('tasks', () => {
     expect(
       taskGrants([
         {
-          resource: { type: 'composite', id: 'crm.activities' },
+          resource: { type: 'resource', id: 'crm.activities' },
           actions: [scoped],
         },
         {
@@ -1597,7 +1597,7 @@ describe('tasks', () => {
         },
       ] as never),
     ).toEqual([
-      { resource: { type: 'composite', id: 'crm.tasks' }, actions: [scoped] },
+      { resource: { type: 'resource', id: 'crm.tasks' }, actions: [scoped] },
       {
         resource: { type: 'page', id: 'crm-tasks' },
         actions: [{ action: 'access' }],

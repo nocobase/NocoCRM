@@ -1,4 +1,7 @@
-import { expect } from 'vitest';
+import type { Application } from '@nocobase/app-server/application';
+import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
+import SubmissionProvider from '../../server/providers/submission.js';
+import { expect, it, vi } from 'vitest';
 import {
   signIn,
   DEFAULT_ADMIN_CREDENTIALS,
@@ -33,7 +36,15 @@ test('native standard settings recover committed writes and enforce current perm
     key: 'submission-reader',
     title: 'Submission reader',
     grants: [
-      { resource: { type: 'user', id: '*' }, actions: [{ action: 'read' }] },
+      {
+        resource: { type: 'resource', id: 'users' },
+        actions: [
+          {
+            action: 'view',
+            policy: { type: 'composite', scopes: { user: 'allRecords' } },
+          },
+        ],
+      },
     ],
   };
   const roleRequest = request(role);
@@ -241,4 +252,47 @@ test('default-access create update and delete replay without repeating precondit
     expect(await replay.text()).toEqual(await first.text());
     expect(replay.headers.get('Idempotency-Replayed')).toBe('true');
   }
+});
+
+for (const method of ['PATCH', 'DELETE'] as const) {
+  test(`${method} returns 404 for a missing default-access rule with an operation key`, async ({
+    testApp,
+  }) => {
+    const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+    const init = request({}, createOperationKey(), method);
+    const response = await admin.fetch(
+      '/authorization/defaultAccess/missing-rule',
+      { ...init, body: method === 'PATCH' ? init.body : undefined },
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { reason: 'RULE_NOT_FOUND', domain: 'authorization' },
+    });
+  });
+}
+
+it('registers receipt cleanup at boot but only consumes jobs after start', async () => {
+  const executor = { addJob: vi.fn(), setup: vi.fn(), shutdown: vi.fn() };
+  const provider = new SubmissionProvider({
+    container: {
+      has: () => true,
+      resolve: (token: unknown) =>
+        token === jobExecutorServiceToken
+          ? { getScheduleExecutor: () => executor }
+          : {},
+    },
+  } as unknown as Application);
+  await provider.boot();
+  expect(executor.addJob).toHaveBeenCalledWith(
+    expect.objectContaining({
+      name: 'prune',
+      meta: expect.objectContaining({ visibility: 'system', overlap: 'skip' }),
+    }),
+  );
+  expect(executor.setup).not.toHaveBeenCalled();
+  await provider.start();
+  expect(executor.setup).toHaveBeenCalledOnce();
+  await provider.shutdown();
+  expect(executor.shutdown).toHaveBeenCalledOnce();
 });

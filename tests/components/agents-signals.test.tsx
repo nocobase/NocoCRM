@@ -174,7 +174,7 @@ const renderAt = (route: string) =>
     grants: canSkills
       ? [
           {
-            resource: { type: 'settings', id: 'agents.skills' },
+            resource: { type: 'resource', id: 'agents.skills' },
             actions: ['read'],
           },
         ]

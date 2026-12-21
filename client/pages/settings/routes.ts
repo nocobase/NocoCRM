@@ -1,5 +1,6 @@
 import {
   defineSystemSettingsRoutes,
+  pageAccess,
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
@@ -31,10 +32,7 @@ const demoEnvironmentRoutes = demoModeRoutes([
     name: 'settings-demo-data',
     path: '/demo-data',
     auth: 'required',
-    authz: {
-      resource: { type: 'settings', id: 'demoMode.data' },
-      action: 'read',
-    },
+    authz: pageAccess('settings.demoData'),
     navigation: {
       title: 'crm.navigation.demoData',
       description: 'crm.settingsCards.demoEnvironment',
@@ -59,10 +57,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     // /settings/crm until 2026-12-03, which leads here (below).
     path: '/general',
     auth: 'required',
-    authz: {
-      resource: { type: 'settings', id: 'crm' },
-      action: 'manage',
-    },
+    authz: pageAccess('settings.crm'),
     navigation: {
       title: 'crm.navigation.general',
       description: 'crm.settingsCards.general',
@@ -77,10 +72,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     name: 'settings-custom-fields',
     path: '/custom-fields',
     auth: 'required',
-    authz: {
-      resource: { type: 'settings', id: 'crm' },
-      action: 'manage',
-    },
+    authz: pageAccess('settings.crm'),
     navigation: {
       title: 'crm.navigation.customFields',
       description: 'crm.settingsCards.customFields',
@@ -94,10 +86,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     name: 'crm-settings-moved',
     path: '/crm',
     auth: 'required',
-    authz: {
-      resource: { type: 'settings', id: 'crm' },
-      action: 'manage',
-    },
+    authz: pageAccess('settings.crm'),
     componentLoader: () => import('./general-moved.js'),
   },
   {
@@ -106,10 +95,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     name: 'settings-approval-flow',
     path: '/approval-flow',
     auth: 'required',
-    authz: {
-      resource: { type: 'settings', id: 'crm' },
-      action: 'manage',
-    },
+    authz: pageAccess('settings.crm'),
     navigation: {
       title: 'crm.navigation.approvalFlow',
       description: 'crm.settingsCards.approvalFlow',

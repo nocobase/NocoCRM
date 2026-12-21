@@ -54,15 +54,6 @@ import {
   type Work,
 } from '../providers/crm-agents/work-agents.js';
 import { SKILLS_MARKER } from '../providers/crm-agents/library.js';
-import {
-  assistantModels,
-  ASSISTANT_MODELS,
-  parseAssistantSetting,
-  offeredModels,
-  modelKeyOf,
-  assistantModelSetting,
-  saveAssistantModels,
-} from '../providers/crm-agents/assistant-models.js';
 import { pendingDecisions } from '../providers/crm/lead-evaluation.js';
 import { mailTimelineToken } from '../providers/crm/mail-timeline.js';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
@@ -108,8 +99,6 @@ import {
   AgentQuery,
   AgentSwitchesSchema,
   AgentSwitchInput,
-  AssistantModelSetting,
-  AssistantModelSettingInput,
   AssistantSwitch,
   WorkAgentSetup,
   WorkAgentSetupInput,
@@ -151,7 +140,7 @@ import { APPROVAL_LIFECYCLE } from '../lifecycles/approvals.js';
 const MAX_FILE = 20 * 1024 * 1024;
 const total = z.object({ total: z.number().int() });
 const settingsOnly =
-  'Requires the CRM settings capability (`settings/crm manage`).';
+  'Requires the CRM settings capability (`crm.settings/manage`).';
 
 // The stored type of a file, when it is one the browser may render on its
 // own (raster images, PDF, plain text, Markdown as text). The preview dialog is
@@ -261,7 +250,6 @@ export function registerWorkspaceRoutes(
           .where('id', 'in', [
             'business',
             AGENT_SWITCHES,
-            ASSISTANT_MODELS,
             WORK_AGENTS_SETTINGS,
             SKILLS_MARKER,
             CUSTOM_FIELDS_SETTING,
@@ -277,16 +265,6 @@ export function registerWorkspaceRoutes(
       ]);
       const values = new Map(rows.map((row) => [row.id, row.value]));
       const switches = parseSwitches(values.get(AGENT_SWITCHES));
-      let availableModels: string[] = [];
-      try {
-        availableModels = offeredModels(
-          models.map(modelKeyOf),
-          parseAssistantSetting(values.get(ASSISTANT_MODELS)),
-        );
-      } catch (error) {
-        // A damaged model selection must not prevent users opening the CRM.
-        if (!(error instanceof SyntaxError)) throw error;
-      }
       const assistantSwitch = switches.assistant?.enabled !== false;
       const assistant = await service.assistantEnabled(models.length > 0);
       const library = jsonValue(values.get(SKILLS_MARKER)) as {
@@ -309,7 +287,6 @@ export function registerWorkspaceRoutes(
           assistant,
           chat: assistant && assistantSwitch,
           assistantSwitch,
-          assistantModels: availableModels,
           whatsapp: { configured },
           agents: switchesOf(switches),
           workAgentNames: await workAgentNames(agents, service.database, {
@@ -1024,68 +1001,6 @@ export function registerWorkspaceRoutes(
           c.req.valid('json').enabled,
         ),
       }),
-  );
-
-  // The models the assistant's conversations may answer with, on its page
-  // (/agents/assistant), for whoever manages the settings
-  // (crm-agents/assistant-models.ts).
-  const assistantModelsOf = async () => {
-    const setting = await assistantModelSetting(service.database);
-    return {
-      ...setting,
-      offered: app.container.has(agentsToken)
-        ? await assistantModels(
-            app.container.resolve(agentsToken),
-            service.database,
-          )
-        : [],
-    };
-  };
-  router.get(
-    '/aiAgents/assistant/models',
-    describeRoute({
-      ...agentReadOptOut(
-        "The Agents page's own state; an agent is not given the agents' settings.",
-      ),
-      tags: ['Ai'],
-      summary: "Get the assistant's models",
-      operationId: 'getAssistantModels',
-      description: settingsOnly,
-      responses: {
-        '200': dataResponse(AssistantModelSetting),
-        ...apiErrorResponses,
-      },
-    }),
-    async (c) => {
-      await requireCapability(c.get('actor'), 'manage', 'settings');
-      return c.json({ data: await assistantModelsOf() });
-    },
-  );
-  router.put(
-    '/aiAgents/assistant/models',
-    describeRoute({
-      tags: ['Ai'],
-      summary: "Choose the assistant's models",
-      operationId: 'updateAssistantModels',
-      description: `${settingsOnly} Conversations offer the models picked, or every chat model of the enabled services while none is; a new one starts on the default. A model no enabled service offers is refused (\`invalidInput\`, field \`models\`), and a default outside those picked (field \`defaultModel\`).`,
-      responses: {
-        '200': dataResponse(AssistantModelSetting),
-        ...apiErrorResponses,
-      },
-    }),
-    apiValidator('json', AssistantModelSettingInput),
-    async (c) => {
-      await requireCapability(c.get('actor'), 'manage', 'settings');
-      if (!app.container.has(agentsToken))
-        throw new CrmError('invalidInput', 400, 'models');
-      const refused = await saveAssistantModels(
-        app.container.resolve(agentsToken),
-        service.database,
-        c.req.valid('json'),
-      );
-      if (refused) throw new CrmError('invalidInput', 400, refused.invalid);
-      return c.json({ data: await assistantModelsOf() });
-    },
   );
 
   // A work agent's setup on the Agent work page: the model it asks and the

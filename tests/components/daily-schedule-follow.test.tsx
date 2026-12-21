@@ -23,7 +23,7 @@ const request = vi.fn(async ({ path }: { path: string; method?: string }) =>
   path === 'scheduler/schedules'
     ? {
         data: [
-          { id: 's-1', key: 'crm.lead-signals', enabled },
+          { id: 's-1', jobName: 'crm.lead-signals', enabled },
           { id: 's-2', key: 'crm.file-sweep', enabled: true },
         ],
         meta: { total: 2 },

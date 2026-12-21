@@ -12,7 +12,9 @@ import {
   type ServiceResolver,
   type ServiceToken,
 } from '@nocobase/service-provider';
+import { actionAccess } from '@nocobase/authorization/core';
 import { capability, crmActor, type Actor } from '../authorization.js';
+import { CRM_WHATSAPP_RESOURCE } from '../resources.js';
 import { normalizePhone } from '../phone.js';
 import { samePhone } from '../lead-merge.js';
 import { CrmError, toText, type Entity } from '../schema.js';
@@ -1431,7 +1433,8 @@ export class WhatsAppService {
   // ---- Reading -----------------------------------------------------------
 
   // Whether the reader may read this customer's conversation: by the record
-  // it is linked to, or, while it is linked to none, by the WhatsApp page.
+  // it is linked to, or, while it is linked to none, by the `crm.whatsapp`
+  // view action.
   async mayRead(actor: Actor, contact: Row): Promise<boolean> {
     if (contact.state === 'linked') {
       const entity: Entity | undefined = contact.contactId
@@ -1451,13 +1454,10 @@ export class WhatsAppService {
         return false;
       }
     }
-    return this.hasPage(actor);
+    return this.seesUnlinked(actor);
   }
-  async hasPage(actor: Actor): Promise<boolean> {
-    return actor.scope.can({
-      resource: { type: 'page', id: WHATSAPP_PAGE },
-      action: 'access',
-    });
+  async seesUnlinked(actor: Actor): Promise<boolean> {
+    return actor.scope.can(actionAccess(CRM_WHATSAPP_RESOURCE, 'view'));
   }
 
   async conversations(
@@ -1498,14 +1498,14 @@ export class WhatsAppService {
 
     // Mirror mayRead before both count and pagination. A linked contact
     // takes precedence over a lead even when that contact isn't visible.
-    const [contacts, leads, hasPage] = await Promise.all([
+    const [contacts, leads, unlinked] = await Promise.all([
       this.service.readableIds(actor, 'contacts').catch(() => null),
       this.service.readableIds(actor, 'leads').catch(() => null),
-      this.hasPage(actor),
+      this.seesUnlinked(actor),
     ]);
     list = list.where((eb) =>
       eb.or([
-        ...(hasPage ? [eb('w.state', '!=', 'linked')] : []),
+        ...(unlinked ? [eb('w.state', '!=', 'linked')] : []),
         eb.and([
           eb('w.state', '=', 'linked'),
           eb.or([

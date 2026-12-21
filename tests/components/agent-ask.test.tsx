@@ -5,7 +5,7 @@ import { crmText, renderCrm } from '../helpers/crm-client.js';
 
 // Asking the assistant from outside its panel: a card's Discuss pins the record and
 // the card in a new conversation without sending; a question starts a
-// conversation of the CRM's scope and opens the panel on it, and one whose
+// conversation and opens the panel on it, and one whose
 // conversation could not be started says so and opens nothing.
 
 const { text: english } = await crmText();
@@ -22,8 +22,6 @@ const { DiscussButton } =
   await import('../../client/components/crm/agent-chat/discuss-button.js');
 const { cardPin, recordPin, useAskAgent } =
   await import('../../client/components/crm/agent-chat/ask.js');
-const { Composer } =
-  await import('../../client/components/crm/agent-chat/composer.js');
 
 function Ask({ text }: { text: string }) {
   const ask = useAskAgent();
@@ -88,12 +86,13 @@ describe('asking the assistant from outside its panel', () => {
     await render(<Ask text='Who decides?' />);
     await user.click(await screen.findByRole('button', { name: 'ask' }));
     await waitFor(() => expect(chatFake.sent).toHaveLength(1));
-    // The assistant: the plugin's native chat with the CRM's scope.
+    // The plugin's panel's own kind of conversation: the server gives it the
+    // CRM's scope (server/overrides).
     expect(chatFake.created[0]).toMatchObject({
       agentId: 'online',
-      source: 'crm',
-      config: { scope: ['crm'] },
+      source: 'panel',
     });
+    expect(chatFake.created[0]).not.toHaveProperty('config');
     expect(chatFake.sent[0]).toMatchObject({
       conversationId: 'c1',
       content: 'Who decides?',
@@ -122,25 +121,5 @@ describe('asking the assistant from outside its panel', () => {
       await screen.findByRole('button', { name: english('evaluation.ask') }),
     );
     expect(chatFake.opened).toEqual([{ conversationId: null, view: 'chat' }]);
-  });
-
-  it('puts a draft the panel holds into a composer mounted after it, once', async () => {
-    window.matchMedia = ((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })) as unknown as typeof window.matchMedia;
-    chatFake.draft = { text: 'Who decides?', nonce: 7 };
-    const first = await render(
-      <Composer disabled={false} reason={null} onSend={() => undefined} />,
-    );
-    expect(await screen.findByRole('textbox')).toHaveValue('Who decides?');
-    first.unmount();
-    // Another conversation's composer does not take it again.
-    await render(
-      <Composer disabled={false} reason={null} onSend={() => undefined} />,
-    );
-    expect(await screen.findByRole('textbox')).toHaveValue('');
   });
 });

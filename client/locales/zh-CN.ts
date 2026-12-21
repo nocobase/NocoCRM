@@ -18,15 +18,6 @@ const zhCN: AppResource = {
     usersDescription:
       '管理账户、角色及登录会话。新账户默认选中成员角色，可替换或移除；没有角色的账户仅保留账户基础功能。',
   },
-  // Application change: the in-app notification plugin's inbox page names
-  // its views for what the CRM shows in them, its notifications and the AI's
-  // suggestions waiting on the reader (client/pages/inbox.tsx), as the copy
-  // of its block the CRM kept until template 2.0.0-beta.7 did.
-  overrides: {
-    '@nocobase/app-plugin-notification-in-app': {
-      inbox: { views: { all: '通知', todo: 'AI 建议' } },
-    },
-  },
   crm: crmZh,
   'navigation.brandHome': 'NocoCRM 首页',
   'navigation.brandApps': 'NocoBase 应用',

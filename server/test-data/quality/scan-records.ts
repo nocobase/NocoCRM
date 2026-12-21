@@ -190,7 +190,7 @@ export function scanRecords(state: QualityState, password?: string) {
     const key = 'quality-' + kind.toLowerCase() + '-edit';
     const ruleId = add('authorization' + kind + 'Rules', key, {
       key,
-      resourceType: 'composite',
+      resourceType: 'resource',
       resourceId: 'crm.leads',
       actions: JSON.stringify([
         {

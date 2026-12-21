@@ -3,6 +3,7 @@ import {
   type AppClientRouteComponentLoader,
   type AppClientRouteComponentOverrideDefinition,
 } from '@nocobase/app-client/plugins';
+import { INBOX_ROUTE_ID } from '@nocobase/app-plugin-notification-in-app/client';
 import {
   modelsRoute,
   skillsRoute,
@@ -15,6 +16,9 @@ import {
  *
  * - The Agents plugin's System settings › AI pages in the CRM's look (components/crm/plugin-page.tsx), as they were
  *   when the CRM routed them in its menu: the plugin's component, loaded as the plugin declares it, wrapped.
+ *
+ * - The inbox: the plugin's page with the AI's suggestions as a feed, which its registration points cannot add, and the
+ *   CRM's record drawer around it.
  *
  * User management's list, which adds Invite, Reset password, Delete and the pending invitations, is a copy ejected
  * from the Users plugin since template 2.0.0-beta.13 (overrides/@nocobase/app-plugin-users/pages/users/users.tsx),
@@ -39,6 +43,10 @@ const agentPages = [
 
 const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinition[] =
   defineClientRouteComponentOverrides([
+    {
+      routeId: INBOX_ROUTE_ID,
+      componentLoader: () => import('./pages/inbox.js'),
+    },
     ...agentPages.map(([name, route]) => ({
       routeId: `@nocobase/app-plugin-agents:${name}`,
       componentLoader: crmStyled(route.componentLoader),

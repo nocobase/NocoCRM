@@ -375,6 +375,7 @@ function ConversationList({
           const open = row.id === openId;
           const awaiting = row.unreadCount > 0;
           return (
+            // ui-component-exception: the conversation list beside the open conversation
             <li key={row.id}>
               <Link
                 to={`/whatsapp/${encodeURIComponent(row.id)}${search}`}

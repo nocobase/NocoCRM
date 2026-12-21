@@ -57,118 +57,16 @@ const wording = {
   reportsTitle: ['Reports', '报表'],
   // The four figures that open the reports page.
   keyFigures: ['Key figures', '关键数字'],
-  // The Mailbox page's way to the Mail accounts page (pages/crm-mail).
-  mailManageAccounts: ['Manage mail accounts', '管理邮箱账户'],
-  // The assistant's dock at the bottom of the page (assistant-dock.tsx), the
-  // overview's ask box (assistant-ask-box.tsx), and the questions they
-  // suggest, by page.
+  // The overview's ask box (assistant-ask-box.tsx) and the reports' question
+  // to the assistant.
   dock: {
     placeholder: ['Ask anything…', '问任何问题…'],
     attach: ['Attach files', '上传文件'],
     model: ['Model', '模型'],
-    // On a record's page, by the kind of record.
-    placeholderFor: {
-      leads: ['Ask anything about this lead…', '关于此线索，问任何问题…'],
-      opportunities: [
-        'Ask anything about this opportunity…',
-        '关于此商机，问任何问题…',
-      ],
-      companies: [
-        'Ask anything about this company…',
-        '关于此公司，问任何问题…',
-      ],
-      contacts: [
-        'Ask anything about this contact…',
-        '关于此联系人，问任何问题…',
-      ],
-      tasks: ['Ask anything about this task…', '关于此任务，问任何问题…'],
-      approvals: [
-        'Ask anything about this approval…',
-        '关于此审批，问任何问题…',
-      ],
-    },
-    open: ['Ask AI', '问 AI'],
     suggestions: ['Suggested questions', '推荐问题'],
     q: {
       home: {
         analyze: ['Analyze sales and make a report', '分析销售情况并生成报告'],
-      },
-      leads: {
-        first: [
-          'Which new leads should I contact first?',
-          '哪些新线索应该先联系？',
-        ],
-        quiet: ['Which leads have gone quiet?', '哪些线索很久没有跟进了？'],
-      },
-      opportunities: {
-        closing: [
-          'Which opportunities are expected to close this month?',
-          '本月预计成交哪些商机？',
-        ],
-        risk: ['Which opportunities are at risk?', '哪些商机有风险？'],
-      },
-      companies: {
-        quiet: [
-          "Which companies haven't been contacted lately?",
-          '哪些公司最近没有联系？',
-        ],
-      },
-      contacts: {
-        quiet: [
-          "Who haven't I been in touch with lately?",
-          '最近有哪些联系人没有联系？',
-        ],
-      },
-      tasks: {
-        overdue: ["What's overdue?", '有哪些逾期的任务？'],
-        week: ["What's on my plate this week?", '我这周有哪些任务？'],
-      },
-      approvals: {
-        waiting: ['Which approvals are waiting on me?', '哪些审批在等我处理？'],
-      },
-      lead: {
-        next: [
-          "Is this lead worth pursuing, and what's the next step?",
-          '这条线索值得跟进吗？下一步做什么？',
-        ],
-        summary: ['Summarize this lead', '总结一下这条线索'],
-        email: ['Draft a follow-up email', '起草一封跟进邮件'],
-      },
-      opportunity: {
-        missing: [
-          "What's missing to move this opportunity forward?",
-          '推进这个商机还缺什么？',
-        ],
-        risk: [
-          'What are the risks in this opportunity?',
-          '这个商机有哪些风险？',
-        ],
-        progress: ['Summarize recent progress', '总结最近的进展'],
-      },
-      company: {
-        latest: [
-          "What's the latest with this company?",
-          '这个公司最近有什么进展？',
-        ],
-        contacts: ['Who are the key contacts?', '主要联系人是谁？'],
-        deals: ['Which opportunities are open?', '有哪些进行中的商机？'],
-      },
-      contact: {
-        exchanges: [
-          'Summarize my exchanges with this person',
-          '总结我和这位联系人的往来',
-        ],
-        deals: [
-          'Which opportunities is this person involved in?',
-          '这位联系人参与了哪些商机？',
-        ],
-        email: ['Draft a follow-up email', '起草一封跟进邮件'],
-      },
-      task: {
-        prepare: ['Help me prepare for this task', '帮我为这个任务做准备'],
-      },
-      approval: {
-        decide: ['Should this request be approved?', '这个审批该批准吗？'],
       },
     },
   },
@@ -540,18 +438,6 @@ const wording = {
     setup: {
       title: ['Settings', '设置'],
       chatModels: ['Available models', '可用模型'],
-      chatModelsHint: [
-        'Conversations may answer with these. With none chosen, every model of the enabled services is offered, those added later too.',
-        '对话可以用这些模型回答。不选时提供所有已启用服务的模型，之后新加的也会自动提供。',
-      ],
-      allModels: ['All enabled models', '全部已启用的模型'],
-      startModel: ['Default model', '默认模型'],
-      startModelHint: [
-        'A new conversation starts on it; people can switch in the conversation.',
-        '新对话默认使用它，对话中可以切换。',
-      ],
-      startModelAuto: ['Automatic ({{model}})', '自动（{{model}}）'],
-      noMatchingModels: ['No matching model', '没有匹配的模型'],
       modelsSummary: [
         '{{count}} models · default {{model}}',
         '{{count}} 个模型 · 默认 {{model}}',
@@ -1879,8 +1765,6 @@ const wording = {
   agentSearchSource: ['CRM search', 'CRM 搜索'],
   // The CRM's permission model as the Permission Sets page shows it.
   authz: {
-    group: ['CRM', 'CRM'],
-    capabilities: ['CRM capabilities', 'CRM 能力'],
     sales: ['Sales capabilities', '销售能力'],
     // The two sales permission sets (an existing set keeps its stored
     // title; provisioning never rewrites one).
@@ -1906,20 +1790,15 @@ const wording = {
       agents: ['Agents', 'Agents'],
       runnerAgents: ['Agents (from runners)', 'Agent（来自运行器）'],
       reports: ['Reports', '报表'],
-      agentChat: ['AI conversations', 'AI 对话'],
       whatsapp: ['WhatsApp', 'WhatsApp'],
     },
   },
   // The AI's suggestions in the inbox's To do view.
   inbox: {
     suggestions: ['AI suggestions', 'AI 建议'],
-    showHandled: ['Show handled suggestions', '查看已处理的建议'],
-    hideHandled: ['Hide', '收起'],
-    noHandled: ['No handled suggestions yet.', '还没有已处理的建议。'],
   },
   decisions: {
     empty: ['Nothing is waiting on you.', '没有等你处理的事。'],
-    handled: ['Handled', '已处理'],
   },
   // The settings' General tab, named so in the permission catalog too
   // (server/providers/crm/authorization.ts).
@@ -2369,16 +2248,6 @@ const wording = {
   // The assistant's panel on the Agents plugin
   // (client/components/crm/agent-chat/).
   agentPanel: {
-    title: ['AI', 'AI'],
-    history: ['Conversations', '对话列表'],
-    newConversation: ['New conversation', '新建对话'],
-    openFullPage: ['Open full page', '在整页中打开'],
-    close: ['Close', '关闭'],
-    attachHint: [
-      'Attach files: the AI sees images, and only the names of other files',
-      '添加附件：AI 能看到图片，其他文件只能看到文件名',
-    ],
-    model: ['Model', '模型'],
     removePin: ['Remove {{label}}', '移除{{label}}'],
     notSetUp: [
       'The assistant is not available. Ask an administrator to set up a model service in System settings → AI → Model services.',
@@ -2404,59 +2273,11 @@ const wording = {
   },
   // The conversations with the Agents plugin's agents.
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: [
-      'An administrator has switched {{name}} off.',
-      '管理员已关闭{{name}}。',
-    ],
-    new: ['New conversation', '新建对话'],
-    // Back into the side panel, on the conversation open: the panel's
-    // Open full page undone.
-    collapse: ['Collapse', '收起'],
-    collapseHint: [
-      'Back to the page you came from, the conversation in the side panel',
-      '回到之前的页面，在右侧面板里继续这段对话',
-    ],
-    actions: ['Conversation actions', '对话操作'],
-    // A conversation's last message in its list row, when it is the person's.
-    lastYours: ['You: ', '你：'],
-    lastFrom: ['{{name}}: ', '{{name}}：'],
     copy: ['Copy', '复制'],
     copied: ['Copied', '已复制'],
-    list: ['Conversations', '对话'],
-    // What a conversation started from, under its header.
-    startedFrom: ['Started from', '对话起点'],
-    aiCard: ['AI suggestion', 'AI 建议'],
-    archivedList: ['Archived conversations', '已归档的对话'],
-    empty: ['No conversations yet', '还没有对话'],
-    emptyDescription: [
-      'Ask an agent about your records; the changes it proposes are made once you confirm them.',
-      '问 Agent 关于你的记录的问题，它提出的改动由你确认后执行。',
-    ],
-    nothingOpen: [
-      'Pick a conversation or start a new one',
-      '选择一个对话，或新建一个',
-    ],
-    noAgent: ['No agent yet', '还没有 Agent'],
-    noAgentDescription: [
-      'Set up a model service in System settings → AI → Model services.',
-      '在 系统设置 → AI → 模型服务 里配置模型服务。',
-    ],
     manageAgents: ['Set up models', '配置模型'],
-    send: ['Send', '发送'],
-    sending: ['Sending…', '发送中…'],
-    notSent: ['Not sent', '未发送'],
-    sendAgain: ['Send again', '重新发送'],
-    archive: ['Archive', '归档'],
-    restore: ['Restore', '恢复'],
-    showArchived: ['Show archived', '显示已归档'],
-    hideArchived: ['Hide archived', '隐藏已归档'],
-    noArchived: ['No archived conversations', '没有已归档的对话'],
-    archivedNote: ['This conversation is archived.', '这个对话已归档。'],
     unread: ['Unread', '未读'],
-    jumpToLatest: ['Jump to latest', '回到最新'],
     untitled: ['Untitled conversation', '未命名对话'],
-    you: ['You', '你'],
     working: ['{{agent}}: {{step}}', '{{agent}}：{{step}}'],
     // What the run is doing, in plain words rather than the CRM command it
     // runs (agent-chat/step-text.ts); {{object}} is the kind of record.
@@ -2482,16 +2303,6 @@ const wording = {
         'putting the changes into a plan for you…',
         '正在整理建议的改动，等你确认…',
       ],
-    },
-    notFound: ['This conversation does not exist.', '这个对话不存在。'],
-    backToList: ['Back to the conversations', '返回对话列表'],
-    retry: ['Retry', '重试'],
-    // Why an agent cannot answer now (the plugin's offline reasons).
-    // How an answer that did not finish reads.
-    outcome: {
-      failed: ['The answer did not finish.', '回答没有完成。'],
-      cancelled: ['The answer was stopped.', '已停止回答。'],
-      interrupted: ['The answer was interrupted.', '回答被中断。'],
     },
     offline: {
       agentMissing: ['This agent no longer exists', '这个 Agent 已不存在'],
@@ -3022,16 +2833,10 @@ const wording = {
     // The administrator's own fields (pages/settings/custom-fields.tsx).
     customFields: ['Custom fields', '自定义字段'],
     reports: ['Reports', '报表'],
-    inbox: ['Inbox', '收件箱'],
-    // The agents' conversations page (pages/crm-agent-chat/), its heading
-    // and its breadcrumb.
-    conversations: ['All conversations', '全部对话'],
     records: ['Records', '记录'],
     // Where the user's connected services sit: mail now, other channels
     // (WhatsApp, LinkedIn) later.
     communication: ['Communication', '沟通'],
-    // As the Mail plugin titles its page.
-    mailbox: ['Mail', '邮件'],
     whatsapp: ['WhatsApp', 'WhatsApp'],
     // The menu's Settings entry and its home page
     // (client/pages/settings/shell-routes.ts).
@@ -3411,11 +3216,6 @@ const wording = {
     timeZone: ['Business timezone', '业务时区'],
     aiLanguage: ['AI working language', 'AI 工作语言'],
     businessGuidance: ['Business guidance', '业务指导'],
-    assistantDock: ['Ask box at the bottom of pages', '页面底部的 AI 对话框'],
-    assistantDockHint: [
-      'For everyone. Off, the AI is asked from the ✨ button at the top right.',
-      '对所有人生效。关闭后，从右上角的 ✨ 按钮使用 AI。',
-    ],
     decision: ['Decision', '处理'],
     comment: ['Comment', '意见'],
     taskReminderMinutes: [

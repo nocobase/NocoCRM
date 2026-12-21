@@ -15,6 +15,14 @@ Build application-specific features directly in the application by default. Use 
 
 The Workflow plugin is not a dependency of this application: template 1.0.0-beta.60 removed it and `server/config/workflow.ts`, and the CRM's notifications are its own code (see [the CRM server rules](.agents/rules/crm-server.md)); a database from before keeps the plugin's tables, which nothing reads. Nor is the AI Employee plugin: the CRM's AI (its assistant, follow-ups, approval reviews, task preparation and captures) is built on the Agents plugin, and `server/config/ai.ts` is the application's own section, holding the model services that plugin is given.
 
+## Configuration
+
+- Declare new fields, change code defaults, or grant store write access in `server/config/*.ts`.
+- Before choosing a write target, run `pnpm nocobase config get <path> --explain --json` and read its source, policy, and matching revision.
+- Use `pnpm nocobase config set <key>=<value>` or `config unset <key>`. The default `--target auto` selects the configured store for writable paths and `config.yml` for other paths.
+- Pin `--target file` or `--target store` in CI and deployment scripts. If an environment variable wins, change or remove it at its source.
+- Run `pnpm nocobase config check` after editing. Start with `get`, `set`, `unset`, and `check`, then follow the command's advice for discovery or repair.
+
 ## Default template scope
 
 Default is the clean application starting point. It registers product capabilities but no `app-plugin-*-example` plugins, example pages, application sample services, or sample APIs. Application-owned business server routes start empty; Users supplies the standard Permission Set role scope. The application owns the localized homepage. The Users and Authorization plugins register their respective settings pages, and the notification plugins register the inbox and the notification pages.
@@ -149,7 +157,7 @@ Standard Repository writes require an operation key through the registered submi
 | [.agents/rules/crm-tasks.md](.agents/rules/crm-tasks.md)                           | Tasks, the task list and calendar, reminders, what counts as contact                                                                        |
 | [.agents/rules/crm-lead-pool.md](.agents/rules/crm-lead-pool.md)                   | The lead pool: releasing, claiming, the daily recall, pooled leads in the AI, statistics and pages                                          |
 | [.agents/rules/crm-inbox-and-overview.md](.agents/rules/crm-inbox-and-overview.md) | The inbox, AI suggestions, notifications, the overview, reports, menu counts                                                                |
-| [.agents/rules/crm-assistant.md](.agents/rules/crm-assistant.md)                   | The assistant, its dock and panel, conversations, business guidance, plans, agents calling the CRM                                          |
+| [.agents/rules/crm-assistant.md](.agents/rules/crm-assistant.md)                   | The assistant, its scope, cards and ask box, business guidance, plans, agents calling the CRM                                               |
 | [.agents/rules/crm-ai-follow-ups.md](.agents/rules/crm-ai-follow-ups.md)           | Lead and deal follow-ups, approval review, task preparation, the background model                                                           |
 | [.agents/rules/crm-agents-and-search.md](.agents/rules/crm-agents-and-search.md)   | The Agents page and its switches, the global search                                                                                         |
 | [.agents/rules/crm-capture-and-merge.md](.agents/rules/crm-capture-and-merge.md)   | AI capture of leads, opportunities and companies, duplicate leads and merging                                                               |

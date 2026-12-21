@@ -12,9 +12,13 @@ import authentication from '@nocobase/app-plugin-authentication/client';
 import authorization from '@nocobase/app-plugin-authorization/client';
 import { pagePermissionTitles } from './pages/settings/page-permission-titles.js';
 import { permissionPageCatalog } from './pages/settings/permission-catalog.js';
-import { permissionWorkspaceSelection } from './pages/settings/permission-workspace.js';
 import databaseExplorer from '@nocobase/app-plugin-database-explorer/client';
 import users from '@nocobase/app-plugin-users/client';
+import department from '@nocobase/app-plugin-department/client';
+import webPush, {
+  setAppBadge,
+} from '@nocobase/app-plugin-notification-web-push/client';
+import config from '@nocobase/app-plugin-config/client';
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import i18n from '@nocobase/app-plugin-i18n/client';
 import notification from '@nocobase/app-plugin-notification/client';
@@ -33,11 +37,12 @@ const auditLabels = defineClientPlugin({
 // Array order is contribution order. A plugin is enabled by appearing in this
 // list; removing its entry and its import disables it.
 const clientPlugins: AppClientPlugins = defineClientPlugins([
-  authentication(),
+  // What client/pages/auth/login.tsx renders besides the password form, which System settings › Authentication
+  // reports. Name each sign-in method here when you add it to the sign-in page.
+  authentication({ signInButtons: [], signInMethods: [] }),
   // The Roles and permissions pages list this application's pages and business objects.
   authorization({
     pageCatalog: permissionPageCatalog,
-    workspace: permissionWorkspaceSelection,
     pageTitles: pagePermissionTitles,
   }),
   defaultAccess(),
@@ -45,33 +50,28 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   restrictionRules(),
   databaseExplorer(),
   users(),
+  department(),
   apiKeys(),
   i18n(),
   auditLabels(),
-  // Application change: the CRM's /inbox route (client/routes.ts) renders the
-  // plugin's inbox page with the CRM's AI suggestions and notices, under its
-  // menu entry with the count beside it, so the plugin's own route and header
-  // button are left out.
-  notificationInApp({ inboxRoute: false, headerButton: false }),
+  // The plugin's inbox page and header button. The CRM adds the AI's suggestions and what it knows of its own notices
+  // (client/route-overrides.ts, client/service-provider.ts); the page's place in the menu is client/config/app-menu.ts.
+  notificationInApp({
+    appBadge: (count) => void setAppBadge('/', count),
+  }),
+  // Browser push devices under Personal settings › Notifications; push stays off until VAPID keys are set.
+  webPush(),
   notification(),
   file(),
   scheduler(),
-  // Application change: the CRM's mailbox pages (/mail, /mail/accounts in
-  // client/routes.ts) take the place of the plugin's Mail and Team mail
-  // workspace; its personal Mail accounts and System settings › Mail stay.
-  mail({ workspaceRoutes: false }),
-  // Application change: the CRM's own assistant (Sales Expert, its panel and
-  // header button) and conversation pages (/agent-chat) take the place of the
-  // plugin's ✦, panel and /chat pages; System settings › AI and Personal
-  // settings › Agent stay. The plugin still holds the chat's state around the
-  // layout, where the CRM's panel, button and dock read it; `chatPath` gives
-  // its links to a conversation the CRM's page.
-  agents({
-    headerAction: false,
-    panel: false,
-    chatRoutes: false,
-    chatPath: '/agent-chat',
-  }),
+  // System settings › Appearance.
+  config(),
+  // The plugin's mail pages, its entry under the CRM's Communication group.
+  mail({ routes: { mail: { parent: 'crm:crm-communication', order: -1 } } }),
+  // The assistant (Sales Expert) is the plugin's panel, header button and /chat pages; the CRM adds its cards and
+  // wording around them (components/crm/agent-chat/extensions.tsx) and its prompt and tools on the server
+  // (server/providers/crm-agents/assistant.ts).
+  agents(),
   foundation(),
   demoMode(),
 ]);

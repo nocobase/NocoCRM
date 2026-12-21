@@ -298,7 +298,6 @@ export const adminWording = {
     // Page grants whose routes name no menu entry of their own, or that
     // several entries share, by the page id `client/routes.ts` declares.
     pages: {
-      'crm-agent-chat': ['Agent conversations', 'Agent 对话'],
       'crm-record': ['Record pages', '记录详情页'],
       'crm-decisions': ['AI suggestions', 'AI 建议'],
       // The Agents plugin's page of the coding agents runners report, off

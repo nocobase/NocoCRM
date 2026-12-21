@@ -49,72 +49,14 @@ export const crmDeDE: CrmWording = {
   reportSections: 'Abschnitte der Berichte',
   reportsTitle: 'Berichte',
   keyFigures: 'Kennzahlen',
-  mailManageAccounts: 'E-Mail-Konten verwalten',
   dock: {
     placeholder: 'Fragen Sie etwas…',
     attach: 'Dateien anhängen',
     model: 'Modell',
-    placeholderFor: {
-      leads: 'Fragen Sie etwas zu diesem Lead…',
-      opportunities: 'Fragen Sie etwas zu dieser Verkaufschance…',
-      companies: 'Fragen Sie etwas zu diesem Unternehmen…',
-      contacts: 'Fragen Sie etwas zu diesem Kontakt…',
-      tasks: 'Fragen Sie etwas zu dieser Aufgabe…',
-      approvals: 'Fragen Sie etwas zu dieser Genehmigung…',
-    },
-    open: 'KI fragen',
     suggestions: 'Vorgeschlagene Fragen',
     q: {
       home: {
         analyze: 'Vertrieb analysieren und einen Bericht erstellen',
-      },
-      leads: {
-        first: 'Welche neuen Leads sollte ich zuerst kontaktieren?',
-        quiet: 'Welche Leads sind still geworden?',
-      },
-      opportunities: {
-        closing:
-          'Welche Verkaufschancen werden voraussichtlich diesen Monat abgeschlossen?',
-        risk: 'Welche Verkaufschancen sind gefährdet?',
-      },
-      companies: {
-        quiet: 'Welche Unternehmen wurden in letzter Zeit nicht kontaktiert?',
-      },
-      contacts: {
-        quiet: 'Mit wem hatte ich in letzter Zeit keinen Kontakt?',
-      },
-      tasks: {
-        overdue: 'Was ist überfällig?',
-        week: 'Was steht diese Woche bei mir an?',
-      },
-      approvals: {
-        waiting: 'Welche Genehmigungen warten auf mich?',
-      },
-      lead: {
-        next: 'Lohnt sich dieser Lead, und was ist der nächste Schritt?',
-        summary: 'Diesen Lead zusammenfassen',
-        email: 'Eine Nachfass-E-Mail entwerfen',
-      },
-      opportunity: {
-        missing: 'Was fehlt, um diese Verkaufschance voranzubringen?',
-        risk: 'Welche Risiken birgt diese Verkaufschance?',
-        progress: 'Jüngste Fortschritte zusammenfassen',
-      },
-      company: {
-        latest: 'Was gibt es Neues bei diesem Unternehmen?',
-        contacts: 'Wer sind die wichtigsten Kontakte?',
-        deals: 'Welche Verkaufschancen sind offen?',
-      },
-      contact: {
-        exchanges: 'Meinen Austausch mit dieser Person zusammenfassen',
-        deals: 'An welchen Verkaufschancen ist diese Person beteiligt?',
-        email: 'Eine Nachfass-E-Mail entwerfen',
-      },
-      task: {
-        prepare: 'Hilf mir, mich auf diese Aufgabe vorzubereiten',
-      },
-      approval: {
-        decide: 'Sollte diese Anfrage genehmigt werden?',
       },
     },
   },
@@ -361,14 +303,6 @@ export const crmDeDE: CrmWording = {
     setup: {
       title: 'Einstellungen',
       chatModels: 'Verfügbare Modelle',
-      chatModelsHint:
-        'Unterhaltungen können mit diesen antworten. Ohne Auswahl werden alle Modelle der aktivierten Dienste angeboten, auch später hinzugefügte.',
-      allModels: 'Alle aktivierten Modelle',
-      startModel: 'Standardmodell',
-      startModelHint:
-        'Eine neue Unterhaltung beginnt damit; in der Unterhaltung kann gewechselt werden.',
-      startModelAuto: 'Automatisch ({{model}})',
-      noMatchingModels: 'Kein passendes Modell',
       modelsSummary: '{{count}} Modelle · Standard {{model}}',
       model: 'Modell',
       defaultModel: 'Standard ({{model}})',
@@ -1222,8 +1156,6 @@ export const crmDeDE: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'CRM-Suche',
   authz: {
-    group: 'CRM',
-    capabilities: 'CRM-Funktionen',
     sales: 'Vertriebsfunktionen',
     roles: {
       salesManager: 'Vertriebsleiter',
@@ -1247,19 +1179,14 @@ export const crmDeDE: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agents (von Runnern)',
       reports: 'Berichte',
-      agentChat: 'KI-Unterhaltungen',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'KI-Vorschläge',
-    showHandled: 'Bearbeitete Vorschläge anzeigen',
-    hideHandled: 'Ausblenden',
-    noHandled: 'Noch keine bearbeiteten Vorschläge.',
   },
   decisions: {
     empty: 'Nichts wartet auf Sie.',
-    handled: 'Bearbeitet',
   },
   settings: 'Allgemein',
   leadCapture: {
@@ -1532,14 +1459,6 @@ export const crmDeDE: CrmWording = {
       'Prüfen Sie diesen Genehmigungsantrag. Fassen Sie die Risiken und fehlenden Informationen zusammen, ohne die Entscheidung zu treffen.',
   },
   agentPanel: {
-    title: 'KI',
-    history: 'Unterhaltungen',
-    newConversation: 'Neue Unterhaltung',
-    openFullPage: 'Als ganze Seite öffnen',
-    close: 'Schließen',
-    attachHint:
-      'Dateien anhängen: Die KI sieht Bilder, bei anderen Dateien nur die Namen',
-    model: 'Modell',
     removePin: '{{label}} entfernen',
     notSetUp:
       'Der Assistent ist nicht verfügbar. Bitten Sie einen Administrator, unter Systemeinstellungen → AI → Modelle einen Modelldienst einzurichten.',
@@ -1550,44 +1469,11 @@ export const crmDeDE: CrmWording = {
     tooManyFiles: 'Eine Nachricht kann höchstens {{count}} Dateien enthalten.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff:
-      'Eine Administratorin oder ein Administrator hat {{name}} ausgeschaltet.',
-    new: 'Neue Unterhaltung',
-    collapse: 'Einklappen',
-    collapseHint:
-      'Zurück zur vorherigen Seite, die Unterhaltung im Seitenbereich',
-    actions: 'Aktionen für die Unterhaltung',
-    lastYours: 'Sie: ',
-    lastFrom: '{{name}}: ',
     copy: 'Kopieren',
     copied: 'Kopiert',
-    list: 'Unterhaltungen',
-    startedFrom: 'Begonnen bei',
-    aiCard: 'KI-Vorschlag',
-    archivedList: 'Archivierte Unterhaltungen',
-    empty: 'Noch keine Unterhaltungen',
-    emptyDescription:
-      'Fragen Sie einen Agent zu Ihren Datensätzen; die vorgeschlagenen Änderungen werden ausgeführt, sobald Sie sie bestätigen.',
-    nothingOpen: 'Wählen Sie eine Unterhaltung aus oder beginnen Sie eine neue',
-    noAgent: 'Noch kein Agent',
-    noAgentDescription:
-      'Richten Sie unter Systemeinstellungen → AI → Modelle einen Modelldienst ein.',
     manageAgents: 'Modelle einrichten',
-    send: 'Senden',
-    sending: 'Wird gesendet…',
-    notSent: 'Nicht gesendet',
-    sendAgain: 'Erneut senden',
-    archive: 'Archivieren',
-    restore: 'Wiederherstellen',
-    showArchived: 'Archivierte anzeigen',
-    hideArchived: 'Archivierte ausblenden',
-    noArchived: 'Keine archivierten Unterhaltungen',
-    archivedNote: 'Diese Unterhaltung ist archiviert.',
     unread: 'Ungelesen',
-    jumpToLatest: 'Zur neuesten springen',
     untitled: 'Unbenannte Unterhaltung',
-    you: 'Sie',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'denkt nach…',
@@ -1605,14 +1491,6 @@ export const crmDeDE: CrmWording = {
       reading: 'liest…',
       working: 'arbeitet daran…',
       plan: 'fasst die Änderungen für Sie in einem Plan zusammen…',
-    },
-    notFound: 'Diese Unterhaltung existiert nicht.',
-    backToList: 'Zurück zu den Unterhaltungen',
-    retry: 'Erneut versuchen',
-    outcome: {
-      failed: 'Die Antwort wurde nicht fertig.',
-      cancelled: 'Die Antwort wurde angehalten.',
-      interrupted: 'Die Antwort wurde unterbrochen.',
     },
     offline: {
       agentMissing: 'Diesen Agent gibt es nicht mehr',
@@ -1987,11 +1865,8 @@ export const crmDeDE: CrmWording = {
   navigation: {
     customFields: 'Benutzerdefinierte Felder',
     reports: 'Berichte',
-    inbox: 'Posteingang',
-    conversations: 'Alle Unterhaltungen',
     records: 'Datensätze',
     communication: 'Kommunikation',
-    mailbox: 'Post',
     whatsapp: 'WhatsApp',
     settings: 'Einstellungen',
     users: 'Benutzer',
@@ -2231,7 +2106,6 @@ export const crmDeDE: CrmWording = {
         administration: 'Verwaltung',
       },
       pages: {
-        'crm-agent-chat': 'Agent-Unterhaltungen',
         'crm-record': 'Datensatzseiten',
         'crm-decisions': 'KI-Vorschläge',
         agents: 'Runner-Agents',
@@ -2816,9 +2690,6 @@ export const crmDeDE: CrmWording = {
     timeZone: 'Geschäftszeitzone',
     aiLanguage: 'Arbeitssprache der KI',
     businessGuidance: 'Geschäftsleitfaden',
-    assistantDock: 'Eingabefeld unten auf den Seiten',
-    assistantDockHint:
-      'Für alle. Ist es aus, wird die KI über die Schaltfläche ✨ oben rechts gefragt.',
     decision: 'Entscheidung',
     comment: 'Kommentar',
     taskReminderMinutes: 'Aufgabenerinnerung (Minuten vorher)',

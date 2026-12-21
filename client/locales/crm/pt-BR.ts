@@ -49,71 +49,14 @@ export const crmPtBR: CrmWording = {
   reportSections: 'Seções dos relatórios',
   reportsTitle: 'Relatórios',
   keyFigures: 'Números-chave',
-  mailManageAccounts: 'Gerenciar contas de e-mail',
   dock: {
     placeholder: 'Pergunte qualquer coisa…',
     attach: 'Anexar arquivos',
     model: 'Modelo',
-    placeholderFor: {
-      leads: 'Pergunte qualquer coisa sobre este lead…',
-      opportunities: 'Pergunte qualquer coisa sobre esta oportunidade…',
-      companies: 'Pergunte qualquer coisa sobre esta empresa…',
-      contacts: 'Pergunte qualquer coisa sobre este contato…',
-      tasks: 'Pergunte qualquer coisa sobre esta tarefa…',
-      approvals: 'Pergunte qualquer coisa sobre esta aprovação…',
-    },
-    open: 'Perguntar à IA',
     suggestions: 'Perguntas sugeridas',
     q: {
       home: {
         analyze: 'Analise as vendas e gere um relatório',
-      },
-      leads: {
-        first: 'Quais novos leads devo contatar primeiro?',
-        quiet: 'Quais leads estão sem atividade?',
-      },
-      opportunities: {
-        closing: 'Quais oportunidades devem ser fechadas este mês?',
-        risk: 'Quais oportunidades estão em risco?',
-      },
-      companies: {
-        quiet: 'Quais empresas não foram contatadas recentemente?',
-      },
-      contacts: {
-        quiet: 'Com quem não falo há algum tempo?',
-      },
-      tasks: {
-        overdue: 'O que está atrasado?',
-        week: 'O que tenho para fazer esta semana?',
-      },
-      approvals: {
-        waiting: 'Quais aprovações estão aguardando por mim?',
-      },
-      lead: {
-        next: 'Vale a pena investir neste lead? Qual é o próximo passo?',
-        summary: 'Resuma este lead',
-        email: 'Redija um e-mail de acompanhamento',
-      },
-      opportunity: {
-        missing: 'O que falta para avançar esta oportunidade?',
-        risk: 'Quais são os riscos desta oportunidade?',
-        progress: 'Resuma o progresso recente',
-      },
-      company: {
-        latest: 'Quais são as novidades desta empresa?',
-        contacts: 'Quem são os principais contatos?',
-        deals: 'Quais oportunidades estão em aberto?',
-      },
-      contact: {
-        exchanges: 'Resuma minhas interações com esta pessoa',
-        deals: 'Em quais oportunidades esta pessoa está envolvida?',
-        email: 'Redija um e-mail de acompanhamento',
-      },
-      task: {
-        prepare: 'Ajude-me a me preparar para esta tarefa',
-      },
-      approval: {
-        decide: 'Esta solicitação deve ser aprovada?',
       },
     },
   },
@@ -355,14 +298,6 @@ export const crmPtBR: CrmWording = {
     setup: {
       title: 'Configurações',
       chatModels: 'Modelos disponíveis',
-      chatModelsHint:
-        'As conversas podem responder com estes. Sem nenhum escolhido, todos os modelos dos serviços ativados são oferecidos, inclusive os adicionados depois.',
-      allModels: 'Todos os modelos ativados',
-      startModel: 'Modelo padrão',
-      startModelHint:
-        'Uma conversa nova começa com ele; é possível trocar na conversa.',
-      startModelAuto: 'Automático ({{model}})',
-      noMatchingModels: 'Nenhum modelo corresponde',
       modelsSummary: '{{count}} modelos · padrão {{model}}',
       model: 'Modelo',
       defaultModel: 'Padrão ({{model}})',
@@ -1207,8 +1142,6 @@ export const crmPtBR: CrmWording = {
   agentConversationSource: 'CRM',
   agentSearchSource: 'Pesquisa do CRM',
   authz: {
-    group: 'CRM',
-    capabilities: 'Recursos do CRM',
     sales: 'Recursos de vendas',
     roles: {
       salesManager: 'Gerente de vendas',
@@ -1232,19 +1165,14 @@ export const crmPtBR: CrmWording = {
       agents: 'Agents',
       runnerAgents: 'Agentes (de executores)',
       reports: 'Relatórios',
-      agentChat: 'Conversas com IA',
       whatsapp: 'WhatsApp',
     },
   },
   inbox: {
     suggestions: 'Sugestões da IA',
-    showHandled: 'Mostrar sugestões tratadas',
-    hideHandled: 'Ocultar',
-    noHandled: 'Nenhuma sugestão tratada ainda.',
   },
   decisions: {
     empty: 'Nada aguardando você.',
-    handled: 'Tratadas',
   },
   settings: 'Geral',
   leadCapture: {
@@ -1516,14 +1444,6 @@ export const crmPtBR: CrmWording = {
       'Revise esta solicitação de aprovação. Resuma os riscos e as informações ausentes sem tomar a decisão.',
   },
   agentPanel: {
-    title: 'IA',
-    history: 'Conversas',
-    newConversation: 'Nova conversa',
-    openFullPage: 'Abrir em página inteira',
-    close: 'Fechar',
-    attachHint:
-      'Anexar arquivos: a IA vê imagens e apenas os nomes dos outros arquivos',
-    model: 'Modelo',
     removePin: 'Remover {{label}}',
     notSetUp:
       'O assistente não está disponível. Peça a um administrador para configurar um serviço de modelo em Configurações do sistema → AI → Modelos.',
@@ -1534,43 +1454,11 @@ export const crmPtBR: CrmWording = {
     tooManyFiles: 'Uma mensagem pode ter no máximo {{count}} arquivos.',
   },
   agentChat: {
-    // The conversations page while the assistant is switched off.
-    switchedOff: 'Um administrador desativou {{name}}.',
-    new: 'Nova conversa',
-    collapse: 'Recolher',
-    collapseHint:
-      'Voltar à página de onde você veio, com a conversa no painel lateral',
-    actions: 'Ações da conversa',
-    lastYours: 'Você: ',
-    lastFrom: '{{name}}: ',
     copy: 'Copiar',
     copied: 'Copiado',
-    list: 'Conversas',
-    startedFrom: 'Iniciada em',
-    aiCard: 'Sugestão da IA',
-    archivedList: 'Conversas arquivadas',
-    empty: 'Nenhuma conversa ainda',
-    emptyDescription:
-      'Pergunte a um Agent sobre seus registros; as alterações que ele propõe são feitas quando você as confirma.',
-    nothingOpen: 'Escolha uma conversa ou inicie uma nova',
-    noAgent: 'Nenhum Agent ainda',
-    noAgentDescription:
-      'Configure um serviço de modelos em Configurações do sistema → AI → Modelos.',
     manageAgents: 'Configurar modelos',
-    send: 'Enviar',
-    sending: 'Enviando…',
-    notSent: 'Não enviada',
-    sendAgain: 'Enviar novamente',
-    archive: 'Arquivar',
-    restore: 'Restaurar',
-    showArchived: 'Mostrar arquivadas',
-    hideArchived: 'Ocultar arquivadas',
-    noArchived: 'Nenhuma conversa arquivada',
-    archivedNote: 'Esta conversa está arquivada.',
     unread: 'Não lida',
-    jumpToLatest: 'Ir para a mais recente',
     untitled: 'Conversa sem título',
-    you: 'Você',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'pensando…',
@@ -1588,14 +1476,6 @@ export const crmPtBR: CrmWording = {
       reading: 'lendo…',
       working: 'trabalhando nisso…',
       plan: 'reunindo as alterações em um plano para você…',
-    },
-    notFound: 'Esta conversa não existe.',
-    backToList: 'Voltar às conversas',
-    retry: 'Tentar novamente',
-    outcome: {
-      failed: 'A resposta não terminou.',
-      cancelled: 'A resposta foi interrompida.',
-      interrupted: 'A resposta foi interrompida.',
     },
     offline: {
       agentMissing: 'Este Agent não existe mais',
@@ -1965,11 +1845,8 @@ export const crmPtBR: CrmWording = {
   navigation: {
     customFields: 'Campos personalizados',
     reports: 'Relatórios',
-    inbox: 'Caixa de entrada',
-    conversations: 'Todas as conversas',
     records: 'Registros',
     communication: 'Comunicação',
-    mailbox: 'Correio',
     whatsapp: 'WhatsApp',
     settings: 'Configurações',
     users: 'Usuários',
@@ -2203,7 +2080,6 @@ export const crmPtBR: CrmWording = {
         administration: 'Administração',
       },
       pages: {
-        'crm-agent-chat': 'Conversas com Agents',
         'crm-record': 'Páginas de registros',
         'crm-decisions': 'Sugestões da IA',
         agents: 'Agentes de runners',
@@ -2781,9 +2657,6 @@ export const crmPtBR: CrmWording = {
     timeZone: 'Fuso horário da empresa',
     aiLanguage: 'Idioma de trabalho da IA',
     businessGuidance: 'Orientações de negócio',
-    assistantDock: 'Caixa de perguntas na parte inferior das páginas',
-    assistantDockHint:
-      'Para todos. Desativada, a IA é acionada pelo botão ✨ no canto superior direito.',
     decision: 'Decisão',
     comment: 'Comentário',
     taskReminderMinutes: 'Lembrete de tarefa (minutos antes)',

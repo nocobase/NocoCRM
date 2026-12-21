@@ -30,10 +30,12 @@ const PROVIDERS: Record<string, string> = {
 // the CRM's DashScope keys are the China region's.
 const DASHSCOPE_CHINA = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 
+// Answers the names of the services it created.
 export async function provisionModelServices(
   app: Application,
   agents: Agents,
-): Promise<void> {
+): Promise<string[]> {
+  const names: string[] = [];
   const configured =
     app.config?.get<Record<string, ConfiguredService>>('ai.llmServices') ?? {};
   let existing: Set<string>;
@@ -42,7 +44,7 @@ export async function provisionModelServices(
       (await agents.models.services.list()).map((service) => service.name),
     );
   } catch {
-    return;
+    return names;
   }
   for (const [name, service] of Object.entries(configured)) {
     const provider = PROVIDERS[service.provider ?? ''];
@@ -81,6 +83,7 @@ export async function provisionModelServices(
         await agents.models.services.update(created.name, {
           title: service.title,
         });
+      names.push(created.name);
     } catch (error) {
       app.container
         .resolve(loggingToken)
@@ -88,4 +91,5 @@ export async function provisionModelServices(
         .warn({ service: name, error }, 'model service not created');
     }
   }
+  return names;
 }

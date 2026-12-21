@@ -15,13 +15,9 @@ import {
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { CrmNoticeDetail } from './inbox-notice-detail.js';
 import { showsRecord } from './inbox-notice-record.js';
-import {
-  relativeTime,
-  sentence,
-  toText,
-  useCrmText,
-  useMetadata,
-} from './api.js';
+import { ApiClientError } from '@nocobase/app-client';
+import { sentence, toText, useCrmText } from './api.js';
+import { DECISIONS_FEED } from './inbox-decisions-data.js';
 
 // The inbox's knowledge of the notifications the CRM sends (the server's
 // notices.ts): the in-app plugin's InboxSource asks the CRM about each in-app
@@ -43,6 +39,20 @@ export const crmInboxSource: InboxSource = {
       ? (response.data as InboxNotice[])
       : [];
   },
+  // The AI's suggestions, for the menu's and the header's badge. The server
+  // refuses whoever may not see them, for whom nothing waits.
+  pending: async ({ api, signal }): Promise<Record<string, number>> => {
+    try {
+      const response = await api.request<{ data: { count: number } }>({
+        path: 'decisions/count',
+        signal,
+      });
+      return { [DECISIONS_FEED]: response.data.count };
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 403) return {};
+      throw error;
+    }
+  },
 };
 
 // The record's menu icon.
@@ -59,30 +69,11 @@ export const crmNoticeRenderer = defineInboxRenderer<boolean>({
   source: 'crm',
   icon: (entry) => ICONS[entry.notice?.subject?.type ?? ''] ?? Bell,
   useWording() {
-    const { text, language } = useCrmText();
-    const { data: meta } = useMetadata();
+    const { text } = useCrmText();
     return {
-      // The record's kind, as the card names it. The detail's header, which
-      // shows the record below and leaves out its own title
-      // (client/pages/inbox.tsx), says in its place what happened, who
-      // caused it (notices.ts, none for a reminder or a signal) and when.
-      label: (entry, where) => {
-        if (where !== 'detail' || !showsRecord(entry))
-          return sentence(
-            toText(text(`entity.${entry.notice?.subject?.type ?? ''}`)),
-          );
-        const actorId = toText(entry.notice?.data?.actorId);
-        const who = actorId
-          ? meta?.users.find((user) => user.id === actorId)?.name
-          : undefined;
-        const when = relativeTime(
-          entry.item.createdAt,
-          language,
-          Date.now(),
-          text('justNow'),
-        );
-        return [entry.item.title, who, when].filter(Boolean).join(' · ');
-      },
+      // The record's kind.
+      label: (entry) =>
+        sentence(toText(text(`entity.${entry.notice?.subject?.type ?? ''}`))),
       // The sentence is the record's name: on the card, and in the detail
       // pane only when no record is shown under its header, whose heading
       // names it (the model, true then; the card is given none).

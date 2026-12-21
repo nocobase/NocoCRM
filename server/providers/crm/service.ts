@@ -572,7 +572,6 @@ export class CrmService {
         throw new CrmError('invalidInput', 400, key);
     for (const key of [
       ...Object.values(notificationSwitches),
-      'assistantDock',
       'leadPoolRecall',
     ] as const)
       if (typeof value[key] !== 'boolean')

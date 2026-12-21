@@ -26,6 +26,7 @@ const crmBuild = defineCliPlugin({
 });
 
 const cliPlugins: AppCliPlugins = defineCliPlugins([
+  // Left out of the template's list, which the Plugins page then reports.
   scheduler,
   agents,
   crmBuild,
