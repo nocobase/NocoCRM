@@ -28,6 +28,14 @@ import {
   type Field,
 } from './api.js';
 import { WorkAgentLabel } from './work-agent.js';
+import {
+  customFieldAsField,
+  customFieldsOf,
+  isEmptyValue,
+  isLongCustomField,
+  mayReadCustomFields,
+  withCustomValues,
+} from './custom-field-values.js';
 import { mergeOwnerAllowed, mergePick } from './lead-merge-picks.js';
 import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
 
@@ -85,8 +93,6 @@ const GROUPS: readonly (readonly string[])[] = [
   ['companyDescription'],
 ];
 const BOTH = new Set(['message', 'companyDescription']);
-const empty = (value: unknown): boolean =>
-  value === null || value === undefined || value === '';
 
 // Where a sentence names the lead, split around for its link.
 const LEAD_SLOT = '\u0000lead\u0000';
@@ -240,16 +246,39 @@ export function MergeDialog({
   const [error, setError] = useState<unknown>();
   const data = proposal.data;
   const fields = meta?.definitions.leads.fields ?? [];
-  const field = (key: string): Field =>
-    fields.find((f) => f.key === key) ?? { key, type: 'text' };
+  // The administrator's own fields, each a row after the CRM's, named by
+  // its label; its value is read beside the lead's own (withCustomValues).
+  const custom = mayReadCustomFields(meta, 'leads')
+    ? customFieldsOf(meta, 'leads')
+    : [];
+  const customOf = (key: string) => custom.find((f) => f.key === key);
+  const field = (key: string): Field => {
+    const own = customOf(key);
+    return own
+      ? customFieldAsField(own)
+      : (fields.find((f) => f.key === key) ?? { key, type: 'text' });
+  };
+  const labelOf = (group: readonly string[]): string =>
+    customOf(group[0])?.label ??
+    toText(
+      text(group.length > 1 ? 'region' : fieldLabelKey('leads', group[0])),
+    );
+  const bothAllowed = (key: string): boolean => {
+    const own = customOf(key);
+    return own ? isLongCustomField(own) : BOTH.has(key);
+  };
   const zone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
 
   const body = (() => {
     if (!data) return null;
-    const [a, b] = data.leads as [Side, Side];
+    const [a, b] = data.leads.map((side) => withCustomValues(side) as Side) as [
+      Side,
+      Side,
+    ];
     const keepId = keepChoice ?? data.keepId;
-    const groups = GROUPS.filter((group) => data.groups.includes(group[0]));
-    const sameCount = GROUPS.length - groups.length;
+    const compared = [...GROUPS, ...custom.map((f) => [f.key])];
+    const groups = compared.filter((group) => data.groups.includes(group[0]));
+    const sameCount = compared.length - groups.length;
     const ownerAllowed = (side: Side): boolean =>
       mergeOwnerAllowed(side, keepId, [a, b], meta);
     const pickOf = (group: readonly string[]): string =>
@@ -267,7 +296,7 @@ export function MergeDialog({
               </Fragment>
             ))}
           </div>
-          {!empty(side.address) && (
+          {!isEmptyValue(side.address) && (
             <Value field={field('address')} record={side} />
           )}
         </div>
@@ -349,26 +378,24 @@ export function MergeDialog({
                   setPickChoices((v) => ({ ...v, [key]: toText(value) }))
                 }
                 className='col-span-3 grid grid-cols-subgrid gap-0 border-b py-2 last:border-b-0'
-                aria-label={text(
-                  group.length > 1 ? 'region' : fieldLabelKey('leads', key),
-                )}
+                aria-label={labelOf(group)}
               >
                 <div className='space-y-1 pt-1.5'>
-                  <div className='text-muted-foreground'>
-                    {text(
-                      group.length > 1 ? 'region' : fieldLabelKey('leads', key),
-                    )}
+                  <div className='break-words text-muted-foreground'>
+                    {labelOf(group)}
                   </div>
-                  {BOTH.has(key) && !empty(a[key]) && !empty(b[key]) && (
-                    <label className='flex cursor-pointer items-center gap-1.5 text-xs'>
-                      <RadioGroupItem value='both' />
-                      {text('merge.both')}
-                    </label>
-                  )}
+                  {bothAllowed(key) &&
+                    !isEmptyValue(a[key]) &&
+                    !isEmptyValue(b[key]) && (
+                      <label className='flex cursor-pointer items-center gap-1.5 text-xs'>
+                        <RadioGroupItem value='both' />
+                        {text('merge.both')}
+                      </label>
+                    )}
                 </div>
                 {[a, b].map((side) => {
                   const id = toText(side.id);
-                  const blank = group.every((k) => empty(side[k]));
+                  const blank = group.every((k) => isEmptyValue(side[k]));
                   const allowed = key !== 'ownerId' || ownerAllowed(side);
                   return (
                     <label

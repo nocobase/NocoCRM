@@ -13,6 +13,7 @@ import { aiTexts } from '../../locales/crm-ai/texts/index.js';
 import { openSession } from './ai-model.js';
 import { settingsGuidance } from './guidance.js';
 import { compileFilter, conditions, type Actor } from './authorization.js';
+import { customFieldsFor, type CustomField } from './custom-fields.js';
 import { LONG_TEXT_LIMIT } from './limits.js';
 import { linkedinKey } from './linkedin.js';
 import {
@@ -64,6 +65,33 @@ export const MERGE_GROUPS: readonly (readonly string[])[] = [
 ];
 // The long texts, whose two versions may both be kept, one after the other.
 const BOTH = new Set(['message', 'companyDescription']);
+
+// The administrator's own fields a lead holds, turned on: each a choice of
+// its own after the CRM's, named by its key.
+async function customOf(
+  service: CrmService,
+  tx?: Parameters<CrmService['customFields']>[0],
+): Promise<CustomField[]> {
+  return customFieldsFor(await service.customFields(tx), 'leads').filter(
+    (f) => !f.archived && !f.deleted,
+  );
+}
+const mayKeepBoth = (key: string, custom: readonly CustomField[]): boolean =>
+  BOTH.has(key) || custom.some((f) => f.key === key && f.type === 'textarea');
+// The lead with its custom values beside its own fields, as the groups
+// read them; a choice of several is the same in any order.
+function flat(lead: CrmRecord, custom: readonly CustomField[]): CrmRecord {
+  const values = object(lead.customFields ?? {});
+  return {
+    ...lead,
+    ...Object.fromEntries(
+      custom.map(({ key }) => {
+        const value = values[key];
+        return [key, Array.isArray(value) ? value.map(toText).sort() : value];
+      }),
+    ),
+  };
+}
 
 export type MatchReason = 'email' | 'phone' | 'linkedin' | 'person';
 export interface LeadDuplicate {
@@ -363,6 +391,9 @@ function unsavedLead(raw: unknown): CrmRecord {
   );
   return {
     ...values,
+    ...(blank(input.customFields)
+      ? {}
+      : { customFields: object(input.customFields) }),
     id: UNSAVED,
     createdAt: new Date().toISOString(),
   } as CrmRecord;
@@ -425,8 +456,14 @@ function sameGroup(a: Row, b: Row, group: readonly string[]): boolean {
   );
 }
 // The groups whose values differ between the two leads.
-export function differing(a: Row, b: Row): (readonly string[])[] {
-  return MERGE_GROUPS.filter((group) => !sameGroup(a, b, group));
+export function differing(
+  a: Row,
+  b: Row,
+  custom: readonly CustomField[] = [],
+): (readonly string[])[] {
+  return [...MERGE_GROUPS, ...custom.map((f) => [f.key])].filter(
+    (group) => !sameGroup(a, b, group),
+  );
 }
 const filled = (lead: Row, group: readonly string[]): boolean =>
   group.some((key) => !blank(lead[key]));
@@ -437,6 +474,7 @@ const filled = (lead: Row, group: readonly string[]): boolean =>
 export function plainProposal(
   a: MergeSide,
   b: MergeSide,
+  custom: readonly CustomField[] = [],
 ): Pick<MergeProposal, 'keepId' | 'picks'> {
   const weight = (s: MergeSide): [number, number, number] => [
     s.tasks,
@@ -453,10 +491,12 @@ export function plainProposal(
   const [keep, other] =
     a.keepable && (preferA || !b.keepable) ? [a, b] : [b, a];
   const picks: Record<string, string> = {};
-  for (const group of differing(keep.lead, other.lead)) {
+  for (const group of differing(keep.lead, other.lead, custom)) {
     const key = group[0];
     picks[key] =
-      BOTH.has(key) && filled(keep.lead, group) && filled(other.lead, group)
+      mayKeepBoth(key, custom) &&
+      filled(keep.lead, group) &&
+      filled(other.lead, group)
         ? 'both'
         : filled(keep.lead, group)
           ? toText(keep.lead.id)
@@ -492,10 +532,13 @@ export async function mergeProposal(
   const otherId = unsaved ? UNSAVED : toText(raw.with ?? '');
   if (!otherId || otherId === id)
     throw new CrmError('invalidInput', 400, 'with');
-  const a = await side(service, actor, id);
-  const b: MergeSide = unsaved
+  const heldA = await side(service, actor, id);
+  const heldB: MergeSide = unsaved
     ? { lead: unsavedLead(raw.input), tasks: 0, comments: 0, keepable: false }
     : await side(service, actor, otherId);
+  const custom = await customOf(service);
+  const a = { ...heldA, lead: flat(heldA.lead, custom) };
+  const b = { ...heldB, lead: flat(heldB.lead, custom) };
   if (!matchReasons(a.lead, b.lead).length)
     throw new CrmError('invalidInput', 400, 'with');
   if (!a.keepable || (!unsaved && !b.keepable))
@@ -503,15 +546,15 @@ export async function mergeProposal(
   const keepable = [a, b]
     .filter((s) => s.keepable)
     .map((s) => toText(s.lead.id));
-  const leads = [a, b].map((s) => ({
+  const leads = [heldA, heldB].map((s) => ({
     ...s.lead,
     tasks: s.tasks,
     comments: s.comments,
   }));
-  const plain = plainProposal(a, b);
+  const plain = plainProposal(a, b, custom);
   // A lead not yet saved brings only what it holds: a field it leaves
   // empty keeps the held lead's value, no choice to make.
-  const groups = differing(a.lead, b.lead).filter(
+  const groups = differing(a.lead, b.lead, custom).filter(
     (group) => !unsaved || filled(b.lead, group),
   );
   const fallback: MergeProposal = {
@@ -577,8 +620,12 @@ export async function mergeProposal(
           const shown =
             key === 'ownerId'
               ? toText(users.find((u) => u.id === value)?.name ?? '')
-              : toText(value ?? '');
-          return `- ${key}: ${shown.replace(/\s+/g, ' ').slice(0, 1500) || '(empty)'}`;
+              : Array.isArray(value)
+                ? value.join(', ')
+                : toText(value ?? '');
+          // A custom field's key says nothing: its label beside it.
+          const label = custom.find((f) => f.key === key)?.label;
+          return `- ${key}${label ? ` (${label})` : ''}: ${shown.replace(/\s+/g, ' ').slice(0, 1500) || '(empty)'}`;
         }),
       ),
     ].join('\n');
@@ -599,6 +646,8 @@ export async function mergeProposal(
         groups.map((g) => g[0]),
         a.keepable && b.keepable ? null : a.keepable ? 'A' : 'B',
         language,
+        custom.filter((f) => f.type === 'textarea').map((f) => f.key),
+        unsaved,
       ),
       proposalShape,
       AbortSignal.timeout(90_000),
@@ -626,7 +675,9 @@ export async function mergeProposal(
       const answer = parsed.data.fields.find((f) => f.field === key);
       const chosen =
         answer?.pick === 'both'
-          ? BOTH.has(key) && filled(a.lead, group) && filled(b.lead, group)
+          ? mayKeepBoth(key, custom) &&
+            filled(a.lead, group) &&
+            filled(b.lead, group)
             ? 'both'
             : undefined
           : answer
@@ -669,8 +720,14 @@ function mergePrompt(
   fields: string[],
   only: 'A' | 'B' | null,
   language: AiLanguage,
+  // The custom fields that hold a long text.
+  longTexts: string[],
+  // Whether one of the two is not yet saved.
+  unsaved: boolean,
 ): string {
   const t = aiTexts(language).mergeLabels;
+  const custom = fields.filter((key) => key.startsWith('cf_'));
+  const long = custom.filter((key) => longTexts.includes(key));
   return `The two leads are very likely the same enquiry and are to be merged into one. Give a merge plan: which lead to keep (keep), and for each differing field below, which lead's value to take (pick).
 Rules:
 - Keep the one with more history (more tasks and comments) and the further follow-up; when they are about even, keep the one created earlier.${only ? `\n- Only ${only} may be kept.` : ''}
@@ -680,11 +737,10 @@ Rules:
 - country stands for the whole address group (country, state or province, city, street address), all taken from the same lead.
 - ownerId: take the owner who came earlier and has followed up more, unless the other lead's owner is clearly the one following it up now.
 - source records the channel the lead first came from, used to measure each channel's results: take the source of the lead created earlier, and do not change it because the lead later turned up through another channel.
-- Answer only for the fields listed here: ${fields.join(', ')}.
+${custom.length ? `- A field whose name starts with cf_ is the administrator's own; its label is in parentheses after it: name it by its label in reason and why.${long.length ? ` For ${long.join(', ')}, treat two different texts as message is: pick both.` : ''}\n` : ''}- Answer only for the fields listed here: ${fields.join(', ')}.
 - reason says in one sentence which lead to keep and why; why is one sentence only where the choice is not obvious, otherwise null.
 - The reader cannot see the code names A and B: in reason and why, refer to each lead by its "${t.callIt}", never as A or B.
-- "${t.unsaved}" is not yet saved as a lead: do not say on which day it was created, and do not give its having no tasks as a reason; it is to be merged into the existing lead, so the one kept is always the existing lead, and reason need only say that it is the same enquiry as the existing lead.
-- Write values in natural words (in progress, trade show, food and beverage), not codes or field names such as working or exhibition.
+${unsaved ? `- "${t.unsaved}" is not yet saved as a lead: do not say on which day it was created, and do not give its having no tasks as a reason; it is to be merged into the existing lead, so the one kept is always the existing lead, and reason need only say that it is the same enquiry as the existing lead.\n` : ''}- Write values in natural words (in progress, trade show, food and beverage), not codes or field names such as working or exhibition.
 - Write reason and why in ${languageNames[language]}.
 
 # Lead A
@@ -727,17 +783,20 @@ export async function mergeLeads(
     if (!matchReasons(keep, other).length)
       throw new CrmError('invalidInput', 400, 'from');
     const values: Row = {};
-    for (const group of differing(keep, other)) {
+    const custom = await customOf(service, tx);
+    const [kept, merged] = [flat(keep, custom), flat(other, custom)];
+    for (const group of differing(kept, merged, custom)) {
       const key = group[0];
       const pick = toText(picks[key] ?? keepId);
       if (pick === 'both') {
-        if (!BOTH.has(key)) throw new CrmError('invalidInput', 400, key);
+        if (!mayKeepBoth(key, custom))
+          throw new CrmError('invalidInput', 400, key);
         // The older lead's text first, as it arrived first.
         const [first, second] =
           Date.parse(toText(keep.createdAt)) <=
           Date.parse(toText(other.createdAt))
-            ? [keep, other]
-            : [other, keep];
+            ? [kept, merged]
+            : [merged, kept];
         values[key] = [first[key], second[key]]
           .filter((v) => !blank(v))
           .map((v) => toText(v).trim())
@@ -746,8 +805,18 @@ export async function mergeLeads(
       } else if (pick === fromId) {
         if (unsaved && group.includes('status'))
           throw new CrmError('invalidInput', 400, key);
-        for (const field of group) values[field] = other[field] ?? null;
+        for (const field of group) values[field] = merged[field] ?? null;
       } else if (pick !== keepId) throw new CrmError('invalidInput', 400, key);
+    }
+    // The custom ones go together, as one change of the fields it names.
+    const customChange = Object.fromEntries(
+      custom
+        .filter((f) => f.key in values)
+        .map((f) => [f.key, values[f.key]] as const),
+    );
+    if (Object.keys(customChange).length) {
+      for (const key of Object.keys(customChange)) delete values[key];
+      values.customFields = customChange;
     }
     // Every attachment of both.
     const files = [
