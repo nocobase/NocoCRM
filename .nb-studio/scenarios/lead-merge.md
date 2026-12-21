@@ -7,7 +7,8 @@ function: Duplicate leads
   {
     "key": "lead-merge.detect",
     "title": "Find possible duplicates before converting a lead",
-    "expected": "Matching companies, contacts and open deals appear for review."
+    "expected": "Matching companies, contacts and open deals appear for review.",
+    "permission": true
   },
   {
     "key": "lead-merge.suggest",

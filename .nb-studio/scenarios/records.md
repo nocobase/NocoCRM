@@ -7,12 +7,14 @@ function: Records and ownership
   {
     "key": "records.remove",
     "title": "Delete a personal comment",
-    "expected": "The removed text disappears from the record timeline."
+    "expected": "The removed text disappears from the record timeline.",
+    "permission": true
   },
   {
     "key": "records.history",
     "title": "Review a change to a record",
-    "expected": "The change history shows the replaced and current values."
+    "expected": "The change history shows the replaced and current values.",
+    "permission": true
   },
   {
     "key": "records.drawer",
@@ -22,7 +24,8 @@ function: Records and ownership
   {
     "key": "records.attachment",
     "title": "Share a file in a comment",
-    "expected": "Readers can open the attached file from the saved comment."
+    "expected": "Readers can open the attached file from the saved comment.",
+    "permission": true
   },
   {
     "key": "records.edit-attachment",
@@ -48,7 +51,8 @@ function: Records and ownership
   {
     "key": "records.mention",
     "title": "Notify a colleague in a comment",
-    "expected": "The mentioned colleague receives one notification for the comment."
+    "expected": "The mentioned colleague receives one notification for the comment.",
+    "permission": true
   },
   {
     "key": "records.sort",

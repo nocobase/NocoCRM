@@ -27,17 +27,19 @@ function: System administration
   {
     "key": "system.pause",
     "title": "Pause a schedule",
-    "expected": "The schedule shows that it is disabled."
+    "expected": "The schedule shows that it is disabled.",
+    "permission": true
   },
   {
     "key": "system.resume",
     "title": "Resume a paused schedule",
-    "expected": "The schedule shows that it is enabled."
+    "expected": "The schedule shows that it is enabled.",
+    "permission": true
   },
   {
     "key": "system.template",
-    "title": "Customize a notification template",
-    "expected": "The saved template preview contains the edited text."
+    "title": "Preview a CRM notification",
+    "expected": "The notification kind’s preview shows the rendered title and body in the selected language."
   },
   {
     "key": "system.channel",

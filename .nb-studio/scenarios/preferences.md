@@ -32,12 +32,13 @@ function: Personal settings
   {
     "key": "preferences.sessions",
     "title": "Sign out another session",
-    "expected": "The revoked session no longer appears as active."
+    "expected": "The revoked session no longer appears as active.",
+    "permission": true
   },
   {
     "key": "preferences.alerts",
-    "title": "Choose notification delivery preferences",
-    "expected": "The saved preferences show the chosen channels."
+    "title": "Review which notifications are always delivered",
+    "expected": "Personal Notifications lists each CRM notification with its in-app channel marked Always sent and no switch to turn it off."
   },
   {
     "key": "preferences.agent",

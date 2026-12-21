@@ -17,17 +17,20 @@ function: Demo mode
   {
     "key": "demo.switch",
     "title": "Explore the demo as a salesperson",
-    "expected": "The selected visitor account opens with its sales workspace."
+    "expected": "The selected visitor account opens with its sales workspace.",
+    "permission": true
   },
   {
     "key": "demo.readonly",
     "title": "Inspect demo data without changing it",
-    "expected": "The demo page shows the reset status and business writes remain blocked."
+    "expected": "The demo page shows the reset status and business writes remain blocked.",
+    "permission": true
   },
   {
     "key": "demo.language",
     "title": "Choose a demo language independently",
-    "expected": "Another visitor using the same account keeps their own language."
+    "expected": "Another visitor using the same account keeps their own language.",
+    "permission": true
   },
   {
     "key": "demo.reset",

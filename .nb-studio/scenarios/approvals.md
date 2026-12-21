@@ -7,7 +7,8 @@ function: Approvals
   {
     "key": "approvals.discard",
     "title": "Discard a draft approval",
-    "expected": "The draft disappears from the applicant’s list."
+    "expected": "The draft disappears from the applicant’s list.",
+    "permission": true
   },
   {
     "key": "approvals.draft",
@@ -17,32 +18,38 @@ function: Approvals
   {
     "key": "approvals.submit",
     "title": "Submit an approval request",
-    "expected": "The request is pending with the selected approver."
+    "expected": "The request is pending with the selected approver.",
+    "permission": true
   },
   {
     "key": "approvals.withdraw",
     "title": "Withdraw a pending request",
-    "expected": "The request is available to the applicant for revision."
+    "expected": "The request is available to the applicant for revision.",
+    "permission": true
   },
   {
     "key": "approvals.resubmit",
     "title": "Resubmit a revised request",
-    "expected": "The revised request is pending again."
+    "expected": "The revised request is pending again.",
+    "permission": true
   },
   {
     "key": "approvals.reject",
     "title": "Decline a pending request",
-    "expected": "The request shows the rejection and the approver's comment."
+    "expected": "The request shows the rejection and the approver's comment.",
+    "permission": true
   },
   {
     "key": "approvals.review",
     "title": "Use a suggested approval decision",
-    "expected": "The approved recommendation is reflected in the request's decision."
+    "expected": "The approved recommendation is reflected in the request's decision.",
+    "permission": true
   },
   {
     "key": "approvals.delete",
     "title": "Delete a decided request as an administrator",
-    "expected": "The decided request disappears from the approval list."
+    "expected": "The decided request disappears from the approval list.",
+    "permission": true
   },
   {
     "key": "approvals-approver-decides",
@@ -65,7 +72,8 @@ function: Approvals
   {
     "key": "approvals.approver-inline",
     "title": "Change a draft approval's approver on its page",
-    "expected": "The approver list offers only colleagues who may approve, and the page shows the chosen approver."
+    "expected": "The approver list offers only colleagues who may approve, and the page shows the chosen approver.",
+    "permission": true
   },
   {
     "key": "approvals.review-rerun",
