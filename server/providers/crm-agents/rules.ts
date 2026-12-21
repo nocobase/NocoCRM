@@ -39,6 +39,10 @@ export function crmRuleLines(
           ]
         : []),
       'Something that took place with a customer (a call, a meeting, a visit) is recorded as a comment on the record it concerns, or as the outcome of the open task that planned it, proposed in a plan like any change.',
+      // A fact stated in passing ("their IT budget is 600,000") belongs in
+      // the field that holds it; an administrator's own fields show in a
+      // record as bare keys, which the model otherwise passes over.
+      "A value the person states or corrects about a record goes into the field that holds it, proposed as a `record.update` of that field: never as a comment, or added to the description, when a field holds it. Companies, contacts and leads may also have custom fields the administrator defined, their values in the record's `customFields` by key: when none of the record's own fields is the one, run `crm custom-fields list` for each key's label, type and choices before deciding that no field holds it. Write the value as the field's label says (its unit, for example), changing nothing else and adding no comment that repeats it.",
       // An assistant asked to get something done should not hand the
       // person a list of things to click: some people work in the
       // conversation alone.
