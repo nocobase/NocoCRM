@@ -1,6 +1,6 @@
 import { useTranslation } from '@nocobase/i18n/client';
 import { ArrowLeft, Maximize2 } from 'lucide-react';
-import { lazy, Suspense, useId, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { Link } from 'react-router';
 import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
@@ -30,11 +30,10 @@ const RecordPane = lazy(() =>
   })),
 );
 
-// The inbox's AI suggestions as they are drawn: the list in its left column
-// and the chosen one in its detail pane (inbox-decisions.tsx registers them).
+// The AI's suggestions as their page draws them (pages/crm-decisions.tsx):
+// the list in its left column and the chosen one in its detail pane.
 
-// The suggestions waiting, a section of the inbox's list under their own
-// heading, each card as the plugin draws its own.
+// The suggestions waiting, each card as the inbox draws its own.
 export function DecisionList({
   items,
   selectedId,
@@ -46,95 +45,85 @@ export function DecisionList({
 }): ReactElement {
   const { text, language } = useCrmText();
   const { nameOf, kindOf } = useWording();
-  const headingId = useId();
   // oxlint-disable-next-line react/hook-use-state -- Keep the initial value for this mount.
   const [now] = useState(() => Date.now());
   return (
-    <section aria-labelledby={headingId} className='space-y-1'>
-      <h2
-        id={headingId}
-        className='flex items-center gap-2 px-3 text-xs font-medium tracking-wider text-muted-foreground uppercase'
-      >
-        {text('inbox.suggestions')}
-        <span className='tabular-nums'>{items.length}</span>
-      </h2>
-      <ul className='space-y-0.5'>
-        {items.map((entry) => {
-          const selected = entry.id === selectedId;
-          const result = entry.ai.result;
-          return (
-            <li key={entry.id}>
-              <button
-                type='button'
-                aria-current={selected ? 'true' : undefined}
-                data-decision-item=''
-                onClick={() => onSelect(entry.id)}
-                className={`relative flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-[background-color,border-color] ${
-                  selected
-                    ? 'border-border bg-card shadow-xs'
-                    : 'border-transparent hover:bg-accent/60'
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className='absolute top-3 bottom-3 left-0 w-0.5 rounded-full bg-primary'
-                />
-                <KindIcon entity={entry.entity} label={kindOf(entry)} />
-                <span className='grid min-w-0 flex-1 gap-1'>
-                  <span className='flex min-w-0 items-baseline gap-1.5'>
-                    <span className='min-w-0 truncate text-sm font-medium'>
-                      {nameOf(entry)}
-                    </span>
-                    <time
-                      className='ml-auto shrink-0 text-xs text-muted-foreground tabular-nums'
-                      dateTime={entry.createdAt}
-                      title={new Date(entry.createdAt).toLocaleString(language)}
-                    >
-                      {relativeTime(
-                        entry.createdAt,
-                        language,
-                        now,
-                        text('justNow'),
-                      )}
-                    </time>
+    <ul aria-label={toText(text('inbox.suggestions'))} className='space-y-0.5'>
+      {items.map((entry) => {
+        const selected = entry.id === selectedId;
+        const result = entry.ai.result;
+        return (
+          <li key={entry.id}>
+            <button
+              type='button'
+              aria-current={selected ? 'true' : undefined}
+              data-decision-item=''
+              onClick={() => onSelect(entry.id)}
+              className={`relative flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-[background-color,border-color] ${
+                selected
+                  ? 'border-border bg-card shadow-xs'
+                  : 'border-transparent hover:bg-accent/60'
+              }`}
+            >
+              <span
+                aria-hidden
+                className='absolute top-3 bottom-3 left-0 w-0.5 rounded-full bg-primary'
+              />
+              <KindIcon entity={entry.entity} label={kindOf(entry)} />
+              <span className='grid min-w-0 flex-1 gap-1'>
+                <span className='flex min-w-0 items-baseline gap-1.5'>
+                  <span className='min-w-0 truncate text-sm font-medium'>
+                    {nameOf(entry)}
                   </span>
-                  {entry.status === 'running' ? (
-                    <span className='text-xs leading-5.5 text-muted-foreground'>
-                      {/* Not begun yet: waiting its turn behind other follow-ups. */}
-                      {text(
-                        !entry.ai.startedAt
-                          ? 'evaluation.queued'
-                          : entry.ai.instruction
-                            ? 'evaluation.revising'
-                            : 'evaluation.running',
-                      )}
-                    </span>
-                  ) : result ? (
-                    <span className='line-clamp-1 text-xs leading-5.5 text-muted-foreground [&_[data-slot=badge]]:align-top'>
-                      {entry.entity === 'tasks' ? null : entry.entity ===
-                        'approvals' ? (
-                        <StatusBadge tone='ai'>
-                          {text(
-                            `approvalReview.recommendations.${toText(result.recommendation)}`,
-                          )}
-                        </StatusBadge>
-                      ) : (
-                        <VerdictBadge verdict={result} pending />
-                      )}{' '}
-                      {result.summary}
-                    </span>
-                  ) : null}
+                  <time
+                    className='ml-auto shrink-0 text-xs text-muted-foreground tabular-nums'
+                    dateTime={entry.createdAt}
+                    title={new Date(entry.createdAt).toLocaleString(language)}
+                  >
+                    {relativeTime(
+                      entry.createdAt,
+                      language,
+                      now,
+                      text('justNow'),
+                    )}
+                  </time>
                 </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+                {entry.status === 'running' ? (
+                  <span className='text-xs leading-5.5 text-muted-foreground'>
+                    {/* Not begun yet: waiting its turn behind other follow-ups. */}
+                    {text(
+                      !entry.ai.startedAt
+                        ? 'evaluation.queued'
+                        : entry.ai.instruction
+                          ? 'evaluation.revising'
+                          : 'evaluation.running',
+                    )}
+                  </span>
+                ) : result ? (
+                  <span className='line-clamp-1 text-xs leading-5.5 text-muted-foreground [&_[data-slot=badge]]:align-top'>
+                    {entry.entity === 'tasks' ? null : entry.entity ===
+                      'approvals' ? (
+                      <StatusBadge tone='ai'>
+                        {text(
+                          `approvalReview.recommendations.${toText(result.recommendation)}`,
+                        )}
+                      </StatusBadge>
+                    ) : (
+                      <VerdictBadge verdict={result} pending />
+                    )}{' '}
+                    {result.summary}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-// The chosen suggestion in the inbox's detail pane, or the first while none
+// The chosen suggestion in the page's detail pane, or the first while none
 // is chosen: its record's left column (heading, actions and tabs, without
 // the particulars), opened on the timeline at the AI's card, which is
 // handled there as on the record's page. Its code loads with the pane.
@@ -173,7 +162,7 @@ export function DecisionDetail({
   );
 }
 
-// A record in the inbox's detail pane, an AI suggestion's or a
+// A record in a detail pane, an AI suggestion's or, in the inbox, a
 // notification's (inbox-notice-detail.tsx): its record's left column
 // (heading, actions and tabs, without the particulars), opened on the
 // timeline at `focus` when given. Its code loads with the pane.
@@ -206,12 +195,12 @@ export function RecordPaneFrame({
     // record, so its tabs and comment box, sticky only in a pane of fixed
     // height, scroll with the rest under the header, which stays: the entry
     // it opens at is brought to the top with room kept for the header alone.
-    // Beside the list (lg) the pane is in the inbox's white card
-    // (client/pages/inbox.tsx), so the record's sticky tabs and comment box,
-    // drawn on the page's ground, take the card's.
+    // The suggestions' pane, with the bar, is white, so the record's sticky
+    // tabs and comment box, drawn on the page's ground, take its color; the
+    // inbox's is on the page's ground itself.
     <div
       data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col lg:[&_.bg-background]:bg-card ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
+      className={`flex min-h-full flex-col ${bar ? '[&_.bg-background]:bg-card' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
     >
       {/* The way back to the list, narrow, as the inbox's own items have;
           the record's kind, as the record drawer's bar names it; and the

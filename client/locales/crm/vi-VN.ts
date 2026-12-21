@@ -326,7 +326,7 @@ export const crmViVN: CrmWording = {
     manualNoteTasksAgent:
       'Người phụ trách hoặc người tham gia công việc luôn có thể chạy {{agent}} trên công việc, dù đã tắt mục nào.',
     decides:
-      'Chỉ đề xuất: người phụ trách quyết định trong hộp thư đến có chấp nhận hay không.',
+      'Chỉ đề xuất: người phụ trách quyết định trong “Đề xuất AI” có chấp nhận hay không.',
     decidesTasks:
       'Không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
     decidesSignals:
@@ -1092,7 +1092,7 @@ export const crmViVN: CrmWording = {
       shown: 'Đề xuất của {{agent}} cho “{{title}}”',
     },
     replaced:
-      'Đề xuất này cho “{{title}}” đã được thay bằng một đề xuất mới hơn, trên bản ghi và trong hộp thư đến.',
+      'Đề xuất này cho “{{title}}” đã được thay bằng một đề xuất mới hơn, trên bản ghi và trong “Đề xuất AI”.',
   },
   agentWork: {
     names: {
@@ -1163,7 +1163,7 @@ export const crmViVN: CrmWording = {
     pages: {
       home: 'Tổng quan',
       record: 'Trang bản ghi',
-      decisions: 'Đề xuất AI trong hộp thư đến',
+      decisions: 'Đề xuất AI',
       agents: 'Agents',
       runnerAgents: 'Agent (từ runner)',
       reports: 'Báo cáo',
@@ -1174,6 +1174,8 @@ export const crmViVN: CrmWording = {
     suggestions: 'Đề xuất AI',
   },
   decisions: {
+    description:
+      'Các đề xuất của AI về khách hàng tiềm năng, cơ hội, phê duyệt và công việc đang chờ bạn quyết định.',
     empty: 'Không có việc gì đang chờ bạn.',
   },
   settings: 'Chung',

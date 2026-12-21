@@ -1,10 +1,6 @@
 import { useCan } from '@nocobase/app-plugin-authorization/client';
-import {
-  inboxKeys,
-  useInboxUnreadCount,
-} from '@nocobase/app-plugin-notification-in-app/client/inbox';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useInboxUnreadCount } from '@nocobase/app-plugin-notification-in-app/client/inbox';
+import { useQuery } from '@tanstack/react-query';
 import {
   DEFAULT_TIME_ZONE,
   endOfDay,
@@ -18,14 +14,10 @@ import {
   type ListData,
 } from './api.js';
 
-// The count leading the browser tab's title, "(3) NocoCRM": the AI's
-// suggestions waiting on the reader and the unread notifications, which never
-// overlap. The plugin's own badges (the menu's and the header's) show what
-// waits, else what is unread, from the pending count the CRM registers
-// (inbox-notices.ts); they refresh on the plugin's events only, so a change in
-// the suggestions, read here every half minute and every few seconds while a
-// follow-up is being worked on, has them read again.
-export function useInboxTitleCount(): void {
+// How many of the AI's suggestions wait on the reader, for the count beside
+// them in the menu: read every half minute, and every few seconds while a
+// follow-up is being worked on, by whoever sees their page.
+export function useDecisionsWaiting(): number {
   const { can: shown } = useCan({
     resource: { type: 'page', id: 'crm-decisions' },
     action: 'access',
@@ -35,16 +27,16 @@ export function useInboxTitleCount(): void {
     shown,
     { refetchInterval: (latest) => (latest?.running ? 4000 : 30000) },
   );
-  const waiting = shown ? data?.count : undefined;
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    if (waiting !== undefined)
-      void queryClient.invalidateQueries({
-        queryKey: [...inboxKeys.all, 'source'],
-      });
-  }, [waiting, queryClient]);
+  return shown ? (data?.count ?? 0) : 0;
+}
+
+// The count leading the browser tab's title, "(3) NocoCRM": the AI's
+// suggestions waiting on the reader and the unread notifications, which never
+// overlap.
+export function useInboxTitleCount(): void {
+  const waiting = useDecisionsWaiting();
   const unread = useInboxUnreadCount().data ?? 0;
-  useDocumentTitleBadge(inboxBadgeText((waiting ?? 0) + unread));
+  useDocumentTitleBadge(inboxBadgeText(waiting + unread));
 }
 
 // How many of the reader's open tasks are due by the end of today in the

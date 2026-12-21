@@ -328,7 +328,7 @@ export const crmIdID: CrmWording = {
     manualNoteTasksAgent:
       'Penanggung jawab atau peserta tugas selalu dapat menjalankan {{agent}} pada tugas, apa pun yang dinonaktifkan.',
     decides:
-      'Hanya memberi saran: penanggung jawab memutuskan di kotak masuk apakah akan menerimanya.',
+      'Hanya memberi saran: penanggung jawab memutuskan di “Saran AI” apakah akan menerimanya.',
     decidesTasks:
       'Tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
     decidesSignals:
@@ -1101,7 +1101,7 @@ export const crmIdID: CrmWording = {
       shown: 'Saran {{agent}} untuk “{{title}}”',
     },
     replaced:
-      'Saran untuk “{{title}}” ini telah diganti dengan yang lebih baru, di data dan di kotak masuk.',
+      'Saran untuk “{{title}}” ini telah diganti dengan yang lebih baru, di data dan di “Saran AI”.',
   },
   agentWork: {
     names: {
@@ -1172,7 +1172,7 @@ export const crmIdID: CrmWording = {
     pages: {
       home: 'Beranda',
       record: 'Halaman data',
-      decisions: 'Saran AI di kotak masuk',
+      decisions: 'Saran AI',
       agents: 'Agents',
       runnerAgents: 'Agen (dari runner)',
       reports: 'Laporan',
@@ -1183,6 +1183,8 @@ export const crmIdID: CrmWording = {
     suggestions: 'Saran AI',
   },
   decisions: {
+    description:
+      'Saran AI tentang prospek, peluang, persetujuan, dan tugas yang menunggu keputusan Anda.',
     empty: 'Tidak ada yang menunggu Anda.',
   },
   settings: 'Umum',

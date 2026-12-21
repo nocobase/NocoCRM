@@ -16,16 +16,14 @@ import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
 // What waits on the reader from the AI (server/providers/crm/lead-evaluation.ts,
 // pendingDecisions): its follow-ups of leads and deals and its reviews of
 // approvals, the reader's own or, for someone who may edit every lead, the
-// team's. They are a feed of the inbox (they live in the CRM's API, not among
-// the in-app items): counted and listed with what waits, chosen on the left,
-// decided on the right as on the record's page. A handled one leaves the list
+// team's. They have a page of their own (pages/crm-decisions.tsx), apart from
+// the notifications in the inbox: chosen on the left, decided on the right as
+// on the record's page. A handled one leaves the list
 // and stays on its record's timeline. The assistant's cards in a conversation
 // are decided there, not here.
 
-// The feed's id, and the category its count is given under.
-export const DECISIONS_FEED = 'crm-decisions';
-// The chosen suggestion.
-export const DECISION_PARAM = 'decision';
+// The chosen suggestion, in the page's address.
+export const DECISION_PARAM = 'entry';
 
 // Handled: decided on its card, or an approval's review voided because the
 // approval was withdrawn or decided on the approval itself. A card being
@@ -91,7 +89,7 @@ interface DecisionsAnswer {
 
 // Those waiting and, after them, those already decided, so an address may
 // still open one of these. The reader's own: a colleague's is handled from
-// the record's page. The feed and the detail share this read.
+// the record's page. The list and the detail share this read.
 const DECISIONS_PATH = 'decisions?state=all&pageSize=100';
 export const decisionsQuery = (
   api: ReturnType<typeof useCrmApi>,

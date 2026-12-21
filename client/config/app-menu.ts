@@ -45,8 +45,9 @@ import {
  */
 export const appMenu: AppMenuConfig | undefined = [
   item('home'),
-  // The in-app notification plugin's inbox, optional by default, right under the overview.
-  item('@nocobase/app-plugin-notification-in-app:inbox'),
+  // The AI's suggestions, right under the overview. The in-app notification plugin's inbox, optional by default, is left
+  // to the header's button.
+  item('crm-decisions'),
   item('crm-tasks'),
   // The Approvals plugin's center, under the tasks: both are what waits on the person.
   item('@nocobase/app-plugin-approvals:approvals'),

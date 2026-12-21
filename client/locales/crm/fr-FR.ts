@@ -330,7 +330,7 @@ export const crmFrFR: CrmWording = {
     manualNoteTasksAgent:
       "Le responsable ou un participant d'une tâche peut toujours lancer {{agent}} sur la tâche, même si ces déclencheurs sont désactivés.",
     decides:
-      "Ne fait que suggérer : le responsable décide dans la boîte de réception s'il accepte.",
+      "Ne fait que suggérer : le responsable décide dans « Suggestions de l'IA » s'il accepte.",
     decidesTasks:
       "Ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
     decidesSignals:
@@ -1108,7 +1108,7 @@ export const crmFrFR: CrmWording = {
       shown: 'Suggestion de {{agent}} sur « {{title}} »',
     },
     replaced:
-      'Cette suggestion sur « {{title}} » a été remplacée par une plus récente, sur la fiche et dans la boîte de réception.',
+      'Cette suggestion sur « {{title}} » a été remplacée par une plus récente, sur la fiche et dans « Suggestions de l’IA ».',
   },
   agentWork: {
     names: {
@@ -1179,7 +1179,7 @@ export const crmFrFR: CrmWording = {
     pages: {
       home: 'Accueil',
       record: 'Pages de fiche',
-      decisions: "Suggestions de l'IA dans la boîte de réception",
+      decisions: "Suggestions de l'IA",
       agents: 'Agents',
       runnerAgents: 'Agents (des exécuteurs)',
       reports: 'Rapports',
@@ -1190,6 +1190,8 @@ export const crmFrFR: CrmWording = {
     suggestions: "Suggestions de l'IA",
   },
   decisions: {
+    description:
+      'Les suggestions de l’IA sur les leads, opportunités, approbations et tâches qui attendent votre décision.',
     empty: 'Rien ne vous attend.',
   },
   settings: 'Général',

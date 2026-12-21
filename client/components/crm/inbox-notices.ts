@@ -15,9 +15,7 @@ import {
 } from '@nocobase/app-plugin-notification-in-app/client';
 import { CrmNoticeDetail } from './inbox-notice-detail.js';
 import { showsRecord } from './inbox-notice-record.js';
-import { ApiClientError } from '@nocobase/app-client';
 import { sentence, toText, useCrmText } from './api.js';
-import { DECISIONS_FEED } from './inbox-decisions-data.js';
 
 // The inbox's knowledge of the notifications the CRM sends (the server's
 // notices.ts): the in-app plugin's InboxSource asks the CRM about each in-app
@@ -38,20 +36,6 @@ export const crmInboxSource: InboxSource = {
     return Array.isArray(response?.data)
       ? (response.data as InboxNotice[])
       : [];
-  },
-  // The AI's suggestions, for the menu's and the header's badge. The server
-  // refuses whoever may not see them, for whom nothing waits.
-  pending: async ({ api, signal }): Promise<Record<string, number>> => {
-    try {
-      const response = await api.request<{ data: { count: number } }>({
-        path: 'decisions/count',
-        signal,
-      });
-      return { [DECISIONS_FEED]: response.data.count };
-    } catch (error) {
-      if (error instanceof ApiClientError && error.status === 403) return {};
-      throw error;
-    }
   },
 };
 

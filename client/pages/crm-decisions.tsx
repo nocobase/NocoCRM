@@ -1,15 +1,83 @@
-import type { ReactElement } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { useState, type ReactElement } from 'react';
+import { useSearchParams } from 'react-router';
+import { PageHeader } from '#components/page-header';
+import { useCrmText } from '../components/crm/api.js';
+import { ErrorNotice, Loading } from '../components/crm/common.js';
+import {
+  DECISION_PARAM,
+  isDecided,
+  useDecisions,
+} from '../components/crm/inbox-decisions-data.js';
+import {
+  DecisionDetail,
+  DecisionList,
+} from '../components/crm/inbox-decisions-view.js';
+import { RecordDrawerHost } from '../components/crm/record-drawer-host.js';
 
-// Waiting on me's old address: its suggestions are the inbox's To do view
-// now (client/components/crm/inbox-decisions.tsx), the one asked for, by its
-// former `entry`, opened there.
-export default function DecisionsRedirect(): ReactElement {
-  const [params] = useSearchParams();
-  const next = new URLSearchParams({
-    view: 'todo',
-  });
-  const entry = params.get('entry');
-  if (entry) next.set('decision', entry);
-  return <Navigate replace to={`/inbox?${next.toString()}`} />;
+// The AI's suggestions waiting on the reader: listed on the left, the chosen
+// one's record on the right, where it is decided. Notifications are the
+// header's inbox (pages/inbox.tsx); the two share nothing.
+export default function DecisionsPage(): ReactElement {
+  const { text } = useCrmText();
+  const [params, setParams] = useSearchParams();
+  const query = useDecisions();
+  const waiting = (query.data?.data ?? []).filter((item) => !isDecided(item));
+  const chosen = params.get(DECISION_PARAM);
+  // Beside the list, the first is open until one is chosen. It is kept once
+  // open, so deciding it does not take it from under the reader.
+  const [first, setFirst] = useState<string | null>(null);
+  if (!first && waiting[0]) setFirst(waiting[0].id);
+  const shown = chosen ?? first;
+  const choose = (id: string | null): void =>
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (id) next.set(DECISION_PARAM, id);
+      else next.delete(DECISION_PARAM);
+      return next;
+    });
+  return (
+    <RecordDrawerHost>
+      <div className='flex h-full min-h-0 flex-col'>
+        <div className='shrink-0 border-b px-6 py-5 md:px-8'>
+          <PageHeader
+            title={text('inbox.suggestions')}
+            description={text('decisions.description')}
+          />
+        </div>
+        {query.isLoading ? (
+          <Loading />
+        ) : query.error && !query.data ? (
+          <ErrorNotice error={query.error} />
+        ) : !waiting.length && !shown ? (
+          <p className='p-8 text-center text-sm text-muted-foreground'>
+            {text('decisions.empty')}
+          </p>
+        ) : (
+          <div className='flex min-h-0 flex-1'>
+            {/* Narrow, the list or the chosen one at a time. */}
+            <div
+              className={`min-h-0 w-full overflow-y-auto border-r bg-sidebar/60 px-2 py-3 lg:w-[26rem] lg:shrink-0 ${chosen ? 'max-lg:hidden' : ''}`}
+            >
+              {waiting.length ? (
+                <DecisionList
+                  items={waiting}
+                  selectedId={shown}
+                  onSelect={choose}
+                />
+              ) : (
+                <p className='p-6 text-center text-sm text-muted-foreground'>
+                  {text('decisions.empty')}
+                </p>
+              )}
+            </div>
+            <div
+              className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-card ${chosen ? '' : 'max-lg:hidden'}`}
+            >
+              <DecisionDetail id={shown} onBack={() => choose(null)} />
+            </div>
+          </div>
+        )}
+      </div>
+    </RecordDrawerHost>
+  );
 }

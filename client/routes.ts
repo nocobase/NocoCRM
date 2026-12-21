@@ -11,6 +11,7 @@ import {
   Handshake,
   LayoutDashboard,
   Radar,
+  Sparkles,
   SquareCheckBig,
 } from 'lucide-react';
 
@@ -19,7 +20,11 @@ import databaseExplorerRoutes from './pages/settings/database-explorer/routes.js
 import settingsRoutes from './pages/settings/routes.js';
 import settingsShellRoutes from './pages/settings/shell-routes.js';
 import personalSettingsRoutes from './pages/me/routes.js';
-import { useAgentsBadge, useTasksDueBadge } from '#components/crm/menu-badges';
+import {
+  useAgentsBadge,
+  useDecisionsBadge,
+  useTasksDueBadge,
+} from '#components/crm/menu-badges';
 import { RECORD_ENTITIES, recordPath } from '#components/crm/record-route';
 
 // Navigation is read from these declarations, and the sidebar follows their
@@ -61,8 +66,22 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     navigation: { title: 'navigation.home', icon: LayoutDashboard },
     path: '/',
   },
-  // What to do: the tasks. The inbox above them and the approvals below, the plugins' own pages, take their places in
-  // the menu by client/config/app-menu.ts.
+  // What waits on the reader from the AI. Notifications are the header's inbox, which is not in the menu.
+  {
+    name: 'crm-decisions',
+    path: '/decisions',
+    auth: 'required',
+    authz: page('crm-decisions'),
+    layout: 'fullWidth',
+    navigation: {
+      title: 'crm.inbox.suggestions',
+      icon: Sparkles,
+      badge: useDecisionsBadge,
+    },
+    componentLoader: () => import('./pages/crm-decisions.js'),
+  },
+  // What to do: the tasks. The approvals below them, the Approvals plugin's own page, take their place in the menu by
+  // client/config/app-menu.ts.
   {
     name: 'crm-tasks',
     path: recordPath('tasks'),
@@ -277,16 +296,6 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     authz: 'skip',
     componentLoader: () => import('./pages/crm-legacy-redirect.js'),
     children: legacySegments(1),
-  },
-  // Waiting on me became the inbox's AI suggestions: its old address, from
-  // links and bookmarks, opens them there. The route keeps the page grant
-  // that shows them.
-  {
-    name: 'crm-decisions',
-    path: '/crm/decisions',
-    auth: 'required',
-    authz: page('crm-decisions'),
-    componentLoader: () => import('./pages/crm-decisions.js'),
   },
   {
     auth: 'guest',

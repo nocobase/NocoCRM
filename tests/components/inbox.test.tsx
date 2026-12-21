@@ -1,19 +1,12 @@
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import { renderWithApp } from '@nocobase/app-testing/client';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import metadata from '../../package.json' with { type: 'json' };
 import enUS from '../../client/locales/en-US.js';
 
 // The CRM's /inbox (client/pages/inbox.tsx): the in-app notification plugin's
-// inbox page with the CRM's registry. The AI's suggestions are left out here (their registry is the
-// plugin's notifications alone), so the page lists the plugin's messages.
-
-vi.mock('../../client/components/crm/inbox-decisions.js', async () => {
-  const { defaultInboxRegistry } =
-    await import('@nocobase/app-plugin-notification-in-app/client');
-  return { useCrmInboxRegistry: () => defaultInboxRegistry };
-});
+// inbox page in the CRM's record drawer, listing the plugin's messages.
 
 const { default: InboxPage } = await import('../../client/pages/inbox.js');
 

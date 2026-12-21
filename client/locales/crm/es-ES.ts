@@ -329,7 +329,7 @@ export const crmEsES: CrmWording = {
     manualNoteTasksAgent:
       'El responsable o un participante de una tarea siempre puede ejecutar {{agent}} en ella, independientemente de lo que esté desactivado.',
     decides:
-      'Solo sugiere: el responsable decide en la bandeja de entrada si lo acepta.',
+      'Solo sugiere: el responsable decide en «Sugerencias de IA» si lo acepta.',
     decidesTasks:
       'No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
     decidesSignals:
@@ -1111,7 +1111,7 @@ export const crmEsES: CrmWording = {
       shown: 'Sugerencia de {{agent}} sobre “{{title}}”',
     },
     replaced:
-      'Esta sugerencia sobre “{{title}}” se ha sustituido por otra más reciente, en el registro y en la bandeja de entrada.',
+      'Esta sugerencia sobre “{{title}}” se ha sustituido por otra más reciente, en el registro y en «Sugerencias de IA».',
   },
   agentWork: {
     names: {
@@ -1182,7 +1182,7 @@ export const crmEsES: CrmWording = {
     pages: {
       home: 'Inicio',
       record: 'Páginas de registro',
-      decisions: 'Sugerencias de IA en la bandeja de entrada',
+      decisions: 'Sugerencias de IA',
       agents: 'Agents',
       runnerAgents: 'Agentes (de ejecutores)',
       reports: 'Informes',
@@ -1193,6 +1193,8 @@ export const crmEsES: CrmWording = {
     suggestions: 'Sugerencias de IA',
   },
   decisions: {
+    description:
+      'Sugerencias de la IA sobre leads, oportunidades, aprobaciones y tareas que esperan tu decisión.',
     empty: 'No tienes nada pendiente.',
   },
   settings: 'General',

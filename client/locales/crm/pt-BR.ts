@@ -328,7 +328,7 @@ export const crmPtBR: CrmWording = {
     manualNoteTasksAgent:
       'O responsável ou um participante da tarefa sempre pode executar {{agent}} na tarefa, independentemente do que estiver desativado.',
     decides:
-      'Apenas sugere: o responsável decide na caixa de entrada se aceita.',
+      'Apenas sugere: o responsável decide em “Sugestões da IA” se aceita.',
     decidesTasks:
       'Não altera nada: o responsável e os participantes da tarefa o leem na tarefa e podem incluí-lo na descrição.',
     decidesSignals:
@@ -1102,7 +1102,7 @@ export const crmPtBR: CrmWording = {
       shown: 'Sugestão de {{agent}} sobre “{{title}}”',
     },
     replaced:
-      'Esta sugestão sobre “{{title}}” foi substituída por uma mais recente, no registro e na caixa de entrada.',
+      'Esta sugestão sobre “{{title}}” foi substituída por uma mais recente, no registro e em “Sugestões da IA”.',
   },
   agentWork: {
     names: {
@@ -1173,7 +1173,7 @@ export const crmPtBR: CrmWording = {
     pages: {
       home: 'Início',
       record: 'Páginas de registro',
-      decisions: 'Sugestões da IA na caixa de entrada',
+      decisions: 'Sugestões da IA',
       agents: 'Agents',
       runnerAgents: 'Agentes (de executores)',
       reports: 'Relatórios',
@@ -1184,6 +1184,8 @@ export const crmPtBR: CrmWording = {
     suggestions: 'Sugestões da IA',
   },
   decisions: {
+    description:
+      'Sugestões da IA sobre leads, oportunidades, aprovações e tarefas que aguardam sua decisão.',
     empty: 'Nada aguardando você.',
   },
   settings: 'Geral',

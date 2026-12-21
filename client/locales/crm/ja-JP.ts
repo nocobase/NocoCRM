@@ -325,7 +325,7 @@ export const crmJaJP: CrmWording = {
     manualNoteTasksAgent:
       'スイッチがオフでも、タスクの担当者または参加者はタスク上でいつでも {{agent}} を実行できます。',
     decides:
-      '提案のみを行い、採用するかどうかは担当者が受信トレイで判断します。',
+      '提案のみを行い、採用するかどうかは担当者が「AI 提案」で判断します。',
     decidesTasks:
       '何も変更しません。タスクの担当者と参加者がタスク上で内容を確認し、説明に書き込むことができます。',
     decidesSignals:
@@ -1093,7 +1093,7 @@ export const crmJaJP: CrmWording = {
       shown: '「{{title}}」に対する {{agent}} の提案',
     },
     replaced:
-      '「{{title}}」に対するこの提案は、より新しい提案に置き換えられました。新しい提案はレコードと受信トレイにあります。',
+      '「{{title}}」に対するこの提案は、より新しい提案に置き換えられました。新しい提案はレコードと「AI 提案」にあります。',
   },
   agentWork: {
     names: {
@@ -1164,7 +1164,7 @@ export const crmJaJP: CrmWording = {
     pages: {
       home: 'ホーム',
       record: 'レコードページ',
-      decisions: '受信トレイの AI 提案',
+      decisions: 'AI 提案',
       agents: 'Agents',
       runnerAgents: 'エージェント（ランナーから）',
       reports: 'レポート',
@@ -1175,6 +1175,8 @@ export const crmJaJP: CrmWording = {
     suggestions: 'AI 提案',
   },
   decisions: {
+    description:
+      'リード、商談、承認、タスクについての AI の提案です。あなたの判断を待っています。',
     empty: '対応待ちのものはありません。',
   },
   settings: '一般',

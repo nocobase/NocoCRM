@@ -333,7 +333,7 @@ export const crmDeDE: CrmWording = {
     manualNoteTasksAgent:
       'Verantwortliche oder Beteiligte einer Aufgabe können {{agent}} jederzeit für die Aufgabe ausführen, unabhängig davon, was ausgeschaltet ist.',
     decides:
-      'Macht nur Vorschläge: Der Verantwortliche entscheidet im Posteingang, ob er sie annimmt.',
+      'Macht nur Vorschläge: Der Verantwortliche entscheidet unter „KI-Vorschläge“, ob er sie annimmt.',
     decidesTasks:
       'Ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
     decidesSignals:
@@ -1115,7 +1115,7 @@ export const crmDeDE: CrmWording = {
       shown: 'Vorschlag von {{agent}} zu „{{title}}“',
     },
     replaced:
-      'Dieser Vorschlag zu „{{title}}“ wurde durch einen neueren ersetzt – im Datensatz und im Posteingang.',
+      'Dieser Vorschlag zu „{{title}}“ wurde durch einen neueren ersetzt – im Datensatz und unter „KI-Vorschläge“.',
   },
   agentWork: {
     names: {
@@ -1187,7 +1187,7 @@ export const crmDeDE: CrmWording = {
     pages: {
       home: 'Übersicht',
       record: 'Datensatzseiten',
-      decisions: 'KI-Vorschläge im Posteingang',
+      decisions: 'KI-Vorschläge',
       agents: 'Agents',
       runnerAgents: 'Agents (von Runnern)',
       reports: 'Berichte',
@@ -1198,6 +1198,8 @@ export const crmDeDE: CrmWording = {
     suggestions: 'KI-Vorschläge',
   },
   decisions: {
+    description:
+      'Vorschläge der KI zu Leads, Verkaufschancen, Genehmigungen und Aufgaben, die auf Ihre Entscheidung warten.',
     empty: 'Nichts wartet auf Sie.',
   },
   settings: 'Allgemein',
