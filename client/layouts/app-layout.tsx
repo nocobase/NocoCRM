@@ -16,6 +16,10 @@ import { Breadcrumbs } from '#components/breadcrumbs';
 import { NetworkStatusBar } from '#components/network-status-bar';
 // Application change: the CRM's global search, and what it adds to the assistant's conversations.
 import { useGlobalSearch } from '#components/crm/global-search-state';
+import {
+  SearchHeaderButton,
+  SearchNavButton,
+} from '#components/crm/search-buttons';
 import { useInboxTitleCount } from '#components/crm/waiting-count';
 import { AssistantChatExtensions } from '#components/crm/agent-chat/extensions';
 import { AssistantPageContext } from '#components/crm/agent-chat/page-context';
@@ -359,6 +363,10 @@ function AppLayoutShell({
             <AssistantChatExtensions>
               <AppSidebarProvider>
                 <AppSidebar
+                  // Application change: the search beside the brand; in the collapsed sidebar, under the overview.
+                  action={
+                    inAlternateSidebar ? undefined : <SearchHeaderButton />
+                  }
                   label={navigationLabel}
                   workspace={activeSidebarRoute?.id}
                   // Settings keep the way back and the search or the person's identity in view above their menu.
@@ -438,6 +446,7 @@ function AppLayoutShell({
                     <ComposedNavigation
                       key='app'
                       surface='app'
+                      after={{ home: <SearchNavButton /> }}
                       nodes={appMenuNodes}
                       label={navigationLabel}
                       selectedKey={selectedKey}

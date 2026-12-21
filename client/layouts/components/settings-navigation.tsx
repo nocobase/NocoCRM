@@ -24,6 +24,7 @@ import {
   useMemo,
   useRef,
   type ReactElement,
+  type ReactNode,
 } from 'react';
 
 import { Button } from '#components/ui/button';
@@ -62,6 +63,11 @@ export interface ComposedNavigationProps {
   readonly nodes: readonly MenuNode[];
   readonly label: string;
   readonly selectedKey: string | undefined;
+  /**
+   * Application change: in the icon mode, something drawn right after the top-level entry of the route so named: the
+   * CRM's search, which opens a dialog rather than a page, so no route's `navigation` can express it.
+   */
+  readonly after?: Readonly<Record<string, ReactNode>>;
   /** Identifies the menu surface on the `<nav>` element: `app`, `settings`, or `workspace` for a route sidebar. */
   readonly surface?: 'app' | 'settings' | 'workspace';
   /** Optional search query; empty shows every entry. */
@@ -85,6 +91,7 @@ export function ComposedNavigation({
   nodes,
   label,
   selectedKey,
+  after,
   surface = 'app',
   query = '',
   emptySearchMessage,
@@ -144,6 +151,7 @@ export function ComposedNavigation({
       resolveTitle,
       resolveIcon,
       collected,
+      after,
     );
     iconOverrides = collected.size > 0 ? collected : undefined;
   } else {
@@ -323,6 +331,7 @@ function renderIconOnly(
   resolveTitle: TitleResolver,
   resolveIcon: IconResolver,
   overridesOut: Map<string, NavigationItemOverride>,
+  after?: Readonly<Record<string, ReactNode>>,
 ): ReactElement[] {
   const blocks = groupTopLevelBlocks(nodes);
   const elements: ReactElement[] = [];
@@ -389,13 +398,15 @@ function renderIconOnly(
           <SidebarGroupContent>
             <SidebarMenu>
               {iconEntries.map((entry) => (
-                <NavigationItem
-                  key={entry.key}
-                  item={entry.item}
-                  labelOverride={entry.labelOverride}
-                  iconOverride={entry.iconOverride}
-                  selectedKey={selectedKey}
-                />
+                <Fragment key={entry.key}>
+                  <NavigationItem
+                    item={entry.item}
+                    labelOverride={entry.labelOverride}
+                    iconOverride={entry.iconOverride}
+                    selectedKey={selectedKey}
+                  />
+                  {after?.[entry.item.route.name]}
+                </Fragment>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>

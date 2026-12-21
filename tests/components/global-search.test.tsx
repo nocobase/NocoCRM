@@ -72,7 +72,7 @@ const { chatFake } = await import('../setup/agent-chat-fake.js');
 
 const { GlobalSearchProvider } =
   await import('../../client/components/crm/global-search.js');
-const { SearchHeaderButton } =
+const { SearchHeaderButton, SearchNavButton } =
   await import('../../client/components/crm/search-buttons.js');
 const { GlobalSearchDialog } =
   await import('../../client/components/crm/search-dialog.js');
@@ -84,11 +84,12 @@ function Where() {
   );
 }
 
-function renderSearch(extra?: ReactNode) {
+function renderSearch(extra?: ReactNode, open = true) {
   return renderCrm(
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={open}>
       <GlobalSearchProvider>
         <SearchHeaderButton />
+        <SearchNavButton />
         <span data-crm-search-host hidden />
         <GlobalSearchDialog />
         {extra}
@@ -196,13 +197,18 @@ describe('the global search', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('has one button, named by its label', async () => {
+  it('sits beside the brand, and in the collapsed sidebar under the overview', async () => {
     const label = new RegExp(english('globalSearch.label'));
-    await renderSearch();
+    const { unmount } = await renderSearch();
+    // Expanded: the icon button alone.
     expect(await screen.findAllByRole('button', { name: label })).toHaveLength(
       1,
     );
     expect(screen.queryByText(english('globalSearch.label'))).toBeNull();
+    unmount();
+    // Collapsed: the menu's item, which shows its label.
+    await renderSearch(undefined, false);
+    expect(await screen.findByText(english('globalSearch.label'))).toBeTruthy();
   });
 
   it("opens a kind's whole list with the search, and asks the AI from the last row", async () => {
