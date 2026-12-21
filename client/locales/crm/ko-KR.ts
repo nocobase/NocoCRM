@@ -1438,6 +1438,8 @@ export const crmKoKR: CrmWording = {
     manageAgents: '모델 설정',
     unread: '읽지 않음',
     untitled: '제목 없는 대화',
+    lastYours: '나: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: '생각하는 중…',

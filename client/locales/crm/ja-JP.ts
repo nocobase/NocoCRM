@@ -1458,6 +1458,8 @@ export const crmJaJP: CrmWording = {
     manageAgents: 'モデルを設定',
     unread: '未読',
     untitled: '無題の会話',
+    lastYours: 'あなた：',
+    lastFrom: '{{name}}：',
     working: '{{agent}}：{{step}}',
     step: {
       thinking: '考えています…',

@@ -1386,6 +1386,8 @@ export const crmZhTW: CrmWording = {
     manageAgents: '設定模型',
     unread: '未讀',
     untitled: '未命名對話',
+    lastYours: '你：',
+    lastFrom: '{{name}}：',
     working: '{{agent}}：{{step}}',
     step: {
       thinking: '正在思考…',

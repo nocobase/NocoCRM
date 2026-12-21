@@ -1471,6 +1471,8 @@ export const crmPtBR: CrmWording = {
     manageAgents: 'Configurar modelos',
     unread: 'Não lida',
     untitled: 'Conversa sem título',
+    lastYours: 'Você: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'pensando…',

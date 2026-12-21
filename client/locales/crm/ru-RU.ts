@@ -1456,6 +1456,8 @@ export const crmRuRU: CrmWording = {
     manageAgents: 'Настроить модели',
     unread: 'Непрочитанные',
     untitled: 'Диалог без названия',
+    lastYours: 'Вы: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'думает…',

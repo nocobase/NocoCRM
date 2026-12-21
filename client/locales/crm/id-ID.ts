@@ -1467,6 +1467,8 @@ export const crmIdID: CrmWording = {
     manageAgents: 'Siapkan model',
     unread: 'Belum dibaca',
     untitled: 'Percakapan tanpa judul',
+    lastYours: 'Anda: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'berpikir…',

@@ -1487,6 +1487,8 @@ export const crmEsES: CrmWording = {
     manageAgents: 'Configurar modelos',
     unread: 'No leído',
     untitled: 'Conversación sin título',
+    lastYours: 'Tú: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'pensando…',

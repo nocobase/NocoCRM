@@ -1459,6 +1459,8 @@ export const crmViVN: CrmWording = {
     manageAgents: 'Thiết lập mô hình',
     unread: 'Chưa đọc',
     untitled: 'Hội thoại chưa đặt tên',
+    lastYours: 'Bạn: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'đang suy nghĩ…',

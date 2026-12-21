@@ -2300,6 +2300,9 @@ const wording = {
     manageAgents: ['Set up models', '配置模型'],
     unread: ['Unread', '未读'],
     untitled: ['Untitled conversation', '未命名对话'],
+    // Before a conversation's newest message, on the overview.
+    lastYours: ['You: ', '你：'],
+    lastFrom: ['{{name}}: ', '{{name}}：'],
     working: ['{{agent}}: {{step}}', '{{agent}}：{{step}}'],
     // What the run is doing, in plain words rather than the CRM command it
     // runs (agent-chat/step-text.ts); {{object}} is the kind of record.

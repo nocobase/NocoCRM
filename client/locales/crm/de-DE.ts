@@ -1486,6 +1486,8 @@ export const crmDeDE: CrmWording = {
     manageAgents: 'Modelle einrichten',
     unread: 'Ungelesen',
     untitled: 'Unbenannte Unterhaltung',
+    lastYours: 'Sie: ',
+    lastFrom: '{{name}}: ',
     working: '{{agent}}: {{step}}',
     step: {
       thinking: 'denkt nach…',
