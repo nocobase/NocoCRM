@@ -83,6 +83,10 @@ import {
   canRelease,
   inPool,
 } from '../components/crm/lead-pool-rules.js';
+import {
+  inAssistantPanel,
+  useAssistantPanelWidth,
+} from '../components/crm/agent-chat/beside-panel.js';
 import { UploadZone } from '../components/crm/attachments.js';
 import { useCommentFileList } from '../components/crm/comment-uploads.js';
 import EntityDetail from './crm-entity-detail.js';
@@ -217,7 +221,9 @@ export function RecordPane({
 // The drawer a detail page or the workspace opens records in: the same
 // detail component as the full page, over the page the reader came from.
 // Links inside it replace what it shows (the back button steps back through
-// them), and the toolbar offers the full page.
+// them), and the toolbar offers the full page. While the assistant's panel is
+// open it stands left of the panel, without an overlay, and both can be used:
+// a press or the focus going to the panel does not close it.
 export function RecordDrawer({
   target,
   open,
@@ -230,17 +236,35 @@ export function RecordDrawer({
   const { text } = useCrmText();
   const [entity, id] = target.split('/') as [Entity, string | undefined];
   const valid = Boolean(id) && drawerEntities.includes(entity);
+  const panelWidth = useAssistantPanelWidth();
+  const beside = panelWidth > 0;
   return (
-    <Sheet open={valid} onOpenChange={(next) => !next && close()}>
+    <Sheet
+      open={valid}
+      onOpenChange={(next, details) => {
+        // Escape in the assistant's panel closes the panel alone; it has
+        // closed by the time this is told, so `beside` cannot be asked.
+        if (inAssistantPanel(details.event.target)) details.cancel();
+        else if (!next) close();
+      }}
+      modal={!beside}
+      disablePointerDismissal={beside}
+    >
       <SheetContent
         side='right'
         showCloseButton={false}
+        showOverlay={!beside}
+        style={
+          beside
+            ? { right: panelWidth, maxWidth: `calc(100vw - ${panelWidth}px)` }
+            : undefined
+        }
         // The primitive sizes a right sheet with side-scoped classes, so the
         // wider drawer has to override them at the same specificity. Its body
         // is on the page's tint, so a record reads the same here as on its
         // page: the particulars' white card, the tabs on the tint; its bar
         // stays white.
-        className='crm-record-drawer gap-0 overflow-y-auto bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-[72vw] data-[side=right]:lg:w-[64vw] data-[side=right]:xl:w-[56vw] data-[side=right]:2xl:max-w-[1100px]'
+        className='gap-0 overflow-y-auto bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-[72vw] data-[side=right]:lg:w-[64vw] data-[side=right]:xl:w-[56vw] data-[side=right]:2xl:max-w-[1100px]'
       >
         {valid && (
           <RecordDrawerContext.Provider value={{ open, close, inDrawer: true }}>

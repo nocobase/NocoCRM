@@ -20,6 +20,7 @@ import {
 import { toText, useCrmText } from '../api.js';
 import { deferred } from '../deferred.js';
 import { usePlans } from '../plans.js';
+import { useAssistantName } from './ask.js';
 import { isNews } from './news.js';
 import {
   ShownSuggestions,
@@ -98,14 +99,23 @@ function NewsCard({
   );
 }
 
+interface MessageProps {
+  readonly message: AppUIMessage;
+  readonly agentName: (agentId: string | undefined) => string;
+}
+
+// A reply is headed with the assistant's name rather than the Chat Agent's,
+// which is a model's; the composer still names the model.
 function CrmMessage({
   Default,
   ...props
-}: {
-  readonly message: AppUIMessage;
-  readonly Default: ComponentType<{ readonly message: AppUIMessage }>;
+}: MessageProps & {
+  readonly Default: ComponentType<MessageProps>;
 }): ReactElement | null {
-  return isNews(props.message) ? null : <Default {...props} />;
+  const name = useAssistantName();
+  return isNews(props.message) ? null : (
+    <Default {...props} agentName={() => name} />
+  );
 }
 
 export function AssistantChatExtensions({
