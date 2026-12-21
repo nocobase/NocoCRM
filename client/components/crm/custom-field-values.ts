@@ -20,8 +20,13 @@ import {
 
 export { isCustomFieldKey };
 
-// The object's custom fields in the administrator's order: those turned on,
-// or with `archived` those turned off too. A deleted field is left out but
+// Whether a custom field takes a whole row: a long text, which comes after
+// the other fields wherever they are listed.
+export const isLongCustomField = (field: CustomField): boolean =>
+  field.type === 'textarea';
+
+// The object's custom fields in the administrator's order, the long texts
+// after the others: those turned on, or with `archived` those turned off too. A deleted field is left out but
 // for the history (`deleted`), which still names it. A lead's are its
 // contact's and its company's, none required (`from` picks one of them).
 export function customFieldsOf(
@@ -41,9 +46,13 @@ export function customFieldsOf(
   const all = customFieldsFor(meta.customFields, entity);
   const own = from ? meta.customFields[from].map((f) => f.key) : undefined;
   const fields = own ? all.filter((f) => own.includes(f.key)) : all;
-  return fields.filter(
+  const listed = fields.filter(
     (f) => (archived || !f.archived) && (deleted || !f.deleted),
   );
+  return [
+    ...listed.filter((f) => !isLongCustomField(f)),
+    ...listed.filter(isLongCustomField),
+  ];
 }
 
 // Whether the reader may read, or change, a record's custom fields: the

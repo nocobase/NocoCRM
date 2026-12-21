@@ -10,7 +10,7 @@ A field can be turned off (`archived`), which hides it everywhere and keeps its 
 
 Its type is fixed once added, because its stored values were written for that type. `checkCustomFields` refuses a list that leaves out a field not deleted or changes a type, and its reasons are the `customFields.errors.*` strings. The settings dialog also refuses a label that one of the object's own fields has in the current interface language (`builtInLabel`); the server does not check that, as the labels are translations.
 
-The settings page orders the fields by dragging a row's handle onto another row (native HTML5 dragging, as the deal board's), and from each row's actions, Move up and Move down, which a touch screen and the keyboard use since native dragging is a mouse's only. Every change saves the whole list at once.
+The settings page orders the fields by dragging a row's handle onto another row (native HTML5 dragging, as the deal board's), and from each row's actions, Move up and Move down, which a touch screen and the keyboard use since native dragging is a mouse's only. Every change saves the whole list at once. Long text fields (`textarea`) always come after the other custom fields, on record pages, in forms, in CSV files and on the settings page: `customFieldsOf` puts them last whatever the saved order, and the settings page lets a field move among its own kind only.
 
 ## Storage and the API
 

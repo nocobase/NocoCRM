@@ -96,6 +96,48 @@ describe('the custom fields settings', () => {
     expect(String(sent.companies[1]!.key)).toMatch(/^cf_[a-z0-9]{8}$/);
   });
 
+  it('lists the long texts last and moves a field among its own kind', async () => {
+    const field = (key: string, label: string, type: string) => ({
+      key,
+      label,
+      type,
+    });
+    const notes = field('cf_notes001', 'Notes', 'textarea');
+    const size = field('cf_size0001', 'Size', 'number');
+    await renderCrm(<CustomFieldsPage />, {
+      api,
+      metadata: {
+        customFields: { companies: [notes, region, size], contacts: [] },
+      } as unknown as Partial<Metadata>,
+    });
+    await screen.findByText('Notes');
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(
+      rows.map((row) => within(row).getAllByRole('cell')[1]!.textContent),
+    ).toEqual(['Region', 'Size', 'Notes']);
+    // The last of the other fields has no way down past them.
+    await userEvent.click(
+      within(rows[1]!).getByRole('button', {
+        name: text('customFields.actions'),
+      }),
+    );
+    expect(
+      screen.queryByRole('menuitem', { name: text('customFields.moveDown') }),
+    ).toBeNull();
+    await userEvent.click(
+      await screen.findByRole('menuitem', {
+        name: text('customFields.moveUp'),
+      }),
+    );
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    const sent = saves()[0]!.json as { companies: { key: string }[] };
+    expect(sent.companies.map((f) => f.key)).toEqual([
+      size.key,
+      region.key,
+      notes.key,
+    ]);
+  });
+
   it('turns a field off from its actions, keeping it in the list', async () => {
     renderPage();
     const row = (await screen.findByText('Region')).closest('tr')!;

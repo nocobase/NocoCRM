@@ -61,7 +61,10 @@ import {
   useMetadata,
   useRefresh,
 } from '../../components/crm/api.js';
-import { customFieldsOf } from '../../components/crm/custom-field-values.js';
+import {
+  customFieldsOf,
+  isLongCustomField,
+} from '../../components/crm/custom-field-values.js';
 import {
   CUSTOM_FIELD_LIMIT,
   CUSTOM_OPTION_LIMIT,
@@ -95,9 +98,17 @@ export default function CustomFieldsPage(): ReactElement {
   // A field moved to another place in the list, saved at once: dragged by
   // its handle onto a row (it takes that row's place), or moved up or down
   // from its actions, which a touch screen and the keyboard use, native
-  // dragging being a mouse's only (as the deal board's).
+  // dragging being a mouse's only (as the deal board's). The long texts
+  // come after the other fields (customFieldsOf), so a field moves among
+  // its own kind only.
+  const mayMove = (from: number, to: number): boolean => {
+    const [field, place] = [fields[from], fields[to]];
+    return Boolean(
+      field && place && isLongCustomField(field) === isLongCustomField(place),
+    );
+  };
   const moveTo = (from: number, to: number): void => {
-    if (from === to || to < 0 || to >= fields.length) return;
+    if (from === to || !mayMove(from, to)) return;
     const next = [...fields];
     const [item] = next.splice(from, 1);
     if (item) next.splice(to, 0, item);
@@ -181,6 +192,10 @@ export default function CustomFieldsPage(): ReactElement {
                       }}
                       onDragOver={(e) => {
                         if (dragged === undefined) return;
+                        if (!mayMove(dragged, index)) {
+                          setOver(undefined);
+                          return;
+                        }
                         e.preventDefault();
                         e.dataTransfer.dropEffect = 'move';
                         setOver(index);
@@ -250,13 +265,13 @@ export default function CustomFieldsPage(): ReactElement {
                               disabled: save.busy,
                               onClick: () => setEditing(field),
                             },
-                            index > 0 && {
+                            mayMove(index, index - 1) && {
                               key: 'up',
                               label: text('customFields.moveUp'),
                               disabled: save.busy,
                               onClick: () => move(index, -1),
                             },
-                            index < fields.length - 1 && {
+                            mayMove(index, index + 1) && {
                               key: 'down',
                               label: text('customFields.moveDown'),
                               disabled: save.busy,
