@@ -1,6 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ReactElement } from 'react';
+import { remarkCjkAutolinks } from './cjk-autolinks.js';
 import { SafeImage } from '../safe-image.js';
 import { keepLineBreaks, MENTION_CLASS } from './line-breaks.js';
 
@@ -35,7 +36,7 @@ export function Markdown({
   return (
     <div className={`${prose} ${isCompact ? compact : document} ${className}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkCjkAutolinks]}
         components={{
           img: ({ node: _node, ...props }) => <SafeImage {...props} />,
           // A comment's @-mention (markdownMentions) is a link to #mention:
