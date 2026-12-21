@@ -396,6 +396,13 @@ const esES: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Gestiona cuentas, accesos y sesiones activas.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: '¿Qué puede hacer el Experto en ventas por ti?' },
+    },
+  },
   crm: crmEsES,
 };
 

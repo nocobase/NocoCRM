@@ -134,7 +134,7 @@ describe("the plugins' inbox, assistant and mailbox", () => {
       '/agent-chat/:conversationId',
     ]);
     expect(runtime.headerActions.map(({ name }) => name)).toEqual(
-      expect.arrayContaining(['crm-demo-mode', 'crm-search', 'agent']),
+      expect.arrayContaining(['crm-demo-mode', 'agent']),
     );
     // The panel and its chat state are the plugin's, around the layout.
     const agents = runtime.layoutExtensions?.find(

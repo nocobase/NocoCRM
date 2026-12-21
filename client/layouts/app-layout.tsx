@@ -48,6 +48,8 @@ import {
   type SidebarMenusConfig,
 } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
+import { cn } from 'cn';
+import { AppBrand } from './components/app-brand.js';
 import { LayoutHeader } from './components/layout-header.js';
 import {
   AppSidebar,
@@ -310,6 +312,9 @@ function AppLayoutShell({
       ) ?? false,
     [routes, pathname],
   );
+  // Application change: the template's brand tint and watermark on the overview alone; every other page keeps a plain
+  // ground.
+  const brandSurface = pathname === '/';
   // The System settings search lives above the menu, outside its scrolling; leaving System settings clears it.
   const [settingsQuery, setSettingsQuery] = useState('');
   if (!inSystemSettings && settingsQuery) setSettingsQuery('');
@@ -464,11 +469,19 @@ function AppLayoutShell({
                   className='relative flex min-h-0 min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:overflow-hidden md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:bg-card md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border md:peer-data-[variant=inset]:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2'
                 >
                   <LayoutHeader className='sticky top-0 z-40 justify-between'>
-                    <div className='flex min-w-0 items-center gap-3'>
+                    {/* Application change: below md the header shows the brand on a page without a parent, and the
+                    trail's back arrow with the page's title on a page with one, never both: beside the actions they
+                    are wider than a phone's screen. `group/header-start` lets the brand see whether the trail offers
+                    a way back (`data-breadcrumb-back`, breadcrumbs.tsx). */}
+                    <div className='group/header-start flex min-w-0 items-center gap-1.5 sm:gap-3'>
                       <AppSidebarToggle />
-                      <div className='h-5 w-px shrink-0 bg-border' />
+                      <div className='min-w-0 md:hidden group-has-[[data-breadcrumb-back]]/header-start:hidden'>
+                        <AppBrand small />
+                      </div>
+                      <div className='hidden h-5 w-px shrink-0 bg-border md:block' />
                       {/* The current page's trail: the route tree's, or the one the page declares (`usePageBreadcrumb`). */}
                       <Breadcrumbs
+                        className='hidden md:block group-has-[[data-breadcrumb-back]]/header-start:block'
                         denied={denied}
                         suppressSettingsArea={promotedToAppMenu}
                       />
@@ -497,8 +510,13 @@ function AppLayoutShell({
                   {/* The content row: the page, and beside it the asides plugins register (such as the Agent panel),
             which take the width they need while the page narrows. */}
                   <div className='relative flex min-h-0 flex-1'>
-                    <main className='app-brand-surface relative isolate min-h-0 min-w-0 flex-1 overflow-hidden'>
-                      {brand.watermark ? (
+                    <main
+                      className={cn(
+                        'relative isolate min-h-0 min-w-0 flex-1 overflow-hidden',
+                        brandSurface && 'app-brand-surface',
+                      )}
+                    >
+                      {brandSurface && brand.watermark ? (
                         <BrandWatermark
                           className='-z-10'
                           {...(brand.watermark.kind === 'image'

@@ -400,6 +400,13 @@ const frFR: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Gérer les comptes, les accès et les sessions actives.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: 'Que peut faire l’Expert commercial pour vous ?' },
+    },
+  },
   crm: crmFrFR,
 };
 

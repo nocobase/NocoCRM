@@ -374,6 +374,13 @@ const zhTW: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: '管理帳號、存取權限和登入工作階段。',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: '銷售專家能幫你做什麼？' },
+    },
+  },
   crm: crmZhTW,
 };
 

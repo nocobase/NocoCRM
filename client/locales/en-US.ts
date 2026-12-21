@@ -24,6 +24,13 @@ const enUS = {
   // spreading the system one first, `navigation: { ...systemEnUS.navigation, orders: 'Orders' }`, since a group
   // written here replaces the system group of the same name rather than merging with it.
   // The CRM's own copy, in its namespace (`crm`).
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: 'What can Sales Expert do for you?' },
+    },
+  },
   crm: crmEn,
   'navigation.brandHome': 'NocoCRM home',
   'navigation.brandApps': 'NocoBase applications',

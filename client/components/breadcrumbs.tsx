@@ -159,7 +159,11 @@ export function Breadcrumbs({
     >
       <BreadcrumbList className='flex-nowrap'>
         {parent ? (
-          <BreadcrumbItem className='shrink-0 md:hidden'>
+          <BreadcrumbItem
+            // Application change: tells the phone's header there is a way back, so it leaves out the brand.
+            data-breadcrumb-back=''
+            className='shrink-0 md:hidden'
+          >
             <BreadcrumbLink
               aria-label={t('navigation.backTo', {
                 label: parent.label,

@@ -401,6 +401,13 @@ const deDE: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Konten, Zugriff und aktive Sitzungen verwalten.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: 'Was kann der Vertriebsexperte für Sie tun?' },
+    },
+  },
   crm: crmDeDE,
 };
 

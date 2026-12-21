@@ -395,6 +395,13 @@ const idID: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Kelola akun, akses, dan sesi aktif.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: 'Apa yang bisa Pakar Penjualan lakukan untuk Anda?' },
+    },
+  },
   crm: crmIdID,
 };
 

@@ -43,7 +43,7 @@ export function RecentConversations(): ReactElement | null {
           const title = conversation.title || text('agentChat.untitled');
           const unread = !conversation.read;
           return (
-            <li key={conversation.id}>
+            <li key={conversation.id} className='min-w-0'>
               <button
                 type='button'
                 onClick={() =>

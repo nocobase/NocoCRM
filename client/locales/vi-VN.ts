@@ -393,6 +393,13 @@ const viVN: AppResource = {
     usersDescription:
       'Quản lý tài khoản, quyền truy cập và các phiên đang hoạt động.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: 'Chuyên gia bán hàng có thể giúp gì cho bạn?' },
+    },
+  },
   crm: crmViVN,
 };
 

@@ -396,6 +396,15 @@ const ptBR: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: 'Gerencie contas, acessos e sessões ativas.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: {
+        emptyTitle: 'O que o Especialista em vendas pode fazer por você?',
+      },
+    },
+  },
   crm: crmPtBR,
 };
 

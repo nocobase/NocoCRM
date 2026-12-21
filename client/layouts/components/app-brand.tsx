@@ -8,6 +8,8 @@ import { useShellConfig } from '#lib/shell-config';
 
 export interface AppBrandProps {
   readonly compact?: boolean;
+  /** Application change: a size smaller, as a phone's header draws it. */
+  readonly small?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface AppBrandProps {
  */
 export function AppBrand(inputProps: AppBrandProps): ReactElement {
   const { t } = useTranslation();
-  const { compact = false } = inputProps;
+  const { compact = false, small = false } = inputProps;
   const { brand } = useShellConfig();
   const { logo, title } = brand;
 
@@ -44,7 +46,7 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
           />
         </span>
       ) : (
-        <span className='h-8 min-w-0 overflow-hidden'>
+        <span className={cn('min-w-0 overflow-hidden', small ? 'h-6' : 'h-8')}>
           <ThemedLogo
             alt={title}
             className='h-full w-auto object-contain'

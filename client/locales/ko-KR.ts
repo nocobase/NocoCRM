@@ -391,6 +391,13 @@ const koKR: AppResource = {
     // wording the plugin's): it says what a new account starts with.
     usersDescription: '계정, 접근 권한, 활성 세션을 관리합니다.',
   },
+  // Application change: the Agents plugin's panel greets with the Chat Agent's name, a model's; the CRM's assistant has
+  // a name of its own (crm.agentPreset.agentName).
+  overrides: {
+    '@nocobase/app-plugin-agents': {
+      chat: { emptyTitle: '영업 전문가가 무엇을 도와드릴까요?' },
+    },
+  },
   crm: crmKoKR,
 };
 

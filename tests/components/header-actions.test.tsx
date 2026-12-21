@@ -24,14 +24,11 @@ beforeEach(() => {
 });
 
 // The header carries no Settings or Inbox entry of the application's. It
-// registers the demo entry and the search, and wraps the Agents plugin's
-// button (client/header-actions.ts).
-it("has the demo entry and the search, and wraps the plugin's assistant button", () => {
+// registers the demo entry alone, the search being beside the sidebar's brand,
+// and wraps the Agents plugin's button (client/header-actions.ts).
+it("has the demo entry, not the search, and wraps the plugin's assistant button", () => {
   expect(headerActions.map(({ name, placement }) => [name, placement])).toEqual(
-    [
-      ['crm-demo-mode', 'beforeAccount'],
-      ['crm-search', 'beforeAccount'],
-    ],
+    [['crm-demo-mode', 'beforeAccount']],
   );
   expect(headerActionOverrides).toEqual([
     { name: 'agent', component: AssistantHeaderButton },
