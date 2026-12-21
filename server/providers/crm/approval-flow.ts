@@ -1,12 +1,15 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import {
   approvalFunctionsToken,
   defineApprovalFunction,
 } from '@nocobase/app-plugin-approvals/server';
+import type { NoticeResolver } from '@nocobase/app-plugin-approvals/server/spi';
 import {
   approvalDefinitionsServiceToken,
   approvalDocumentsToken,
   approvalEngineToken,
+  approvalExtensionsToken,
 } from '@nocobase/app-plugin-approvals/server/tokens';
 import { userScopeServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { QueryAdapter } from '@nocobase/db';
@@ -63,6 +66,33 @@ export interface ApprovalFlow {
 }
 
 const OPEN = ['running', 'returned'];
+
+// Handing over a request nobody submits now (`adopt`) tells its approver in
+// the inbox alone. Someone was told when it was submitted, or it is a demo's,
+// whose import and daily reset must mail no one.
+const handingOver = new AsyncLocalStorage<boolean>();
+
+// Where the plugin sends an approval's message: everywhere the application
+// delivers, a copy not by email, as the plugin's own default, which it does
+// not export; the inbox alone while requests are handed over.
+export const approvalNoticeChannels: NoticeResolver = (
+  _config,
+  event,
+  _overrides,
+  context = event,
+) => {
+  const channels = handingOver.getStore()
+    ? ['in-app']
+    : ['in-app', 'email', 'web-push'].filter(
+        (channel) => context !== 'cc' || channel !== 'email',
+      );
+  return {
+    channels,
+    byChannel: Object.fromEntries(
+      channels.map((channel) => [channel, { enabled: true }]),
+    ),
+  };
+};
 
 // The request a document of the plugin's stands for. The plugin keeps
 // `refKey` to itself unless it is a plain number, and the request's id is
@@ -169,8 +199,10 @@ export function createApprovalFlow(
           .executeTakeFirst();
         const applicant = crmActor(service.authz, { id: record.ownerId });
         try {
-          await service.approvalAsking(id, applicant, () =>
-            flow.submit(applicant, record, toText(deal?.name ?? '')),
+          await handingOver.run(true, () =>
+            service.approvalAsking(id, applicant, () =>
+              flow.submit(applicant, record, toText(deal?.name ?? '')),
+            ),
           );
         } catch (error) {
           // It is decided in the CRM alone, as before (an approver who has
@@ -367,6 +399,10 @@ export function registerApprovalFlow(
       },
     }),
   );
+  // One to an application: Approvals Pro would bring its own, and this one
+  // would have to go around it.
+  container.resolve(approvalExtensionsToken).noticeResolver =
+    approvalNoticeChannels;
   service.approvalFlow = createApprovalFlow(service, container);
   return release;
 }

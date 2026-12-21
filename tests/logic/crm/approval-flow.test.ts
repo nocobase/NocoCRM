@@ -19,7 +19,18 @@ const test = createStandaloneAppTest({
   config: {
     users: { initialAdmin: DEFAULT_ADMIN_CREDENTIALS },
     approvals: { import: { enabled: true } },
-    notification: { channels: { inbox: { type: 'in-app' } } },
+    notification: {
+      channels: {
+        inbox: { type: 'in-app' },
+        // Never reached: nothing listens there.
+        mail: {
+          type: 'smtp',
+          from: 'crm@example.test',
+          host: '127.0.0.1',
+          port: 1,
+        },
+      },
+    },
   },
 });
 
@@ -260,8 +271,23 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
     .set({ status: 'pending', submittedAt: '2026-01-05T01:00:00.000Z' })
     .where('id', '=', old)
     .execute();
+  // Its approver is told in the inbox alone; a submission mails them too.
+  const sent = async (channel: string) =>
+    (
+      await connection.query
+        .selectFrom('notificationDeliveries as d')
+        .innerJoin('notificationDispatches as n', 'n.id', 'd.notificationId')
+        .select('d.id')
+        .where('n.kind', '=', 'approvalFlows.todo')
+        .where('d.channelType', '=', channel)
+        .execute()
+    ).length;
+  await expect.poll(() => sent('email'), { timeout: 10000 }).toBe(4);
+  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(4);
   await crm.approvalFlow?.adopt();
   await crm.approvalFlow?.adopt();
+  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(5);
+  expect(await sent('email')).toBe(4);
   expect(await tasks(chosen.session)).toHaveLength(2);
   expect(
     (await send(chosen.session, `/approvals/${old}/approve`)).body,
