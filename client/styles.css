@@ -979,3 +979,15 @@ label:has(> .sr-only:focus-visible),
       transparent;
   }
 }
+
+/* A plan's card follows the reply that proposed it closely. The Agents plugin
+   keeps a row under a finished reply for its time and actions, transparent
+   until hovered; with the messages' gap after it the card stood 50px below the
+   text. A reply still being written has no such row, and on a touch screen the
+   row is always shown, so both keep the gap. */
+@media not (pointer: coarse) {
+  [data-chat-message='assistant']:has(> [data-chat-hover-row]:last-child)
+    + li[data-chat-item^='plan-'] {
+    margin-top: -14px;
+  }
+}
