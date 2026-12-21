@@ -74,3 +74,35 @@ it('asks for the custom fields in a form only where the reader may write them', 
   expect(await screen.findByLabelText(/Company name|Name/u)).toBeTruthy();
   expect(screen.queryByText('Zone')).toBeNull();
 });
+
+it('puts the long texts after the other custom fields', async () => {
+  const notes: CustomField = {
+    key: 'cf_permnote',
+    label: 'Notes',
+    type: 'textarea',
+  };
+  const metadata = {
+    ...metadataWith(everything),
+    customFields: { companies: [notes, zone], contacts: [] },
+  };
+  const after = (): boolean =>
+    Boolean(
+      screen
+        .getByText('Zone')
+        .compareDocumentPosition(screen.getByText('Notes')) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  const shown = await renderCrm(
+    <CustomFieldRows entity='companies' record={company} editable />,
+    { api, metadata },
+  );
+  await screen.findByText('Notes');
+  expect(after()).toBe(true);
+  shown.unmount();
+  await renderCrm(<RecordForm entity='companies' onClose={vi.fn()} />, {
+    api,
+    metadata,
+  });
+  await screen.findByText('Notes');
+  expect(after()).toBe(true);
+});
