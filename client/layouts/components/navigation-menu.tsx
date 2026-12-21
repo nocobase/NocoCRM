@@ -458,7 +458,7 @@ function EntryBadge({
 }: {
   readonly count: number;
   readonly live: boolean;
-  /** A declared badge's tone: `attention` on the primary color, `danger` in red. */
+  /** A declared badge's tone: `danger` in red, any other neutral. */
   readonly tone: DeclaredTone;
   readonly text: string;
   readonly dot: boolean;
@@ -514,7 +514,10 @@ function SubEntryBadge({
 
 const PULSE = 'animate-pulse motion-reduce:animate-none';
 
-/** The colors of an entry's count: work under way, a declared `attention` or `danger` tone, or a neutral count. */
+/**
+ * The colors of an entry's count: work under way, a declared `danger` tone, or a neutral count. The CRM draws a declared
+ * `attention` neutral too, where the template puts it on the primary color, so the menu's counts all read alike.
+ */
 function badgeTone({
   live,
   tone,
@@ -526,8 +529,6 @@ function badgeTone({
     return 'gap-1 rounded-full bg-primary/10 px-1.5 text-primary dark:bg-primary/20';
   if (tone === 'danger')
     return 'rounded-full bg-destructive/10 px-1.5 text-destructive peer-hover/menu-button:text-destructive peer-data-active/menu-button:text-destructive dark:bg-destructive/20';
-  if (tone === 'attention')
-    return 'rounded-full bg-primary px-1.5 text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-active/menu-button:text-primary-foreground';
   return 'rounded-full bg-foreground/8 px-1.5 dark:bg-foreground/15';
 }
 

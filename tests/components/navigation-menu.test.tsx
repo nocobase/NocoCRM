@@ -296,7 +296,9 @@ describe('entry counts', () => {
         .parentElement?.querySelector('[data-slot="sidebar-menu-badge"]');
     const { unmount } = render(shell(items), { wrapper: I18n });
     expect(badgeOf('mail · 3')).toHaveTextContent('3');
-    expect(badgeOf('mail · 3')).toHaveClass('bg-primary');
+    // The CRM draws a count that waits on the viewer as any other.
+    expect(badgeOf('mail · 3')).toHaveClass('bg-foreground/8');
+    expect(badgeOf('mail · 3')).not.toHaveClass('bg-primary');
     expect(badgeOf('tasks')).toBeNull();
     expect(badgeOf('drafts')).toBeNull();
     expect(badgeOf('alerts · 7')).not.toHaveClass('bg-primary');
