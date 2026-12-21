@@ -260,8 +260,16 @@ export function HistoryChanges({
         </span>
       );
     }
+    // A long name (an administrator's own field) is cut on a narrow column,
+    // leaving room for the arrow and the start of the value: neither may
+    // run under the tag after them. Named whole on hover.
     const label = (
-      <span className='shrink-0 text-muted-foreground'>{labelOf(key)}</span>
+      <span
+        className='max-w-[max(40%,calc(100%-3rem))] shrink-0 truncate text-muted-foreground'
+        title={labelOf(key)}
+      >
+        {labelOf(key)}
+      </span>
     );
     return (
       <span
