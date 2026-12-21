@@ -12,6 +12,8 @@ import {
   CUSTOM_FIELDS_SETTING,
 } from '../../../server/providers/crm/custom-fields.js';
 import { fieldsFor, toText } from '../../../server/providers/crm/schema.js';
+import { ServiceContainer } from '@nocobase/service-provider';
+import { mergeProposal } from '../../../server/providers/crm/lead-merge.js';
 import { convertLead } from '../../../server/providers/crm/conversion.js';
 import {
   DEMO_CUSTOM_FIELD_KEYS,
@@ -306,6 +308,109 @@ it('adds and removes the custom field columns', async () => {
 });
 
 describe("A lead's custom values", () => {
+  it('are compared and carried when two leads are merged', async () => {
+    const note = field({ type: 'textarea' });
+    const tier = field({ type: 'select', options: ['Gold', 'Silver'] });
+    const tags = field({ type: 'multi', options: ['A', 'B'] });
+    const off = field({ archived: true });
+    const before = await service.customFields();
+    await service.saveCustomFields(actor('admin'), {
+      contacts: [...before.contacts.filter((f) => !f.deleted), note],
+      companies: [
+        ...before.companies.filter((f) => !f.deleted),
+        tier,
+        tags,
+        { ...off, archived: undefined },
+      ],
+    });
+    const name = `Twin ${randomUUID().slice(0, 6)}`;
+    const lead = (customFields: Record<string, unknown>) =>
+      service.save(actor('rep'), 'leads', {
+        name,
+        company: `${name} Works`,
+        source: 'website',
+        status: 'working',
+        customFields,
+      });
+    const kept = await lead({
+      [note.key]: 'Asked for a demo',
+      [tags.key]: ['A', 'B'],
+      [off.key]: 'kept',
+    });
+    const other = await lead({
+      [note.key]: 'Wants a quote',
+      [tier.key]: 'Gold',
+      [tags.key]: ['B', 'A'],
+      [off.key]: 'other',
+    });
+    const all = await service.customFields();
+    await service.saveCustomFields(actor('admin'), {
+      ...all,
+      companies: all.companies
+        .filter((f) => !f.deleted)
+        .map((f) => (f.key === off.key ? off : f)),
+    });
+    const container = new ServiceContainer();
+    const proposal = await mergeProposal(
+      service,
+      container,
+      actor('rep'),
+      kept.id,
+      { with: other.id },
+    );
+    // The same choices in another order are no choice to make, nor is a
+    // field turned off.
+    expect(proposal.groups.toSorted()).toEqual([note.key, tier.key].toSorted());
+    expect(proposal.picks).toMatchObject({
+      [note.key]: 'both',
+      [tier.key]: other.id,
+    });
+    const merge = (picks: Record<string, string>): Promise<Response> =>
+      request(`/leads/${kept.id}/merge`, 'rep', 'POST', {
+        from: other.id,
+        picks,
+        followUp: false,
+      });
+    // Only a long text keeps both.
+    expect((await merge({ [tier.key]: 'both' })).status).toBe(400);
+    expect(
+      (await merge({ [note.key]: 'both', [tier.key]: other.id })).status,
+    ).toBe(200);
+    expect(
+      (await service.get(actor('rep'), 'leads', kept.id)).customFields,
+    ).toEqual({
+      [note.key]: 'Asked for a demo\n\n---\n\nWants a quote',
+      [tier.key]: 'Gold',
+      [tags.key]: ['A', 'B'],
+      [off.key]: 'kept',
+    });
+    // A lead not yet saved, from the capture review, brings its own.
+    const input = {
+      name,
+      company: `${name} Works`,
+      customFields: { [tier.key]: 'Silver' },
+    };
+    const unsaved = await mergeProposal(
+      service,
+      container,
+      actor('rep'),
+      kept.id,
+      { input },
+    );
+    expect(unsaved.groups).toEqual([tier.key]);
+    expect(
+      (
+        await request(`/leads/${kept.id}/merge`, 'rep', 'POST', {
+          input,
+          picks: { [tier.key]: 'new' },
+          followUp: false,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (await service.get(actor('rep'), 'leads', kept.id)).customFields,
+    ).toMatchObject({ [tier.key]: 'Silver', [tags.key]: ['A', 'B'] });
+  });
   it("holds the contact's and the company's, carried to each on conversion", async () => {
     const role = field({
       label: `Role ${randomUUID().slice(0, 4)}`,

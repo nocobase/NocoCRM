@@ -86,6 +86,29 @@ export function withCustomValues(record: CrmRecord): CrmRecord {
     : record;
 }
 
+// Whether a form holds nothing for a field.
+export const isEmptyValue = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (Array.isArray(value) && value.length === 0);
+
+// The custom values an embedded form holds beside the CRM's own (`input`,
+// by key), as a new record's `customFields`; nothing where none is filled.
+export function customFieldsInput(
+  input: Record<string, unknown>,
+  fields: readonly CustomField[],
+): { customFields?: Record<string, unknown> } {
+  const filled = fields.filter((f) => !isEmptyValue(input[f.key]));
+  return filled.length
+    ? {
+        customFields: Object.fromEntries(
+          filled.map((f) => [f.key, input[f.key]]),
+        ),
+      }
+    : {};
+}
+
 // A select's or a multi's choices, as written.
 export const customChoices = (
   field: CustomField,

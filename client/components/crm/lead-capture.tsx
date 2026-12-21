@@ -24,6 +24,7 @@ import { Spinner } from '#components/ui/spinner';
 import { ErrorNotice } from './common.js';
 import { MergeDialog } from './lead-merge.js';
 import { Choice, RecordForm } from './form.js';
+import { customFieldsInput, customFieldsOf } from './custom-field-values.js';
 import {
   toText,
   useCrmApi,
@@ -424,10 +425,22 @@ function CaptureReview({
     }
   };
 
+  // What a reviewed lead is created with, or merged into another: the
+  // CRM's fields, and the administrator's own as `customFields`.
+  const custom = customFieldsOf(meta, 'leads');
+  const keys = new Set(fields.map((f) => f.key));
+  const inputOf = (row: ReviewRow): Data => ({
+    ...Object.fromEntries(
+      Object.entries(row.input).filter(
+        ([key, value]) => keys.has(key) && value !== undefined,
+      ),
+    ),
+    ...customFieldsInput(row.input, custom),
+  });
+
   const create = async (): Promise<void> => {
     setBusy(true);
     setWorking('create');
-    const keys = new Set(fields.map((f) => f.key));
     let next = rows;
     for (const row of ready) {
       try {
@@ -435,11 +448,7 @@ function CaptureReview({
         const { data } = await api<{ data: { id: string } }>(
           `leads?via=capture${followUp ? '' : '&followUp=false'}`,
           'POST',
-          Object.fromEntries(
-            Object.entries(row.input).filter(
-              ([key, value]) => keys.has(key) && value !== undefined,
-            ),
-          ),
+          inputOf(row),
         );
         next = next.map((r) =>
           r.key === row.key
@@ -468,7 +477,6 @@ function CaptureReview({
     leadId: string;
     input: Data;
   }>();
-  const keys = new Set(fields.map((f) => f.key));
   const mergeDialog = merging ? (
     <MergeDialog
       leadId={merging.leadId}
@@ -673,12 +681,7 @@ function CaptureReview({
                       setMerging({
                         rowKey: active.key,
                         leadId,
-                        input: Object.fromEntries(
-                          Object.entries(active.input).filter(
-                            ([key, value]) =>
-                              keys.has(key) && value !== undefined,
-                          ),
-                        ),
+                        input: inputOf(active),
                       })
                     }
                     mergeBlocked={busy}

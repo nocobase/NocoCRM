@@ -10,6 +10,11 @@ import { Textarea } from '#components/ui/textarea';
 import { ErrorNotice } from './common.js';
 import { RecordForm } from './form.js';
 import {
+  customFieldsInput,
+  customFieldsOf,
+  isEmptyValue,
+} from './custom-field-values.js';
+import {
   CaptureDialogShell,
   CaptureFilledNotice,
   DuplicateLinks,
@@ -99,13 +104,23 @@ export function CompanyCaptureDialog({
   const [profile, setProfile] = useState<Profile>();
   const [input, setInput] = useState<Data>({});
   const [revision, setRevision] = useState(0);
-  const required = (meta?.definitions.companies.fields ?? [])
-    .filter((f) => f.required && FIELDS.includes(f.key))
+  // The administrator's own fields, which the form below asks for too of
+  // whoever may write them.
+  const writable = meta?.permissions.companies.create;
+  const custom =
+    writable &&
+    (writable.fields === '*' || writable.fields.includes('customFields'))
+      ? customFieldsOf(meta, 'companies')
+      : [];
+  const required = [
+    ...(meta?.definitions.companies.fields ?? []).filter((f) =>
+      FIELDS.includes(f.key),
+    ),
+    ...custom,
+  ]
+    .filter((f) => f.required)
     .map((f) => f.key);
-  const missing = required.filter(
-    (key) =>
-      input[key] === undefined || input[key] === null || input[key] === '',
-  );
+  const missing = required.filter((key) => isEmptyValue(input[key]));
   // A new company's owner is the reader when they sell, as in the form.
   const defaults: Data = {
     status: 'prospect',
@@ -164,11 +179,10 @@ export function CompanyCaptureDialog({
             input[key] !== '',
         ).map((key) => [key, input[key]]),
       );
-      const { data } = await api<{ data: CrmRecord }>(
-        'companies',
-        'POST',
-        payload,
-      );
+      const { data } = await api<{ data: CrmRecord }>('companies', 'POST', {
+        ...payload,
+        ...customFieldsInput(input, custom),
+      });
       await refresh();
       onClose();
       void navigate(`/companies/${toText(data.id)}`);
