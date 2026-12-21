@@ -5,7 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 
 import manifest from '../../../package.json' with { type: 'json' };
-import { appEdition as edition, templatePackage } from '#lib/edition';
+import { appEdition as edition } from '#lib/edition';
 import { useShellConfig, type ProductEdition } from '#lib/shell-config';
 import type { SidebarFooterText } from '../../config/shell.js';
 import { Badge } from '#components/ui/badge';
@@ -28,40 +28,23 @@ const EDITION_BADGE_CLASSES: Readonly<Record<ProductEdition, string>> = {
   ee: 'border-primary/25 bg-primary/10 text-primary',
 };
 
-// create-app records the original package before renaming the generated application.
-const metadata: typeof manifest.nocobase = manifest.nocobase;
-const isTemplatePackage = manifest.name.startsWith('@nocobase/app-template-');
-const shortName = templatePackage?.startsWith('@nocobase/app-template-')
-  ? templatePackage.slice('@nocobase/app-template-'.length)
-  : '';
-const templateName = shortName
-  ? shortName.charAt(0).toUpperCase() + shortName.slice(1)
-  : templatePackage;
-const templateVersion =
-  metadata.defaultTemplateVersion ??
-  (isTemplatePackage ? manifest.version : undefined);
+// Application change: the application's own name and version ("NocoCRM v1.0.0")
+// where the template shows the version of the template it was made from. Built
+// in, since a host may serve the page without the application's package.json.
+const versionLabel = `${manifest.displayName} v${manifest.version}`;
 const editionLabel = edition ? EDITION_BADGE_LABELS[edition] : undefined;
 
 /**
  * The application's sidebar footer, as `client.layout.sidebarFooter` sets it: the brand, product edition badge
- * (`CE` / `Pro` / `EE`) and template version across two compact lines (`default`), a single line with the brand and
- * edition badge (`compact`), the application's own title and subtitle in Professional and Enterprise, or nothing (`false`). Every page, settings
- * included, renders the same footer so moving between areas never shifts the sidebar. In icon mode only the shield
- * remains, and a tooltip carries the full brand, slogan and version.
+ * (`CE` / `Pro` / `EE`) and the application's name and version across two compact lines (`default`), a single line with
+ * the brand and edition badge (`compact`), the application's own title and subtitle in Professional and Enterprise, or
+ * nothing (`false`). Every page, settings included, renders the same footer so moving between areas never shifts the
+ * sidebar. In icon mode only the shield remains, and a tooltip carries the full brand, slogan and version.
  */
 export function AppSidebarFooter(): ReactElement | null {
   const { t } = useTranslation();
   const { sidebarFooter } = useShellConfig();
   if (sidebarFooter === false) return null;
-  const shortVersion = `v${templateVersion ?? manifest.version}`;
-  const versionLabel =
-    templateName && templateVersion
-      ? t('shell.basedOnTemplate', {
-          defaultValue: `Based on the ${templateName} template v${templateVersion}`,
-          name: templateName,
-          version: templateVersion,
-        })
-      : shortVersion;
   if (typeof sidebarFooter === 'object')
     return <CustomFooter text={sidebarFooter} />;
   // The tooltip and the icon's accessible name have no link, so the brand's markup is dropped there.
@@ -108,7 +91,7 @@ export function AppSidebarFooter(): ReactElement | null {
               className='shrink-0 text-muted-foreground tabular-nums'
               title={versionLabel}
             >
-              {shortVersion}
+              {versionLabel}
             </p>
           )}
         </div>
@@ -137,7 +120,7 @@ export function AppSidebarFooter(): ReactElement | null {
           className='mt-0.5 truncate leading-4 text-muted-foreground tabular-nums'
           title={versionLabel}
         >
-          {shortVersion}
+          {versionLabel}
         </p>
       </div>
     </FooterFrame>
