@@ -1371,8 +1371,7 @@ export const crmIdID: CrmWording = {
     staleLeads: 'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana',
     pooledLeads:
       'Prospek terbuka tanpa penanggung jawab, siapa pun bisa mengambil',
-    staleLeadsRecall:
-      'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana; kembali ke kolam setiap hari',
+    staleLeadsRecall: '{{days}}+ hari tanpa kontak; kembali ke kolam',
     staleCompanies: 'Tidak ada kontak selama {{days}}+ hari',
     staleOpportunities:
       'Tidak ada kontak selama {{days}}+ hari, tidak ada rencana',

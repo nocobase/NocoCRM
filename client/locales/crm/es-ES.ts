@@ -1391,8 +1391,7 @@ export const crmEsES: CrmWording = {
     noOpenOpportunity: 'Cualificadas o clientes, sin oportunidad abierta',
     staleLeads: 'Sin contacto desde hace {{days}}+ días, nada planificado',
     pooledLeads: 'Leads abiertos sin responsable, para quien los reclame',
-    staleLeadsRecall:
-      'Sin contacto desde hace {{days}}+ días, nada planificado; vuelven a la bolsa cada día',
+    staleLeadsRecall: '{{days}}+ días sin contacto; vuelven a la bolsa',
     staleCompanies: 'Sin contacto desde hace {{days}}+ días',
     staleOpportunities:
       'Sin contacto desde hace {{days}}+ días, nada planificado',

@@ -1350,8 +1350,7 @@ export const crmKoKR: CrmWording = {
     noOpenOpportunity: '검증됨 또는 고객이지만 진행 중인 영업 기회 없음',
     staleLeads: '{{days}}일 이상 연락 없음, 예정된 일 없음',
     pooledLeads: '담당자가 없는 리드, 누구나 가져갈 수 있음',
-    staleLeadsRecall:
-      '{{days}}일 이상 연락 없음, 예정된 일 없음, 매일 풀로 회수',
+    staleLeadsRecall: '{{days}}일 이상 연락·일정 없음, 풀로 회수',
     staleCompanies: '{{days}}일 이상 연락 없음',
     staleOpportunities: '{{days}}일 이상 연락 없음, 예정된 일 없음',
     newLeads: '이번 달 생성된 리드',

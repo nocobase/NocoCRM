@@ -1392,8 +1392,7 @@ export const crmFrFR: CrmWording = {
     noOpenOpportunity: 'Qualifiées ou clientes, sans opportunité en cours',
     staleLeads: 'Aucun contact depuis {{days}} jours ou plus, rien de prévu',
     pooledLeads: 'Prospects ouverts sans responsable, à prendre',
-    staleLeadsRecall:
-      'Aucun contact depuis {{days}} jours ou plus, rien de prévu ; retour au vivier chaque jour',
+    staleLeadsRecall: 'Sans contact depuis {{days}}+ jours ; retour au vivier',
     staleCompanies: 'Aucun contact depuis {{days}} jours ou plus',
     staleOpportunities:
       'Aucun contact depuis {{days}} jours ou plus, rien de prévu',

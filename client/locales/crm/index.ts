@@ -2163,8 +2163,8 @@ const wording = {
       '没有负责人，谁都可以领取',
     ],
     staleLeadsRecall: [
-      'No contact for {{days}}+ days, nothing planned; back to the pool daily',
-      '{{days}} 天没联系，也没安排下一步，每天收回公海',
+      'No contact for {{days}}+ days; back to the pool',
+      '{{days}} 天没联系、没安排，每天收回公海',
     ],
     staleCompanies: ['No contact for {{days}}+ days', '{{days}} 天没联系'],
     staleOpportunities: [

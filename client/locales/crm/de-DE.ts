@@ -1397,8 +1397,7 @@ export const crmDeDE: CrmWording = {
     noOpenOpportunity: 'Qualifiziert oder Kunde, keine offene Verkaufschance',
     staleLeads: 'Seit {{days}}+ Tagen kein Kontakt, nichts geplant',
     pooledLeads: 'Offene Leads ohne Verantwortlichen, für alle zum Übernehmen',
-    staleLeadsRecall:
-      'Seit {{days}}+ Tagen kein Kontakt, nichts geplant; täglich zurück in den Pool',
+    staleLeadsRecall: '{{days}}+ Tage ohne Kontakt; zurück in den Pool',
     staleCompanies: 'Seit {{days}}+ Tagen kein Kontakt',
     staleOpportunities: 'Seit {{days}}+ Tagen kein Kontakt, nichts geplant',
     newLeads: 'In diesem Monat erstellte Leads',

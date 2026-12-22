@@ -1374,8 +1374,7 @@ export const crmPtBR: CrmWording = {
     noOpenOpportunity: 'Qualificadas ou clientes, sem oportunidade em aberto',
     staleLeads: 'Sem contato há {{days}}+ dias, nada planejado',
     pooledLeads: 'Leads abertos sem responsável, para quem quiser assumir',
-    staleLeadsRecall:
-      'Sem contato há {{days}}+ dias, nada planejado; voltam ao pool diariamente',
+    staleLeadsRecall: 'Sem contato há {{days}}+ dias; voltam ao pool',
     staleCompanies: 'Sem contato há {{days}}+ dias',
     staleOpportunities: 'Sem contato há {{days}}+ dias, nada planejado',
     newLeads: 'Leads criados este mês',

@@ -1365,8 +1365,7 @@ export const crmJaJP: CrmWording = {
     noOpenOpportunity: '見込みありまたは顧客で、進行中の商談なし',
     staleLeads: '{{days}} 日以上接触がなく、予定もなし',
     pooledLeads: '担当者がいないリード。誰でも引き受けられます',
-    staleLeadsRecall:
-      '{{days}} 日以上接触がなく、予定もなし。毎日プールに戻ります',
+    staleLeadsRecall: '{{days}} 日以上接触・予定なし。プールに戻ります',
     staleCompanies: '{{days}} 日以上接触なし',
     staleOpportunities: '{{days}} 日以上接触がなく、予定もなし',
     newLeads: '今月作成されたリード',

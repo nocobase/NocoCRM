@@ -1367,8 +1367,7 @@ export const crmViVN: CrmWording = {
       'Đủ điều kiện hoặc là khách hàng, không có cơ hội đang mở',
     staleLeads: 'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch',
     pooledLeads: 'Chưa có người phụ trách, ai cũng có thể nhận',
-    staleLeadsRecall:
-      'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch; trả về kho chung hằng ngày',
+    staleLeadsRecall: '{{days}}+ ngày không liên lạc; trả về kho chung',
     staleCompanies: 'Không liên lạc từ {{days}} ngày trở lên',
     staleOpportunities:
       'Không liên lạc từ {{days}} ngày trở lên, chưa có kế hoạch',

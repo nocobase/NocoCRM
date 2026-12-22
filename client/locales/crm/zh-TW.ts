@@ -1301,7 +1301,7 @@ export const crmZhTW: CrmWording = {
     noOpenOpportunity: '有意向或已成交，但沒有進行中的商機',
     staleLeads: '{{days}} 天沒聯絡，也沒安排下一步',
     pooledLeads: '沒有負責人，誰都可以領取',
-    staleLeadsRecall: '{{days}} 天沒聯絡，也沒安排下一步，每天收回公海',
+    staleLeadsRecall: '{{days}} 天沒聯絡、沒安排，每天收回公海',
     staleCompanies: '{{days}} 天沒聯絡',
     staleOpportunities: '{{days}} 天沒聯絡，也沒安排下一步',
     newLeads: '本月建立的線索',
