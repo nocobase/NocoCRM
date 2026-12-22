@@ -1,10 +1,16 @@
 import {
   defineSystemSettingsRoutes,
   pageAccess,
+  SYSTEM_SETTINGS_CATEGORIES,
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
-import { PackageOpen, SlidersHorizontal, TextCursorInput } from 'lucide-react';
+import {
+  PackageOpen,
+  ScrollText,
+  SlidersHorizontal,
+  TextCursorInput,
+} from 'lucide-react';
 
 /**
  * The CRM's settings pages, declared with `defineSystemSettingsRoutes()` (template 2.0.0-beta.7), so each is mounted
@@ -62,8 +68,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     children: [
       {
         // The defaults, at the address and route name of General, which
-        // held the time limits too until 2026-12-22; /settings/crm until
-        // 2026-12-03, which leads here (below).
+        // held the time limits too until 2026-12-22.
         name: 'crm-settings',
         path: '/general',
         auth: 'required',
@@ -103,13 +108,22 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     componentLoader: () => import('./custom-fields.js'),
   },
   {
-    // The defaults' former address, kept for bookmarks, with no menu entry.
-    parent: 'settingsBusiness',
-    name: 'crm-settings-moved',
-    path: '/crm',
+    // The business guidance every agent works by, among the Agents plugin's
+    // pages of what the agents share (models, skills); a page under Agents
+    // until 2026-12-22, its former addresses gone with it.
+    parent: SYSTEM_SETTINGS_CATEGORIES.ai,
+    name: 'crm-settings-guidance',
+    path: '/guidance',
     auth: 'required',
     authz: pageAccess('settings.crm'),
-    componentLoader: () => import('./general-moved.js'),
+    navigation: {
+      title: 'crm.navigation.guidance',
+      description: 'crm.guidanceHint',
+      icon: ScrollText,
+      // After Skills (400), before MCP (450).
+      order: 420,
+    },
+    componentLoader: () => import('../crm-guidance.js'),
   },
   // Last: a trial's, rarely opened once the CRM is in use.
   ...demoEnvironmentRoutes,

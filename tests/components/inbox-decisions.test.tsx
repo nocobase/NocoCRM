@@ -34,8 +34,6 @@ vi.mock('../../client/components/crm/approval-review.js', () => ({
 const { default: InboxPage } = await import('../../client/pages/inbox.js');
 const { default: DecisionsPage } =
   await import('../../client/pages/crm-decisions.js');
-const { default: LegacyRedirect } =
-  await import('../../client/pages/crm-legacy-redirect.js');
 
 function Where(): ReactElement {
   const location = useLocation();
@@ -141,7 +139,6 @@ async function renderAt(path: string): Promise<void> {
           </>
         }
       />
-      <Route path='/crm/decisions' element={<LegacyRedirect />} />
     </Routes>,
     {
       plugins: [notificationInApp({ inboxRoute: false, headerButton: false })],
@@ -261,12 +258,6 @@ describe("The AI suggestions' page", () => {
     expect(
       await screen.findByRole('heading', { name: '周晓' }),
     ).toBeInTheDocument();
-  });
-
-  it('opens from its address from before, a handled one too', async () => {
-    await renderAt('/crm/decisions?entry=e2');
-    expect(await screen.findByText('panel e2')).toBeInTheDocument();
-    expect(screen.getByTestId('where').textContent).toBe('/decisions?entry=e2');
   });
 });
 

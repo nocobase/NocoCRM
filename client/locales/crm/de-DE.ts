@@ -835,7 +835,6 @@ export const crmDeDE: CrmWording = {
       decided: 'Sie haben noch keinen Antrag entschieden.',
     },
   },
-  team: 'Team',
   search: 'Datensätze suchen…',
   filterList: 'Diese Liste filtern',
   filterIn: '{{list}} filtern…',
@@ -1069,7 +1068,6 @@ export const crmDeDE: CrmWording = {
   leadConversionRate: 'Lead-Konvertierungsrate',
   teamSection: 'Team',
   scopeMine: 'Meine',
-  scopeTeam: 'Team',
   newLeads: 'Neue Leads in diesem Monat',
   convertedLeads: 'In diesem Monat konvertiert',
   pooledLeads: 'Lead-Pool',
@@ -1339,7 +1337,7 @@ export const crmDeDE: CrmWording = {
   timeLimits: 'Zeitvorgaben',
   guidance: 'Geschäftsleitfaden',
   guidanceHint:
-    'Die Arbeitsgrundlage der KI in jeder Unterhaltung und bei jedem Nachfassen, jeder Prüfung und jeder Vorbereitung: wer Sie sind, Ihre Editionen und Preise, wann nachgefasst und wann eine Genehmigung eingeholt wird. Markdown.',
+    'Firmeninfos, Preise und Regeln, nach denen die Agents arbeiten.',
   guidanceShipped:
     'Der Standardleitfaden: Er folgt den Tagen aus den Zeitvorgaben und der KI-Arbeitssprache.',
   guidanceCustom:

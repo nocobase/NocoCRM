@@ -143,32 +143,41 @@ describe('the settings page', () => {
 
   it('shows the shipped business guidance, saves one written over it, and restores the default', async () => {
     const user = userEvent.setup();
-    await renderCrm(<GuidancePage />, { ...options, route: '/guidance' });
-    const box = await screen.findByRole('textbox', { name: text('guidance') });
-    // Under the Agents page, an arrow ahead of its heading leads back there.
-    expect(
-      screen.getByRole('button', { name: /back/iu }).getAttribute('href'),
-    ).toBe('/agents');
-    // The shipped guidance, in the AI language (English by default).
-    expect((box as HTMLTextAreaElement).value).toContain('Company: (fill in)');
-    expect(screen.getByText(text('guidanceShipped'))).toBeTruthy();
-    const restore = screen.getByRole('button', {
-      name: text('guidanceRestore'),
+    await renderCrm(<GuidancePage />, {
+      ...options,
+      route: '/settings/guidance',
     });
-    expect(restore).toHaveProperty('disabled', true);
+    // The shipped guidance, laid out, in the AI language (English by default).
+    expect(await screen.findByText(/Company: \(fill in\)/u)).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText(text('guidanceShipped'))).toBeTruthy();
+    const button = (name: string) => screen.getByRole('button', { name });
+    expect(button(text('guidanceRestore'))).toHaveProperty('disabled', true);
+    // Its source while edited; cancelled, nothing changes.
+    await user.click(button(text('edit')));
+    let box = screen.getByRole('textbox', { name: text('guidance') });
+    expect((box as HTMLTextAreaElement).value).toContain('Company: (fill in)');
+    await user.clear(box);
+    await user.click(button(text('cancel')));
+    expect(await screen.findByText(/Company: \(fill in\)/u)).toBeTruthy();
+    await user.click(button(text('edit')));
+    box = screen.getByRole('textbox', { name: text('guidance') });
     await user.clear(box);
     await user.type(box, '# Our rules{Enter}- Quote list prices only');
-    expect(screen.getByText(text('guidanceCustom'))).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: text('save') }));
+    await user.click(button(text('save')));
     await waitFor(() =>
       expect(saves().at(-1)).toMatchObject({
         businessGuidance: '# Our rules\n- Quote list prices only',
       }),
     );
+    expect(
+      await screen.findByRole('heading', { name: 'Our rules' }),
+    ).toBeTruthy();
+    expect(screen.getByText(text('guidanceCustom'))).toBeTruthy();
     // Back to the shipped one, after a confirmation: cancelled, nothing
     // changes; confirmed, it is saved as empty at once.
     const calls = saves().length;
-    await user.click(restore);
+    await user.click(button(text('guidanceRestore')));
     let dialog = screen.getByRole('dialog', {
       name: text('guidanceRestoreTitle'),
     });
@@ -176,9 +185,9 @@ describe('the settings page', () => {
       within(dialog).getByRole('button', { name: text('cancel') }),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect((box as HTMLTextAreaElement).value).toContain('# Our rules');
+    expect(screen.getByRole('heading', { name: 'Our rules' })).toBeTruthy();
     expect(saves()).toHaveLength(calls);
-    await user.click(restore);
+    await user.click(button(text('guidanceRestore')));
     dialog = screen.getByRole('dialog', { name: text('guidanceRestoreTitle') });
     await user.click(
       within(dialog).getByRole('button', { name: text('guidanceRestore') }),
@@ -186,7 +195,7 @@ describe('the settings page', () => {
     await waitFor(() =>
       expect(saves().at(-1)).toMatchObject({ businessGuidance: '' }),
     );
-    expect((box as HTMLTextAreaElement).value).toContain('Company: (fill in)');
+    expect(await screen.findByText(/Company: \(fill in\)/u)).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

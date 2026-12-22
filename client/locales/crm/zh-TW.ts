@@ -786,7 +786,6 @@ export const crmZhTW: CrmWording = {
       decided: '你還沒有審批過申請。',
     },
   },
-  team: '團隊',
   search: '搜尋記錄…',
   filterList: '篩選清單',
   filterIn: '在{{list}}中篩選…',
@@ -1007,7 +1006,6 @@ export const crmZhTW: CrmWording = {
   leadConversionRate: '線索轉換率',
   teamSection: '團隊',
   scopeMine: '我的',
-  scopeTeam: '團隊',
   newLeads: '本月新增線索',
   convertedLeads: '本月轉換',
   pooledLeads: '公海線索',
@@ -1247,8 +1245,7 @@ export const crmZhTW: CrmWording = {
   business: '預設值',
   timeLimits: '時限設定',
   guidance: '業務指引',
-  guidanceHint:
-    'AI 在每段對話和每次跟進、審批輔助、任務準備時遵循的業務指引：公司定位、版本和價格、跟進節奏、何時需要審批。支援 Markdown。',
+  guidanceHint: 'Agent 工作時遵循的公司資訊、報價和跟進規則。',
   guidanceShipped:
     '目前是預設指引：跟進天數取自時限設定，語言跟隨 AI 工作語言。',
   guidanceCustom:

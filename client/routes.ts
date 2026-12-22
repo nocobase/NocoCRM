@@ -2,7 +2,6 @@ import {
   defineAppRoutes,
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
-import type { AppClientRoutePageDefinition } from '@nocobase/app-client/plugins';
 import {
   Bot,
   Building2,
@@ -43,20 +42,6 @@ const page = (name: string) =>
     resource: { type: 'page', id: name },
     action: 'access',
   }) as const;
-
-// The /crm addresses' segments below /crm, each a level of its own.
-const LEGACY_DEPTH = 5;
-function legacySegments(level: number): AppClientRoutePageDefinition[] {
-  if (level > LEGACY_DEPTH) return [];
-  return [
-    {
-      name: `crm-legacy-redirect-${String(level)}`,
-      path: `:segment${String(level)}`,
-      componentLoader: () => import('./pages/crm-legacy-redirect.js'),
-      children: legacySegments(level + 1),
-    },
-  ];
-}
 
 const appRoutes: AppClientRouteContribution = defineAppRoutes([
   {
@@ -209,29 +194,13 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     ],
   },
   // AI (the Agent team until 2026-12-02), after Integrations: the person's
-  // conversations and the agents (Agents, the business guidance among them
-  // since 2026-12-02). The
-  // Agents plugin's own pages are System settings › AI.
-  // The conversations are that plugin's /chat; the CRM's old address leads
-  // there.
+  // conversations and the agents. The Agents plugin's own pages and the
+  // business guidance are System settings › AI.
+  // The conversations are that plugin's /chat.
   {
     name: 'crm-agent-group',
     navigation: { title: 'crm.navigation.agentsGroup' },
     children: [
-      {
-        name: 'crm-agent-chat',
-        path: '/agent-chat',
-        auth: 'required',
-        authz: 'skip',
-        componentLoader: () => import('./pages/crm-agent-chat.js'),
-      },
-      {
-        name: 'crm-agent-chat-conversation',
-        path: '/agent-chat/:conversationId',
-        auth: 'required',
-        authz: 'skip',
-        componentLoader: () => import('./pages/crm-agent-chat.js'),
-      },
       // Agents: the work agents on one page, a tab each, their switches and
       // their runs, /agents/<agent> naming the tab (the page draws it, as a
       // record page draws its own; pages/crm-record-tab.tsx renders
@@ -258,18 +227,6 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
           },
         ],
       },
-      // The business guidance the AI works from (pages/crm-guidance.tsx),
-      // which the settings page once kept as a tab, then this menu entry
-      // until 2026-12-02; the Agents page draws it now, at
-      // /agents/guidance, and its card leads there. Its former address
-      // leads there too, and that page checks who may open it.
-      {
-        name: 'crm-guidance',
-        path: '/guidance',
-        auth: 'required',
-        authz: 'skip',
-        componentLoader: () => import('./pages/crm-guidance-moved.js'),
-      },
     ],
   },
   // A record's page, one route a kind (a single /:entity/:id would take
@@ -291,18 +248,6 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
       },
     ],
   })),
-  // The pages' addresses from when they sat under /crm, and older names
-  // (accounts, Auto follow-up), lead to theirs now: /crm and a segment a
-  // level below it, as deep as the deepest page (/crm/whatsapp/connection/
-  // numbers/<id>), the routes taking no wildcard.
-  {
-    name: 'crm-legacy-redirect',
-    path: '/crm',
-    auth: 'required',
-    authz: 'skip',
-    componentLoader: () => import('./pages/crm-legacy-redirect.js'),
-    children: legacySegments(1),
-  },
   {
     auth: 'guest',
     authz: 'skip',

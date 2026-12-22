@@ -819,7 +819,6 @@ export const crmRuRU: CrmWording = {
       decided: 'Вы ещё не принимали решений по запросам.',
     },
   },
-  team: 'Команда',
   search: 'Искать записи…',
   filterList: 'Фильтровать этот список',
   filterIn: 'Фильтр: {{list}}…',
@@ -1053,7 +1052,6 @@ export const crmRuRU: CrmWording = {
   leadConversionRate: 'Конверсия лидов',
   teamSection: 'Команда',
   scopeMine: 'Мои',
-  scopeTeam: 'Команда',
   newLeads: 'Новые лиды в этом месяце',
   convertedLeads: 'Конвертированы в этом месяце',
   pooledLeads: 'Общий пул лидов',
@@ -1312,8 +1310,7 @@ export const crmRuRU: CrmWording = {
   business: 'Значения по умолчанию',
   timeLimits: 'Сроки',
   guidance: 'Бизнес-инструкции',
-  guidanceHint:
-    'На что опирается ИИ в каждом диалоге, сопровождении, проверке и подготовке: кто вы, ваши редакции и цены, когда выполнять сопровождение и когда запрашивать согласование. Markdown.',
+  guidanceHint: 'Сведения о компании, цены и правила, которым следуют Agents.',
   guidanceShipped:
     'Инструкции по умолчанию: они следуют дням из раздела «Сроки» и рабочему языку ИИ.',
   guidanceCustom:

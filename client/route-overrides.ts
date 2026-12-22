@@ -52,7 +52,7 @@ const routeComponentOverrides: readonly AppClientRouteComponentOverrideDefinitio
       routeId: '@nocobase/app-plugin-approvals:approvals',
       componentLoader: () => import('./pages/approval-center.js'),
     },
-    // An approval's address from before /approvals became the plugin's center leads to the CRM's request.
+    // A document's page, with the way to the CRM's request above it.
     {
       routeId: '@nocobase/app-plugin-approvals:approvals-document',
       componentLoader: () => import('./pages/approval-document.js'),

@@ -357,7 +357,7 @@ it('draws every agent as a card at /agents, each opening its page', async () => 
   // manages the settings, then the banner's way to the model services, none
   // being set up here, then the agents' cards: the assistant's too.
   expect(hrefs()).toEqual([
-    '/agents/guidance',
+    '/settings/guidance',
     '/settings/models',
     '/agents/assistant',
     '/agents/leads',
@@ -424,11 +424,6 @@ it("shows the form capture's page as its setup alone", async () => {
   expect(calls('GET', 'aiAgents/capture')).toEqual([]);
 });
 
-it("opens the company work's tab from its former address", async () => {
-  await renderAt('/agents/signals');
-  expect(await screen.findByText('Settings')).toBeTruthy();
-});
-
 it('shows one banner over the cards while no model is set up, the cards as their switches say', async () => {
   assistantMeta = { assistant: false, chat: false, assistantSwitch: true };
   await renderAt('/agents');
@@ -490,11 +485,10 @@ it('switches the assistant from its card, which names no model and starts no con
 });
 
 it('keeps the business guidance to whoever manages the settings', async () => {
-  // A reader who manages no settings sees no button for it, and its address
-  // leads them to the cards.
+  // A reader who manages no settings sees no button for it.
   settingsAccess = false;
   await renderAt('/agents');
   expect(await screen.findByText('Form capture')).toBeTruthy();
-  expect(hrefs()).not.toContain('/agents/guidance');
+  expect(hrefs()).not.toContain('/settings/guidance');
   expect(screen.queryByText('Business guidance')).toBeNull();
 });

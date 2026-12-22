@@ -820,7 +820,6 @@ export const crmIdID: CrmWording = {
       decided: 'Anda belum memutuskan permintaan apa pun.',
     },
   },
-  team: 'Tim',
   search: 'Cari data…',
   filterList: 'Filter daftar ini',
   filterIn: 'Filter {{list}}…',
@@ -1053,7 +1052,6 @@ export const crmIdID: CrmWording = {
   leadConversionRate: 'Tingkat konversi prospek',
   teamSection: 'Tim',
   scopeMine: 'Milik saya',
-  scopeTeam: 'Tim',
   newLeads: 'Prospek baru bulan ini',
   convertedLeads: 'Dikonversi bulan ini',
   pooledLeads: 'Kolam prospek',
@@ -1313,8 +1311,7 @@ export const crmIdID: CrmWording = {
   business: 'Nilai default',
   timeLimits: 'Batas waktu',
   guidance: 'Panduan bisnis',
-  guidanceHint:
-    'Dasar kerja AI di setiap percakapan dan setiap tindak lanjut, tinjauan, dan persiapan: siapa Anda, edisi dan harga Anda, kapan menindaklanjuti, dan kapan meminta persetujuan. Markdown.',
+  guidanceHint: 'Info perusahaan, harga, dan aturan yang diikuti Agent.',
   guidanceShipped:
     'Panduan default: mengikuti jumlah hari di batas waktu dan bahasa kerja AI.',
   guidanceCustom:

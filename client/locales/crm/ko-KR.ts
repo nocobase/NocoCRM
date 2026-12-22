@@ -805,7 +805,6 @@ export const crmKoKR: CrmWording = {
       decided: '아직 처리한 요청이 없습니다.',
     },
   },
-  team: '팀',
   search: '레코드 검색…',
   filterList: '이 목록 필터링',
   filterIn: '{{list}} 필터링…',
@@ -1035,7 +1034,6 @@ export const crmKoKR: CrmWording = {
   leadConversionRate: '리드 전환율',
   teamSection: '팀',
   scopeMine: '내 항목',
-  scopeTeam: '팀',
   newLeads: '이번 달 새 리드',
   convertedLeads: '이번 달 전환',
   pooledLeads: '리드 풀',
@@ -1295,8 +1293,7 @@ export const crmKoKR: CrmWording = {
   business: '기본값',
   timeLimits: '기한 설정',
   guidance: '비즈니스 가이드',
-  guidanceHint:
-    '모든 대화와 모든 후속 조치, 검토, 준비에서 AI가 참고하는 내용입니다. 회사 소개, 에디션과 가격, 후속 조치 시점과 승인 요청 시점 등을 작성하세요. Markdown 형식입니다.',
+  guidanceHint: 'Agent가 따르는 회사 정보, 가격, 후속 조치 규칙입니다.',
   guidanceShipped:
     '기본 가이드입니다. 기한 설정의 일수와 AI 작업 언어를 따릅니다.',
   guidanceCustom:

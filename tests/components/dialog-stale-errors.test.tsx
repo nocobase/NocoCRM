@@ -14,10 +14,12 @@ const { default: GuidancePage } =
 const { StageField } = await import('../../client/components/crm/reasons.js');
 
 // Every save is refused with a reason the CRM has no wording for; the
-// settings read are the shipped ones.
+// settings read are the shipped ones, but for a guidance of our own.
 const api = vi.fn((call: ApiCall): unknown => {
   if (call.method === 'GET' && call.path === 'systemSettings')
-    return { data: defaultSettings };
+    return {
+      data: { ...defaultSettings, businessGuidance: 'Our own guidance' },
+    };
   if (call.method !== 'GET')
     return Response.json(
       { error: { reason: 'SOMETHING_NEW', domain: 'crm' } },
@@ -46,11 +48,15 @@ beforeEach(() => {
 it('opens the restore confirmation without the failed save before it', async () => {
   const user = userEvent.setup();
   await renderCrm(<GuidancePage />, options);
-  const box = await screen.findByRole('textbox', { name: 'Business guidance' });
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  const box = screen.getByRole('textbox', { name: 'Business guidance' });
   await user.clear(box);
-  await user.type(box, 'Our own guidance');
+  await user.type(box, 'Our newer guidance');
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText(SERVER_ERROR)).toBeTruthy();
+  // Refused, what was typed stays.
+  expect((box as HTMLTextAreaElement).value).toBe('Our newer guidance');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
   await user.click(screen.getByRole('button', { name: 'Restore the default' }));
   const dialog = await screen.findByRole('dialog');
@@ -62,7 +68,7 @@ it('opens the restore confirmation without the failed save before it', async () 
   );
   expect(await within(dialog).findByText(SERVER_ERROR)).toBeTruthy();
   expect(screen.getAllByText(SERVER_ERROR)).toHaveLength(1);
-  expect((box as HTMLTextAreaElement).value).toBe('Our own guidance');
+  expect(screen.getByText('Our own guidance')).toBeTruthy();
 });
 
 it('opens the reason dialog without an earlier stage change failure', async () => {

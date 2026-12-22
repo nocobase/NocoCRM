@@ -39,6 +39,7 @@ describe('System settings', () => {
         'crm:crm-settings',
         'crm:crm-settings-time-limits',
         'crm:settings-custom-fields',
+        'crm:crm-settings-guidance',
       ]
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
@@ -46,6 +47,7 @@ describe('System settings', () => {
       ['crm-settings', '/settings/general', manage],
       ['crm-settings-time-limits', '/settings/time-limits', manage],
       ['settings-custom-fields', '/settings/custom-fields', manage],
+      ['crm-settings-guidance', '/settings/guidance', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');
@@ -117,7 +119,7 @@ describe('System settings', () => {
 });
 
 describe("the plugins' inbox, assistant and mailbox", () => {
-  it("offers the plugins' pages, the CRM's old address of a conversation leading to theirs", async () => {
+  it("offers the plugins' pages", async () => {
     const runtime = await resolveAppRuntime(appRuntime);
     const routes = flatten(runtime.routes);
     expect(
@@ -126,17 +128,8 @@ describe("the plugins' inbox, assistant and mailbox", () => {
         '@nocobase/app-plugin-mail:mail',
         '@nocobase/app-plugin-agents:agentConversations',
         '@nocobase/app-plugin-agents:agentChat',
-        'crm:crm-agent-chat',
-        'crm:crm-agent-chat-conversation',
       ].map((id) => byId(routes, id).path),
-    ).toEqual([
-      '/inbox',
-      '/mail',
-      '/chat',
-      '/chat/:conversationId',
-      '/agent-chat',
-      '/agent-chat/:conversationId',
-    ]);
+    ).toEqual(['/inbox', '/mail', '/chat', '/chat/:conversationId']);
     expect(runtime.headerActions.map(({ name }) => name)).toEqual(
       expect.arrayContaining(['crm-demo-mode', 'agent']),
     );

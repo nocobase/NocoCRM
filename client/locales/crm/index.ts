@@ -1274,7 +1274,6 @@ const wording = {
       decided: ['You have not decided a request yet.', '你还没有审批过申请。'],
     },
   },
-  team: ['Team', '团队'],
   search: ['Search records…', '搜索记录…'],
   // A list page's own filtering, apart from the global search.
   filterList: ['Filter this list', '筛选列表'],
@@ -1629,7 +1628,6 @@ const wording = {
   leadConversionRate: ['Lead conversion rate', '线索转化率'],
   teamSection: ['Team', '团队'],
   scopeMine: ['Mine', '我的'],
-  scopeTeam: ['Team', '团队'],
   newLeads: ['New leads this month', '本月新增线索'],
   convertedLeads: ['Converted this month', '本月转化'],
   pooledLeads: ['Lead pool', '公海线索'],
@@ -2069,8 +2067,8 @@ const wording = {
   // The business guidance page (crm-guidance.tsx).
   guidance: ['Business guidance', '业务指导'],
   guidanceHint: [
-    'What the AI works from in every conversation and every follow-up, review and preparation: who you are, your editions and prices, when to follow up and when to ask for approval. Markdown.',
-    'AI 在每段对话和每次跟进、审批辅助、任务准备时遵循的业务指导：公司定位、版本和价格、跟进节奏、何时需要审批。支持 Markdown。',
+    'Your company, prices and the rules the agents follow.',
+    'Agent 工作时遵循的公司信息、报价和跟进规则。',
   ],
   guidanceShipped: [
     'The default guidance: it follows the days under Time limits and the AI working language.',

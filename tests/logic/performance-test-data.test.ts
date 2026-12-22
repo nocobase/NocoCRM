@@ -150,7 +150,7 @@ test(
       status: 'pending',
     });
     const chat =
-      routeBindings['crm:crm-agent-chat-conversation'].conversationId;
+      routeBindings['@nocobase/app-plugin-agents:agentChat'].conversationId;
     for (const [path, id] of [
       ['users', params.userId],
       ['agents/skills', params.skillId],

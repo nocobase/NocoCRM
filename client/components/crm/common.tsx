@@ -71,7 +71,7 @@ export function CrmFrame({
   // narrower column than the lists and boards take.
   narrow?: boolean;
   // The parent page an inner page leads back to, by an arrow ahead of its
-  // heading (an agent's page and the business guidance lead to Agents).
+  // heading (an agent's page leads to Agents).
   back?: string;
   children: ReactNode;
 }): ReactElement {

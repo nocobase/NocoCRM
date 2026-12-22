@@ -822,7 +822,6 @@ export const crmPtBR: CrmWording = {
       decided: 'Você ainda não decidiu nenhuma solicitação.',
     },
   },
-  team: 'Equipe',
   search: 'Pesquisar registros…',
   filterList: 'Filtrar esta lista',
   filterIn: 'Filtrar {{list}}…',
@@ -1055,7 +1054,6 @@ export const crmPtBR: CrmWording = {
   leadConversionRate: 'Taxa de conversão de leads',
   teamSection: 'Equipe',
   scopeMine: 'Meus',
-  scopeTeam: 'Equipe',
   newLeads: 'Novos leads este mês',
   convertedLeads: 'Convertidos este mês',
   pooledLeads: 'Pool de leads',
@@ -1316,8 +1314,7 @@ export const crmPtBR: CrmWording = {
   business: 'Valores padrão',
   timeLimits: 'Prazos',
   guidance: 'Orientações de negócio',
-  guidanceHint:
-    'A base do trabalho da IA em cada conversa e em cada acompanhamento, revisão e preparação: quem vocês são, suas edições e preços, quando acompanhar e quando pedir aprovação. Markdown.',
+  guidanceHint: 'Sua empresa, seus preços e as regras que os Agents seguem.',
   guidanceShipped:
     'As orientações padrão: seguem os dias dos prazos e o idioma de trabalho da IA.',
   guidanceCustom:

@@ -816,7 +816,6 @@ export const crmJaJP: CrmWording = {
       decided: 'まだ判断した申請はありません。',
     },
   },
-  team: 'チーム',
   search: 'レコードを検索…',
   filterList: 'このリストを絞り込む',
   filterIn: '{{list}}を絞り込み…',
@@ -1046,7 +1045,6 @@ export const crmJaJP: CrmWording = {
   leadConversionRate: 'リードのコンバート率',
   teamSection: 'チーム',
   scopeMine: '自分',
-  scopeTeam: 'チーム',
   newLeads: '今月の新規リード',
   convertedLeads: '今月のコンバート',
   pooledLeads: 'リードプール',
@@ -1310,8 +1308,7 @@ export const crmJaJP: CrmWording = {
   business: '既定値',
   timeLimits: '期限設定',
   guidance: '業務ガイダンス',
-  guidanceHint:
-    'すべての会話と、すべてのフォローアップ、レビュー、準備で AI が基にする内容です：自社について、エディションと価格、フォローアップのタイミング、承認を求めるタイミングなど。Markdown 対応。',
+  guidanceHint: 'Agent が従う自社情報、価格、フォローアップのルールです。',
   guidanceShipped:
     '既定のガイダンスです。期限設定の日数と AI 作業言語に従います。',
   guidanceCustom:

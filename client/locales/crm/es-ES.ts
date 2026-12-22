@@ -832,7 +832,6 @@ export const crmEsES: CrmWording = {
       decided: 'Aún no has decidido ninguna solicitud.',
     },
   },
-  team: 'Equipo',
   search: 'Buscar registros…',
   filterList: 'Filtrar esta lista',
   filterIn: 'Filtrar {{list}}…',
@@ -1068,7 +1067,6 @@ export const crmEsES: CrmWording = {
   leadConversionRate: 'Tasa de conversión de leads',
   teamSection: 'Equipo',
   scopeMine: 'Míos',
-  scopeTeam: 'Equipo',
   newLeads: 'Leads nuevos este mes',
   convertedLeads: 'Convertidos este mes',
   pooledLeads: 'Bolsa de leads',
@@ -1333,8 +1331,7 @@ export const crmEsES: CrmWording = {
   business: 'Valores predeterminados',
   timeLimits: 'Plazos',
   guidance: 'Directrices comerciales',
-  guidanceHint:
-    'En qué se basa la IA en cada conversación y en cada seguimiento, revisión y preparación: quiénes sois, vuestras ediciones y precios, cuándo hacer seguimiento y cuándo pedir aprobación. Markdown.',
+  guidanceHint: 'Tu empresa, tus precios y las reglas que siguen los Agents.',
   guidanceShipped:
     'Las directrices predeterminadas: siguen los días de los plazos y el idioma de trabajo de la IA.',
   guidanceCustom:

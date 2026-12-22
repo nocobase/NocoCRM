@@ -11,7 +11,7 @@ import {
 import { toText } from './api.js';
 
 // The way back to the page above, ahead of an inner page's heading (an
-// agent's page, the business guidance under Agents), drawn as a record
+// agent's page under Agents), drawn as a record
 // page's is (DetailBack in pages/crm-detail.tsx): an arrow, its name in a
 // tooltip. It leads to the parent page itself, not back in the history,
 // since an inner page's filters and tabs change the address.

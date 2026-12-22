@@ -986,11 +986,9 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                 {text(
                   entity === 'approvals'
                     ? `approvalTabs.${value}`
-                    : value === 'all'
-                      ? 'team'
-                      : value === 'pool'
-                        ? 'pool.tab'
-                        : value,
+                    : value === 'pool'
+                      ? 'pool.tab'
+                      : value,
                 )}
                 {value === 'waiting' && approvalTabs.waiting > 0 && (
                   <span className='text-xs text-muted-foreground tabular-nums'>

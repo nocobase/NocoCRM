@@ -190,7 +190,7 @@ export default function ReportsPage(): ReactElement {
               variant={scope === value ? 'secondary' : 'ghost'}
               onClick={() => setScope(value)}
             >
-              {text(value === 'mine' ? 'scopeMine' : 'scopeTeam')}
+              {text(value === 'mine' ? 'scopeMine' : 'all')}
             </Button>
           ))}
         </div>

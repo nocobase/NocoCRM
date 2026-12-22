@@ -132,7 +132,7 @@ function SettingsForm({
     <div className='grid gap-4 sm:grid-cols-2'>
       {keys.map((key) => (
         <label key={key} className='grid gap-2 text-sm'>
-          {text(`fields.${toText(key)}`)}
+          <span className='font-medium'>{text(`fields.${toText(key)}`)}</span>
           {key === 'timeZone' ? (
             // IANA zones the browser knows, with the saved one kept even when
             // it is not among them; a typed zone name is easy to get wrong
@@ -217,7 +217,9 @@ function SettingsForm({
               // field as its neighbours are, its name above and the switch
               // where a select would be, its rule beside it.
               <div className='grid content-start gap-2 text-sm'>
-                {text('pool.recallSetting')}
+                <span className='font-medium'>
+                  {text('pool.recallSetting')}
+                </span>
                 <div className='flex min-h-9 items-center gap-3'>
                   <Switch
                     checked={settings.leadPoolRecall === true}

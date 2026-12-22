@@ -2,8 +2,7 @@ import type { Entity } from './api.js';
 
 // A record's page is /<entity>/<id>, its tab /<entity>/<id>/<tab>, one route
 // a kind (client/routes.ts). They sat under /crm until 2026-10-19: mounted
-// at /crm on Studio, a lead was /crm/crm/leads/<id>. The old addresses lead
-// to these (pages/crm-legacy-redirect.tsx).
+// at /crm on Studio, a lead was /crm/crm/leads/<id>.
 export const RECORD_ENTITIES: readonly Entity[] = [
   'leads',
   'opportunities',
@@ -59,16 +58,4 @@ export function recordOf(
   const entity = entityAt(segment);
   if (!entity || !id) return undefined;
   return tab ? { entity, id, tab } : { entity, id };
-}
-
-// Where an address from before leads now (pages/crm-legacy-redirect.tsx):
-// /crm/<page> to /<page>, older names too, accounts having become
-// companies; Auto follow-up (/crm/agents) is Agents at /agents. An
-// approval's page is at /approval-records; their list, /approvals, is the
-// center's.
-export function currentAddress(pathname: string): string {
-  const rest = pathname.replace(/^\/crm(?=\/|$)/u, '') || '/';
-  return rest
-    .replace(/^\/accounts(?=\/|$)/u, '/companies')
-    .replace(/^\/approvals(?=\/.)/u, '/approval-records');
 }

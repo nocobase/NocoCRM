@@ -830,7 +830,6 @@ export const crmFrFR: CrmWording = {
       decided: "Vous n'avez encore décidé aucune demande.",
     },
   },
-  team: 'Équipe',
   search: 'Rechercher des fiches…',
   filterList: 'Filtrer cette liste',
   filterIn: 'Filtrer {{list}}…',
@@ -1064,7 +1063,6 @@ export const crmFrFR: CrmWording = {
   leadConversionRate: 'Taux de conversion des prospects',
   teamSection: 'Équipe',
   scopeMine: 'Les miens',
-  scopeTeam: 'Équipe',
   newLeads: 'Nouveaux prospects ce mois-ci',
   convertedLeads: 'Convertis ce mois-ci',
   pooledLeads: 'Vivier de prospects',
@@ -1334,7 +1332,7 @@ export const crmFrFR: CrmWording = {
   timeLimits: 'Délais',
   guidance: 'Directives commerciales',
   guidanceHint:
-    "Ce sur quoi l'IA s'appuie dans chaque conversation et chaque suivi, analyse et préparation : qui vous êtes, vos éditions et vos prix, quand assurer le suivi et quand demander une approbation. Markdown.",
+    'Votre entreprise, vos prix et les règles que suivent les Agents.',
   guidanceShipped:
     "Les directives par défaut : elles suivent les jours des délais et la langue de travail de l'IA.",
   guidanceCustom:

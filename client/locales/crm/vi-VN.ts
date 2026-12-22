@@ -811,7 +811,6 @@ export const crmViVN: CrmWording = {
       decided: 'Bạn chưa xử lý yêu cầu nào.',
     },
   },
-  team: 'Nhóm',
   search: 'Tìm bản ghi…',
   filterList: 'Lọc danh sách này',
   filterIn: 'Lọc {{list}}…',
@@ -1044,7 +1043,6 @@ export const crmViVN: CrmWording = {
   leadConversionRate: 'Tỷ lệ chuyển đổi khách hàng tiềm năng',
   teamSection: 'Nhóm',
   scopeMine: 'Của tôi',
-  scopeTeam: 'Nhóm',
   newLeads: 'Khách hàng tiềm năng mới tháng này',
   convertedLeads: 'Đã chuyển đổi tháng này',
   pooledLeads: 'Kho khách hàng chung',
@@ -1308,8 +1306,7 @@ export const crmViVN: CrmWording = {
   business: 'Giá trị mặc định',
   timeLimits: 'Thời hạn',
   guidance: 'Hướng dẫn nghiệp vụ',
-  guidanceHint:
-    'Những gì AI dựa vào trong mọi hội thoại và mỗi lần theo dõi, đánh giá và chuẩn bị: bạn là ai, các phiên bản và giá của bạn, khi nào cần theo dõi và khi nào cần xin phê duyệt. Hỗ trợ Markdown.',
+  guidanceHint: 'Thông tin công ty, giá và quy tắc mà Agent tuân theo.',
   guidanceShipped:
     'Hướng dẫn mặc định: theo số ngày trong phần thời hạn và ngôn ngữ làm việc của AI.',
   guidanceCustom:
