@@ -5,6 +5,7 @@ import {
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
+import { WhatsAppLogo } from '#components/crm/whatsapp/logo';
 import {
   PackageOpen,
   ScrollText,
@@ -124,6 +125,38 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
       order: 420,
     },
     componentLoader: () => import('../crm-guidance.js'),
+  },
+  {
+    // The company's WhatsApp numbers: their connection, webhook and status,
+    // beside the Mail plugin's administration as the two channels sit
+    // together in the menu; at /whatsapp/connection, from the WhatsApp
+    // page's header, until 2026-12-23, its former address gone with it.
+    parent: SYSTEM_SETTINGS_CATEGORIES.messages,
+    name: 'crm-whatsapp-connection',
+    path: '/whatsapp',
+    auth: 'required',
+    authz: pageAccess('crm-whatsapp-connection'),
+    navigation: {
+      title: 'crm.navigation.whatsapp',
+      description: 'crm.whatsappSettings.description',
+      icon: WhatsAppLogo,
+      // Right after the Mail plugin's page (200).
+      order: 210,
+    },
+    componentLoader: () => import('../crm-whatsapp/connection.js'),
+    // A number added or changed in a dialog over the page.
+    children: [
+      {
+        name: 'crm-whatsapp-number-new',
+        path: 'numbers/new',
+        componentLoader: () => import('../crm-whatsapp/number.js'),
+      },
+      {
+        name: 'crm-whatsapp-number',
+        path: 'numbers/:numberId',
+        componentLoader: () => import('../crm-whatsapp/number.js'),
+      },
+    ],
   },
   // Last: a trial's, rarely opened once the CRM is in use.
   ...demoEnvironmentRoutes,

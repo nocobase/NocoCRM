@@ -1663,6 +1663,8 @@ export const crmZhTW: CrmWording = {
   whatsappSettings: {
     title: 'WhatsApp 連線',
     description: '透過 Meta Cloud API 連接公司的 WhatsApp 號碼。',
+    setup: '接入設定',
+    actions: '號碼操作',
     app: 'Meta 應用程式',
     appBody:
       '所有號碼都透過這個應用程式接入；它的金鑰用來驗證每一次推送，只儲存在伺服器上。',

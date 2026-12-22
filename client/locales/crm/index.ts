@@ -2747,6 +2747,8 @@ const wording = {
       "Connect the company's WhatsApp numbers through Meta's Cloud API.",
       '通过 Meta Cloud API 连接公司的 WhatsApp 号码。',
     ],
+    setup: ['Setup', '接入配置'],
+    actions: ['Number actions', '号码操作'],
     app: ['Meta app', 'Meta 应用'],
     appBody: [
       'The app every number is connected through; its secret checks each delivery and stays on the server.',

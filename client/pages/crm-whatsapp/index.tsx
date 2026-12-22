@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { MessageCircle, Plug } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { Link, Outlet, useParams, useSearchParams } from 'react-router';
 import { PageContainer } from '#components/page-container';
@@ -88,7 +88,6 @@ export default function WhatsAppPage(): ReactElement {
   const numberId = numbers.some((n) => n.id === params.get('number'))
     ? (params.get('number') ?? undefined)
     : undefined;
-  const { data: meta } = useMetadata();
   const drawer = useRecordDrawerState();
   // Loaded on the first open and kept mounted after, so closing animates.
   const [drawerLoaded, setDrawerLoaded] = useState(false);
@@ -105,29 +104,9 @@ export default function WhatsAppPage(): ReactElement {
         <div className={conversationId ? 'hidden md:block' : undefined}>
           <PageHeader
             title={toText(text('whatsapp.title'))}
-            // The number's connection, for whoever manages the CRM's settings,
-            // as the mailbox leads to its accounts.
             // Which number's inbox the page shows, left of it: the page's
             // context, switched rather than filtered.
-            actions={
-              <>
-                <NumberSwitch numbers={numbers} value={numberId} />
-                {meta?.settingsAccess ? (
-                  <Button
-                    variant='outline'
-                    nativeButton={false}
-                    render={<Link to='/whatsapp/connection' />}
-                    aria-label={toText(text('whatsapp.manageConnection'))}
-                    title={toText(text('whatsapp.manageConnection'))}
-                  >
-                    <Plug data-icon='inline-start' />
-                    <span className='hidden sm:inline'>
-                      {text('whatsapp.manageConnection')}
-                    </span>
-                  </Button>
-                ) : null}
-              </>
-            }
+            actions={<NumberSwitch numbers={numbers} value={numberId} />}
           />
         </div>
         {/* Both panes scroll on their own: the card takes the height left
@@ -499,7 +478,7 @@ function EmptyView({ view }: { view: ConversationView }): ReactElement {
             <Button
               variant='outline'
               nativeButton={false}
-              render={<Link to='/whatsapp/connection' />}
+              render={<Link to='/settings/whatsapp' />}
             >
               {text('whatsapp.manageConnection')}
             </Button>

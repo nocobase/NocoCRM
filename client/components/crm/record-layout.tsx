@@ -24,6 +24,7 @@ import { useCrmText, sentence, type Entity } from './api.js';
 import { CrmFrame } from './common.js';
 import { useColleaguesMail } from './colleagues-mail.js';
 import { useMailSetup, useRecordMessages } from './mail.js';
+import { useRecordWhatsApp, type WhatsAppEntity } from './whatsapp/api.js';
 import type { MailTarget } from '../../../server/providers/crm/mail-target.js';
 import { recordPath } from './record-route.js';
 
@@ -473,4 +474,19 @@ export function MailCount({
   // tabs say; while it is being looked up, no number yet.
   if (data) return <TabCount value={data.length + colleagues} />;
   return fetchStatus === 'idle' ? <TabCount value={colleagues} /> : null;
+}
+
+// The WhatsApp tab's count: the messages of all the record's people, from the
+// query the tab first lists them with; no number while it is looked up.
+export function WhatsAppCount({
+  entity,
+  id,
+}: {
+  entity: WhatsAppEntity;
+  id: string;
+}): ReactElement | null {
+  const { data } = useRecordWhatsApp(entity, id);
+  return data ? (
+    <TabCount value={data.people.reduce((sum, p) => sum + p.messageCount, 0)} />
+  ) : null;
 }

@@ -30,6 +30,11 @@ const manage = {
   action: 'access',
 };
 
+const connection = {
+  resource: { type: 'page', id: 'crm-whatsapp-connection' },
+  action: 'access',
+};
+
 describe('System settings', () => {
   it("keeps the address, the route name and the grant of each of the CRM's settings pages, in its own category first", async () => {
     const runtime = await resolveAppRuntime(appRuntime);
@@ -40,6 +45,9 @@ describe('System settings', () => {
         'crm:crm-settings-time-limits',
         'crm:settings-custom-fields',
         'crm:crm-settings-guidance',
+        'crm:crm-whatsapp-connection',
+        'crm:crm-whatsapp-number-new',
+        'crm:crm-whatsapp-number',
       ]
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
@@ -48,6 +56,12 @@ describe('System settings', () => {
       ['crm-settings-time-limits', '/settings/time-limits', manage],
       ['settings-custom-fields', '/settings/custom-fields', manage],
       ['crm-settings-guidance', '/settings/guidance', manage],
+      // Its own grant, held by whoever manages the CRM's settings.
+      ...[
+        ['crm-whatsapp-connection', '/settings/whatsapp'],
+        ['crm-whatsapp-number-new', '/settings/whatsapp/numbers/new'],
+        ['crm-whatsapp-number', '/settings/whatsapp/numbers/:numberId'],
+      ].map(([name, path]) => [name, path, connection]),
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');

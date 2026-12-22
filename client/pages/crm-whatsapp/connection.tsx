@@ -13,16 +13,15 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Link, Outlet } from 'react-router';
-import { BackButton } from '#components/back-button';
+import { Link, Outlet, useNavigate, useSearchParams } from 'react-router';
 import { PageContainer } from '#components/page-container';
 import { PageHeader } from '#components/page-header';
+import { RowActions } from '#components/row-actions';
 import { Alert, AlertDescription } from '#components/ui/alert';
 import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -30,6 +29,15 @@ import {
 } from '#components/ui/card';
 import { Skeleton } from '#components/ui/skeleton';
 import { Spinner } from '#components/ui/spinner';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/ui/tabs';
 import {
   Tooltip,
   TooltipContent,
@@ -46,13 +54,14 @@ import { ConfirmDialog } from '../../components/crm/confirm-dialog.js';
 import { useBusinessZone } from '../../components/crm/whatsapp/api.js';
 import { LoadFailure, TextField } from '../settings/common/shared.js';
 
-// The WhatsApp connection (/whatsapp/connection, from the WhatsApp page's
-// "Manage connection", as the mail accounts are reached from the mailbox):
+// System settings › WhatsApp (/settings/whatsapp, beside Mail administration):
 // the Meta app every number is connected through (its secret, sealed on the
 // server and never shown again), the company's numbers on it, each with its
 // own token and mode, added and changed in a dialog at its own address
 // (number.tsx), what to enter in the Meta app's webhook settings, and how the
-// deliveries are processed. The status changes on its own, so the page has a
+// deliveries are processed. Laid out as the other settings pages are: the
+// full width, the numbers a table on the first tab, the setup's cards on the
+// second (?tab=setup). The status changes on its own, so the page has a
 // Refresh (R4); the app secret is saved by its card's Save (T4).
 
 const FORM_ID = 'crm-whatsapp-app';
@@ -127,74 +136,71 @@ export default function WhatsAppSettingsPage(): ReactElement {
       queryKey: [...scopeKey, 'whatsapp/numbers'],
     });
   };
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'setup' ? 'setup' : 'numbers';
   const failure = (
-    <CardContent>
-      <LoadFailure
-        error={connection.error}
-        what={toText(text('whatsappSettings.whatConnection'))}
-        onRetry={() => void connection.refetch()}
-      />
-    </CardContent>
+    <LoadFailure
+      error={connection.error}
+      what={toText(text('whatsappSettings.whatConnection'))}
+      onRetry={() => void connection.refetch()}
+    />
   );
   return (
     <PageContainer>
-      <BackButton to='/whatsapp' />
       <PageHeader
-        title={toText(text('whatsappSettings.title'))}
+        title={toText(text('navigation.whatsapp'))}
         description={toText(text('whatsappSettings.description'))}
         actions={
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant='outline'
-                  size='icon'
-                  aria-label={toText(text('refresh'))}
-                  disabled={refreshing}
-                  onClick={refresh}
-                />
-              }
-            >
-              <RefreshCwIcon className={refreshing ? 'animate-spin' : ''} />
-            </TooltipTrigger>
-            <TooltipContent>{text('refresh')}</TooltipContent>
-          </Tooltip>
-        }
-      />
-      <div className='flex max-w-4xl flex-col gap-6'>
-        {connection.data && !connection.data.secretsReady ? (
-          <Alert variant='destructive'>
-            <AlertDescription>{text('errors.secretsMissing')}</AlertDescription>
-          </Alert>
-        ) : null}
-        <SettingsCard
-          title={toText(text('whatsappSettings.app'))}
-          description={toText(text('whatsappSettings.appBody'))}
-        >
-          {connection.data ? (
-            <AppForm connection={connection.data} onSaved={saved} />
-          ) : connection.error ? (
-            failure
-          ) : (
-            <FieldsSkeleton rows={1} />
-          )}
-        </SettingsCard>
-        <SettingsCard
-          title={toText(text('whatsappSettings.numbers'))}
-          description={toText(text('whatsappSettings.numbersBody'))}
-          action={
-            connection.data ? (
-              <Button
-                variant='outline'
-                nativeButton={false}
-                render={<Link to='numbers/new' />}
-              >
+          <>
+            {tab === 'numbers' && connection.data ? (
+              <Button nativeButton={false} render={<Link to='numbers/new' />}>
                 <PlusIcon data-icon='inline-start' />
                 {text('whatsappSettings.addNumber')}
               </Button>
-            ) : null
-          }
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant='outline'
+                    size='icon'
+                    aria-label={toText(text('refresh'))}
+                    disabled={refreshing}
+                    onClick={refresh}
+                  />
+                }
+              >
+                <RefreshCwIcon className={refreshing ? 'animate-spin' : ''} />
+              </TooltipTrigger>
+              <TooltipContent>{text('refresh')}</TooltipContent>
+            </Tooltip>
+          </>
+        }
+      />
+      {connection.data && !connection.data.secretsReady ? (
+        <Alert variant='destructive'>
+          <AlertDescription>{text('errors.secretsMissing')}</AlertDescription>
+        </Alert>
+      ) : null}
+      <Tabs
+        className='gap-6'
+        value={tab}
+        onValueChange={(next) =>
+          setParams(next === 'setup' ? { tab: 'setup' } : {})
+        }
+      >
+        <TabsList
+          variant='line'
+          aria-label={toText(text('navigation.whatsapp'))}
         >
+          <TabsTrigger value='numbers'>
+            {text('whatsappSettings.numbers')}
+          </TabsTrigger>
+          <TabsTrigger value='setup'>
+            {text('whatsappSettings.setup')}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value='numbers' className='space-y-4'>
           {connection.data ? (
             <Numbers connection={connection.data} onChanged={saved} />
           ) : connection.error ? (
@@ -202,48 +208,64 @@ export default function WhatsAppSettingsPage(): ReactElement {
           ) : (
             <FieldsSkeleton rows={2} />
           )}
-        </SettingsCard>
-        <SettingsCard
-          title={toText(text('whatsappSettings.webhook'))}
-          description={toText(text('whatsappSettings.webhookBody'))}
-        >
-          {connection.data ? (
-            <Webhook connection={connection.data} />
-          ) : connection.error ? (
-            failure
-          ) : (
-            <FieldsSkeleton rows={2} />
-          )}
-        </SettingsCard>
-        <SettingsCard
-          title={toText(text('whatsappSettings.status'))}
-          description={toText(text('whatsappSettings.statusBody'))}
-        >
-          {health.error && !health.data ? (
-            <CardContent>
-              <LoadFailure
-                error={health.error}
-                what={toText(text('whatsappSettings.whatStatus'))}
-                onRetry={() => void health.refetch()}
+        </TabsContent>
+        <TabsContent value='setup' className='space-y-6'>
+          <SettingsCard
+            title={toText(text('whatsappSettings.app'))}
+            description={toText(text('whatsappSettings.appBody'))}
+          >
+            {connection.data ? (
+              <AppForm connection={connection.data} onSaved={saved} />
+            ) : (
+              <CardContent>
+                {connection.error ? failure : <FieldsSkeleton rows={1} />}
+              </CardContent>
+            )}
+          </SettingsCard>
+          <SettingsCard
+            title={toText(text('whatsappSettings.webhook'))}
+            description={toText(text('whatsappSettings.webhookBody'))}
+          >
+            {connection.data ? (
+              <Webhook connection={connection.data} />
+            ) : (
+              <CardContent>
+                {connection.error ? failure : <FieldsSkeleton rows={2} />}
+              </CardContent>
+            )}
+          </SettingsCard>
+          <SettingsCard
+            title={toText(text('whatsappSettings.status'))}
+            description={toText(text('whatsappSettings.statusBody'))}
+          >
+            {health.data ? (
+              <Status
+                health={health.data}
+                lastDelivery={
+                  connection.data?.numbers
+                    .map((n) => n.lastWebhookAt)
+                    .filter((at): at is string => Boolean(at))
+                    .sort()
+                    .at(-1) ?? null
+                }
+                refresh={refresh}
               />
-            </CardContent>
-          ) : health.data ? (
-            <Status
-              health={health.data}
-              lastDelivery={
-                connection.data?.numbers
-                  .map((n) => n.lastWebhookAt)
-                  .filter((at): at is string => Boolean(at))
-                  .sort()
-                  .at(-1) ?? null
-              }
-              refresh={refresh}
-            />
-          ) : (
-            <FieldsSkeleton rows={3} />
-          )}
-        </SettingsCard>
-      </div>
+            ) : (
+              <CardContent>
+                {health.error ? (
+                  <LoadFailure
+                    error={health.error}
+                    what={toText(text('whatsappSettings.whatStatus'))}
+                    onRetry={() => void health.refetch()}
+                  />
+                ) : (
+                  <FieldsSkeleton rows={3} />
+                )}
+              </CardContent>
+            )}
+          </SettingsCard>
+        </TabsContent>
+      </Tabs>
       {connection.data ? (
         <Outlet
           context={
@@ -258,12 +280,10 @@ export default function WhatsAppSettingsPage(): ReactElement {
 function SettingsCard({
   title,
   description,
-  action,
   children,
 }: {
   title: string;
   description: string;
-  action?: ReactNode;
   children: ReactNode;
 }): ReactElement {
   return (
@@ -271,7 +291,6 @@ function SettingsCard({
       <CardHeader>
         <CardTitle className='text-base font-medium'>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
-        {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       {children}
     </Card>
@@ -281,20 +300,18 @@ function SettingsCard({
 function FieldsSkeleton({ rows }: { rows: number }): ReactElement {
   const { text } = useCrmText();
   return (
-    <CardContent>
-      <div
-        role='status'
-        aria-label={toText(text('loading'))}
-        className='flex flex-col gap-4'
-      >
-        {Array.from({ length: rows }, (_, index) => (
-          <div key={index} className='flex flex-col gap-2'>
-            <Skeleton className='h-4 w-32' />
-            <Skeleton className='h-9 w-full' />
-          </div>
-        ))}
-      </div>
-    </CardContent>
+    <div
+      role='status'
+      aria-label={toText(text('loading'))}
+      className='flex flex-col gap-4'
+    >
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className='flex flex-col gap-2'>
+          <Skeleton className='h-4 w-32' />
+          <Skeleton className='h-9 w-full' />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -384,26 +401,28 @@ function AppForm({
               <AlertDescription>{rootError}</AlertDescription>
             </Alert>
           ) : null}
-          <TextField
-            formId={FORM_ID}
-            name='appSecret'
-            type='password'
-            autoComplete='new-password'
-            label={toText(text('whatsappSettings.appSecret'))}
-            required={!connection.hasAppSecret}
-            hint={
-              connection.hasAppSecret
-                ? toText(text('whatsappSettings.secretSet'))
-                : undefined
-            }
-            maxLength={256}
-            value={appSecret}
-            onChange={(value) => {
-              setAppSecret(value);
-              if (error && value.trim()) setError(undefined);
-            }}
-            error={error}
-          />
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <TextField
+              formId={FORM_ID}
+              name='appSecret'
+              type='password'
+              autoComplete='new-password'
+              label={toText(text('whatsappSettings.appSecret'))}
+              required={!connection.hasAppSecret}
+              hint={
+                connection.hasAppSecret
+                  ? toText(text('whatsappSettings.secretSet'))
+                  : undefined
+              }
+              maxLength={256}
+              value={appSecret}
+              onChange={(value) => {
+                setAppSecret(value);
+                if (error && value.trim()) setError(undefined);
+              }}
+              error={error}
+            />
+          </div>
           <div className='flex justify-end'>
             <Button type='submit' disabled={saving}>
               {saving ? <Spinner data-icon='inline-start' /> : null}
@@ -425,8 +444,11 @@ const LIMITS = [
   'TIER_UNLIMITED',
 ];
 
-// The company's numbers, each with its standing, Check, Edit and Remove;
-// one holding conversations stays, to keep its customers' history.
+// The company's numbers, a row each with its standing, and Check, Edit and
+// Remove in its menu; one holding conversations stays, to keep its customers'
+// history. The demo dataset's follow, with nothing to change: they behave as
+// coexistence numbers do (the team's replies from the phone among their
+// messages, a reply alone ending the wait), so they show as such.
 function Numbers({
   connection,
   onChanged,
@@ -438,6 +460,7 @@ function Numbers({
   const zone = useBusinessZone();
   const api = useCrmApi();
   const toaster = useToaster();
+  const navigate = useNavigate();
   const [checking, setChecking] = useState<string>();
   const [removing, setRemoving] = useState<WhatsAppNumber>();
   const [busy, setBusy] = useState(false);
@@ -457,6 +480,7 @@ function Numbers({
           timeStyle: 'short',
         }).format(new Date(at))
       : toText(text('whatsappSettings.never'));
+  const rows = [...connection.numbers, ...(connection.demoNumbers ?? [])];
   const label = (number: WhatsAppNumber) =>
     number.displayPhone ?? number.phoneNumberId;
   const check = (number: WhatsAppNumber) => {
@@ -535,112 +559,116 @@ function Numbers({
       .finally(() => setBusy(false));
   };
   return (
-    <CardContent className='flex flex-col gap-3'>
-      {connection.numbers.length ? null : (
-        <p className='text-sm text-muted-foreground'>
+    <>
+      {rows.length ? (
+        <div className='overflow-hidden rounded-lg border'>
+          <Table>
+            <TableHeader>
+              <TableRow className='hover:bg-transparent'>
+                <TableHead>{text('whatsappSettings.numbers')}</TableHead>
+                <TableHead>{text('whatsappSettings.mode')}</TableHead>
+                <TableHead className='hidden md:table-cell'>
+                  {text('whatsappSettings.quality')}
+                </TableHead>
+                <TableHead className='hidden lg:table-cell'>
+                  {text('whatsappSettings.limit')}
+                </TableHead>
+                <TableHead className='hidden md:table-cell'>
+                  {text('whatsappSettings.lastDelivery')}
+                </TableHead>
+                <TableHead className='hidden sm:table-cell'>
+                  {text('whatsappSettings.conversations')}
+                </TableHead>
+                <TableHead className='w-12'>
+                  <span className='sr-only'>
+                    {text('whatsappSettings.actions')}
+                  </span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((number) => (
+                <TableRow key={number.id}>
+                  <TableCell>
+                    <div className='flex flex-col gap-1'>
+                      <span className='font-medium'>{label(number)}</span>
+                      {number.displayName ? (
+                        <span className='text-xs text-muted-foreground'>
+                          {number.displayName}
+                        </span>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className='flex flex-wrap gap-2'>
+                      <StatusBadge tone='muted'>
+                        {text(
+                          `whatsappSettings.modes.${number.mode === 'api' ? 'api' : 'coexistence'}`,
+                        )}
+                      </StatusBadge>
+                      {number.mode === 'demo' ? (
+                        <StatusBadge tone='info'>
+                          {text('whatsappSettings.demo')}
+                        </StatusBadge>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell className='hidden md:table-cell'>
+                    {known(number.qualityRating, QUALITIES, 'qualities')}
+                  </TableCell>
+                  <TableCell className='hidden lg:table-cell'>
+                    {known(number.messagingLimit, LIMITS, 'limits')}
+                  </TableCell>
+                  <TableCell className='hidden md:table-cell'>
+                    {number.mode === 'demo' ? '—' : time(number.lastWebhookAt)}
+                  </TableCell>
+                  <TableCell className='hidden sm:table-cell'>
+                    {number.conversations.toLocaleString(language)}
+                  </TableCell>
+                  <TableCell>
+                    {number.mode === 'demo' ? null : (
+                      <RowActions
+                        label={toText(text('whatsappSettings.actions'))}
+                        actions={[
+                          {
+                            key: 'check',
+                            label: text('whatsappSettings.check'),
+                            disabled: checking === number.id,
+                            onClick: () => check(number),
+                          },
+                          {
+                            key: 'edit',
+                            label: text('edit'),
+                            onClick: () =>
+                              void navigate(
+                                `numbers/${encodeURIComponent(number.id)}`,
+                              ),
+                          },
+                          {
+                            key: 'remove',
+                            label: text('remove'),
+                            destructive: true,
+                            onClick: () => setRemoving(number),
+                          },
+                        ]}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <p className='rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground'>
           {text('whatsappSettings.notConnected')}
         </p>
       )}
-      <ul className='flex flex-col gap-3 empty:hidden'>
-        {connection.numbers.map((number) => (
-          // ui-component-exception: a number's card with its own checks and actions
-          <li
-            key={number.id}
-            className='flex flex-col gap-3 rounded-lg border border-border p-4'
-          >
-            <div className='flex flex-wrap items-start justify-between gap-2'>
-              <div className='flex min-w-0 flex-col gap-1'>
-                <div className='flex flex-wrap items-center gap-2'>
-                  <span className='font-medium'>{label(number)}</span>
-                  <StatusBadge tone='muted'>
-                    {text(`whatsappSettings.modes.${number.mode}`)}
-                  </StatusBadge>
-                </div>
-                {number.displayName ? (
-                  <span className='text-sm text-muted-foreground'>
-                    {number.displayName}
-                  </span>
-                ) : null}
-              </div>
-              <div className='flex flex-wrap gap-2'>
-                <Button
-                  variant='outline'
-                  disabled={checking === number.id}
-                  onClick={() => check(number)}
-                >
-                  {checking === number.id ? (
-                    <Spinner data-icon='inline-start' />
-                  ) : null}
-                  {text('whatsappSettings.check')}
-                </Button>
-                <Button
-                  variant='outline'
-                  nativeButton={false}
-                  render={
-                    <Link to={`numbers/${encodeURIComponent(number.id)}`} />
-                  }
-                >
-                  {text('edit')}
-                </Button>
-                <Button variant='outline' onClick={() => setRemoving(number)}>
-                  {text('remove')}
-                </Button>
-              </div>
-            </div>
-            <dl className='flex flex-col gap-2'>
-              <Row label={toText(text('whatsappSettings.quality'))}>
-                {known(number.qualityRating, QUALITIES, 'qualities')}
-              </Row>
-              <Row label={toText(text('whatsappSettings.limit'))}>
-                {known(number.messagingLimit, LIMITS, 'limits')}
-              </Row>
-              <Row label={toText(text('whatsappSettings.lastDelivery'))}>
-                {time(number.lastWebhookAt)}
-              </Row>
-              <Row label={toText(text('whatsappSettings.conversations'))}>
-                {number.conversations.toLocaleString(language)}
-              </Row>
-            </dl>
-          </li>
-        ))}
-        {/* The demo dataset's: what they hold, nothing to change. They
-            behave as coexistence numbers do (the team's replies from the
-            phone among their messages, a reply alone ending the wait), so
-            they show as such. */}
-        {(connection.demoNumbers ?? []).map((number) => (
-          // ui-component-exception: a demo number's card, as the numbers above
-          <li
-            key={number.id}
-            className='flex flex-col gap-2 rounded-lg border border-dashed border-border p-4'
-          >
-            <div className='flex flex-wrap items-center gap-2'>
-              <span className='font-medium'>{label(number)}</span>
-              <StatusBadge tone='muted'>
-                {text('whatsappSettings.modes.coexistence')}
-              </StatusBadge>
-              <StatusBadge tone='info'>
-                {text('whatsappSettings.demo')}
-              </StatusBadge>
-            </div>
-            <span className='text-sm text-muted-foreground'>
-              {[
-                number.displayName,
-                toText(
-                  text('whatsappSettings.conversationCount', {
-                    count: number.conversations,
-                    value: number.conversations.toLocaleString(language),
-                  }),
-                ),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            <p className='text-sm text-muted-foreground'>
-              {text('whatsappSettings.demoHint')}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {connection.demoNumbers?.length ? (
+        <p className='text-sm text-muted-foreground'>
+          {text('whatsappSettings.demoHint')}
+        </p>
+      ) : null}
       {removing ? (
         <ConfirmDialog
           title={toText(
@@ -660,7 +688,7 @@ function Numbers({
           onConfirm={() => remove(removing)}
         />
       ) : null}
-    </CardContent>
+    </>
   );
 }
 

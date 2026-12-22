@@ -34,7 +34,8 @@ const demoNumbers = ['+1 555 010 0199', '+44 7700 900123'];
 // customer nobody linked, by their number when WhatsApp gives one.
 type Customer =
   | { contact: [number, number] }
-  | { lead: number }
+  // Its own number when the lead has none, linked by hand then.
+  | { lead: number; phone?: string }
   | { hworld: number }
   | { gac: number }
   | { newHope: number }
@@ -501,6 +502,289 @@ export const demoWhatsAppSchedule: {
       ['out', -9, 12, 0],
     ],
   },
+  {
+    customer: { lead: 8, phone: '+86 139 0555 0108' },
+    number: 0,
+    messages: [
+      ['in', -14, 14, 0],
+      ['out', -14, 14, 15],
+      ['in', -14, 14, 35],
+      ['out', -14, 14, 50],
+    ],
+  },
+  {
+    customer: { lead: 16, phone: '+86 139 0555 0116' },
+    number: 0,
+    messages: [
+      ['in', -3, 10, 20],
+      ['out', -3, 10, 35],
+      ['in', -3, 10, 55],
+      ['out', -3, 11, 10],
+    ],
+  },
+  {
+    customer: { lead: 19 },
+    number: 0,
+    messages: [
+      ['in', -21, 15, 10],
+      ['out', -21, 15, 25],
+      ['in', -21, 15, 45],
+      ['out', -21, 16, 0],
+    ],
+  },
+  {
+    customer: { lead: 21 },
+    number: 0,
+    messages: [
+      ['out', -8, 9, 40],
+      ['in', -8, 9, 55],
+      ['out', -8, 10, 15],
+      ['in', -8, 10, 30],
+      ['out', -8, 10, 45],
+    ],
+  },
+  {
+    customer: { lead: 23 },
+    number: 0,
+    messages: [
+      ['in', -5, 16, 0],
+      ['out', -5, 16, 15],
+      ['in', -5, 16, 35],
+      ['out', -5, 16, 50],
+    ],
+  },
+  {
+    customer: { lead: 24, phone: '+86 139 0555 0124' },
+    number: 0,
+    messages: [
+      ['in', -27, 11, 0],
+      ['out', -27, 11, 15],
+      ['in', -27, 11, 35],
+      ['out', -27, 11, 50],
+    ],
+  },
+  {
+    customer: { lead: 26 },
+    number: 0,
+    messages: [
+      ['in', -4, 14, 30],
+      ['out', -4, 14, 45],
+      ['in', -4, 15, 5],
+      ['out', -4, 15, 20],
+    ],
+  },
+  {
+    customer: { lead: 28, phone: '+86 139 0555 0128' },
+    number: 0,
+    messages: [
+      ['out', -22, 10, 0],
+      ['in', -22, 10, 15],
+      ['out', -22, 10, 35],
+      ['in', -22, 10, 50],
+      ['out', -22, 11, 5],
+    ],
+  },
+  {
+    customer: { lead: 29 },
+    number: 0,
+    messages: [
+      ['in', -10, 15, 20],
+      ['out', -10, 15, 35],
+      ['in', -10, 15, 55],
+      ['out', -10, 16, 10],
+    ],
+  },
+  {
+    customer: { lead: 32, phone: '+86 139 0555 0132' },
+    number: 0,
+    messages: [
+      ['in', -18, 11, 30],
+      ['out', -18, 11, 45],
+      ['in', -18, 12, 5],
+      ['out', -18, 12, 20],
+    ],
+  },
+  {
+    customer: { lead: 34 },
+    number: 0,
+    messages: [
+      ['in', -7, 10, 10],
+      ['out', -7, 10, 25],
+      ['in', -7, 10, 45],
+      ['out', -7, 11, 0],
+    ],
+  },
+  {
+    customer: { lead: 36, phone: '+86 139 0555 0136' },
+    number: 0,
+    messages: [
+      ['in', -9, 16, 30],
+      ['out', -9, 16, 45],
+      ['in', -9, 17, 5],
+      ['out', -9, 17, 20],
+    ],
+  },
+  {
+    customer: { lead: 37 },
+    number: 0,
+    messages: [
+      ['in', -31, 9, 30],
+      ['out', -31, 9, 45],
+      ['in', -31, 10, 5],
+      ['out', -31, 10, 20],
+    ],
+  },
+  {
+    customer: { lead: 40, phone: '+86 139 0555 0140' },
+    number: 0,
+    messages: [
+      ['in', -17, 14, 0],
+      ['out', -17, 14, 15],
+      ['in', -17, 14, 35],
+      ['out', -17, 14, 50],
+    ],
+  },
+  {
+    customer: { lead: 41 },
+    number: 0,
+    messages: [
+      ['in', -22, 17, 0],
+      ['out', -22, 17, 15],
+      ['in', -22, 17, 35],
+      ['out', -22, 17, 50],
+    ],
+  },
+  {
+    customer: { lead: 42 },
+    number: 0,
+    messages: [
+      ['in', -12, 10, 30],
+      ['out', -12, 10, 45],
+      ['in', -12, 11, 5],
+      ['out', -12, 11, 20],
+    ],
+  },
+  {
+    customer: { lead: 43 },
+    number: 0,
+    messages: [
+      ['out', -10, 15, 0],
+      ['in', -10, 15, 15],
+      ['out', -10, 15, 35],
+      ['in', -10, 15, 50],
+      ['out', -10, 16, 5],
+    ],
+  },
+  {
+    customer: { contact: [8, 0] },
+    number: 0,
+    messages: [
+      ['in', -12, 10, 0],
+      ['out', -12, 10, 15],
+      ['in', -12, 10, 35],
+      ['out', -12, 10, 50],
+    ],
+  },
+  {
+    customer: { contact: [9, 1] },
+    number: 0,
+    messages: [
+      ['in', -16, 14, 20],
+      ['out', -16, 14, 35],
+      ['in', -16, 14, 55],
+      ['out', -16, 15, 10],
+    ],
+  },
+  {
+    customer: { contact: [11, 0] },
+    number: 0,
+    messages: [
+      ['in', -6, 11, 0],
+      ['out', -6, 11, 15],
+      ['in', -6, 11, 35],
+      ['out', -6, 11, 50],
+    ],
+  },
+  {
+    customer: { contact: [13, 0] },
+    number: 0,
+    messages: [
+      ['in', -18, 16, 0],
+      ['out', -18, 16, 15],
+      ['in', -18, 16, 35],
+      ['out', -18, 16, 50],
+    ],
+  },
+  {
+    customer: { contact: [14, 0] },
+    number: 0,
+    messages: [
+      ['in', -3, 10, 40],
+      ['out', -3, 10, 55],
+      ['in', -3, 11, 15],
+      ['out', -3, 11, 30],
+    ],
+  },
+  {
+    customer: { contact: [16, 1] },
+    number: 0,
+    messages: [
+      ['in', -8, 15, 30],
+      ['out', -8, 15, 45],
+      ['in', -8, 16, 5],
+      ['out', -8, 16, 20],
+    ],
+  },
+  {
+    customer: { contact: [18, 0] },
+    number: 0,
+    messages: [
+      ['in', -8, 9, 50],
+      ['out', -8, 10, 5],
+      ['in', -8, 10, 25],
+      ['out', -8, 10, 40],
+    ],
+  },
+  {
+    customer: { contact: [19, 0] },
+    number: 0,
+    messages: [
+      ['in', -5, 14, 10],
+      ['out', -5, 14, 25],
+      ['in', -5, 14, 45],
+      ['out', -5, 15, 0],
+    ],
+  },
+  {
+    customer: { contact: [20, 1] },
+    number: 0,
+    messages: [
+      ['in', -7, 16, 20],
+      ['out', -7, 16, 35],
+      ['in', -7, 16, 55],
+      ['out', -7, 17, 10],
+    ],
+  },
+  {
+    customer: { contact: [22, 0] },
+    number: 0,
+    messages: [
+      ['in', -6, 10, 30],
+      ['out', -6, 10, 45],
+      ['in', -6, 11, 5],
+      ['out', -6, 11, 20],
+    ],
+  },
+  {
+    customer: { contact: [23, 0] },
+    number: 0,
+    messages: [
+      ['in', -2, 11, 20],
+      ['out', -2, 11, 35],
+      ['in', -2, 11, 55],
+      ['out', -2, 12, 10],
+    ],
+  },
 ];
 
 interface WhatsAppInput {
@@ -573,10 +857,8 @@ function customerOf(input: WhatsAppInput, customer: Customer) {
             : 'newHope' in customer
               ? input.newHopePeople[customer.newHope]
               : undefined;
-  const phoneOf = linked
-    ? linked.phone
-      ? `+86 ${toText(linked.phone)}`
-      : undefined
+  const phoneOf = linked?.phone
+    ? `+86 ${toText(linked.phone)}`
     : 'phone' in customer
       ? customer.phone
       : undefined;
@@ -616,7 +898,7 @@ async function populateConversation(
       profileName: linked ? toText(linked.name) : (content.profileName ?? null),
       leadId: 'lead' in customer ? toText(linked?.id) : null,
       contactId: linked && !('lead' in customer) ? toText(linked.id) : null,
-      matchedBy: linked ? 'phone' : null,
+      matchedBy: linked ? (linked.phone ? 'phone' : 'manual') : null,
       state: 'state' in customer ? customer.state : 'linked',
       marketingConsent: 'unknown',
       firstSeenAt: times[0],

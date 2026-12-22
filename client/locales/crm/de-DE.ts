@@ -1783,6 +1783,8 @@ export const crmDeDE: CrmWording = {
     title: 'WhatsApp-Verbindung',
     description:
       'Verbinden Sie die WhatsApp-Nummern Ihres Unternehmens über die Cloud API von Meta.',
+    setup: 'Einrichtung',
+    actions: 'Nummernaktionen',
     app: 'Meta-App',
     appBody:
       'Die App, über die jede Nummer verbunden ist; ihr Geheimcode prüft jede Zustellung und bleibt auf dem Server.',

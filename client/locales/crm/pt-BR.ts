@@ -1760,6 +1760,8 @@ export const crmPtBR: CrmWording = {
     title: 'Conexão do WhatsApp',
     description:
       'Conecte os números de WhatsApp da empresa pela Cloud API da Meta.',
+    setup: 'Configuração',
+    actions: 'Ações do número',
     app: 'App da Meta',
     appBody:
       'O app pelo qual todos os números se conectam; o segredo dele verifica cada entrega e fica no servidor.',

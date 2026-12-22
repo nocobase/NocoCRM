@@ -1759,6 +1759,8 @@ export const crmIdID: CrmWording = {
     title: 'Koneksi WhatsApp',
     description:
       'Hubungkan nomor WhatsApp perusahaan melalui Cloud API dari Meta.',
+    setup: 'Penyiapan',
+    actions: 'Tindakan nomor',
     app: 'Aplikasi Meta',
     appBody:
       'Aplikasi yang menghubungkan setiap nomor; rahasianya memeriksa setiap kiriman dan hanya disimpan di server.',

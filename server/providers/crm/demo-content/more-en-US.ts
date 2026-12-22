@@ -659,5 +659,260 @@ export const enMore: DemoMore = {
         'I see. Both can be one process: once an event is approved, the expense request starts from it, and month end totals itself. Shall we book an online demo next week?',
       ],
     },
+    // New Oriental's lead, comparing three platforms.
+    {
+      messages: [
+        'Hi, this is Rachel Morgan from New Oriental. Could you send me the product material and a price range?',
+        'Hi Rachel, the material and the price range of all three editions are in your inbox.',
+        "Got them. We're comparing three products and will decide at next quarter's planning meeting, so no demo for now.",
+        "Understood. I'll check before the planning meeting whether you need anything else.",
+      ],
+    },
+    // Li-Ning's lead, about store checks.
+    {
+      messages: [
+        'Hello, I left a message on your website. We have about 60 stores in the region whose displays need checking.',
+        "Hi Amelia! Stores upload photos, a failed check opens a corrective task, and the region sees each store's progress.",
+        "That's exactly what we need. Store managers can fill it in on their phones, right?",
+        "Yes, in the phone's browser. I'll prepare a store check demo for you.",
+      ],
+    },
+    // DJI's lead, with no budget this year.
+    {
+      messages: [
+        'Hi, would the Standard edition be enough for managing equipment loans?',
+        'Hi Dylan, Standard covers loans, returns and due reminders, and it can run on your own servers.',
+        "Good. There's no budget this year; I'll be in touch when the project is approved next year.",
+        "No problem. I'll check the timing with you early next year.",
+      ],
+    },
+    // Geely's lead, about scheduling test vehicles.
+    {
+      messages: [
+        "Hi Felix, following our call about scheduling test vehicles, I've emailed you an outline for the demo.",
+        "I've read it. Can it warn us beforehand when two tasks want the same vehicle?",
+        'Yes. It checks when a booking is saved and lists the tasks already using that vehicle.',
+        "Good, let's focus on that in the demo.",
+        "Will do. I'll start the demo with scheduling conflicts.",
+      ],
+    },
+    // Hengtong's lead, a small team on a small budget.
+    {
+      messages: [
+        'Hi, a customer of yours referred me. There are 20 of us. How is the Standard edition priced?',
+        'Hi Harrison, Standard is licensed per server, not per user, so one licence covers all 20.',
+        'That suits us. Are there ready-made templates for the project register and the monthly report?',
+        "There is a project management template. I'll send you the link so you can see which fields to change.",
+      ],
+    },
+    // DSBJ's lead, trying the community edition.
+    {
+      messages: [
+        "We talked about incoming inspection at the show. I've installed the community edition.",
+        "Hi Isabella! I'll send you a setup guide with an example for incoming inspection and non-conforming parts.",
+        "Thanks. I'll build something simple first; buying has to wait for next year's budget.",
+        'Sure. Message me whenever you run into a problem.',
+      ],
+    },
+    // Simcere's lead, about contracts and payments.
+    {
+      messages: [
+        'Hello, can it remind us of payment milestones in supplier contracts?',
+        'Hi Katie, yes. Give each milestone a date and its owner is reminded a few days before.',
+        "We'd also like to see the action items from meetings next to the contracts.",
+        "They can sit under the same project. I'll write up a proposal covering the three areas you mentioned.",
+      ],
+    },
+    // Huaxi Securities' lead, for next year.
+    {
+      messages: [
+        'Hi Madeline, the material and prices are in your inbox, with a case study on compliance records.',
+        'Received, thank you. How many years can records be kept?',
+        "There's no limit. The data stays on your own servers, and you decide how long to keep it.",
+        "Good. I'll raise it when we plan next year's budget.",
+        'Thank you. Let me know if you need anything more for it.',
+      ],
+    },
+    // XPeng's lead, about technician training.
+    {
+      messages: [
+        'About the technician training we discussed at the show: can the demo include exams and certificates?',
+        "Hi Mason, yes. We'll go through it all, from sign-up and exams to certificate expiry reminders.",
+        "Great. We train about 2,000 people a year. I'll confirm a time and let you know.",
+        "Thanks, I'll wait to hear from you.",
+      ],
+    },
+    // United Imaging's lead, for next year's upgrade.
+    {
+      messages: [
+        "I've read the white paper. The chapter on dispatching engineers overseas was useful.",
+        'Thank you, Rebecca! How many countries are your engineers in?',
+        "More than ten. Time zones and languages are the biggest headache. Let's talk in detail when we upgrade next year.",
+        "Understood. I'll send you a note on languages and time zones in the meantime.",
+      ],
+    },
+    // Focus Media's lead, about bookings and contracts.
+    {
+      messages: [
+        'Hi, can bookings and contracts be in one system? We often sell the same slot twice.',
+        "Hi Tessa, yes. The contract picks the location and period, and anything already sold can't be picked again.",
+        'I like that. We have about 3,000 locations.',
+        "That's no problem. Send me a sample of the location list and I'll demo it with your real structure.",
+      ],
+    },
+    // TAL's lead, about teachers' hours.
+    {
+      messages: [
+        'I heard in the session that hours can be totalled automatically. Does that include substitute teachers?',
+        'Hi Violet, yes. A substitution moves the hours to whoever actually taught the class.',
+        'Wonderful. Checking them takes us two or three days every month.',
+        'Then the demo will run from scheduling to the month-end hours report. Pick a time that suits you.',
+      ],
+    },
+    // Songcheng's lead, on the community edition.
+    {
+      messages: [
+        'Hi, how do I set a maintenance plan to every three months in the community edition?',
+        "Hi William, use a scheduled job that opens a new order three months after the last service. I'll send you the steps.",
+        'Done, thank you.',
+        "You're welcome. Ask any time.",
+      ],
+    },
+    // Hikvision's lead, since back in the pool.
+    {
+      messages: [
+        "I've got the material. Can customers sign the acceptance form on a phone?",
+        "Hi Lucy, yes, and once signed it's filed under the installation project.",
+        "Good. We're busy with projects for the next two weeks; let's book the call after that.",
+        'Sure, let me know when it suits you.',
+      ],
+    },
+    // Meituan's lead, since back in the pool.
+    {
+      messages: [
+        'Can merchant visits be summed up every week for each city manager?',
+        'Hi Aaron, yes. A summary can go to the manager every Monday morning.',
+        "I'd like to see a demo, but the budget won't be settled until next year.",
+        "That's fine. You can see the demo first and we'll take it from there once the budget is set.",
+      ],
+    },
+    // BYD's lead, about a dealer service desk.
+    {
+      messages: [
+        'Hi, your partner introduced us. Can dealers see the issues they raised in a portal?',
+        "Hi Emma, yes. Each dealer sees only its own issues and how far they've got.",
+        'They come by phone, email and group chat now, and we worry about missing some.',
+        "All of them can become tickets, with a reminder when one is overdue. I'll set up a sample service desk for you.",
+      ],
+    },
+    // China Merchants Bank's lead, about deployment.
+    {
+      messages: [
+        "Hi Daniel, I've emailed you the deployment notes. It can run entirely inside your network.",
+        "Got it. I've passed it to our IT department; they'll have security questions.",
+        'No problem. We can set up a call with our technical team.',
+        "Good. I'll arrange it once they get back to me.",
+        "Thanks, I'll wait to hear from you.",
+      ],
+    },
+    // Inovance's decision maker, about the supplier portal.
+    {
+      messages: [
+        'In the proposal, can we set a deadline for suppliers to submit their 8D reports?',
+        'Hi Eliza, each severity can have its own deadline, and both the supplier and the quality engineer are reminded when it passes.',
+        'Good, please put that in the proposal. Do supplier accounts cost extra?',
+        "No, the licence is per server. I'll send you the updated proposal today.",
+      ],
+    },
+    // WuXi AppTec's evaluator, during validation.
+    {
+      messages: [
+        'The validation environment works. Can calibration reminders go out both 30 and 7 days ahead?',
+        'Hi Lucas, yes, you can set several lead times.',
+        'We need to export the activity log for our auditors.',
+        "You can export it by equipment and period. I've set it up in the validation environment for you to try.",
+      ],
+    },
+    // Gold Mantis's decision maker, asking for cases.
+    {
+      messages: [
+        'The bid library works well. Do you have cases from the fit-out industry for site progress?',
+        'Hi Abigail, two construction cases are in your inbox.',
+        'Project managers are always on site, so reporting from a phone has to be simple.',
+        "Understood. I'll do the demo on a phone; a progress update takes under a minute.",
+      ],
+    },
+    // Bank of Chengdu's decision maker, on the pause.
+    {
+      messages: [
+        "The tender for the branch operations platform is being pushed back while the bank revises next year's budget.",
+        'Hi Lucy, understood. When do you expect a new timetable?',
+        "Probably in the first quarter. I'll let you know when I hear.",
+        'Thanks. Do reach out if you need anything for the branch inspection app.',
+      ],
+    },
+    // Vipshop's decision maker, about a new portal.
+    {
+      messages: [
+        'This time we want supplier onboarding. Can the qualification review have several steps?',
+        'Hi Zoe, yes. Legal, category and finance can review in turn, and the supplier sees where it stands.',
+        "Good. I'll send you our current onboarding checklist.",
+        "I'll draft an outline from it and then set up a time with you.",
+      ],
+    },
+    // Hikvision's evaluator, during validation.
+    {
+      messages: [
+        "I've tested the conflict rule: when two partners register the same customer, it stops the second.",
+        'Great, Isaac. You can try the registration expiry too; the default is 90 days.',
+        'We need 60 days, with a reminder to the partner before it expires.',
+        "I've changed it to 60 days, with a reminder 7 days before.",
+      ],
+    },
+    // CPIC's decision maker, about the tender.
+    {
+      messages: [
+        "The tender documents go out next week. The technical part will ask about separating the branches' data.",
+        "Hi Ivy, branches can be kept apart while head office sees the totals. I'll prepare a note on it.",
+        'Good. Please also prepare two insurance cases.',
+        "No problem. I'll send the note and the cases together.",
+      ],
+    },
+    // Tongcheng Travel's decision maker, about an extension.
+    {
+      messages: [
+        "Everyone uses the contract register now, and we'd like to add purchase approvals.",
+        'Hi Mia! Once a purchase is approved it can create the draft contract, so nobody types it twice.',
+        'That would be ideal. The approvers depend on the amount.',
+        "It can be tiered by amount. Send me your current rules and I'll estimate the work.",
+      ],
+    },
+    // CVTE's evaluator, about the proposal.
+    {
+      messages: [
+        'In the proposal, are service centres settled monthly or per job?',
+        'Hi Jacob, both work, and a monthly settlement still shows every job.',
+        'We settle monthly, with parts listed separately.',
+        "Fine. The statement will list labour and parts separately, and I'll update the proposal.",
+      ],
+    },
+    // Jinling Hotel's decision maker, about the renewal.
+    {
+      messages: [
+        'The repair app is due for renewal. Could you send me the contract?',
+        "Hi Rose, the renewal contract is in your inbox, at last year's price.",
+        'Good. Getting it stamped takes about a week.',
+        'No problem. The service carries on as usual in the meantime.',
+      ],
+    },
+    // Kelun's decision maker, about training records.
+    {
+      messages: [
+        'We want to manage our GMP documents and training records. When a document changes, the people concerned have to be retrained.',
+        'Hi Holly, that works: when a new version takes effect, training tasks are created for the roles concerned.',
+        'During an inspection we need to show at once who has been trained.',
+        "You can look it up by document or by person, and export it. I'll draft an initial proposal.",
+      ],
+    },
   ],
 };

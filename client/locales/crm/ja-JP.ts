@@ -1745,6 +1745,8 @@ export const crmJaJP: CrmWording = {
   whatsappSettings: {
     title: 'WhatsApp 接続',
     description: 'Meta の Cloud API を通じて会社の WhatsApp 番号を接続します。',
+    setup: '接続設定',
+    actions: '番号の操作',
     app: 'Meta アプリ',
     appBody:
       'すべての番号の接続に使うアプリです。そのシークレットで各配信を検証し、シークレットはサーバー上にのみ保存されます。',

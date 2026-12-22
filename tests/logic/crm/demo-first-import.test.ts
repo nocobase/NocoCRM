@@ -447,9 +447,9 @@ describe('demo dataset', () => {
         .execute(),
     ).toHaveLength(demoSignals.length);
     // The company's WhatsApp numbers, the demo's own (demo-whatsapp.ts),
-    // with their conversations: twenty-seven with demo records, which carry
+    // with their conversations: fifty-five with demo records, which carry
     // their lines (H World's two people both on its company and deal), a
-    // person at every other company and the followed-up leads, three
+    // person at every other company and the leads followed up, three
     // with people nobody linked, one of them set aside. They
     // are never the connection's, and the records offer their WhatsApp tab.
     const waNumbers = await database
@@ -469,7 +469,34 @@ describe('demo dataset', () => {
       '+1 555 010 0199',
       '+44 7700 900123',
     ]);
-    expect(view.demoNumbers.map((n) => n.conversations)).toEqual([28, 2]);
+    expect(view.demoNumbers.map((n) => n.conversations)).toEqual([56, 2]);
+    // Every lead being worked or nurtured and every deal still open shows
+    // the channel, by its line on their timelines.
+    const onWhatsApp = new Set(
+      (
+        await database
+          .query()
+          .selectFrom('crmHistory')
+          .select('recordId')
+          .where('action', '=', 'whatsapp')
+          .execute()
+      ).map((row) => toText(row.recordId)),
+    );
+    for (const [table, column, closed] of [
+      ['crmLeads', 'status', ['new', 'invalid', 'converted']],
+      ['crmOpportunities', 'stage', ['won', 'lost']],
+    ] as const) {
+      const open = await database
+        .query()
+        .selectFrom(table)
+        .select(['id', 'name'])
+        .where(column, 'not in', [...closed])
+        .execute();
+      expect(open.length).toBeGreaterThan(10);
+      expect(
+        open.filter((r) => !onWhatsApp.has(toText(r.id))).map((r) => r.name),
+      ).toEqual([]);
+    }
     await expect(
       whatsapp.updateNumber(view.demoNumbers[0].id, {}),
     ).rejects.toMatchObject({ code: 'notFound' });
@@ -547,7 +574,7 @@ describe('demo dataset', () => {
       .execute();
     expect(waConversations.map((row) => toText(row.state)).sort()).toEqual([
       'dismissed',
-      ...Array<string>(27).fill('linked'),
+      ...Array<string>(55).fill('linked'),
       'unlinked',
       'unlinked',
     ]);

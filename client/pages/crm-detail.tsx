@@ -112,6 +112,7 @@ import {
 import {
   DetailTabBar,
   MailCount,
+  WhatsAppCount,
   AfterSlash,
   DetailColumns,
   TabHeading,
@@ -547,7 +548,14 @@ function LeadDetail({ id }: { id: string }): ReactElement {
         // The lead's WhatsApp messages, once the company's number is
         // connected (components/crm/whatsapp/record-tab.tsx).
         ...(meta?.whatsapp?.configured
-          ? [{ name: 'whatsapp', label: 'whatsapp.tab', icon: MessageCircle }]
+          ? [
+              {
+                name: 'whatsapp',
+                label: 'whatsapp.tab',
+                icon: MessageCircle,
+                count: <WhatsAppCount entity='leads' id={toText(record.id)} />,
+              },
+            ]
           : []),
         // Attachments last, as on every record.
         {

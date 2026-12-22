@@ -20,7 +20,6 @@ export const pagePermissionTitles: PagePermissionTitles = {
   // Pages under another page, sharing its grant.
   'crm-whatsapp-conversation': 'crm.authz.pages.whatsapp',
   'crm-whatsapp-link': 'crm.authz.pages.whatsapp',
-  'crm-whatsapp-connection': 'crm.whatsappSettings.title',
   'crm-whatsapp-number-new': 'crm.whatsappSettings.title',
   'crm-whatsapp-number': 'crm.whatsappSettings.title',
   'crm-whatsapp-new-lead': 'crm.authz.pages.whatsapp',

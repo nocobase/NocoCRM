@@ -1750,6 +1750,8 @@ export const crmRuRU: CrmWording = {
   whatsappSettings: {
     title: 'Подключение WhatsApp',
     description: 'Подключите номера WhatsApp компании через Cloud API от Meta.',
+    setup: 'Настройка',
+    actions: 'Действия с номером',
     app: 'Приложение Meta',
     appBody:
       'Приложение, через которое подключён каждый номер; его секрет проверяет каждую доставку и хранится на сервере.',

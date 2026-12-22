@@ -1,5 +1,4 @@
 import { useToaster } from '@nocobase/app-client';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MessageCircle, PanelRight } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import {
@@ -13,11 +12,12 @@ import { Tabs, TabsList, TabsTrigger } from '#components/ui/tabs';
 import { LoadFailure } from '../../load-failure.js';
 import { Button } from '#components/ui/button';
 import { WhatsAppConversationDrawer } from './conversation-drawer.js';
-import { toText, useCrmApi, useCrmScopeKey, useCrmText } from '../api.js';
+import { toText, useCrmApi, useCrmText } from '../api.js';
 import {
-  TAB_POLL_MS,
+  useRecordWhatsApp,
   useWhatsAppPage,
   type RecordMessages,
+  type WhatsAppEntity,
   type WhatsAppMessage,
 } from './api.js';
 import { MessagesSkeleton, WhatsAppMessages } from './messages.js';
@@ -30,9 +30,6 @@ import { MessagesSkeleton, WhatsAppMessages } from './messages.js';
 // two people interleaved would not say whom they answer. Read only in this
 // phase.
 
-export type WhatsAppEntity =
-  'leads' | 'contacts' | 'companies' | 'opportunities';
-
 export function RecordWhatsAppPanel({
   entity,
   id,
@@ -43,21 +40,13 @@ export function RecordWhatsAppPanel({
   const { text, language } = useCrmText();
   const api = useCrmApi();
   const toaster = useToaster();
-  const scopeKey = useCrmScopeKey();
   const mayOpen = useWhatsAppPage();
   // The conversation open in the drawer.
   const [opened, setOpened] = useState<string | null>(null);
   // The person picked; the server's choice, the latest to write, until then.
   const [picked, setPicked] = useState<string>();
   const base = `${entity}/${encodeURIComponent(id)}/whatsappMessages`;
-  const path = picked ? `${base}?person=${encodeURIComponent(picked)}` : base;
-  const query = useQuery({
-    queryKey: [...scopeKey, path],
-    queryFn: () => api<{ data: RecordMessages }>(path).then((r) => r.data),
-    refetchInterval: TAB_POLL_MS,
-    // The person's tabs stay while another's conversation loads.
-    placeholderData: keepPreviousData,
-  });
+  const query = useRecordWhatsApp(entity, id, picked);
   // Earlier pages, of the person they were loaded for.
   const [loaded, setLoaded] = useState<{
     person: string | null;

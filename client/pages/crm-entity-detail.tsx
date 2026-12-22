@@ -2,7 +2,7 @@ import { GatedButton, GatedMenuItem } from '#components/crm/gated';
 import { useGate } from '#components/crm/gate';
 import { listSeparator } from '#components/crm/punctuation';
 import { CustomFieldRows } from '#components/crm/custom-fields';
-import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
+import { type WhatsAppEntity } from '../components/crm/whatsapp/api.js';
 import { recordTitle } from '../components/crm/lookups.js';
 import { AutoLoadMore } from '../components/crm/auto-load.js';
 import { MoreVersion, toText, useMore } from '../components/crm/api.js';
@@ -82,6 +82,7 @@ import {
   DetailColumns,
   DetailTabBar,
   MailCount,
+  WhatsAppCount,
   TabHeading,
 } from '#components/crm/record-layout';
 import {
@@ -1178,7 +1179,12 @@ function useDetailLayout({ entity, id }: DetailProps) {
               target={mailTarget}
               record={{ entity, id: toText(record.id) }}
             />
-          ) : name === 'historyTab' || name === 'whatsapp' ? undefined : (
+          ) : name === 'whatsapp' ? (
+            <WhatsAppCount
+              entity={entity as WhatsAppEntity}
+              id={toText(record.id)}
+            />
+          ) : name === 'historyTab' ? undefined : (
             count
           ),
       }))}

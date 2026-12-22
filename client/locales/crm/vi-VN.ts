@@ -1749,6 +1749,8 @@ export const crmViVN: CrmWording = {
   whatsappSettings: {
     title: 'Kết nối WhatsApp',
     description: 'Kết nối các số WhatsApp của công ty qua Cloud API của Meta.',
+    setup: 'Thiết lập',
+    actions: 'Thao tác với số',
     app: 'Ứng dụng Meta',
     appBody:
       'Ứng dụng mà mọi số được kết nối qua; khóa bí mật của nó dùng để xác minh từng lượt gửi đến và chỉ được lưu trên máy chủ.',

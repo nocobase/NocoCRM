@@ -1727,6 +1727,8 @@ export const crmKoKR: CrmWording = {
   whatsappSettings: {
     title: 'WhatsApp 연결',
     description: 'Meta의 Cloud API를 통해 회사의 WhatsApp 번호를 연결합니다.',
+    setup: '연결 설정',
+    actions: '번호 작업',
     app: 'Meta 앱',
     appBody:
       '모든 번호가 연결되는 앱입니다. 앱 시크릿은 각 전송을 검증하며 서버에만 보관됩니다.',
