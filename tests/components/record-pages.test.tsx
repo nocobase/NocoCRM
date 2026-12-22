@@ -389,7 +389,7 @@ describe('the approval page', () => {
     // The chip names it; what it recommends and where it stands are in
     // its name and on hover.
     expect(
-      await screen.findByRole('button', { name: /建议有条件批准 · 待处理/ }),
+      await screen.findByRole('button', { name: /建议有条件批准 · 待决定/ }),
     ).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: '重新运行 AI 辅助审批' }),
