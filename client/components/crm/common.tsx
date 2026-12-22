@@ -338,7 +338,9 @@ export function RecordLink({
     );
   return lines === 1 ? (
     <Link
-      className='inline-block max-w-full min-w-0 truncate align-bottom font-medium underline-offset-4 hover:underline'
+      // The cut hides what leaves the box: room below for the underline to
+      // show whole, taken back by the margin so no row grows.
+      className='-mb-0.5 inline-block max-w-full min-w-0 truncate pb-0.5 align-bottom font-medium underline-offset-4 hover:underline'
       title={record.name}
       {...link}
     >
