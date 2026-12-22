@@ -692,7 +692,7 @@ const wording = {
     acceptance: ['Acceptance rate', '采纳率'],
     statuses: {
       running: ['Working', '运行中'],
-      pending: ['Waiting', '待处理'],
+      pending: ['Waiting', '待决定'],
       accepted: ['Accepted', '已采纳'],
       dismissed: ['Ignored', '已忽略'],
       failed: ['Failed', '失败'],
@@ -916,7 +916,7 @@ const wording = {
   },
   aiChip: {
     status: {
-      pending: ['Waiting', '待处理'],
+      pending: ['Waiting', '待决定'],
       accepted: ['Accepted', '已采纳'],
       dismissed: ['Ignored', '已忽略'],
       superseded: ['Replaced', '已替代'],
@@ -926,10 +926,10 @@ const wording = {
   },
   evaluation: {
     title: ['AI follow-up', 'AI 跟进建议'],
-    waiting: ['AI follow-up waiting for you', 'AI 跟进建议待处理'],
+    waiting: ['AI follow-up waiting for you', 'AI 跟进建议待决定'],
     onCard: {
       running: ['AI working', 'AI 跟进中'],
-      pending: ['AI suggestion', 'AI 建议待处理'],
+      pending: ['AI suggestion', 'AI 建议待决定'],
     },
     again: ['Follow up', '跟进'],
     // The chips' rerun, in a word (its full name on hover).
@@ -1241,7 +1241,7 @@ const wording = {
       superseded: ['Replaced', '已被新建议替代'],
       pooled: ['Withdrawn: the lead went to the pool', '线索已放回公海'],
       running: ['AI working', 'AI 跟进中'],
-      pending: ['Waiting', '待处理'],
+      pending: ['Waiting', '待决定'],
       accepted: ['Accepted', '已采纳'],
       dismissed: ['Ignored', '已忽略'],
       failed: ['Not finished', '未完成'],
@@ -1526,7 +1526,7 @@ const wording = {
     // On an approval's row in the list, for its approver.
     onRow: {
       running: ['AI reviewing', 'AI 生成建议中'],
-      pending: ['AI suggestion', 'AI 建议待处理'],
+      pending: ['AI suggestion', 'AI 建议待决定'],
     },
     // The card's accept: what the review recommends, with its comment.
     accept: {
@@ -1630,7 +1630,7 @@ const wording = {
     releaseTitle: ['Release this lead to the pool?', '把线索放回公海？'],
     releaseDescription: [
       '{{name}} will have no owner, and anyone who sells can claim it. AI suggestions waiting on it are withdrawn.',
-      '{{name}} 将没有负责人，所有销售都可以领取；线索上待处理的 AI 建议会失效。',
+      '{{name}} 将没有负责人，所有销售都可以领取；线索上待决定的 AI 建议会失效。',
     ],
     reason: ['Reason', '原因'],
     reasonPlaceholder: [

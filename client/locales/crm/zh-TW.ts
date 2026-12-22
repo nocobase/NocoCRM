@@ -414,7 +414,7 @@ export const crmZhTW: CrmWording = {
     acceptance: '採納率',
     statuses: {
       running: '執行中',
-      pending: '待處理',
+      pending: '待決定',
       accepted: '已採納',
       dismissed: '已忽略',
       failed: '失敗',
@@ -575,7 +575,7 @@ export const crmZhTW: CrmWording = {
   },
   aiChip: {
     status: {
-      pending: '待處理',
+      pending: '待決定',
       accepted: '已採納',
       dismissed: '已忽略',
       superseded: '已取代',
@@ -585,10 +585,10 @@ export const crmZhTW: CrmWording = {
   },
   evaluation: {
     title: 'AI 跟進建議',
-    waiting: 'AI 跟進建議待處理',
+    waiting: 'AI 跟進建議待決定',
     onCard: {
       running: 'AI 跟進中',
-      pending: 'AI 建議待處理',
+      pending: 'AI 建議待決定',
     },
     again: '跟進',
     rerun: '重新執行',
@@ -765,7 +765,7 @@ export const crmZhTW: CrmWording = {
       superseded: '已被新建議取代',
       pooled: '線索已放回公海',
       running: 'AI 跟進中',
-      pending: '待處理',
+      pending: '待決定',
       accepted: '已採納',
       dismissed: '已忽略',
       failed: '未完成',
@@ -942,7 +942,7 @@ export const crmZhTW: CrmWording = {
     revisePlaceholder: '告訴 AI 怎麼改',
     onRow: {
       running: 'AI 產生建議中',
-      pending: 'AI 建議待處理',
+      pending: 'AI 建議待決定',
     },
     accept: {
       approve: '依建議批准',
@@ -1011,7 +1011,7 @@ export const crmZhTW: CrmWording = {
     release: '放回公海',
     releaseTitle: '把線索放回公海？',
     releaseDescription:
-      '{{name}} 將沒有負責人，所有業務都可以領取；線索上待處理的 AI 建議會失效。',
+      '{{name}} 將沒有負責人，所有業務都可以領取；線索上待決定的 AI 建議會失效。',
     reason: '原因',
     reasonPlaceholder: '例如：客戶暫無需求、不在我的區域',
     followUpBlocked: '線索在公海裡，領取後才能跟進。',
