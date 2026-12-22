@@ -157,12 +157,13 @@ export function clientConfig(edition: ProductEdition | undefined) {
   const customFooter = allowsCustomSidebarFooter(edition);
   const declared = customFooter ? { ...fields, ...footerFields } : fields;
   return defineAppConfig<ClientSettings>({
-    // Application change: System settings opens beside the account menu; the
-    // Appearance page reads this default, the shell its own
-    // (client/config/shell.ts).
+    // Application change: System settings opens beside the account menu, and
+    // the sidebar is inset; the Appearance page reads these defaults, the
+    // shell its own (client/config/shell.ts).
     defaults: {
       personalSettings: { openMode: 'page' },
       systemSettings: { entry: 'header' },
+      layout: { sidebarVariant: 'inset' },
     },
     fields: declared,
     writable: Object.keys(declared),

@@ -440,6 +440,23 @@ label:has(> .sr-only:focus-visible),
   background-repeat: no-repeat;
 }
 
+/* Application change: System settings › Appearance draws the watermark and the
+   brand in NocoBase's fixed blue (`#002ad1`, `#8ca9ff` on dark), in its
+   thumbnails and preview; the shell draws them in the theme's primary colour,
+   so these do too. */
+[class~='text-[#002ad1]'] {
+  color: var(--primary);
+}
+[class~='bg-[#002ad1]'] {
+  background-color: var(--primary);
+}
+[class~='text-[#8ca9ff]'] {
+  color: color-mix(in oklch, var(--primary) 60%, white);
+}
+[class~='bg-[#8ca9ff]'] {
+  background-color: color-mix(in oklch, var(--primary) 60%, white);
+}
+
 /* Application change: a table's rows on the cards' white rather than the
    page's grey, as the CRM's cards and boards are, every table alike (the
    plugins' pages included). The template leaves them on the page. */

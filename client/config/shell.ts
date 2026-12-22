@@ -44,6 +44,8 @@ export interface LayoutConfig {
 export const layout: AppConfigFactory<LayoutConfig> = defineAppConfig(
   (_runtime) => ({
     sidebarFooter: 'default',
-    sidebarVariant: 'sidebar',
+    // Application change: inset, where the template's default is `sidebar`.
+    // Kept as `server/config/client.ts` declares it.
+    sidebarVariant: 'inset',
   }),
 );
