@@ -1,13 +1,12 @@
 {
   "approval.name": "Persetujuan peluang",
-  "approval.category": "Penjualan",
+  "approval.description": "Diskon, syarat pembayaran, ketentuan kontrak, dan komitmen pada peluang yang melebihi wewenang penjual.",
   "node.approver": "Pemberi persetujuan",
   "field.approvalId": "ID persetujuan",
   "field.name": "Judul",
   "field.opportunity": "Peluang",
   "field.topic": "Jenis",
   "field.description": "Deskripsi",
-  "field.approver": "Pemberi persetujuan",
   "option.topic.discount": "Diskon",
   "option.topic.paymentTerms": "Syarat pembayaran",
   "option.topic.contractTerms": "Syarat kontrak",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Catat keputusan di CRM",
   "hook.decided.description": "Menandai permintaan sebagai disetujui atau ditolak, beserta komentarnya.",
   "hook.withdrawn.title": "Tarik permintaan di CRM",
-  "hook.withdrawn.description": "Mengembalikan permintaan persetujuan kepada pemohon."
+  "hook.withdrawn.description": "Mengembalikan permintaan persetujuan kepada pemohon.",
+  "hook.own.title": "Tolak memutuskan permintaan sendiri",
+  "hook.own.description": "Mencegah pemohon memutuskan permintaannya sendiri bila ada orang lain yang diminta.",
+  "hook.own.refused": "Ada orang lain yang diminta memutuskan, jadi Anda tidak dapat memutuskan permintaan Anda sendiri."
 }

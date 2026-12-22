@@ -28,6 +28,19 @@ const localized = (resource: unknown, key: string): unknown =>
       resource,
     );
 const application = resolveAppClientContributions([
+  // The group of the Approvals plugin's center that the application's list of
+  // every approval joins.
+  {
+    packageName: '@nocobase/app-plugin-approvals',
+    source: 'plugin',
+    routes: defineAppRoutes([
+      {
+        name: 'approvals-tasks',
+        navigation: { title: 'nav.groupApprovals' },
+        children: [],
+      },
+    ]),
+  },
   {
     packageName: 'title-check-app',
     source: 'application',

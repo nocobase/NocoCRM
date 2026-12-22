@@ -87,7 +87,6 @@ import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
 import { aiAvailable, crmModel } from './ai-model.js';
 import { CompanySignals, companySignalsToken } from './company-signals.js';
 import type { WebSearcher } from './web-research.js';
-import { lifecycleRuntimeToken } from '../lifecycles.js';
 
 export const crmToken: ServiceToken<CrmService> =
   createServiceToken<CrmService>('crm/service');
@@ -97,7 +96,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
   private timers: ReturnType<typeof setInterval>[] = [];
   private followUps?: JobExecutor;
   private unregisterRoleScope?: () => void;
-  private releaseApprovalFlow?: () => void;
   // The CRM's entries in the notification template directory.
   private releaseNotificationTemplates?: () => void;
   private reminding = false;
@@ -111,7 +109,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
         new CrmService(
           this.app.container.resolve(databaseManagerToken),
           this.app.container.resolve(authorizationToken),
-          this.app.container.resolve(lifecycleRuntimeToken),
           {
             defaultLocale: toText(
               this.app.config?.get<{ defaultLocale?: string }>('i18n')
@@ -244,10 +241,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
     // Approvals run on the Approvals plugin (approval-flow.ts).
     if (this.app.container.has(approvalEngineToken)) {
       const crm = this.app.container.resolve(crmToken);
-      this.releaseApprovalFlow ??= registerApprovalFlow(
-        crm,
-        this.app.container,
-      );
+      if (!crm.approvalFlow) registerApprovalFlow(crm, this.app.container);
       const log = this.app.container.resolve(loggingToken).getLogger('crm');
       crm.warnApproval = (approvalId, action, error) =>
         log.warn(
@@ -792,8 +786,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
   public override async shutdown(): Promise<void> {
     // A follow-up running is handed back, to run again at the next start.
     await this.followUps?.shutdown();
-    this.releaseApprovalFlow?.();
-    this.releaseApprovalFlow = undefined;
     this.unregisterRoleScope?.();
     this.unregisterRoleScope = undefined;
     this.releaseNotificationTemplates?.();

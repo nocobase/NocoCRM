@@ -12,13 +12,13 @@
       "type": "approve",
       "name": "node.approver",
       "assignee": {
-        "type": "crm-chosen-approver",
+        "type": "role",
         "params": {
-          "field": "approver"
+          "roles": ["crm-sales-manager"]
         }
       },
       "actions": {
-        "rejectNeedsComment": false,
+        "rejectNeedsComment": true,
         "return": false
       }
     }

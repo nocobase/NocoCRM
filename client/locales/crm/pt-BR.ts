@@ -50,7 +50,6 @@ export const crmPtBR: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Abrir solicitação',
-    chosenApprover: 'Aprovador escolhido na solicitação',
   },
   greeting: {
     morning: 'Bom dia, {{name}}',
@@ -472,7 +471,6 @@ export const crmPtBR: CrmWording = {
     searchDeals: 'Pesquisar oportunidades…',
     saveDraft: 'Salvar rascunho',
     submit: 'Enviar',
-    approverFirst: 'Escolha um aprovador para enviar',
   },
   companyGroups: {
     general: 'Geral',
@@ -600,6 +598,7 @@ export const crmPtBR: CrmWording = {
       accepted: 'Aceita',
       dismissed: 'Ignorada',
       superseded: 'Substituída',
+      lapsed: 'Sem validade',
       failed: 'Falhou',
       done: 'Tratada',
     },
@@ -812,6 +811,17 @@ export const crmPtBR: CrmWording = {
   mine: 'Meus',
   involved: 'Meus',
   listScope: 'De quem são os registros',
+  approvalTabs: {
+    all: 'Todas',
+    asked: 'Minhas solicitações',
+    waiting: 'Para decidir',
+    decided: 'Decididas por mim',
+    empty: {
+      asked: 'Você ainda não solicitou nenhuma aprovação.',
+      waiting: 'Nenhuma solicitação aguarda sua decisão.',
+      decided: 'Você ainda não decidiu nenhuma solicitação.',
+    },
+  },
   team: 'Equipe',
   search: 'Pesquisar registros…',
   filterList: 'Filtrar esta lista',
@@ -955,7 +965,6 @@ export const crmPtBR: CrmWording = {
     title: 'Revisão da IA',
     running: 'A IA está revisando a solicitação…',
     failed: 'A IA não conseguiu revisar',
-    superseded: 'decidida na própria aprovação',
     working: 'Revisando',
     again: 'Refazer a revisão da IA',
     retired: {
@@ -1021,7 +1030,7 @@ export const crmPtBR: CrmWording = {
   },
   decisionHint: {
     submit:
-      'A solicitação vai para {{approver}} decidir. Depois de enviada, não pode ser editada — apenas retirada.',
+      'A solicitação vai para os gerentes de vendas; qualquer um deles decide. Depois de enviada, não pode ser editada — apenas retirada.',
     withdraw:
       'O aprovador não atuará mais sobre ela. Ela volta para "retirada", onde você pode editá-la e enviá-la novamente.',
     approve:
@@ -1402,6 +1411,8 @@ export const crmPtBR: CrmWording = {
   addToOpportunity: 'Adicionar',
   yourDecision: 'Aguardando por mim',
   youApprove: 'Você é o aprovador',
+  approversAnyOne: '{{names}} (basta a decisão de um)',
+  approversShort: '{{name}}, {{total}} no total (basta um)',
   joinOpportunityTitle: 'Adicionar {{name}} a esta oportunidade',
   joinOpportunityHint: 'Escolha o papel desta pessoa no negócio.',
   removeContactTitle: 'Remover {{name}} desta oportunidade?',
@@ -1876,7 +1887,6 @@ export const crmPtBR: CrmWording = {
     demoData: 'Dados de demonstração',
     agentWork: 'Agents',
     guidance: 'Orientações de negócio',
-    approvalFlow: 'Processo de aprovação',
     agentList: 'Agents',
     models: 'Modelos',
     skills: 'Habilidades',
@@ -1889,8 +1899,6 @@ export const crmPtBR: CrmWording = {
       'O fuso horário, a moeda e o idioma da IA com que o CRM trabalha.',
     timeLimits:
       'Com quanta antecedência lembrar, quanto tempo sem contato conta como parado e quando revisar de novo.',
-    approvalFlow:
-      'Quem pode aprovar e os estados pelos quais uma aprovação passa.',
     demoEnvironment:
       'Gere, limpe e redefina os dados fictícios do site de demonstração.',
     users: 'As contas, as funções de cada pessoa e os convites.',
@@ -2348,7 +2356,6 @@ export const crmPtBR: CrmWording = {
         tasks: 'Tarefas',
         comments: 'Comentários',
         signals: 'Sinais de empresas',
-        approvals: 'Aprovações',
       },
       always:
         'Nunca é enviada para quem fez a alteração, sobre um registro excluído nem para uma conta desativada, e só enquanto o destinatário ainda puder ver o registro.',
@@ -2427,25 +2434,10 @@ export const crmPtBR: CrmWording = {
             'O responsável pela empresa e os responsáveis pelas oportunidades abertas dela.',
           rule: 'Uma vez por notícia e pessoa; abre a aba Sinais da empresa.',
         },
-        approvalPending: {
-          name: 'Aprovação solicitada',
-          trigger: 'Uma solicitação de aprovação é enviada.',
-          recipients: 'O aprovador.',
-        },
         approvalWithdrawn: {
           name: 'Solicitação de aprovação retirada',
           trigger: 'O solicitante retira uma solicitação enviada.',
           recipients: 'O aprovador.',
-        },
-        approvalApproved: {
-          name: 'Solicitação de aprovação aprovada',
-          trigger: 'O aprovador aprova uma solicitação.',
-          recipients: 'O solicitante.',
-        },
-        approvalRejected: {
-          name: 'Solicitação de aprovação rejeitada',
-          trigger: 'O aprovador rejeita uma solicitação.',
-          recipients: 'O solicitante.',
         },
       },
       variableText: {
@@ -2508,36 +2500,6 @@ export const crmPtBR: CrmWording = {
       removed: 'Um campo não pode ser removido; desative-o.',
       tooMany: 'Cada objeto aceita no máximo 30 campos personalizados.',
     },
-  },
-  approvalFlow: {
-    title: 'Processo de aprovação',
-    description:
-      'Quem pode aprovar e os estados pelos quais uma aprovação passa, do rascunho à decisão. Os estados são definidos pelo produto; quem pode aprovar é você quem define.',
-    approvers: {
-      title: 'Quem pode aprovar',
-      configure: 'Aprovadores',
-      hint: 'O solicitante escolhe o aprovador entre estas funções e pessoas; basta qualquer um deles. Uma alteração vale para as aprovações criadas depois; as existentes, incluindo rascunhos, mantêm a regra com que foram criadas.',
-      roles: 'Funções',
-      people: 'Pessoas',
-      now: 'Aprovadores atuais: {{names}}. Cada um deve estar ativo e ter a permissão Decidir aprovações.',
-      nobody:
-        'Não há aprovadores no momento: nenhuma pessoa indicada está ativa e tem a permissão Decidir aprovações.',
-      changed: 'Versão {{revision}}, definida por {{name}} em {{time}}.',
-      default: 'O padrão: gerentes de vendas.',
-    },
-    diagram: 'Diagrama do processo de aprovação',
-    end: 'Fim',
-    steps: 'Etapas',
-    and: ' e ',
-    who: {
-      submit:
-        'O solicitante, depois de escolher um aprovador entre quem pode aprovar. Uma solicitação retirada pode ser alterada e enviada novamente.',
-      withdraw: 'O solicitante, enquanto a solicitação aguarda uma decisão.',
-      approve: 'O aprovador escolhido, que nunca é o solicitante.',
-      reject: 'O aprovador escolhido, que nunca é o solicitante.',
-    },
-    final:
-      '{{states}} encerram uma solicitação: para pedir novamente, crie uma nova aprovação.',
   },
   signals: {
     tab: 'Sinais',
@@ -2848,16 +2810,14 @@ export const crmPtBR: CrmWording = {
     endBeforeStart:
       'O horário de término deve ser posterior ao horário da tarefa.',
     selfApproval:
-      'Há outras pessoas que podem aprovar, então você não pode se escolher como aprovador.',
+      'Outra pessoa foi consultada, então você não pode decidir a sua própria solicitação.',
     approvalOpportunity:
       'Uma aprovação só pode ser criada para uma oportunidade que você pode editar.',
-    invalidApprover:
-      'Escolha um aprovador entre quem pode aprovar, definido em Configurações do sistema → Processo de aprovação.',
+    noApprover:
+      'Ninguém tem a função Gerente de vendas para aprovar. Peça a um administrador que a atribua em Configurações do sistema → Usuários.',
     signalsUnavailable:
       'Verificar uma empresa na web precisa de um serviço de modelo, configurado em Configurações do sistema → AI → Modelos.',
     signalsFailed: 'A pesquisa na web falhou. Tente novamente mais tarde.',
-    noApprovers:
-      'Nenhuma pessoa indicada aqui está ativa e tem a permissão Decidir aprovações, portanto nenhuma solicitação poderia ser enviada.',
     conflict: 'Este registro foi alterado. Atualize e tente novamente.',
     aiBusy: 'A mensagem anterior ainda está aguardando resposta.',
     aiDisabled:

@@ -133,7 +133,7 @@ export function relatedRows(state: QualityState, extras: Fixture[]): Related[] {
   // date, SMTP recipient or job, even on a host with a mailer configured.
   for (const status of ['accepted', 'failed']) {
     const key = 'delivery-' + status;
-    const kind = 'crm.approval-pending';
+    const kind = 'crm.approval-withdrawn';
     const sourceType = 'crm.approvals';
     const notificationId = add('notificationDispatches', 'dispatch-' + status, {
       kind,

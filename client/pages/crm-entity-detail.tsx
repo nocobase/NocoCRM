@@ -57,12 +57,14 @@ import {
   type Entity,
   type Field,
 } from '../components/crm/api.js';
+import { approverIds, approves } from '../components/crm/approver-choices.js';
 import {
   CrmFrame,
   ErrorNotice,
   Loading,
   RecordLink,
   Status,
+  Value,
 } from '../components/crm/common.js';
 import { InlineField } from '../components/crm/inline.js';
 import { useAnnounceRecord } from '../components/crm/current-record.js';
@@ -1647,12 +1649,13 @@ function ApprovalDetail({
 }: DetailLayout): ReactElement {
   // An approval (leads have LeadDetail). Its status moves only through its
   // actions, so it is shown rather than edited.
-  const approver = record.approverId === meta.userId;
+  const approver = approves(record, meta.userId);
+  const approvers = approverIds(record);
   return page(
     headingOf(),
     actionsOf(
       <>
-        <ApprovalActions approval={record} names={names} />
+        <ApprovalActions approval={record} />
       </>,
     ),
     <>
@@ -1675,7 +1678,19 @@ function ApprovalDetail({
             </span>
           </InfoRow>
         )}
-        {['topic', 'approverId'].map(row)}
+        {row('topic')}
+        {approvers.length > 0 && (
+          <InfoRow field='approverId' label={text('fields.approverId')}>
+            <div className='px-2 py-1.5'>
+              <Value
+                record={record}
+                field={{ key: 'approverId' }}
+                lookup={names}
+                wrap
+              />
+            </div>
+          </InfoRow>
+        )}
         <RecordTimes record={record} />
       </InfoGroup>
       {/* The deal it is asked about, a card of its own as a contact's

@@ -18,6 +18,7 @@ import {
   useRefresh,
   type Data,
 } from './api.js';
+import { approves } from './approver-choices.js';
 import { ErrorNotice } from './common.js';
 import { ConfirmDialog } from './confirm-dialog.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
@@ -31,12 +32,10 @@ type Decision = 'submit' | 'withdraw' | 'approve' | 'reject';
 // approvals tab, so both behave the same.
 export function ApprovalActions({
   approval,
-  names,
   withDelete = false,
   onDeleted,
 }: {
   approval: Data;
-  names: Record<string, string>;
   // The approval page deletes through its own flow (it must leave the page).
   withDelete?: boolean;
   onDeleted?: () => void;
@@ -55,10 +54,10 @@ export function ApprovalActions({
   const applicant = approval.ownerId === meta.userId;
   const canSubmit = applicant && ['draft', 'withdrawn'].includes(status);
   const canWithdraw = applicant && status === 'pending';
-  // The approver decides, the applicant too when they are it (chosen only
-  // because no one else could approve, approver-choices.ts).
+  // Those asked decide, any one of them; the applicant too when no one else
+  // is asked, which the server works out.
   const canDecide =
-    meta.approve && approval.approverId === meta.userId && status === 'pending';
+    meta.approve && status === 'pending' && approves(approval, meta.userId);
   // An administrator may delete an approval in any state.
   const canDelete =
     withDelete &&
@@ -158,16 +157,7 @@ export function ApprovalActions({
                 })}
               </DialogTitle>
               <DialogDescription>
-                {text(`decisionHint.${decision}`, {
-                  // The approver by name, from the CRM's users: `names`
-                  // holds the titles of records the page links to, not
-                  // people. The bare word only for someone not listed.
-                  approver:
-                    meta.users.find((u) => u.id === approval.approverId)
-                      ?.name ??
-                    names[toText(approval.approverId)] ??
-                    text('fields.approverId'),
-                })}
+                {text(`decisionHint.${decision}`)}
               </DialogDescription>
             </DialogHeader>
             <ErrorNotice error={error} />
@@ -191,7 +181,8 @@ export function ApprovalActions({
                 {text('cancel')}
               </Button>
               <Button
-                disabled={busy}
+                // A rejection says why.
+                disabled={busy || (decision === 'reject' && !comment.trim())}
                 variant={decision === 'reject' ? 'destructive' : 'default'}
                 onClick={() =>
                   void run(async () => {

@@ -1,13 +1,12 @@
 {
   "approval.name": "Approbation d’opportunité",
-  "approval.category": "Ventes",
+  "approval.description": "Remises, conditions de paiement, clauses et engagements d'une opportunité qui dépassent ce que le commercial peut accorder seul.",
   "node.approver": "Approbateur",
   "field.approvalId": "ID d’approbation",
   "field.name": "Titre",
   "field.opportunity": "Opportunité",
   "field.topic": "Type",
   "field.description": "Description",
-  "field.approver": "Approbateur",
   "option.topic.discount": "Remise",
   "option.topic.paymentTerms": "Conditions de paiement",
   "option.topic.contractTerms": "Clauses contractuelles",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Enregistrer la décision dans le CRM",
   "hook.decided.description": "Marque la demande comme approuvée ou refusée, avec le commentaire.",
   "hook.withdrawn.title": "Retirer la demande dans le CRM",
-  "hook.withdrawn.description": "Rend la demande d’approbation à son auteur."
+  "hook.withdrawn.description": "Rend la demande d’approbation à son auteur.",
+  "hook.own.title": "Refuser de décider de sa propre demande",
+  "hook.own.description": "Refuse la décision du demandeur sur sa propre demande lorsque d’autres personnes sont sollicitées.",
+  "hook.own.refused": "D’autres personnes sont sollicitées : vous ne pouvez pas décider de votre propre demande."
 }

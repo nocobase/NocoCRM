@@ -1,13 +1,12 @@
 {
   "approval.name": "商談の承認",
-  "approval.category": "営業",
+  "approval.description": "商談の値引き、支払条件、契約条項、特別な約束のうち、担当者の権限を超えるもの。",
   "node.approver": "承認者",
   "field.approvalId": "承認 ID",
   "field.name": "タイトル",
   "field.opportunity": "商談",
   "field.topic": "種類",
   "field.description": "説明",
-  "field.approver": "承認者",
   "option.topic.discount": "割引",
   "option.topic.paymentTerms": "支払条件",
   "option.topic.contractTerms": "契約条件",
@@ -18,5 +17,8 @@
   "hook.decided.title": "CRM に結果を記録",
   "hook.decided.description": "商談の承認申請をコメント付きで承認済みまたは却下にします。",
   "hook.withdrawn.title": "CRM で申請を取り下げ",
-  "hook.withdrawn.description": "商談の承認申請を申請者に戻します。"
+  "hook.withdrawn.description": "商談の承認申請を申請者に戻します。",
+  "hook.own.title": "自分の申請は判断できない",
+  "hook.own.description": "ほかに承認者がいる場合、申請者自身による判断を拒否します。",
+  "hook.own.refused": "ほかに承認者がいるため、自分の申請は判断できません。"
 }

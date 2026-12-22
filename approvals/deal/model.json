@@ -26,11 +26,6 @@
     {
       "name": "description",
       "type": "text"
-    },
-    {
-      "name": "approver",
-      "type": "belongsTo",
-      "target": "users"
     }
   ]
 }

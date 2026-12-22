@@ -52,7 +52,6 @@ export const crmDeDE: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Antrag öffnen',
-    chosenApprover: 'Im Antrag gewählter Genehmiger',
   },
   greeting: {
     morning: 'Guten Morgen, {{name}}',
@@ -480,7 +479,6 @@ export const crmDeDE: CrmWording = {
     searchDeals: 'Verkaufschancen suchen…',
     saveDraft: 'Entwurf speichern',
     submit: 'Einreichen',
-    approverFirst: 'Wählen Sie einen Genehmiger, um einzureichen',
   },
   companyGroups: {
     general: 'Allgemein',
@@ -609,6 +607,7 @@ export const crmDeDE: CrmWording = {
       accepted: 'Angenommen',
       dismissed: 'Ignoriert',
       superseded: 'Ersetzt',
+      lapsed: 'Hinfällig',
       failed: 'Fehlgeschlagen',
       done: 'Erledigt',
     },
@@ -825,6 +824,17 @@ export const crmDeDE: CrmWording = {
   mine: 'Meine',
   involved: 'Meine',
   listScope: 'Wessen Datensätze',
+  approvalTabs: {
+    all: 'Alle',
+    asked: 'Meine Anträge',
+    waiting: 'Zu entscheiden',
+    decided: 'Von mir entschieden',
+    empty: {
+      asked: 'Sie haben noch keine Genehmigung beantragt.',
+      waiting: 'Kein Antrag wartet auf Ihre Entscheidung.',
+      decided: 'Sie haben noch keinen Antrag entschieden.',
+    },
+  },
   team: 'Team',
   search: 'Datensätze suchen…',
   filterList: 'Diese Liste filtern',
@@ -969,7 +979,6 @@ export const crmDeDE: CrmWording = {
     title: 'KI-Prüfung',
     running: 'Die KI prüft den Antrag…',
     failed: 'Die KI konnte ihn nicht prüfen',
-    superseded: 'direkt in der Genehmigung entschieden',
     working: 'Wird geprüft',
     again: 'KI-Prüfung erneut ausführen',
     retired: {
@@ -1035,7 +1044,7 @@ export const crmDeDE: CrmWording = {
   },
   decisionHint: {
     submit:
-      'Der Antrag geht zur Entscheidung an {{approver}}. Nach dem Einreichen kann er nicht mehr bearbeitet, nur noch zurückgezogen werden.',
+      'Der Antrag geht an die Vertriebsleiter; einer von ihnen entscheidet. Nach dem Einreichen kann er nicht mehr bearbeitet, nur noch zurückgezogen werden.',
     withdraw:
       'Der Genehmiger bearbeitet ihn nicht mehr. Er kehrt in den Status „Zurückgezogen“ zurück, in dem Sie ihn bearbeiten und erneut einreichen können.',
     approve:
@@ -1424,6 +1433,8 @@ export const crmDeDE: CrmWording = {
   addToOpportunity: 'Hinzufügen',
   yourDecision: 'Wartet auf mich',
   youApprove: 'Sie sind der Genehmiger',
+  approversAnyOne: '{{names}} (eine Person genügt)',
+  approversShort: '{{name}}, insgesamt {{total}} (eine genügt)',
   joinOpportunityTitle: '{{name}} zu dieser Verkaufschance hinzufügen',
   joinOpportunityHint:
     'Wählen Sie die Rolle dieser Person in der Verkaufschance.',
@@ -1899,7 +1910,6 @@ export const crmDeDE: CrmWording = {
     demoData: 'Demodaten',
     agentWork: 'Agents',
     guidance: 'Geschäftsrichtlinien',
-    approvalFlow: 'Genehmigungsprozess',
     agentList: 'Agents',
     models: 'Modelle',
     skills: 'Skills',
@@ -1911,8 +1921,6 @@ export const crmDeDE: CrmWording = {
     defaults: 'Zeitzone, Währung und KI-Sprache, mit denen das CRM arbeitet.',
     timeLimits:
       'Wie früh erinnert wird, wie lange ohne Kontakt als stagnierend gilt und wann erneut geprüft wird.',
-    approvalFlow:
-      'Wer genehmigen darf und welche Status eine Genehmigung durchläuft.',
     demoEnvironment:
       'Erzeugen, löschen und setzen Sie die fiktiven Daten der Demo-Website zurück.',
     users: 'Konten, die Rollen jeder Person und Einladungen.',
@@ -2378,7 +2386,6 @@ export const crmDeDE: CrmWording = {
         tasks: 'Aufgaben',
         comments: 'Kommentare',
         signals: 'Unternehmenssignale',
-        approvals: 'Genehmigungen',
       },
       always:
         'Wird nie an die Person gesendet, die die Änderung vorgenommen hat, nicht zu einem gelöschten Datensatz und nicht an ein deaktiviertes Konto, und nur, solange der Empfänger den Datensatz noch sehen kann.',
@@ -2457,25 +2464,10 @@ export const crmDeDE: CrmWording = {
             'Der Verantwortliche des Unternehmens und die Verantwortlichen seiner offenen Verkaufschancen.',
           rule: 'Einmal pro Neuigkeit und Person; sie öffnet den Tab „Signale“ des Unternehmens.',
         },
-        approvalPending: {
-          name: 'Genehmigung angefordert',
-          trigger: 'Ein Genehmigungsantrag wird eingereicht.',
-          recipients: 'Der Genehmiger.',
-        },
         approvalWithdrawn: {
           name: 'Genehmigungsantrag zurückgezogen',
           trigger: 'Der Antragsteller zieht einen eingereichten Antrag zurück.',
           recipients: 'Der Genehmiger.',
-        },
-        approvalApproved: {
-          name: 'Genehmigungsantrag genehmigt',
-          trigger: 'Der Genehmiger genehmigt einen Antrag.',
-          recipients: 'Der Antragsteller.',
-        },
-        approvalRejected: {
-          name: 'Genehmigungsantrag abgelehnt',
-          trigger: 'Der Genehmiger lehnt einen Antrag ab.',
-          recipients: 'Der Antragsteller.',
         },
       },
       variableText: {
@@ -2542,37 +2534,6 @@ export const crmDeDE: CrmWording = {
         'Ein Feld kann nicht entfernt werden; deaktivieren Sie es stattdessen.',
       tooMany: 'Ein Objekt hat höchstens 30 benutzerdefinierte Felder.',
     },
-  },
-  approvalFlow: {
-    title: 'Genehmigungsprozess',
-    description:
-      'Wer genehmigen darf und welche Status eine Genehmigung vom Entwurf bis zur Entscheidung durchläuft. Die Status sind im Produkt festgelegt; wer genehmigen darf, legen Sie fest.',
-    approvers: {
-      title: 'Wer genehmigen darf',
-      configure: 'Genehmiger',
-      hint: 'Der Antragsteller wählt den Genehmiger aus diesen Rollen und Personen; eine Person genügt. Eine Änderung gilt für danach erstellte Genehmigungen; bestehende, auch Entwürfe, behalten die Regel, unter der sie erstellt wurden.',
-      roles: 'Rollen',
-      people: 'Personen',
-      now: 'Aktuelle Genehmiger: {{names}}. Jeder muss aktiv sein und die Berechtigung „Genehmigungen entscheiden“ haben.',
-      nobody:
-        'Derzeit gibt es keinen Genehmiger: Niemand der Genannten ist aktiv und hat die Berechtigung „Genehmigungen entscheiden“.',
-      changed: 'Version {{revision}}, festgelegt von {{name}} am {{time}}.',
-      default: 'Standard: Vertriebsleiter.',
-    },
-    diagram: 'Diagramm des Genehmigungsprozesses',
-    end: 'Ende',
-    steps: 'Schritte',
-    and: ' und ',
-    who: {
-      submit:
-        'Der Antragsteller, sobald ein Genehmiger aus dem Kreis der Berechtigten gewählt ist. Ein zurückgezogener Antrag kann geändert und erneut eingereicht werden.',
-      withdraw:
-        'Der Antragsteller, solange der Antrag auf eine Entscheidung wartet.',
-      approve: 'Der gewählte Genehmiger, der nie der Antragsteller ist.',
-      reject: 'Der gewählte Genehmiger, der nie der Antragsteller ist.',
-    },
-    final:
-      '{{states}} beenden einen Antrag: Für eine erneute Anfrage legen Sie eine neue Genehmigung an.',
   },
   signals: {
     tab: 'Signale',
@@ -2891,17 +2852,15 @@ export const crmDeDE: CrmWording = {
       'Diese Verkaufschance hat Aufgaben mit ihrem aktuellen Unternehmen und kann daher nicht zu einem anderen Unternehmen verschoben werden.',
     endBeforeStart: 'Die Endzeit muss nach der Zeit der Aufgabe liegen.',
     selfApproval:
-      'Andere können genehmigen, daher können Sie sich nicht selbst als Genehmiger wählen.',
+      'Andere wurden um eine Entscheidung gebeten, daher können Sie nicht über Ihren eigenen Antrag entscheiden.',
     approvalOpportunity:
       'Eine Genehmigung kann nur für eine Verkaufschance angefordert werden, die Sie bearbeiten dürfen.',
-    invalidApprover:
-      'Wählen Sie einen Genehmiger aus dem Kreis der Berechtigten, festgelegt unter Systemeinstellungen → Genehmigungsprozess.',
+    noApprover:
+      'Niemand hat die Rolle „Vertriebsleiter“, um dies zu genehmigen. Bitten Sie einen Administrator, sie unter Systemeinstellungen → Benutzer zuzuweisen.',
     signalsUnavailable:
       'Die Prüfung eines Unternehmens im Web erfordert einen Modelldienst, einzurichten unter Systemeinstellungen → AI → Modelle.',
     signalsFailed:
       'Die Websuche ist fehlgeschlagen. Versuchen Sie es später erneut.',
-    noApprovers:
-      'Niemand der hier Genannten ist aktiv und hat die Berechtigung „Genehmigungen entscheiden“, daher konnte kein Antrag eingereicht werden.',
     conflict:
       'Dieser Datensatz wurde geändert. Aktualisieren Sie und versuchen Sie es erneut.',
     aiBusy: 'Die vorherige Nachricht wartet noch auf ihre Antwort.',

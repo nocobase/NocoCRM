@@ -30,7 +30,7 @@ export const zhCN: AiTexts = {
     draft: '草稿',
     pending: '审批中',
     approved: '已通过',
-    rejected: '已驳回',
+    rejected: '已拒绝',
     withdrawn: '已撤回',
   },
   roleNames: {

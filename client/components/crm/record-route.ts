@@ -21,9 +21,13 @@ const SEGMENTS: Partial<Record<Entity, string>> = {
   approvals: 'approval-records',
 };
 
-// A kind's list, a record's page, and a tab of it. The server builds the
-// same (server/providers/crm/record-path.ts).
+// The approvals' list is a page of that center (client/routes.ts).
+const APPROVALS_LIST = '/approvals/all';
+
+// A kind's list, a record's page, and a tab of it. The server builds a
+// record's the same (server/providers/crm/record-path.ts).
 export function recordPath(entity: Entity, id?: string, tab?: string): string {
+  if (entity === 'approvals' && id === undefined) return APPROVALS_LIST;
   return ['', SEGMENTS[entity] ?? entity, id, tab]
     .filter((part) => part !== undefined)
     .join('/');
@@ -34,6 +38,12 @@ export function entityAt(segment: string | undefined): Entity | undefined {
   return RECORD_ENTITIES.find(
     (entity) => (SEGMENTS[entity] ?? entity) === segment,
   );
+}
+
+// The kind a list page shows, by its address's first segment: the approvals'
+// list sits in the center, at /approvals.
+export function listEntityAt(segment: string | undefined): Entity | undefined {
+  return segment === 'approvals' ? 'approvals' : entityAt(segment);
 }
 
 export function isRecordEntity(value: string | undefined): value is Entity {
@@ -53,10 +63,12 @@ export function recordOf(
 
 // Where an address from before leads now (pages/crm-legacy-redirect.tsx):
 // /crm/<page> to /<page>, older names too, accounts having become
-// companies; Auto follow-up (/crm/agents) is Agents at /agents.
+// companies; Auto follow-up (/crm/agents) is Agents at /agents. An
+// approval's page is at /approval-records; their list, /approvals, is the
+// center's.
 export function currentAddress(pathname: string): string {
   const rest = pathname.replace(/^\/crm(?=\/|$)/u, '') || '/';
   return rest
     .replace(/^\/accounts(?=\/|$)/u, '/companies')
-    .replace(/^\/approvals(?=\/|$)/u, recordPath('approvals'));
+    .replace(/^\/approvals(?=\/.)/u, '/approval-records');
 }

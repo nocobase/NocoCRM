@@ -23,8 +23,6 @@ import {
   crmActor,
 } from '../../providers/crm/authorization.js';
 import { DEMO_MARKER } from '../../providers/crm/demo.js';
-import { createLifecycleRuntime } from '../../providers/lifecycles.js';
-import type { LifecycleRuntime } from '@nocobase/lifecycle';
 import { crmToken } from '../../providers/crm/index.js';
 import type { DatabaseConnection } from '@nocobase/db';
 import { definitions, type Entity } from '../../providers/crm/schema.js';
@@ -292,7 +290,6 @@ async function readState(crm: CrmService): Promise<QualityState | undefined> {
 
 async function generate(
   app: Application,
-  runtime: LifecycleRuntime,
   connection: DatabaseConnection,
   password: string,
 ): Promise<QualityState> {
@@ -339,7 +336,7 @@ async function generate(
     for (const kind of ['', 'spare'])
       for (const entity of QUALITY_ENTITIES) {
         const fixture = record(state, entity, spec.key, kind);
-        await insertRecord(connection, runtime, fixture);
+        await insertRecord(connection, fixture);
         (kind ? state.spares! : state.records)[spec.key][entity] =
           fixture.row.id;
       }
@@ -349,12 +346,11 @@ async function generate(
 
 async function insertRecord(
   connection: DatabaseConnection,
-  runtime: LifecycleRuntime,
   { entity, row }: Fixture,
 ) {
   const { query } = connection;
   if (entity === 'approvals') {
-    await createApproval(connection, runtime, row);
+    await createApproval(connection, row);
   } else
     await query
       .insertInto(definitions[entity].table)
@@ -380,17 +376,10 @@ async function populate(
   password: string,
   existing?: QualityState,
 ) {
-  const runtime = createLifecycleRuntime(
-    app.container.resolve(crmToken).database,
-    undefined,
-    () => new Date(timestamp),
-  );
-  const state =
-    existing ?? (await generate(app, runtime, connection, password));
+  const state = existing ?? (await generate(app, connection, password));
   if (!state.extended) {
     const extras = scenarios(state);
-    for (const fixture of extras)
-      await insertRecord(connection, runtime, fixture);
+    for (const fixture of extras) await insertRecord(connection, fixture);
     const { query } = connection;
     for (const { table, row } of relatedRows(state, extras))
       await query.insertInto(table).values(row).execute();

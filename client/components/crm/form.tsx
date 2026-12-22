@@ -373,7 +373,7 @@ export function RecordForm({
   const [openMore, setOpenMore] = useState<string[]>([]);
   // A new task opens quick, laid out like Clarify's task dialog: a title and
   // a description over chips (task-quick.tsx); so does a new approval, its
-  // chips the topic, the deal and the approver (approval-quick.tsx).
+  // chips the topic and the deal (approval-quick.tsx).
   // Editing keeps the whole form.
   const quick =
     (entity === 'tasks' || entity === 'approvals') &&
@@ -1369,8 +1369,8 @@ export function RecordForm({
                   </Button>
                   {entity === 'approvals' ? (
                     <>
-                      {/* Saved as a draft, or saved and submitted to its
-                      approver at once. */}
+                      {/* Saved as a draft, or saved and submitted
+                      at once. */}
                       <Button
                         type='submit'
                         variant={andThen ? 'outline' : 'default'}
@@ -1387,12 +1387,7 @@ export function RecordForm({
                         <Button
                           type='submit'
                           variant='contrast'
-                          disabled={busy || !complete || !input.approverId}
-                          title={
-                            input.approverId
-                              ? undefined
-                              : toText(text('approvalQuick.approverFirst'))
-                          }
+                          disabled={busy || !complete}
                           onClick={() => {
                             thenRef.current = true;
                           }}

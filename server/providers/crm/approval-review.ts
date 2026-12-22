@@ -25,6 +25,7 @@ import { tasksOf, carried, commentsOf, unref } from './lead-evaluation.js';
 import { LONG_TEXT_LIMIT, TEXT_LIMIT } from './limits.js';
 import { CrmError, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
+import { array } from './record-fields.js';
 
 // The AI's review of an approval request for its approver: once an approval
 // is submitted, the CRM assistant runs unattended as the approver (reading
@@ -233,7 +234,10 @@ async function contextOf(
   return {
     names: tasks.names,
     text: {
-      approval: { ...brief(approval), approver: who(approval.approverId) },
+      approval: {
+        ...brief(approval),
+        approvers: array(approval.approverIds).map(who),
+      },
       opportunity: deal
         ? {
             name: deal.name,
@@ -350,7 +354,8 @@ export const approvalReviewerToken: ServiceToken<ApprovalReviewer> =
 export class ApprovalReviewer extends AiWorker<ApprovalReview> {
   protected readonly entity = 'approvals';
 
-  // A review of a pending approval for its approver, asked by whoever
+  // A review of a pending approval for those asked to decide it, written
+  // with the access of one of them (whoever asks, else the first), asked by whoever
   // submitted it (or the approver asking again): any earlier one still
   // waiting is superseded. Null when the assistant is off.
   async request(
@@ -361,11 +366,12 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
   ): Promise<EvaluationEntry<ApprovalReview> | null> {
     if (!(await this.available())) return null;
     const approval = await this.service.get(by, 'approvals', approvalId);
-    if (approval.status !== 'pending' || !approval.approverId)
+    const approvers = await this.service.approversOf(approvalId);
+    if (approval.status !== 'pending' || !approvers.length)
       throw new CrmError('approvalLocked', 409);
-    if (revise && approval.approverId !== by.id)
-      throw new CrmError('forbidden', 403);
-    return this.start(by, approvalId, toText(approval.approverId), revise);
+    const asking = approvers.includes(by.id);
+    if (revise && !asking) throw new CrmError('forbidden', 403);
+    return this.start(by, approvalId, asking ? by.id : approvers[0], revise);
   }
 
   protected async run(
@@ -478,8 +484,8 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
         approvalId,
         query,
       );
-      // The approver's review alone.
-      if (approval.approverId !== person.id)
+      // The approvers' review alone.
+      if (!array(approval.approverIds).includes(person.id))
         throw new CrmError('forbidden', 403);
       const row = await query
         .selectFrom('crmHistory')
@@ -542,8 +548,8 @@ export class ApprovalReviewer extends AiWorker<ApprovalReview> {
   }
 }
 
-// The newest review of an approval, for its approver alone: it reads with
-// the approver's access and leans on their decision, so the applicant and
+// The newest review of an approval, for its approvers alone: it reads with
+// an approver's access and leans on their decision, so the applicant and
 // everyone else get none.
 export async function latestReview(
   service: CrmService,
@@ -551,7 +557,7 @@ export async function latestReview(
   approvalId: string,
 ): Promise<EvaluationEntry<ApprovalReview> | null> {
   const approval = await service.get(actor, 'approvals', approvalId);
-  if (approval.approverId !== actor.id) return null;
+  if (!array(approval.approverIds).includes(actor.id)) return null;
   const row = await service.database
     .query()
     .selectFrom('crmHistory')

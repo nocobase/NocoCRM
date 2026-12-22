@@ -39,7 +39,6 @@ describe('System settings', () => {
         'crm:crm-settings',
         'crm:crm-settings-time-limits',
         'crm:settings-custom-fields',
-        'crm:settings-approval-flow',
       ]
         .map((id) => byId(routes, id))
         .map((route) => [route.name, route.path, route.authz]),
@@ -47,7 +46,6 @@ describe('System settings', () => {
       ['crm-settings', '/settings/general', manage],
       ['crm-settings-time-limits', '/settings/time-limits', manage],
       ['settings-custom-fields', '/settings/custom-fields', manage],
-      ['settings-approval-flow', '/settings/approval-flow', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');
@@ -55,7 +53,6 @@ describe('System settings', () => {
     expect(catalog[0]?.modules.map(({ route }) => route.name)).toEqual([
       'crm-business-settings',
       'settings-custom-fields',
-      'settings-approval-flow',
     ]);
     expect(
       byId(routes, 'crm:crm-business-settings').children?.map(

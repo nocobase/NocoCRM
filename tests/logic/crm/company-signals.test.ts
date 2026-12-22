@@ -22,10 +22,6 @@ import {
 startCrmServer();
 
 describe('CRM API security and domain rules', () => {
-  // Who may approve is the approvals lifecycle's approver rule, which an
-  // administrator sets (Settings → Approval process): versioned by the
-  // runtime's parameter store, read live, and resolved into the users
-  // offered as approvers, each active and holding the approve capability.
   // Company signals (company-signals.ts): a company's news found on the
   // web, kept with the search's own pages, put on its timeline and told to
   // the people selling to it; read by who reads the company, decided by who

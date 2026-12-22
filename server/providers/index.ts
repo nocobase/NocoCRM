@@ -2,7 +2,6 @@ import type { ApplicationServiceProviderConstructor } from '@nocobase/app-server
 
 import CrmProvider from './crm/index.js';
 import CrmAgentsProvider from './crm-agents/index.js';
-import LifecycleProvider from './lifecycles.js';
 import DemoModeProvider from './demo-mode.js';
 import SampleDataProvider from './sample-data.js';
 import ConversationSharingProvider from './conversation-sharing.js';
@@ -18,8 +17,6 @@ const serviceProviders: readonly ApplicationServiceProviderConstructor[] = [
   // Operation keys on standard writes (template 1.0.0-beta.84).
   SubmissionProvider,
   DemoModeProvider,
-  // The record lifecycles' runtime, which the CRM's approvals move by.
-  LifecycleProvider,
   CrmProvider,
   CrmAgentsProvider,
   // The CRM's sample data, registered with NocoBase's sample data service.

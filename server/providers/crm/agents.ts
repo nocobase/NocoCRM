@@ -3,6 +3,7 @@ import { readEntry } from './ai-entries.js';
 import { requireCapability, type Actor } from './authorization.js';
 import { CrmError, toText, type Entity } from './schema.js';
 import type { CrmService } from './service.js';
+import { array } from './record-fields.js';
 import { resolveTitles } from './titles.js';
 import { doesTask } from './task-participants.js';
 import { jsonTextLike } from './json-text.js';
@@ -247,7 +248,7 @@ const DAY = 86_400_000;
 // anyone's who reads the record.
 const readsRuns = (agent: AgentName, record: Row, actor: Actor): boolean =>
   agent === 'approvals'
-    ? record.approverId === actor.id
+    ? array(record.approverIds).includes(actor.id)
     : agent === 'tasks'
       ? doesTask(record, actor.id)
       : true;

@@ -1,13 +1,12 @@
 {
   "approval.name": "Согласование сделки",
-  "approval.category": "Продажи",
+  "approval.description": "Скидки, условия оплаты, условия договора и обязательства по сделке, выходящие за полномочия продавца.",
   "node.approver": "Согласующий",
   "field.approvalId": "ID согласования",
   "field.name": "Название",
   "field.opportunity": "Сделка",
   "field.topic": "Тип",
   "field.description": "Описание",
-  "field.approver": "Согласующий",
   "option.topic.discount": "Скидка",
   "option.topic.paymentTerms": "Условия оплаты",
   "option.topic.contractTerms": "Условия договора",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Записать решение в CRM",
   "hook.decided.description": "Отмечает запрос как одобренный или отклонённый, с комментарием.",
   "hook.withdrawn.title": "Отозвать запрос в CRM",
-  "hook.withdrawn.description": "Возвращает запрос на согласование заявителю."
+  "hook.withdrawn.description": "Возвращает запрос на согласование заявителю.",
+  "hook.own.title": "Запрет решать собственный запрос",
+  "hook.own.description": "Не даёт заявителю решить собственный запрос, если есть другие согласующие.",
+  "hook.own.refused": "Запрос направлен и другим согласующим, поэтому решить его самостоятельно нельзя."
 }

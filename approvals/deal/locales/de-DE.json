@@ -1,13 +1,12 @@
 {
   "approval.name": "Genehmigung zur Verkaufschance",
-  "approval.category": "Vertrieb",
+  "approval.description": "Rabatte, Zahlungsbedingungen, Vertragsklauseln und Zusagen zu einer Verkaufschance, die über die eigenen Befugnisse hinausgehen.",
   "node.approver": "Genehmiger",
   "field.approvalId": "Genehmigungs-ID",
   "field.name": "Titel",
   "field.opportunity": "Verkaufschance",
   "field.topic": "Art",
   "field.description": "Beschreibung",
-  "field.approver": "Genehmiger",
   "option.topic.discount": "Rabatt",
   "option.topic.paymentTerms": "Zahlungsbedingungen",
   "option.topic.contractTerms": "Vertragsbedingungen",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Entscheidung im CRM festhalten",
   "hook.decided.description": "Markiert den Genehmigungsantrag mit Kommentar als genehmigt oder abgelehnt.",
   "hook.withdrawn.title": "Antrag im CRM zurückziehen",
-  "hook.withdrawn.description": "Gibt den Genehmigungsantrag an den Antragsteller zurück."
+  "hook.withdrawn.description": "Gibt den Genehmigungsantrag an den Antragsteller zurück.",
+  "hook.own.title": "Entscheidung über eigenen Antrag ablehnen",
+  "hook.own.description": "Lehnt ab, dass Antragsteller über den eigenen Antrag entscheiden, solange andere gefragt sind.",
+  "hook.own.refused": "Andere wurden um eine Entscheidung gebeten, daher können Sie nicht über Ihren eigenen Antrag entscheiden."
 }

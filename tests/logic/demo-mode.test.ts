@@ -85,8 +85,6 @@ test('demo keeps reads available and refuses mutations even for root', async ({
     '/decisions',
     '/decisions/count',
     '/aiAgents/running',
-    '/approvalLifecycle',
-    '/approverRule',
     '/notificationInApp/messages',
     '/notificationInApp/messages/unreadCount',
     '/scheduler/schedules',

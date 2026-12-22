@@ -637,7 +637,6 @@ export const adminWording = {
       tasks: ['Tasks', '任务'],
       comments: ['Comments', '评论'],
       signals: ['Company signals', '公司信号'],
-      approvals: ['Approvals', '审批'],
     },
     // A CRM notification's conditions: any rule of its own, then what every
     // one of them keeps to.
@@ -768,11 +767,6 @@ export const adminWording = {
           '同一条动态，每人只通知一次；点开后进入公司的信号页签。',
         ],
       },
-      approvalPending: {
-        name: ['Approval requested', '收到审批申请'],
-        trigger: ['An approval request is submitted.', '有人提交了审批申请。'],
-        recipients: ['The approver.', '审批人。'],
-      },
       approvalWithdrawn: {
         name: ['Approval request withdrawn', '审批申请已撤回'],
         trigger: [
@@ -780,16 +774,6 @@ export const adminWording = {
           '申请人撤回了已提交的申请。',
         ],
         recipients: ['The approver.', '审批人。'],
-      },
-      approvalApproved: {
-        name: ['Approval request approved', '审批已通过'],
-        trigger: ['The approver approves a request.', '审批人通过了申请。'],
-        recipients: ['The applicant.', '申请人。'],
-      },
-      approvalRejected: {
-        name: ['Approval request rejected', '审批被驳回'],
-        trigger: ['The approver rejects a request.', '审批人驳回了申请。'],
-        recipients: ['The applicant.', '申请人。'],
       },
       // The Users plugin's invitation mail (`users.invitation`).
     },

@@ -5,9 +5,7 @@ import { StatusBadge } from '#components/status-badge';
 import { RecordLink } from '../common.js';
 import { KindTag } from '../kind-tag.js';
 import { markdownLine } from '../line-breaks.js';
-import { Choice } from '../choice.js';
 import { localDate, money, useCrmText, useMetadata } from '../api.js';
-import { approverChoices } from '../approver-choices.js';
 import { type EvaluationEntry, type DealVerdict } from './types.js';
 
 // The approvals the AI would request before the customer is promised what
@@ -153,20 +151,13 @@ export function ProposedApprovals({
   entry: EvaluationEntry;
   approvals: NonNullable<DealVerdict['approvals']>;
   editable: boolean;
-  picks: Record<number, { on: boolean; approverId: string }>;
-  onPick: (picks: Record<number, { on: boolean; approverId: string }>) => void;
+  picks: Record<number, boolean>;
+  onPick: (picks: Record<number, boolean>) => void;
 }): ReactElement | null {
-  const { data: meta } = useMetadata();
   const { text } = useCrmText();
-  if (!meta) return null;
-  const approvers = approverChoices(meta.users, meta.userId);
   const submitted = new Map(
     (entry.ai.submittedApprovals ?? []).map((s) => [s.index, s.id]),
   );
-  const pick = (index: number) => ({
-    on: picks[index]?.on ?? true,
-    approverId: picks[index]?.approverId || (approvers[0]?.id ?? ''),
-  });
   return (
     <div className='grid gap-2 rounded-lg border border-border bg-background/60 p-3'>
       <p className='font-medium'>
@@ -178,7 +169,7 @@ export function ProposedApprovals({
         )}
       </p>
       {approvals.map((approval, index) => {
-        const current = pick(index);
+        const kept = picks[index] ?? true;
         const id = submitted.get(index);
         return (
           <div
@@ -189,12 +180,9 @@ export function ProposedApprovals({
               <Checkbox
                 className='mt-0.5'
                 aria-label={approval.name}
-                checked={current.on}
+                checked={kept}
                 onCheckedChange={(value) =>
-                  onPick({
-                    ...picks,
-                    [index]: { ...current, on: value === true },
-                  })
+                  onPick({ ...picks, [index]: value === true })
                 }
               />
             ) : id ? (
@@ -216,27 +204,6 @@ export function ProposedApprovals({
                   />
                 ) : (
                   <span className='font-medium'>{approval.name}</span>
-                )}
-                {editable && current.on && (
-                  <span className='ml-auto flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground'>
-                    {text('fields.approverId')}
-                    <Choice
-                      value={current.approverId}
-                      onChange={(value) =>
-                        onPick({
-                          ...picks,
-                          [index]: { ...current, approverId: value },
-                        })
-                      }
-                      choices={approvers.map((u) => ({
-                        value: u.id,
-                        label: u.name,
-                      }))}
-                      label={text('fields.approverId')}
-                      variant='inline'
-                      compact
-                    />
-                  </span>
                 )}
               </div>
               <p className='text-xs whitespace-pre-wrap text-muted-foreground'>

@@ -1,13 +1,12 @@
 {
   "approval.name": "Deal approval",
-  "approval.category": "Sales",
+  "approval.description": "Discounts, payment terms, contract terms and commitments on a deal that go beyond what the seller may agree alone.",
   "node.approver": "Approver",
   "field.approvalId": "Approval ID",
   "field.name": "Title",
   "field.opportunity": "Opportunity",
   "field.topic": "Type",
   "field.description": "Description",
-  "field.approver": "Approver",
   "option.topic.discount": "Discount",
   "option.topic.paymentTerms": "Payment terms",
   "option.topic.contractTerms": "Contract terms",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Record the decision in the CRM",
   "hook.decided.description": "Marks the deal's approval request as approved or rejected, with the comment.",
   "hook.withdrawn.title": "Withdraw the request in the CRM",
-  "hook.withdrawn.description": "Returns the deal's approval request to its applicant."
+  "hook.withdrawn.description": "Returns the deal's approval request to its applicant.",
+  "hook.own.title": "Refuse one's own request",
+  "hook.own.description": "Refuses an applicant deciding their own request while someone else is asked.",
+  "hook.own.refused": "Someone else has been asked, so you cannot decide your own request."
 }

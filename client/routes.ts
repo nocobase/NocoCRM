@@ -7,6 +7,7 @@ import {
   Bot,
   Building2,
   ChartLine,
+  ClipboardList,
   UserRound,
   Handshake,
   LayoutDashboard,
@@ -94,14 +95,19 @@ const appRoutes: AppClientRouteContribution = defineAppRoutes([
     },
     componentLoader: () => import('./pages/crm-list.js'),
   },
-  // The deals' approval requests as the CRM keeps them, which the reports, the overview and the search open; the menu's
-  // Approvals is the Approvals plugin's center.
+  // The deals' approval requests as the CRM keeps them, every one the reader may see: the one list of the
+  // Approvals plugin's center (/approvals/all), whose own lists are left out (client/runtime.ts). The reports, the overview and
+  // the search open it.
   {
     name: 'crm-approvals',
-    path: recordPath('approvals'),
-    auth: 'required',
+    parent: '@nocobase/app-plugin-approvals:approvals-tasks',
+    path: 'all',
     authz: page('crm-approvals'),
-    breadcrumb: { title: 'crm.entities.approvals' },
+    navigation: {
+      title: 'crm.entities.approvals',
+      icon: ClipboardList,
+      order: 50,
+    },
     componentLoader: () => import('./pages/crm-list.js'),
   },
   // The records: leads and deals, then the companies and their people.

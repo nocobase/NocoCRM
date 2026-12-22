@@ -53,7 +53,6 @@ export const crmEsES: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Abrir solicitud',
-    chosenApprover: 'Aprobador elegido en la solicitud',
   },
   greeting: {
     morning: 'Buenos días, {{name}}',
@@ -478,7 +477,6 @@ export const crmEsES: CrmWording = {
     searchDeals: 'Buscar oportunidades…',
     saveDraft: 'Guardar borrador',
     submit: 'Enviar',
-    approverFirst: 'Elige un aprobador para enviar',
   },
   companyGroups: {
     general: 'General',
@@ -607,6 +605,7 @@ export const crmEsES: CrmWording = {
       accepted: 'Aceptada',
       dismissed: 'Ignorada',
       superseded: 'Reemplazada',
+      lapsed: 'Sin vigencia',
       failed: 'Fallida',
       done: 'Gestionada',
     },
@@ -822,6 +821,17 @@ export const crmEsES: CrmWording = {
   mine: 'Míos',
   involved: 'Míos',
   listScope: 'De quién son los registros',
+  approvalTabs: {
+    all: 'Todas',
+    asked: 'Mis solicitudes',
+    waiting: 'Por decidir',
+    decided: 'Decididas por mí',
+    empty: {
+      asked: 'Aún no has solicitado ninguna aprobación.',
+      waiting: 'Ninguna solicitud espera tu decisión.',
+      decided: 'Aún no has decidido ninguna solicitud.',
+    },
+  },
   team: 'Equipo',
   search: 'Buscar registros…',
   filterList: 'Filtrar esta lista',
@@ -966,7 +976,6 @@ export const crmEsES: CrmWording = {
     title: 'Revisión de la IA',
     running: 'La IA está revisando la solicitud…',
     failed: 'La IA no ha podido revisarla',
-    superseded: 'decidida en la propia aprobación',
     working: 'Revisando',
     again: 'Repetir la revisión de la IA',
     retired: {
@@ -1034,7 +1043,7 @@ export const crmEsES: CrmWording = {
   },
   decisionHint: {
     submit:
-      'Pasa a {{approver}} para que decida. Una vez enviada no se puede editar, solo retirar.',
+      'Pasa a los responsables de ventas; decide cualquiera de ellos. Una vez enviada no se puede editar, solo retirar.',
     withdraw:
       'El aprobador dejará de tramitarla. Vuelve al estado "retirada", donde puedes editarla y enviarla de nuevo.',
     approve:
@@ -1420,6 +1429,8 @@ export const crmEsES: CrmWording = {
   addToOpportunity: 'Añadir',
   yourDecision: 'Esperando mi decisión',
   youApprove: 'Eres el aprobador',
+  approversAnyOne: '{{names}} (basta con la decisión de uno)',
+  approversShort: '{{name}}, {{total}} en total (basta uno)',
   joinOpportunityTitle: 'Añadir a {{name}} a esta oportunidad',
   joinOpportunityHint:
     'Elige el papel que desempeña esta persona en la oportunidad.',
@@ -1897,7 +1908,6 @@ export const crmEsES: CrmWording = {
     demoData: 'Datos de demostración',
     agentWork: 'Agents',
     guidance: 'Directrices de negocio',
-    approvalFlow: 'Proceso de aprobación',
     agentList: 'Agents',
     models: 'Modelos',
     skills: 'Habilidades',
@@ -1910,8 +1920,6 @@ export const crmEsES: CrmWording = {
       'La zona horaria, la moneda y el idioma de la IA con que trabaja el CRM.',
     timeLimits:
       'Con cuánta antelación se avisa, cuánto tiempo sin contacto cuenta como estancado y cuándo se vuelve a revisar.',
-    approvalFlow:
-      'Quién puede aprobar y los estados por los que pasa una aprobación.',
     demoEnvironment:
       'Genera, borra y restablece los datos ficticios del sitio de demostración.',
     users: 'Las cuentas, los roles de cada persona y las invitaciones.',
@@ -2372,7 +2380,6 @@ export const crmEsES: CrmWording = {
         tasks: 'Tareas',
         comments: 'Comentarios',
         signals: 'Señales de empresas',
-        approvals: 'Aprobaciones',
       },
       always:
         'Nunca se envía a quien hizo el cambio, sobre un registro eliminado ni a una cuenta desactivada, y solo mientras el destinatario pueda seguir viendo el registro.',
@@ -2450,25 +2457,10 @@ export const crmEsES: CrmWording = {
             'El responsable de la empresa y los responsables de sus oportunidades abiertas.',
           rule: 'Una vez por novedad y persona; abre la pestaña Señales de la empresa.',
         },
-        approvalPending: {
-          name: 'Aprobación solicitada',
-          trigger: 'Se envía una solicitud de aprobación.',
-          recipients: 'El aprobador.',
-        },
         approvalWithdrawn: {
           name: 'Solicitud de aprobación retirada',
           trigger: 'El solicitante retira una solicitud enviada.',
           recipients: 'El aprobador.',
-        },
-        approvalApproved: {
-          name: 'Solicitud de aprobación aprobada',
-          trigger: 'El aprobador aprueba una solicitud.',
-          recipients: 'El solicitante.',
-        },
-        approvalRejected: {
-          name: 'Solicitud de aprobación rechazada',
-          trigger: 'El aprobador rechaza una solicitud.',
-          recipients: 'El solicitante.',
         },
       },
       variableText: {
@@ -2531,36 +2523,6 @@ export const crmEsES: CrmWording = {
       removed: 'Un campo no se puede eliminar; desactívalo.',
       tooMany: 'Cada objeto admite como máximo 30 campos personalizados.',
     },
-  },
-  approvalFlow: {
-    title: 'Proceso de aprobación',
-    description:
-      'Quién puede aprobar y los estados por los que pasa una aprobación, desde el borrador hasta la decisión. Los estados los fija el producto; quién puede aprobar lo decides tú.',
-    approvers: {
-      title: 'Quién puede aprobar',
-      configure: 'Aprobadores',
-      hint: 'El solicitante elige al aprobador entre estos roles y personas; basta con uno de ellos. Un cambio se aplica a las aprobaciones creadas después; las existentes, incluidos los borradores, conservan la regla con la que se crearon.',
-      roles: 'Roles',
-      people: 'Personas',
-      now: 'Aprobadores actuales: {{names}}. Cada uno debe estar activo y tener el permiso Decidir aprobaciones.',
-      nobody:
-        'Ahora nadie es aprobador: ninguna de las personas indicadas está activa y tiene el permiso Decidir aprobaciones.',
-      changed: 'Versión {{revision}}, establecida por {{name}} el {{time}}.',
-      default: 'Valor predeterminado: responsables de ventas.',
-    },
-    diagram: 'Diagrama del proceso de aprobación',
-    end: 'Fin',
-    steps: 'Pasos',
-    and: ' y ',
-    who: {
-      submit:
-        'El solicitante, una vez elegido un aprobador entre quienes pueden aprobar. Una solicitud retirada se puede modificar y volver a enviar.',
-      withdraw: 'El solicitante, mientras la solicitud espera una decisión.',
-      approve: 'El aprobador elegido, que nunca es el solicitante.',
-      reject: 'El aprobador elegido, que nunca es el solicitante.',
-    },
-    final:
-      '{{states}} ponen fin a una solicitud: para volver a pedirlo, cree una nueva aprobación.',
   },
   signals: {
     tab: 'Señales',
@@ -2872,16 +2834,14 @@ export const crmEsES: CrmWording = {
       'Esta oportunidad tiene tareas con su empresa actual, así que no puede pasar a otra empresa.',
     endBeforeStart: 'La hora de fin debe ser posterior a la hora de la tarea.',
     selfApproval:
-      'Hay otras personas que pueden aprobar, así que no puedes elegirte como aprobador.',
+      'Se ha consultado a otra persona, así que no puedes decidir tu propia solicitud.',
     approvalOpportunity:
       'Solo se puede crear una aprobación para una oportunidad que puedas editar.',
-    invalidApprover:
-      'Elige un aprobador entre quienes pueden aprobar, definidos en Configuración del sistema → Proceso de aprobación.',
+    noApprover:
+      'Nadie tiene el rol Responsable de ventas para aprobar esto. Pide a un administrador que lo asigne en Configuración del sistema → Usuarios.',
     signalsUnavailable:
       'Revisar una empresa en la web requiere un servicio de modelo, configurado en Configuración del sistema → AI → Modelos.',
     signalsFailed: 'La búsqueda web ha fallado. Inténtalo de nuevo más tarde.',
-    noApprovers:
-      'Ninguna de las personas indicadas está activa y tiene el permiso Decidir aprobaciones, por lo que no se podría enviar ninguna solicitud.',
     conflict: 'Este registro ha cambiado. Actualiza e inténtalo de nuevo.',
     aiBusy: 'El mensaje anterior aún está esperando respuesta.',
     aiDisabled:

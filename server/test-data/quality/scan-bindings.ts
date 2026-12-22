@@ -14,7 +14,6 @@ export function bindScan(
   { paths, values }: QualityManifest['bindings'],
 ) {
   const rep = state.identities.representative;
-  const manager = state.identities.manager;
   const subject = { type: 'user', ids: [rep] };
   const agentId = id('agent');
   const scope = { scopeKind: 'agent', scopeId: agentId };
@@ -37,7 +36,6 @@ export function bindScan(
       name: 'Scan discount',
       topic: 'discount',
       opportunityId: state.records.otherRepresentative.opportunities,
-      approverId: manager,
     },
   };
   for (const [entity, input] of Object.entries(inputs)) {
@@ -164,7 +162,7 @@ export function bindScan(
     'PUT /api/aiAgents/{agent}/switches': { agent: 'leads', enabled: false },
     'PATCH /api/comments/{commentId}': { text: 'Revised proposal' },
     'PATCH /api/tasks/{taskId}': { leadId: null },
-    'PATCH /api/approvals/{approvalId}': { approverId: manager },
+    'PATCH /api/approvals/{approvalId}': { topic: 'other' },
     'POST /api/attachments/upload': {
       file: {
         $file: 'quality.txt',
@@ -194,12 +192,6 @@ export function bindScan(
     'POST /api/leads/{leadId}/release': { leadId: state.records.manager.leads },
     'POST /api/whatsapp/conversations/{conversationId}/messages': {
       text: 'Quality reply',
-    },
-    'PUT /api/approverRule': {
-      roles: ['sales-manager'],
-      users: [],
-      revision: 0,
-      requestId: id('rule'),
     },
     'PATCH /api/apiKeys/rules': {
       personalDefaultDays: 30,

@@ -185,8 +185,8 @@ describe('CRM API security and domain rules', () => {
   });
   it("starts with the currency of the application's language", () => {
     const at = (defaultLocale: string) =>
-      new CrmService(database, authorization, undefined, { defaultLocale })
-        .defaults.currency;
+      new CrmService(database, authorization, { defaultLocale }).defaults
+        .currency;
     expect(at('zh-CN')).toBe('CNY');
     expect(at('ja-JP')).toBe('JPY');
     expect(at('de-DE')).toBe('EUR');
@@ -202,8 +202,8 @@ describe('CRM API security and domain rules', () => {
   });
   it("starts in the business time zone of the application's language", () => {
     const at = (defaultLocale: string) =>
-      new CrmService(database, authorization, undefined, { defaultLocale })
-        .defaults.timeZone;
+      new CrmService(database, authorization, { defaultLocale }).defaults
+        .timeZone;
     expect(at('zh-CN')).toBe('Asia/Shanghai');
     expect(at('zh-TW')).toBe('Asia/Taipei');
     expect(at('ja-JP')).toBe('Asia/Tokyo');
@@ -221,10 +221,10 @@ describe('CRM API security and domain rules', () => {
   it("writes the AI's work in the application's language until a language is chosen", async ({
     onTestFinished,
   }) => {
-    const chinese = new CrmService(database, authorization, undefined, {
+    const chinese = new CrmService(database, authorization, {
       defaultLocale: 'zh-CN',
     });
-    const english = new CrmService(database, authorization, undefined, {
+    const english = new CrmService(database, authorization, {
       defaultLocale: 'en-US',
     });
     // A company's own choice stands whatever the application's language;

@@ -1,85 +1,102 @@
-import {
-  resolveReviewerSelections,
-  type ReviewerSelection,
-} from '@nocobase/lifecycle';
+import type { QueryAdapter } from '@nocobase/db';
 
-import { roles } from './roles.js';
-import { CrmError } from './schema.js';
+import { toText } from './schema.js';
 
-// The approver rule (server/lifecycles/approvals.ts) as people: the users it
-// names by role or by id who are active and hold the `approve` capability,
-// for the pickers (a user's `canApprove`) and for the check before a draft
-// is saved or submitted (CrmService.checkApprover). Resolved before a
-// transaction opens, from the users CrmService.users lists, since who holds
-// a role and a capability is not read inside SQLite's one transaction. The
-// applicant, where a request is known, may be chosen only when no one else
-// is named (`selfApproval`), which is checked there, not here.
+// Who decides a deal's approval. The Approvals plugin asks them (the flow
+// `approvals/deal`: whoever holds the Sales manager role) and holds a
+// task for each, so while a request waits its approvers are the people of
+// those tasks, any one of them enough; withdrawn, they are whom it waited
+// on. Once decided, `crmApprovals.approverId` names who decided it. A
+// request the plugin does not hold (one from before it ran approvals that it
+// could not take, the datasets built without it) waits on the person
+// `approverId` names.
+//
+// An applicant who is a sales manager is asked too, but decides
+// their own request only when no one else is asked: the flow refuses it
+// (approvals/deal/hooks/node.approver.beforeAct.ts), and the CRM does not
+// count it as theirs.
 
-export interface ApproverCandidate {
-  readonly id: string;
-  readonly roles: readonly string[];
-  readonly disabled: boolean;
+export const DEAL_APPROVAL_FLOW = 'deal';
+
+const CHUNK = 400;
+const WAITING = ['running', 'returned'];
+// Withdrawn by its applicant, or ended by an administrator, which gives it
+// back to them.
+const ENDED = ['withdrawn', 'terminated'];
+
+/** Whom each request waits on, or waited on when withdrawn, by its id. */
+export async function askedApprovers(
+  query: QueryAdapter,
+  ids: readonly string[],
+): Promise<Map<string, string[]>> {
+  const asked = new Map<string, string[]>();
+  for (let start = 0; start < ids.length; start += CHUNK) {
+    // A request submitted again has a document for each time: the newest.
+    const documents = new Map<string, { request: string; applicant: string }>();
+    const seen = new Set<string>();
+    const waiting = new Set<string>();
+    for (const row of await query
+      .selectFrom('approvalFlowDocuments')
+      .select(['id', 'refKey', 'runId', 'status', 'applicantId'])
+      .where('approvalKey', '=', DEAL_APPROVAL_FLOW)
+      .where('refKey', 'in', ids.slice(start, start + CHUNK))
+      .orderBy('id', 'desc')
+      .execute()) {
+      const request = toText(row.refKey);
+      if (seen.has(request)) continue;
+      seen.add(request);
+      const status = toText(row.status);
+      if (!row.runId || ![...WAITING, ...ENDED].includes(status)) continue;
+      const run = toText(row.runId);
+      documents.set(run, { request, applicant: toText(row.applicantId) });
+      if (WAITING.includes(status)) waiting.add(run);
+    }
+    if (!documents.size) continue;
+    const people = new Map<string, string[]>();
+    for (const task of await query
+      .selectFrom('approvalFlowTasks')
+      .select(['id', 'runId', 'assigneeId', 'status'])
+      .where('runId', 'in', [...documents.keys()])
+      .where('kind', '!=', 'cc')
+      .where('status', 'in', ['pending', 'cancelled'])
+      .orderBy('id', 'asc')
+      .execute()) {
+      const run = toText(task.runId);
+      if (
+        !task.assigneeId ||
+        toText(task.status) !== (waiting.has(run) ? 'pending' : 'cancelled')
+      )
+        continue;
+      people.set(run, [...(people.get(run) ?? []), toText(task.assigneeId)]);
+    }
+    for (const [run, all] of people) {
+      const document = documents.get(run);
+      if (!document) continue;
+      const others = all.filter((id) => id !== document.applicant);
+      asked.set(document.request, [...new Set(others.length ? others : all)]);
+    }
+  }
+  return asked;
 }
 
-export async function resolveApprovers(
-  rule: readonly ReviewerSelection[],
-  users: readonly ApproverCandidate[],
-  mayApprove: (id: string) => Promise<boolean>,
-): Promise<ReadonlySet<string>> {
-  const byId = new Map(users.map((user) => [user.id, user]));
-  return new Set(
-    await resolveReviewerSelections(
-      rule,
-      { scope: 'crm', applicantId: '' },
-      {
-        selectors: {
-          role: async (role) =>
-            users
-              .filter((user) => user.roles.includes(role))
-              .map((user) => user.id),
-          user: async (id) => (byId.has(id) ? [id] : []),
-        },
-        eligible: async (id) =>
-          byId.get(id)?.disabled === false && (await mayApprove(id)),
-      },
-    ),
+/** The requests that wait on a person, or did when withdrawn. */
+export async function requestsAsking(
+  query: QueryAdapter,
+  userId: string,
+): Promise<string[]> {
+  const rows = await query
+    .selectFrom('approvalFlowDocuments as document')
+    .innerJoin('approvalFlowTasks as task', 'task.runId', 'document.runId')
+    .select('document.refKey as id')
+    .where('document.approvalKey', '=', DEAL_APPROVAL_FLOW)
+    .where('document.status', 'in', [...WAITING, ...ENDED])
+    .where('task.assigneeId', '=', userId)
+    .where('task.status', 'in', ['pending', 'cancelled'])
+    .where('task.kind', '!=', 'cc')
+    .execute();
+  const ids = [...new Set(rows.map((row) => toText(row.id ?? '')))].filter(
+    Boolean,
   );
-}
-
-// The rule as Settings → Approval process edits it: the roles and the people
-// who may approve, each a selection of its own, so any one of them is
-// enough.
-export interface ApproverRuleInput {
-  readonly roles: readonly string[];
-  readonly users: readonly string[];
-}
-
-export function approverRule(
-  input: ApproverRuleInput,
-  userIds: ReadonlySet<string>,
-): ReviewerSelection[] {
-  const chosenRoles = [...new Set(input.roles)];
-  const chosenUsers = [...new Set(input.users)];
-  if (chosenRoles.some((role) => !roles.includes(role)))
-    throw new CrmError('invalidInput', 400, 'roles');
-  if (chosenUsers.some((id) => !userIds.has(id)))
-    throw new CrmError('invalidInput', 400, 'users');
-  if (!chosenRoles.length && !chosenUsers.length)
-    throw new CrmError('required', 400, 'roles');
-  return [
-    ...chosenRoles.map((referenceId) => ({ type: 'role', referenceId })),
-    ...chosenUsers.map((referenceId) => ({ type: 'user', referenceId })),
-  ].map((selection, index) => ({ group: index + 1, ...selection }));
-}
-
-// A stored rule back as roles and people. Every selection the page saves is
-// a group of its own; a group of several (an intersection) is not one it
-// writes, so it is not one it reads either.
-export function approverRuleInput(
-  rule: readonly ReviewerSelection[],
-): ApproverRuleInput {
-  return {
-    roles: rule.filter((s) => s.type === 'role').map((s) => s.referenceId),
-    users: rule.filter((s) => s.type === 'user').map((s) => s.referenceId),
-  };
+  const asked = await askedApprovers(query, ids);
+  return ids.filter((id) => asked.get(id)?.includes(userId));
 }

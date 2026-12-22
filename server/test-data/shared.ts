@@ -2,9 +2,8 @@ import type { Application } from '@nocobase/app-server/application';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { authenticationToken } from '@nocobase/app-plugin-authentication/server';
 import type { DatabaseConnection, Row } from '@nocobase/db';
-import type { LifecycleRuntime } from '@nocobase/lifecycle';
 import { createCrmUserRoleScope } from '../providers/crm/user-roles.js';
-import { APPROVAL_LIFECYCLE } from '../lifecycles/approvals.js';
+import { encodeRow } from '../providers/crm/values.js';
 
 export const relatedTables = [
   'crmPlans',
@@ -90,33 +89,25 @@ export async function testUserFactory(
 
 export async function createApproval(
   connection: DatabaseConnection,
-  runtime: LifecycleRuntime,
   row: Row & { id: string; name: string },
 ) {
-  // Creation binds the lifecycle definition and snapshots the approver rule.
-  // Fire its transitions without invoking the CRM's notification handlers.
-  const {
-    status,
-    submittedAt: _submitted,
-    decidedAt: _decided,
-    ...values
-  } = row;
-  const applicant = {
-    actor: { id: String(row.ownerId) },
-    transaction: connection,
-  };
-  await runtime.create(APPROVAL_LIFECYCLE, values, applicant);
-  if (status !== 'draft')
-    await runtime.fire(APPROVAL_LIFECYCLE, row.id, 'submit', applicant);
-  if (status === 'approved' || status === 'rejected')
-    await runtime.fire(
-      APPROVAL_LIFECYCLE,
-      row.id,
-      status === 'approved' ? 'approve' : 'reject',
-      {
-        actor: { id: String(row.approverId) },
-        transaction: connection,
-        input: { comment: row.name },
-      },
-    );
+  // Written as it stands, without the CRM's notification handlers: a
+  // decided one carries its name as the decision comment.
+  const at = String(row.updatedAt ?? row.createdAt);
+  const status = typeof row.status === 'string' ? row.status : 'draft';
+  const submitted = status !== 'draft';
+  const decided = status === 'approved' || status === 'rejected';
+  await connection.query
+    .insertInto('crmApprovals')
+    .values(
+      encodeRow({
+        ...row,
+        status,
+        statusChangedAt: at,
+        submittedAt: submitted ? (row.submittedAt ?? at) : null,
+        decidedAt: decided ? (row.decidedAt ?? at) : null,
+        decisionComment: decided ? row.name : null,
+      }),
+    )
+    .execute();
 }

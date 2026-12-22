@@ -29,6 +29,7 @@ import {
   useMetadata,
   useRefresh,
 } from './api.js';
+import { approves, reviewLapsed } from './approver-choices.js';
 import { useAgentWords } from './work-agent-name.js';
 import { AgentWords } from './work-agent.js';
 import { LONG_TEXT_LIMIT } from '../../../server/providers/crm/limits.js';
@@ -126,11 +127,10 @@ export function ReviewPanel({
     `approvals/${approvalId}`,
   );
   if (!meta) return null;
-  const approver = toText(approval?.record.approverId);
-  // The approver's to decide, while the review and the approval wait.
+  // The approvers' to decide, while the review and the approval wait.
   const deciding =
     entry.status === 'pending' &&
-    approver === meta.userId &&
+    approves(approval?.record, meta.userId) &&
     approval?.record.status === 'pending';
   const decide = (decision: 'approve' | 'reject' | 'dismiss'): void => {
     setBusy(decision);
@@ -235,7 +235,7 @@ export function ReviewPanel({
                     meta.settings.timeZone,
                   ),
                 })
-              : text('approvalReview.superseded')}
+              : text('evaluation.statuses.superseded')}
           </span>
         )}
       </div>
@@ -371,7 +371,11 @@ export function ReviewPanel({
                       <Button
                         size='sm'
                         className='bg-primary text-primary-foreground hover:bg-primary/90'
-                        disabled={Boolean(busy)}
+                        // A rejection says why.
+                        disabled={
+                          Boolean(busy) ||
+                          (leans === 'reject' && !comment.trim())
+                        }
                         onClick={() => decide(leans)}
                       />
                     }
@@ -400,8 +404,9 @@ export function ReviewPanel({
 
 // A review on the approval's timeline, in its line: where it stands, as a
 // follow-up's line shows its status (what it recommends is on the card):
-// waiting, approved or rejected on it, dismissed, or voided by the approval
-// leaving the queue; who decided it and when on hover.
+// waiting, approved or rejected on it, dismissed, or lapsed as the approval
+// left the queue without it (never the approval's own outcome, which would
+// read as the review's); who decided it and when on hover.
 export function ReviewFeedEntry({
   entry,
 }: {
@@ -414,12 +419,8 @@ export function ReviewFeedEntry({
   const words =
     status === 'accepted'
       ? text(`approvalReview.statuses.${ai.decision ?? 'approve'}`)
-      : status === 'superseded' && ai.approvalOutcome
-        ? ai.approvalOutcome === 'withdrawn'
-          ? text('options.withdrawn')
-          : text(
-              `approvalReview.statuses.${ai.approvalOutcome === 'rejected' ? 'reject' : 'approve'}`,
-            )
+      : reviewLapsed(status, ai)
+        ? text('aiChip.status.lapsed')
         : text(`evaluation.statuses.${status}`);
   return (
     <AiFeedStatusBadge status={status} ai={ai}>
@@ -458,8 +459,7 @@ export function ReviewStatus({
   const record = approval?.record;
   // The review is the approver's alone (the server returns none to anyone
   // else), and so is asking for one.
-  const theirs =
-    record?.status === 'pending' && record.approverId === meta.userId;
+  const theirs = record?.status === 'pending' && approves(record, meta.userId);
   const mayAsk = meta.assistant === true && theirs;
   // Theirs but no model to ask: the buttons stay, greyed (ai-buttons.tsx).
   const needsModel = meta.assistant !== true && theirs;
@@ -476,12 +476,13 @@ export function ReviewStatus({
   // Nothing to show (no review, and not the approver's to ask for one):
   // no empty box to push the row's buttons aside.
   if (!entry && !mayAsk && !needsModel && !error) return null;
+  const lapsed = entry ? reviewLapsed(entry.status, entry.ai) : false;
   // Where it stands, in the timeline's words.
   const standing =
     entry?.status === 'running'
       ? text('approvalReview.working')
-      : entry?.status === 'superseded'
-        ? text('approvalReview.superseded')
+      : lapsed
+        ? text('aiChip.status.lapsed')
         : text(`evaluation.statuses.${toText(entry?.status)}`);
   return (
     <div className='flex flex-wrap items-center gap-1'>
@@ -490,7 +491,7 @@ export function ReviewStatus({
           then asking again; before the first review, a button asks. */}
       {entry ? (
         <AiWorkStatusChip
-          status={toText(entry.status)}
+          status={lapsed ? 'lapsed' : toText(entry.status)}
           wide={wide}
           onOpen={() => onOpen(entry.id)}
           label={[

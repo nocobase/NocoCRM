@@ -49,7 +49,6 @@ export const crmKoKR: CrmWording = {
   },
   approvalCenter: {
     openRequest: '요청 열기',
-    chosenApprover: '요청에서 지정한 승인자',
   },
   greeting: {
     morning: '좋은 아침입니다, {{name}}님',
@@ -464,7 +463,6 @@ export const crmKoKR: CrmWording = {
     searchDeals: '영업 기회 검색…',
     saveDraft: '임시 저장',
     submit: '제출',
-    approverFirst: '제출하려면 승인자를 선택하세요',
   },
   companyGroups: {
     general: '일반',
@@ -592,6 +590,7 @@ export const crmKoKR: CrmWording = {
       accepted: '수락됨',
       dismissed: '무시됨',
       superseded: '대체됨',
+      lapsed: '더 이상 적용되지 않음',
       failed: '실패',
       done: '처리됨',
     },
@@ -795,6 +794,17 @@ export const crmKoKR: CrmWording = {
   mine: '내 항목',
   involved: '내 항목',
   listScope: '레코드 범위',
+  approvalTabs: {
+    all: '전체',
+    asked: '내 요청',
+    waiting: '내 승인 대기',
+    decided: '내가 처리함',
+    empty: {
+      asked: '아직 요청한 승인이 없습니다.',
+      waiting: '승인을 기다리는 요청이 없습니다.',
+      decided: '아직 처리한 요청이 없습니다.',
+    },
+  },
   team: '팀',
   search: '레코드 검색…',
   filterList: '이 목록 필터링',
@@ -935,7 +945,6 @@ export const crmKoKR: CrmWording = {
     title: 'AI 검토',
     running: 'AI가 요청을 검토하는 중…',
     failed: 'AI가 검토하지 못했습니다',
-    superseded: '승인에서 직접 결정됨',
     working: '검토 중',
     again: 'AI 검토 다시 실행',
     retired: {
@@ -1001,7 +1010,7 @@ export const crmKoKR: CrmWording = {
   },
   decisionHint: {
     submit:
-      '{{approver}}님에게 결정을 요청합니다. 제출한 후에는 편집할 수 없고 철회만 할 수 있습니다.',
+      '영업 관리자에게 결정을 요청하며, 그중 한 명이 결정합니다. 제출한 후에는 편집할 수 없고 철회만 할 수 있습니다.',
     withdraw:
       '승인자는 더 이상 이 요청을 처리하지 않습니다. "철회됨" 상태로 돌아가며, 편집한 후 다시 제출할 수 있습니다.',
     approve:
@@ -1377,6 +1386,8 @@ export const crmKoKR: CrmWording = {
   addToOpportunity: '추가',
   yourDecision: '내 결정 대기',
   youApprove: '내가 승인자입니다',
+  approversAnyOne: '{{names}} (한 명만 결정하면 됨)',
+  approversShort: '{{name}} 포함 {{total}}명 (한 명만)',
   joinOpportunityTitle: '{{name}}님을 이 영업 기회에 추가',
   joinOpportunityHint: '이 사람이 영업 기회에서 맡는 역할을 선택하세요.',
   removeContactTitle: '{{name}}님을 이 영업 기회에서 제거할까요?',
@@ -1841,7 +1852,6 @@ export const crmKoKR: CrmWording = {
     demoData: '데모 데이터',
     agentWork: 'Agents',
     guidance: '비즈니스 가이드',
-    approvalFlow: '승인 프로세스',
     agentList: 'Agent',
     models: '모델',
     skills: '스킬',
@@ -1853,7 +1863,6 @@ export const crmKoKR: CrmWording = {
     defaults: 'CRM이 사용하는 시간대, 통화, AI 언어입니다.',
     timeLimits:
       '얼마나 미리 알릴지, 연락 없이 며칠이 지나면 정체로 볼지, 며칠 뒤 다시 검토할지 정합니다.',
-    approvalFlow: '누가 승인할 수 있는지, 그리고 승인이 거치는 상태입니다.',
     demoEnvironment: '데모 사이트의 가상 데이터를 생성, 삭제, 초기화합니다.',
     users: '계정, 각 사용자가 가진 역할, 초대입니다.',
     roles:
@@ -2305,7 +2314,6 @@ export const crmKoKR: CrmWording = {
         tasks: '작업',
         comments: '댓글',
         signals: '회사 시그널',
-        approvals: '승인',
       },
       always:
         '변경한 본인, 삭제된 레코드, 비활성화된 계정에는 보내지 않으며, 받는 사람이 아직 해당 레코드를 볼 수 있을 때만 전달됩니다.',
@@ -2380,25 +2388,10 @@ export const crmKoKR: CrmWording = {
           recipients: '회사 담당자와 그 회사의 진행 중인 영업 기회 담당자.',
           rule: '같은 소식에 대해 한 사람당 한 번만 알리며, 열면 회사의 시그널 탭으로 이동합니다.',
         },
-        approvalPending: {
-          name: '승인 요청',
-          trigger: '승인 요청이 제출됩니다.',
-          recipients: '승인자.',
-        },
         approvalWithdrawn: {
           name: '승인 요청 철회',
           trigger: '신청자가 제출한 요청을 철회합니다.',
           recipients: '승인자.',
-        },
-        approvalApproved: {
-          name: '승인 요청 승인됨',
-          trigger: '승인자가 요청을 승인합니다.',
-          recipients: '신청자.',
-        },
-        approvalRejected: {
-          name: '승인 요청 반려됨',
-          trigger: '승인자가 요청을 반려합니다.',
-          recipients: '신청자.',
         },
       },
       variableText: {
@@ -2460,36 +2453,6 @@ export const crmKoKR: CrmWording = {
       removed: '필드는 삭제할 수 없습니다. 대신 사용 안 함으로 바꾸세요.',
       tooMany: '개체마다 사용자 지정 필드는 최대 30개입니다.',
     },
-  },
-  approvalFlow: {
-    title: '승인 프로세스',
-    description:
-      '누가 승인할 수 있는지, 그리고 승인이 초안부터 결정까지 거치는 상태입니다. 상태는 제품에서 정해져 있으며, 승인할 수 있는 사람은 직접 설정합니다.',
-    approvers: {
-      title: '승인할 수 있는 사람',
-      configure: '승인자',
-      hint: '신청자는 이 역할과 사람 중에서 승인자를 선택하며, 그중 한 명이면 충분합니다. 변경 사항은 이후에 만든 승인에만 적용되며, 기존 승인(초안 포함)은 만들 때의 규칙을 유지합니다.',
-      roles: '역할',
-      people: '사람',
-      now: '현재 승인자: {{names}}. 각 승인자는 활성 상태여야 하며 승인 결정 권한을 가져야 합니다.',
-      nobody:
-        '현재 승인자가 없습니다. 지정된 사람 중 활성 상태이면서 승인 결정 권한을 가진 사람이 없습니다.',
-      changed: '버전 {{revision}}, {{name}}님이 {{time}}에 설정했습니다.',
-      default: '기본값: 영업 관리자.',
-    },
-    diagram: '승인 프로세스 다이어그램',
-    end: '종료',
-    steps: '단계',
-    and: ' 및 ',
-    who: {
-      submit:
-        '신청자가 승인할 수 있는 사람 중에서 승인자를 선택한 후 제출합니다. 철회된 요청은 변경한 후 다시 제출할 수 있습니다.',
-      withdraw: '요청이 결정을 기다리는 동안 신청자가 철회할 수 있습니다.',
-      approve: '선택된 승인자이며, 신청자 본인은 승인자가 될 수 없습니다.',
-      reject: '선택된 승인자이며, 신청자 본인은 승인자가 될 수 없습니다.',
-    },
-    final:
-      '{{states}} 상태가 되면 요청이 종료됩니다. 다시 요청하려면 새 승인을 요청하세요.',
   },
   signals: {
     tab: '시그널',
@@ -2795,16 +2758,14 @@ export const crmKoKR: CrmWording = {
     opportunityHasTasks:
       '이 영업 기회에는 현재 회사와 관련된 작업이 있어 다른 회사로 옮길 수 없습니다.',
     endBeforeStart: '종료 시간은 작업 시간 이후여야 합니다.',
-    selfApproval: '다른 승인자가 있을 때는 자신을 승인자로 선택할 수 없습니다.',
+    selfApproval: '다른 승인자가 있으므로 자신의 요청은 결정할 수 없습니다.',
     approvalOpportunity:
       '승인은 편집할 수 있는 영업 기회에 대해서만 요청할 수 있습니다.',
-    invalidApprover:
-      '시스템 설정 → 승인 프로세스에서 지정한 승인할 수 있는 사람 중에서 승인자를 선택하세요.',
+    noApprover:
+      '영업 관리자 역할을 가진 사용자가 없어 제출할 수 없습니다. 관리자에게 시스템 설정 → 사용자에서 지정해 달라고 요청하세요.',
     signalsUnavailable:
       '웹에서 회사를 확인하려면 시스템 설정 → AI → 모델에서 모델 서비스를 설정해야 합니다.',
     signalsFailed: '웹 검색에 실패했습니다. 나중에 다시 시도하세요.',
-    noApprovers:
-      '여기에 지정된 사람 중 활성 상태이면서 승인 결정 권한을 가진 사람이 없어 요청을 제출할 수 없습니다.',
     conflict: '이 레코드가 변경되었습니다. 새로고침한 후 다시 시도하세요.',
     aiBusy: '이전 메시지가 아직 답변을 기다리고 있습니다.',
     aiDisabled: 'AI 어시스턴트가 시스템 설정에서 꺼져 있습니다.',

@@ -1,6 +1,7 @@
+import { useTaskCounts } from '@nocobase/app-plugin-approvals/client';
 import { useCan } from '@nocobase/app-plugin-authorization/client';
 import { useInboxUnreadCount } from '@nocobase/app-plugin-notification-in-app/client/inbox';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   DEFAULT_TIME_ZONE,
   endOfDay,
@@ -63,6 +64,34 @@ export function useTasksDue(): number {
         `tasks?involvedId=${meta?.userId ?? ''}&status=open&dueTo=${encodeURIComponent(endOfDay(new Date(), timeZone).toISOString())}&pageSize=1`,
       ),
     enabled: shown,
+    refetchInterval: 30000,
+  });
+  return shown ? (data?.meta.total ?? 0) : 0;
+}
+
+// How many requests wait on the reader to decide, for the count beside
+// Approvals in the menu: those the list marks as awaiting them. The Approvals
+// plugin's own count takes in a manager's own requests, which the CRM leaves
+// to the other managers; it is read here only to read this one again at once
+// when something is decided on the plugin's pages.
+export function useApprovalsWaiting(): number {
+  const { data: meta } = useMetadata();
+  const api = useCrmApi();
+  const scopeKey = useCrmScopeKey();
+  const { can } = useCan({
+    resource: { type: 'page', id: 'crm-approvals' },
+    action: 'access',
+  });
+  const shown = can && Boolean(meta?.userId);
+  const asked = useTaskCounts()?.pending;
+  const { data } = useQuery({
+    queryKey: [...scopeKey, 'approvals-waiting', meta?.userId, asked],
+    queryFn: () =>
+      api<ListData>(
+        `approvals?approverId=${meta?.userId ?? ''}&status=pending&pageSize=1`,
+      ),
+    enabled: shown,
+    placeholderData: keepPreviousData,
     refetchInterval: 30000,
   });
   return shown ? (data?.meta.total ?? 0) : 0;

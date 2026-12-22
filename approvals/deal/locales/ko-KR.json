@@ -1,13 +1,12 @@
 {
   "approval.name": "영업 기회 승인",
-  "approval.category": "영업",
+  "approval.description": "영업 기회의 할인, 결제 조건, 계약 조항, 특별 약정 중 담당자 권한을 넘는 것.",
   "node.approver": "승인자",
   "field.approvalId": "승인 ID",
   "field.name": "제목",
   "field.opportunity": "영업 기회",
   "field.topic": "유형",
   "field.description": "설명",
-  "field.approver": "승인자",
   "option.topic.discount": "할인",
   "option.topic.paymentTerms": "결제 조건",
   "option.topic.contractTerms": "계약 조건",
@@ -18,5 +17,8 @@
   "hook.decided.title": "CRM에 결정 기록",
   "hook.decided.description": "승인 요청을 의견과 함께 승인 또는 반려로 표시합니다.",
   "hook.withdrawn.title": "CRM에서 요청 철회",
-  "hook.withdrawn.description": "승인 요청을 신청자에게 돌려줍니다."
+  "hook.withdrawn.description": "승인 요청을 신청자에게 돌려줍니다.",
+  "hook.own.title": "자신의 요청 결정 거부",
+  "hook.own.description": "다른 승인자가 있으면 신청자가 자신의 요청을 결정하지 못하게 합니다.",
+  "hook.own.refused": "다른 승인자가 있으므로 자신의 요청은 결정할 수 없습니다."
 }

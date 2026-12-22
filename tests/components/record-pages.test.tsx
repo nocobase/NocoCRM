@@ -342,7 +342,9 @@ describe('the approval page', () => {
       id: 'rec-1',
       name: '华策精密 企业版折扣特批',
       ownerId: 'applicant',
-      approverId: 'rep',
+      approverId: null,
+      // Asked with another leader: either decides.
+      approverIds: ['rep', 'boss'],
       status: 'pending',
       topic: 'discount',
       opportunityId: 'opp-1',
@@ -355,7 +357,7 @@ describe('the approval page', () => {
 
   it('gives the approver the decision and the marker, created and updated among its details', async () => {
     await renderPage();
-    expect(await screen.findByRole('button', { name: /通过/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /同意/ })).toBeTruthy();
     expect(screen.getByText('待我审批')).toBeTruthy();
     // When it was created and last changed close its details; the rest of
     // its times are the timeline's.
@@ -389,7 +391,7 @@ describe('the approval page', () => {
     // The chip names it; what it recommends and where it stands are in
     // its name and on hover.
     expect(
-      await screen.findByRole('button', { name: /建议有条件批准 · 待决定/ }),
+      await screen.findByRole('button', { name: /建议有条件同意 · 待决定/ }),
     ).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: '重新运行 AI 辅助审批' }),
@@ -398,7 +400,7 @@ describe('the approval page', () => {
     expect(screen.queryByRole('button', { name: 'AI 辅助审批' })).toBeNull();
     expect(
       await screen.findByRole('button', {
-        name: /^AI 辅助审批 · 建议有条件批准/,
+        name: /^AI 辅助审批 · 建议有条件同意/,
       }),
     ).toBeTruthy();
     cleanup();

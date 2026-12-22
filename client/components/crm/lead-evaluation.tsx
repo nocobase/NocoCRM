@@ -29,7 +29,6 @@ import {
   useMetadata,
   useRecord,
 } from './api.js';
-import { approverChoices } from './approver-choices.js';
 import { useAgentWords } from './work-agent-name.js';
 import { AgentWords } from './work-agent.js';
 import { cardPin, recordPin } from './agent-chat/ask.js';
@@ -168,11 +167,11 @@ export function VerdictPanel({
   const canMail = useMailSetup().senders.length > 0;
   // The email draft's send, which the card's "accept all" calls.
   const emailSendRef = useRef<((all: boolean) => Promise<void>) | null>(null);
-  // The proposed approvals kept, all to start with, each with its approver
-  // (a sales manager by default), submitted with the accept.
-  const [approvalPicks, setApprovalPicks] = useState<
-    Record<number, { on: boolean; approverId: string }>
-  >({});
+  // The proposed approvals kept, all to start with, submitted with the
+  // accept.
+  const [approvalPicks, setApprovalPicks] = useState<Record<number, boolean>>(
+    {},
+  );
   // The proposed contacts left out (all kept to start with).
   const [contactsOff, setContactsOff] = useState<ReadonlySet<number>>(
     () => new Set(),
@@ -230,18 +229,9 @@ export function VerdictPanel({
                 : {}),
               ...(verdict && isDeal(verdict) && verdict.approvals?.length
                 ? {
-                    approvals: verdict.approvals.flatMap((_, index) => {
-                      const pick = approvalPicks[index];
-                      if (pick && !pick.on) return [];
-                      return [
-                        {
-                          index,
-                          ...(pick?.approverId
-                            ? { approverId: pick.approverId }
-                            : {}),
-                        },
-                      ];
-                    }),
+                    approvals: verdict.approvals
+                      .map((_, index) => ({ index }))
+                      .filter(({ index }) => approvalPicks[index] ?? true),
                   }
                 : {}),
             }
@@ -320,23 +310,10 @@ export function VerdictPanel({
     existing && verdict && !reporting
       ? carriedChanges(existing, verdict, plan, overdue).none
       : false;
-  // The approvals the accept would submit, as ticked, each with its
-  // approver (someone other than the reader, unless no one else may
-  // approve).
-  const approvers = approverChoices(meta.users, meta.userId);
+  // The approvals the accept would submit, as ticked.
   const submitting = (
     verdict && isDeal(verdict) ? (verdict.approvals ?? []) : []
-  ).flatMap((approval, index) => {
-    const pick = approvalPicks[index];
-    if (pick && !pick.on) return [];
-    const approverId = pick?.approverId || approvers[0]?.id || '';
-    return [
-      {
-        ...approval,
-        approver: meta.users.find((u) => u.id === approverId)?.name ?? '—',
-      },
-    ];
-  });
+  ).filter((_, index) => approvalPicks[index] ?? true);
   const decider = meta.users.find((u) => u.id === entry.ai.decidedById)?.name;
   // What accepting all of it does, step by step, for its hover.
   const describeAcceptance = () => {
@@ -786,11 +763,6 @@ export function VerdictPanel({
                   })}
                 </StatusBadge>
                 <span className='min-w-0 flex-1 truncate'>{approval.name}</span>
-                <span className='shrink-0 text-muted-foreground'>
-                  {text('fields.approverId')}
-                  {language.startsWith('zh') ? '：' : ': '}
-                  {approval.approver}
-                </span>
               </li>
             ))}
           </ul>

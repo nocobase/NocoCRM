@@ -1886,9 +1886,8 @@ export class OpportunityEvaluator extends AiWorker<OpportunityVerdict> {
     return done;
   }
 
-  // Creates the approvals the person kept on the card and submits each to
-  // its approver: the one chosen, else the first active sales manager who
-  // is not the person. Returns each with its place in the card's list.
+  // Creates the approvals the person kept on the card and submits each,
+  // whose approvers the flow finds. Returns each with its place in the card's list.
   private async submitApprovals(
     prepared: Actor,
     query: QueryAdapter,
@@ -1897,18 +1896,12 @@ export class OpportunityEvaluator extends AiWorker<OpportunityVerdict> {
     kept: unknown,
   ): Promise<{ index: number; id: string }[]> {
     if (!Array.isArray(kept) || !kept.length) return [];
-    const managers = (await this.service.users(prepared)).filter(
-      (u) => !u.disabled && u.canApprove && u.id !== prepared.id,
-    );
     const ids: { index: number; id: string }[] = [];
     for (const raw of kept) {
       const choice = object(raw);
       const index = Number(choice.index);
       const proposal = proposed[index];
       if (!proposal) throw new CrmError('invalidInput', 400, 'approvals');
-      const approverId =
-        toText(choice.approverId ?? '').trim() || toText(managers[0]?.id ?? '');
-      if (!approverId) throw new CrmError('invalidApprover');
       const approval = await this.service.save(
         prepared,
         'approvals',
@@ -1917,7 +1910,6 @@ export class OpportunityEvaluator extends AiWorker<OpportunityVerdict> {
           opportunityId,
           topic: proposal.topic,
           description: proposal.description,
-          approverId,
         },
         undefined,
         query,

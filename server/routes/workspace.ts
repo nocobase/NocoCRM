@@ -122,9 +122,6 @@ import {
   Subdivision,
   SubdivisionQuery,
   SystemSettings,
-  ApprovalLifecycleView,
-  ApproverRuleView,
-  UpdateApproverRuleInput,
   UpdateSystemSettingsInput,
   UploadedAttachment,
   UploadQuery,
@@ -135,7 +132,6 @@ import {
   CustomFieldUsage,
 } from './schemas/workspace.js';
 import type { DatabaseAuthorizationConditions } from '@nocobase/app-plugin-authorization/server';
-import { APPROVAL_LIFECYCLE } from '../lifecycles/approvals.js';
 
 const MAX_FILE = 20 * 1024 * 1024;
 const total = z.object({ total: z.number().int() });
@@ -440,70 +436,6 @@ export function registerWorkspaceRoutes(
     },
   );
 
-  // The approval process (Settings → Approval process): how an approval
-  // moves, and who may approve, for whoever may manage the settings.
-  router.get(
-    '/approvalLifecycle',
-    describeRoute({
-      ...agentReadOptOut(
-        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
-      ),
-      tags: ['Approvals'],
-      summary: 'Describe the approval process',
-      operationId: 'getApprovalLifecycle',
-      description: `The approvals' lifecycle: their states, which of them end a request, and the transitions between them, as the settings' approval process page draws it. ${settingsOnly}`,
-      responses: {
-        '200': dataResponse(ApprovalLifecycleView),
-        ...apiErrorResponses,
-      },
-    }),
-    async (c) => {
-      if (!(await capability(c.get('actor'), 'manage', 'settings')))
-        throw new CrmError('forbidden', 403);
-      return c.json({
-        data: service.lifecycles.describe(APPROVAL_LIFECYCLE),
-      });
-    },
-  );
-  router.get(
-    '/approverRule',
-    describeRoute({
-      ...agentReadOptOut(
-        "The CRM's settings pages read it; an agent is not given the CRM's settings.",
-      ),
-      tags: ['Approvals'],
-      summary: 'Get who may approve',
-      operationId: 'getApproverRule',
-      description: `The approver rule: the roles and the people an applicant may choose as approver, any one of them enough, and the users it names now. ${settingsOnly}`,
-      responses: {
-        '200': dataResponse(ApproverRuleView),
-        ...apiErrorResponses,
-      },
-    }),
-    async (c) =>
-      c.json({ data: await service.approverRuleView(c.get('actor')) }),
-  );
-  router.put(
-    '/approverRule',
-    describeRoute({
-      tags: ['Approvals'],
-      summary: 'Set who may approve',
-      operationId: 'updateApproverRule',
-      description: `Saves a new version of the approver rule. Requests already submitted keep their approver. A rule naming nobody active who holds the approve capability is refused (400 noApprovers); a version saved since \`revision\` is a conflict (409). ${settingsOnly}`,
-      responses: {
-        '200': dataResponse(ApproverRuleView, 'The rule as saved.'),
-        ...apiErrorResponses,
-      },
-    }),
-    apiValidator('json', UpdateApproverRuleInput),
-    async (c) =>
-      c.json({
-        data: await service.saveApproverRule(
-          c.get('actor'),
-          c.req.valid('json'),
-        ),
-      }),
-  );
   // A record's region, searched by a province's or a country's name, and
   // a country's provinces.
   router.get(

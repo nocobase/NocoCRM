@@ -1,4 +1,5 @@
 import {
+  hide,
   item,
   remaining,
   type AppMenuConfig,
@@ -50,7 +51,9 @@ export const appMenu: AppMenuConfig | undefined = [
   item('crm-decisions'),
   item('crm-tasks'),
   // The Approvals plugin's center, under the tasks: both are what waits on the person.
+  // It opens the CRM's list of requests (pages/approval-center.tsx), its only one, so nothing sits under it.
   item('@nocobase/app-plugin-approvals:approvals'),
+  hide('@nocobase/app-plugin-approvals:approvals-tasks'),
   remaining(),
 ];
 
@@ -84,4 +87,7 @@ export const appMenu: AppMenuConfig | undefined = [
  * };
  * ```
  */
-export const sidebarMenus: SidebarMenusConfig | undefined = undefined;
+export const sidebarMenus: SidebarMenusConfig | undefined = {
+  // The approval center keeps the CRM's menu; it has one list.
+  '@nocobase/app-plugin-approvals:approvals': false,
+};

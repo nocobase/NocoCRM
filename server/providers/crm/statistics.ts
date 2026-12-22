@@ -11,6 +11,7 @@ import {
 import { aggregateIso } from './aggregate-time.js';
 import { lastExchanges, upcomingTasks } from './exchanges.js';
 import type { CrmService, ListOptions } from './service.js';
+import { array } from './record-fields.js';
 
 export async function allRecords(
   service: CrmService,
@@ -358,7 +359,9 @@ export async function statistics(
     // What the reader has to decide, what they are waiting on, what they
     // still have to send, and how this month's decisions went.
     const pending = records.filter((r) => r.status === 'pending');
-    const myDecisions = pending.filter((r) => r.approverId === actor.id);
+    const myDecisions = pending.filter((r) =>
+      array(r.approverIds).includes(actor.id),
+    );
     const waitingLong = myDecisions.filter(
       (r) =>
         r.submittedAt && +now - +new Date(toText(r.submittedAt)) > 3 * 86400000,

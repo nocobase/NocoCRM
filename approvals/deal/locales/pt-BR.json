@@ -1,13 +1,12 @@
 {
   "approval.name": "Aprovação de oportunidade",
-  "approval.category": "Vendas",
+  "approval.description": "Descontos, condições de pagamento, cláusulas e compromissos de uma oportunidade que vão além do que o vendedor pode acordar sozinho.",
   "node.approver": "Aprovador",
   "field.approvalId": "ID da aprovação",
   "field.name": "Título",
   "field.opportunity": "Oportunidade",
   "field.topic": "Tipo",
   "field.description": "Descrição",
-  "field.approver": "Aprovador",
   "option.topic.discount": "Desconto",
   "option.topic.paymentTerms": "Condições de pagamento",
   "option.topic.contractTerms": "Termos do contrato",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Registrar a decisão no CRM",
   "hook.decided.description": "Marca a solicitação como aprovada ou rejeitada, com o comentário.",
   "hook.withdrawn.title": "Retirar a solicitação no CRM",
-  "hook.withdrawn.description": "Devolve a solicitação de aprovação ao solicitante."
+  "hook.withdrawn.description": "Devolve a solicitação de aprovação ao solicitante.",
+  "hook.own.title": "Recusar decisão da própria solicitação",
+  "hook.own.description": "Impede que o solicitante decida a própria solicitação quando outra pessoa foi consultada.",
+  "hook.own.refused": "Outra pessoa foi consultada, então você não pode decidir a sua própria solicitação."
 }

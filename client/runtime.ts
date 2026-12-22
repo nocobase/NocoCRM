@@ -16,12 +16,18 @@ import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
  * Plugin pages the CRM leaves out. The Agents plugin's Agent page (System settings › AI) manages the Chat Agents, the
  * models people talk to, which the assistant's page picks (client/components/crm/assistant-model-setup.tsx); its Runtimes page connects the machines that run coding tools, which the CRM's AI does not use. The
  * plugin has no option to turn a page off, hence the runtime's exclusion; its API and data stay as they are, and taking
- * an id out of this list brings the page back.
+ * an id out of this list brings the page back. The Approvals plugin's start pages ask for a request's number and deal as
+ * plain text; New approval opens the CRM's dialog instead. Its lists
+ * (waiting for me, started by me, handled, copied to me) give way to the CRM's own list of requests, which tells the
+ * same apart.
  */
 const excludedRouteIds = [
   '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',
-  // An approval is raised from its deal, which the center's own form would not know (server/providers/crm/approvals.ts).
+  '@nocobase/app-plugin-approvals:approvals-pending',
+  '@nocobase/app-plugin-approvals:approvals-mine',
+  '@nocobase/app-plugin-approvals:approvals-done',
+  '@nocobase/app-plugin-approvals:approvals-cc',
   '@nocobase/app-plugin-approvals:approvals-new',
   '@nocobase/app-plugin-approvals:approvals-new-form',
 ];

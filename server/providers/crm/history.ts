@@ -6,6 +6,7 @@ import type {
   SqlBool,
 } from '@nocobase/db';
 import type { CrmService, ListOptions } from './service.js';
+import { array } from './record-fields.js';
 import type { RecordWrite } from './record-write.js';
 import { conditions, outputFields, type Actor } from './authorization.js';
 import {
@@ -149,7 +150,8 @@ export async function recordHistory(
   // A task's preparation likewise the people doing it: it reads their
   // mail.
   const hideReviews =
-    (entity === 'approvals' && subject.approverId !== actor.id) ||
+    (entity === 'approvals' &&
+      !array(subject.approverIds).includes(actor.id)) ||
     (entity === 'tasks' && !doesTask(subject, actor.id));
   const readable = outputFields(
     entity,

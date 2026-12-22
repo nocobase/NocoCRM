@@ -242,7 +242,7 @@ export abstract class AiWorker<V> {
       this.entity === 'approvals'
         ? await query
             .selectFrom('crmApprovals')
-            .select('approverId')
+            .select('id')
             .where('id', '=', recordId)
             .executeTakeFirst()
         : await query
@@ -256,7 +256,11 @@ export abstract class AiWorker<V> {
             .select('ownerId')
             .where('id', '=', recordId)
             .executeTakeFirst();
-    if (!record || (this.entity === 'approvals' && !record.approverId)) {
+    const approvers =
+      record && this.entity === 'approvals'
+        ? await this.service.approversOf(recordId)
+        : [];
+    if (!record || (this.entity === 'approvals' && !approvers.length)) {
       const ai =
         this.entity === 'leads' || this.entity === 'opportunities'
           ? readEntry<V>(row).ai
@@ -273,7 +277,8 @@ export abstract class AiWorker<V> {
     }
     const owner =
       this.entity === 'approvals'
-        ? record.approverId
+        ? // Whoever asked for it, when it is theirs to decide.
+          (approvers.find((id) => id === row.actorId) ?? approvers[0])
         : record.ownerId || row.actorId;
     await this.run(
       entryId,

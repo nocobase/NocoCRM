@@ -116,6 +116,11 @@ function recordSchema(entity: Entity) {
   if (holdsCustomFields(entity)) shape.customFields = CustomValues.optional();
   for (const key of extraFields[entity] ?? [])
     if (!(key in shape)) shape[key] = z.string().nullable().optional();
+  if (entity === 'approvals')
+    shape.approverIds = z.array(z.string()).optional().meta({
+      description:
+        'Whom a pending request waits on, any one of whom decides it; who decided one that is decided.',
+    });
   return z.object(shape).meta({ ref: `Crm${objectNames[entity].one}` });
 }
 
@@ -154,7 +159,10 @@ export const InputSchemas = Object.fromEntries(
 const id = (description: string) => z.string().optional().meta({ description });
 function filterShape(entity: Entity): Record<string, z.ZodType> {
   const keys = new Set(definitions[entity].fields.map((f) => f.key));
-  const has = (key: string) => keys.has(key) || key === 'ownerId';
+  const has = (key: string) =>
+    keys.has(key) ||
+    key === 'ownerId' ||
+    (key === 'approverId' && entity === 'approvals');
   const status = definitions[entity].statusField;
   return {
     q: z.string().max(200).optional().meta({
@@ -182,7 +190,7 @@ function filterShape(entity: Entity): Record<string, z.ZodType> {
           ['companyId', 'Of this company.'],
           ['leadId', 'Linked to this lead.'],
           ['opportunityId', 'Linked to this opportunity.'],
-          ['approverId', 'Decided by this user.'],
+          ['approverId', 'Waiting on this user, or decided by them.'],
         ] as const
       )
         .filter(([key]) => has(key))

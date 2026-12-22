@@ -35,6 +35,7 @@ import {
   type Entity,
   type Field,
 } from './api.js';
+import { ApproverNames } from './approver-names.js';
 
 export function CrmFrame({
   title,
@@ -381,6 +382,9 @@ export function Value({
 }): ReactElement {
   const { text, language } = useCrmText();
   const { data: meta } = useMetadata();
+  // Whom an approval waits on, or who decided it.
+  if (field.key === 'approverId')
+    return <ApproverNames approval={record} whole={wrap} />;
   const value = record[field.key];
   if (value == null || value === '')
     return (
@@ -479,7 +483,7 @@ export function Value({
   }
   if (
     field.relation === 'users' ||
-    ['ownerId', 'approverId', 'createdById', 'actorId'].includes(field.key)
+    ['ownerId', 'createdById', 'actorId'].includes(field.key)
   )
     return <>{meta?.users.find((u) => u.id === value)?.name ?? '—'}</>;
   if (field.type === 'url') {

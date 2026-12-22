@@ -258,17 +258,8 @@ describe('CRM forms and file interchange', () => {
     expect(onClose).toHaveBeenCalled();
   });
   // A new approval opens as a new task does: a title and a description
-  // over chips, saved as a draft or submitted to its approver at once.
-  it('creates an approval from a title and chips, submitting it once an approver is picked', async () => {
-    state.extraUsers = [
-      {
-        id: 'mgr',
-        name: 'Manager',
-        roles: ['sales-manager'],
-        disabled: false,
-        canApprove: true,
-      },
-    ];
+  // over chips, saved as a draft or submitted at once.
+  it('creates an approval from a title and chips, choosing no approver', async () => {
     state.reply = { data: { id: 'ap-1', name: 'Discount' } };
     const run = vi.fn().mockResolvedValue(undefined);
     await render(
@@ -295,12 +286,8 @@ describe('CRM forms and file interchange', () => {
       await screen.findByRole('button', { name: 'Discount' }),
     );
     expect(draft).toBeEnabled();
-    // Submitting needs an approver.
-    expect(submit).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Approver' }));
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Manager' }),
-    );
+    // Who decides, the approval flow finds.
+    expect(screen.queryByRole('button', { name: 'Approver' })).toBeNull();
     expect(submit).toBeEnabled();
     await userEvent.click(submit);
     await waitFor(() =>
@@ -311,7 +298,6 @@ describe('CRM forms and file interchange', () => {
           name: '15% discount',
           topic: 'discount',
           opportunityId: 'deal-1',
-          approverId: 'mgr',
         }),
       }),
     );

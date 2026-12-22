@@ -15,6 +15,7 @@ import {
   useCrmScopeKey,
   useRefresh,
 } from '../components/crm/api.js';
+import { approves } from '../components/crm/approver-choices.js';
 import { recordTitle } from '../components/crm/lookups.js';
 import { fieldLabelKey, toText } from '../components/crm/api.js';
 import {
@@ -56,6 +57,11 @@ import { Button } from '#components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '#components/ui/tabs';
 import { KindTag } from '../components/crm/kind-tag.js';
 import { StatusBadge } from '#components/status-badge';
+import {
+  approvalTabParams,
+  useApprovalTabs,
+  type ApprovalTab,
+} from '../components/crm/use-approval-tabs.js';
 import {
   Table,
   TableBody,
@@ -99,7 +105,7 @@ import { ClaimButton } from '../components/crm/lead-pool.js';
 import { canClaim, inPool } from '../components/crm/lead-pool-rules.js';
 import { TaskCalendar } from '../components/crm/task-calendar.js';
 import { RecordBoard } from '../components/crm/record-board.js';
-import { recordPath, entityAt } from '../components/crm/record-route.js';
+import { recordPath, listEntityAt } from '../components/crm/record-route.js';
 
 // The list renders these editors only when a person opens one.
 const OpportunityCaptureDialog = lazy(async () => ({
@@ -137,16 +143,15 @@ const HEAD = 'text-sm';
 // control); objects not listed have none.
 // Leads also have the lead pool: the open leads nobody owns, for anyone who
 // sells to claim (lead-pool.tsx).
-type Scope = 'all' | 'mine' | 'involved' | 'pool';
+type Scope = 'mine' | 'involved' | 'pool' | ApprovalTab;
 
 const scopes: Partial<Record<string, readonly Scope[]>> = {
   leads: ['all', 'mine', 'pool'],
   opportunities: ['all', 'mine'],
   companies: ['all', 'mine'],
   contacts: ['all', 'mine'],
-  // An approval is mine whether I asked for it or decide it, a task
-  // whether I own it or take part in it.
-  approvals: ['all', 'involved'],
+  // A task is mine whether I own it or take part in it. The approvals have
+  // tabs of their own (use-approval-tabs.ts).
   tasks: ['all', 'involved'],
 };
 
@@ -199,7 +204,7 @@ export default function CrmListPage(): ReactElement {
   // The path's first segment: on the way to a record page this component
   // can render once more with the new location, and the last segment would
   // then be an id.
-  const entity = entityAt(
+  const entity = listEntityAt(
     location.pathname.split('/').filter(Boolean)[0],
   ) as Entity;
   return (
@@ -259,13 +264,21 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   } = useUrlSearch({ param: 'search' });
   const param = (name: string): string => searchParams.get(name) ?? '';
   // Whose records: everyone's or the ones I own; for tasks also the ones
-  // I take part in, for approvals the ones I decide.
-  // The task and approval lists open on the reader's own (a task owned
-  // or taken part in, an approval asked for or decided); every other list
-  // on everyone's.
-  const [scope, setScope] = useState<Scope>(
-    entity === 'tasks' || entity === 'approvals' ? 'involved' : 'all',
+  // I take part in. The task list opens on the reader's own, every other
+  // list on everyone's; the approvals keep their tab in the address.
+  const [chosenScope, setChosenScope] = useState<Scope>(
+    entity === 'tasks' ? 'involved' : 'all',
   );
+  const approvalTabs = useApprovalTabs(entity === 'approvals', searchParams);
+  const offeredScopes: readonly Scope[] =
+    entity === 'approvals' ? approvalTabs.tabs : (scopes[entity] ?? []);
+  const scope: Scope =
+    entity === 'approvals' ? (approvalTabs.tab ?? 'all') : chosenScope;
+  const setScope = (next: Scope): void => {
+    if (entity === 'approvals')
+      updateParams((params) => params.set('tab', next));
+    else setChosenScope(next);
+  };
   // The task list's tab: what is to do, or what is done or cancelled.
   // Leads and opportunities are worked as funnels, so they open on the
   // board; the rest, tasks too (the calendar beside the list), on the list.
@@ -286,7 +299,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     queryKey: [...scopeKey, `${toText(entity)}?pageSize=1`],
     queryFn: () => api<ListData>(`${toText(entity)}?pageSize=1`),
   });
-  const { activeMetric, metricPending } = useListMetric(entity, param);
+  const { activeMetric, metricPending: membersPending } = useListMetric(
+    entity,
+    param,
+  );
+  // Nothing is read before the list knows what to show.
+  const metricPending =
+    membersPending || (entity === 'approvals' && !approvalTabs.tab);
   const [month, setMonth] = useState(() =>
     new Date().toISOString().slice(0, 7),
   );
@@ -347,7 +366,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     const hasField = (key: string): boolean =>
       Boolean(definition?.fields.some((f) => f.key === key));
     const offered = (name: string, values: readonly string[]): string => {
-      const value = param(name);
+      const value = approvalTabs.settled.includes(name) ? '' : param(name);
       return values.includes(value) ? value : '';
     };
     const status = offered('status', definition?.statuses ?? []);
@@ -448,6 +467,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     participantId,
     custom,
     activeMetric?.key,
+    entity === 'approvals' ? scope : '',
   ].join('|');
   const [pagedKey, setPagedKey] = useState(filterKey);
   if (pagedKey !== filterKey) {
@@ -524,7 +544,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   // A choice this object does not offer (the page kept from another
   // object's) reads as everyone's.
   const listRequests = () => {
-    const whose = scopes[entity]?.includes(scope) ? scope : 'all';
+    const whose = offeredScopes.includes(scope) ? scope : 'all';
     const params = new URLSearchParams({
       q: search,
       status,
@@ -539,6 +559,11 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       page: toText(page),
       pageSize: String(PAGE_SIZE),
     });
+    if (entity === 'approvals')
+      for (const [key, value] of Object.entries(
+        approvalTabParams(approvalTabs.tab ?? 'all', toText(meta?.userId)),
+      ))
+        params.set(key, value);
     if (activeMetric) params.set('ids', activeMetric.ids.join(','));
     if (custom) params.set('custom', custom);
     // Each board column pages its own status through the list endpoint, so it
@@ -618,9 +643,12 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   // The list and the calendar as the template's list feedback reads them
   // (components/crm/list-feedback.tsx): a statistic chip, or another choice
   // of whose records than the page opens on, narrows them as a filter does.
-  const defaultScope: Scope =
-    entity === 'tasks' || entity === 'approvals' ? 'involved' : 'all';
-  const narrowed = filtering || Boolean(activeMetric) || whose !== defaultScope;
+  // An approval tab with nothing in it says so in its own words.
+  const defaultScope: Scope = entity === 'tasks' ? 'involved' : 'all';
+  const narrowed =
+    filtering ||
+    Boolean(activeMetric) ||
+    (entity !== 'approvals' && whose !== defaultScope);
   const listState = queryListState(
     query,
     query.data?.data.length ?? 0,
@@ -744,9 +772,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     });
     setScope(defaultScope);
   };
+  const heading = text(`entities.${toText(entity)}`);
   if (metadataError)
     return (
-      <CrmFrame title={text(`entities.${toText(entity)}`)}>
+      <CrmFrame title={heading}>
         <ErrorNotice error={metadataError} />
       </CrmFrame>
     );
@@ -902,7 +931,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
           ]
         : []),
     ];
-    return filterDimensions;
+    // Left out, what the open approval tab settles itself.
+    return filterDimensions.filter(
+      (one) => !approvalTabs.settled.includes(one.key),
+    );
   };
   const toolbar = () => (
     <>
@@ -938,24 +970,32 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
         </div>
       )}
       {/* Whose records: everyone's or the ones I own, and the tasks I take
-          part in or the approvals I ask for or decide, for every view alike. */}
-      {scopes[entity] && (
+          part in, for every view alike; the approvals by the reader's part
+          in them, those waiting on them counted. */}
+      {offeredScopes.length > 0 && (
         <Tabs
-          value={whose}
+          value={entity === 'approvals' ? (approvalTabs.tab ?? null) : whose}
           onValueChange={(next) => {
             setScope(next as Scope);
             setPage(1);
           }}
         >
           <TabsList aria-label={text('listScope')}>
-            {scopes[entity].map((value) => (
+            {offeredScopes.map((value) => (
               <TabsTrigger key={value} value={value}>
                 {text(
-                  value === 'all'
-                    ? 'team'
-                    : value === 'pool'
-                      ? 'pool.tab'
-                      : value,
+                  entity === 'approvals'
+                    ? `approvalTabs.${value}`
+                    : value === 'all'
+                      ? 'team'
+                      : value === 'pool'
+                        ? 'pool.tab'
+                        : value,
+                )}
+                {value === 'waiting' && approvalTabs.waiting > 0 && (
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    {approvalTabs.waiting}
+                  </span>
                 )}
               </TabsTrigger>
             ))}
@@ -1059,7 +1099,14 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
     // Its rows, or in their place the list's feedback (loading, nothing
     // yet, no results, denied, failed), the create button staying in the
     // header.
-    <CrmListFeedback state={listState} empty={text('emptyDescription')}>
+    <CrmListFeedback
+      state={listState}
+      empty={text(
+        entity === 'approvals' && whose !== 'all'
+          ? `approvalTabs.empty.${whose}`
+          : 'emptyDescription',
+      )}
+    >
       {query.data && (
         <>
           {/* A list's table in the template's frame, as the task list's is;
@@ -1146,7 +1193,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                             ) : key === 'status' &&
                               entity === 'approvals' &&
                               record.status === 'pending' &&
-                              record.approverId === meta?.userId ? (
+                              approves(record, meta?.userId) ? (
                               // The reader's own queue, marked as on the page.
                               <span className='flex flex-wrap items-center gap-2'>
                                 <Status value={record.status} />
@@ -1412,13 +1459,13 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       title={
         totals.data?.meta.total !== undefined ? (
           <>
-            {text(`entities.${toText(entity)}`)}
+            {heading}
             <span className='ml-2 align-middle text-base font-normal text-muted-foreground tabular-nums'>
               {toText(totals.data.meta.total)}
             </span>
           </>
         ) : (
-          text(`entities.${toText(entity)}`)
+          heading
         )
       }
       // No line under the heading: the menu and the records say what the page holds.

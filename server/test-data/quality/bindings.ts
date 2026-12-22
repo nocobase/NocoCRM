@@ -37,7 +37,7 @@ export function bindRelated(
   const scenarioId = (kind: string) =>
     extras.find((f) => f.kind === kind)!.row.id;
   Object.assign(values, {
-    kindId: 'crm.approval-pending',
+    kindId: 'crm.approval-withdrawn',
     connection: 'main',
     collection: 'crmLeads',
     disk: 'local',

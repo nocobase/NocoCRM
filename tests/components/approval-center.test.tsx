@@ -1,30 +1,35 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
+import { screen } from '@testing-library/react';
+import { Outlet, Route, Routes } from 'react-router';
 import { expect, it } from 'vitest';
 import ApprovalCenterPage from '../../client/pages/approval-center.js';
+import { renderCrm } from '../helpers/crm-client.js';
 
-// The routes as the shell renders the plugin's: the lists sit in a group,
-// which has no path of its own.
-const open = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path='/approvals' element={<ApprovalCenterPage />}>
-          <Route path='' element={<Outlet />}>
-            <Route path='pending' element={<p>Waiting for me</p>} />
-            <Route path='mine' element={<p>Started by me</p>} />
-          </Route>
+// The routes as the shell renders them: the CRM's list sits in the plugin's
+// group, which has no path of its own, and a document's page takes any other
+// segment.
+const open = (route: string) =>
+  renderCrm(
+    <Routes>
+      <Route path='/approvals' element={<ApprovalCenterPage />}>
+        <Route path='' element={<Outlet />}>
+          <Route path='all' element={<p>Every request</p>} />
         </Route>
-      </Routes>
-    </MemoryRouter>,
+        <Route path=':id' element={<p>One document</p>} />
+      </Route>
+    </Routes>,
+    { route },
   );
 
-it('opens the approvals waiting for me from the menu', () => {
-  open('/approvals');
-  expect(screen.getByText('Waiting for me')).toBeTruthy();
-});
+it.each(['', '/pending', '/mine', '/done', '/cc', '/all'])(
+  "opens the CRM's list at /approvals%s",
+  async (segment) => {
+    await open(`/approvals${segment}`);
+    expect(await screen.findByText('Every request')).toBeTruthy();
+    expect(screen.queryByText('One document')).toBeNull();
+  },
+);
 
-it('keeps the list an address names', () => {
-  open('/approvals/mine');
-  expect(screen.getByText('Started by me')).toBeTruthy();
+it("keeps a document's page", async () => {
+  await open('/approvals/25');
+  expect(await screen.findByText('One document')).toBeTruthy();
 });

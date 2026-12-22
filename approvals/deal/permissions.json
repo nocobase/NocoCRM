@@ -24,11 +24,6 @@
       "start": "edit",
       "resubmit": "read",
       "approver": "read"
-    },
-    "approver": {
-      "start": "req",
-      "resubmit": "read",
-      "approver": "read"
     }
   }
 }

@@ -1,5 +1,6 @@
 import { useSyncServerLocale } from '@nocobase/app-plugin-i18n/client';
 import {
+  type ComponentProps,
   Fragment,
   lazy,
   Suspense,
@@ -20,7 +21,10 @@ import {
   SearchHeaderButton,
   SearchNavButton,
 } from '#components/crm/search-buttons';
-import { useInboxTitleCount } from '#components/crm/waiting-count';
+import {
+  useApprovalsWaiting,
+  useInboxTitleCount,
+} from '#components/crm/waiting-count';
 import { AssistantChatExtensions } from '#components/crm/agent-chat/extensions';
 import { AssistantPageContext } from '#components/crm/agent-chat/page-context';
 
@@ -447,7 +451,7 @@ function AppLayoutShell({
                       folds={workspaceFolds}
                     />
                   ) : (
-                    <ComposedNavigation
+                    <AppNavigation
                       key='app'
                       surface='app'
                       after={{ home: <SearchNavButton /> }}
@@ -572,6 +576,17 @@ function RememberSettingsReturn({
 const SearchDialog = lazy(async () => ({
   default: (await import('#components/crm/search-dialog')).GlobalSearchDialog,
 }));
+// Application change: the main menu with the CRM's own count beside Approvals,
+// in place of the one the Approvals plugin's route declares, which an
+// application can replace nowhere else (`useApprovalsWaiting`). A component of
+// its own, so the count redraws the menu alone.
+function AppNavigation(
+  props: Omit<ComponentProps<typeof ComposedNavigation>, 'badges'>,
+): ReactElement {
+  const approvals = useApprovalsWaiting();
+  return <ComposedNavigation {...props} badges={{ approvals }} />;
+}
+
 function InboxTitleCount(): null {
   useInboxTitleCount();
   return null;

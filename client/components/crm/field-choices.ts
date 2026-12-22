@@ -1,4 +1,3 @@
-import { approverChoices } from './approver-choices.js';
 import { toText, type Entity, type Field, type Metadata } from './api.js';
 
 /**
@@ -18,26 +17,19 @@ export function fieldChoices(
       { value: 'false', label: text('no') },
     ];
   if (field.relation === 'users')
-    return (
-      // An approval goes only to someone who may approve it.
-      (
-        field.key === 'approverId'
-          ? approverChoices(meta?.users ?? [], meta?.userId)
-          : (meta?.users ?? [])
+    return (meta?.users ?? [])
+      .filter(
+        (u) =>
+          !u.disabled &&
+          u.roles.length &&
+          // Only sellers own records; an administrator is not offered.
+          (field.key !== 'ownerId' ||
+            entity === 'approvals' ||
+            u.roles.some((r) =>
+              ['sales-representative', 'sales-manager'].includes(r),
+            )),
       )
-        .filter(
-          (u) =>
-            !u.disabled &&
-            u.roles.length &&
-            // Only sellers own records; an administrator is not offered.
-            (field.key !== 'ownerId' ||
-              entity === 'approvals' ||
-              u.roles.some((r) =>
-                ['sales-representative', 'sales-manager'].includes(r),
-              )),
-        )
-        .map((u) => ({ value: u.id, label: u.name }))
-    );
+      .map((u) => ({ value: u.id, label: u.name }));
   // A company's type keeps its options under its own settings key, apart
   // from the other objects' `type`.
   const key =

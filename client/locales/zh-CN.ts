@@ -34,14 +34,7 @@ const zhCN: AppResource = {
   // The account menu's Appearance entry (appearance-menu.tsx); the template
   // renamed its own entry Theme in 1.0.0-beta.92.
   appearance: { ...systemZhCN.appearance, title: '外观' },
-  flowDiagram: {
-    ...systemZhCN.flowDiagram,
-    empty: '没有可显示的状态。',
-    loading: '正在排布流程图…',
-    failed: '无法排布这个流程图。',
-    nodeHelp: '按回车或空格选中一个状态。',
-    edgeHelp: '按回车或空格选中一个转换。',
-  },
+
   loginActivity: {
     heading: '从一条线索，到一笔成交。',
     description:
@@ -96,8 +89,8 @@ const zhCN: AppResource = {
         who: 'AI 跟进',
         what: '推进到商务谈判，60 天账期需要审批',
       },
-      reviewed: { who: 'AI 审批建议', what: '有条件批准' },
-      approved: { who: '李明', what: '批准了 60 天账期' },
+      reviewed: { who: 'AI 审批建议', what: '有条件同意' },
+      approved: { who: '李明', what: '同意了 60 天账期' },
       won: { who: '王小芳', what: '盖章合同已回签' },
     },
   },

@@ -147,10 +147,7 @@ export const declarations = [
   {
     on: [
       'GET /api/systemSettings',
-      'GET /api/approverRule',
-      'GET /api/approvalLifecycle',
       'PUT /api/systemSettings',
-      'PUT /api/approverRule',
       'PUT /api/aiAgents/*',
       'GET /api/aiAgents/{agent}/setup',
       'PUT /api/customFields',
@@ -343,15 +340,6 @@ export const declarations = [
   {
     on: ['/api/config/appearance*'],
     action: 'resource:config.appearance/manage',
-  },
-  {
-    on: [
-      'GET /api/departments/me',
-      'GET /api/departments/options',
-      'GET /api/departments/names',
-    ],
-    access: 'signed-in',
-    reason: 'The department names a signed-in person may choose from',
   },
   // The Approvals plugin: its center answers each person with the documents
   // they raised or decide, and the rest is the flows' administration.

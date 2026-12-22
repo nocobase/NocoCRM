@@ -43,6 +43,10 @@ describe('an address from before', () => {
     );
     expect(currentAddress('/crm/whatsapp/w1')).toBe('/whatsapp/w1');
     expect(currentAddress('/crm')).toBe('/');
+    // The approvals' list is in the Approvals center; their records are not.
+    expect(currentAddress('/crm/approvals')).toBe('/approvals');
+    expect(currentAddress('/crm/approvals/a1')).toBe('/approval-records/a1');
+    expect(recordOf('/approvals/all')).toBeUndefined();
     expect(currentAddress('/crm/accounts/a1/contacts')).toBe(
       '/companies/a1/contacts',
     );

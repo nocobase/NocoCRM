@@ -352,11 +352,11 @@ const zhTW: AppResource = {
       },
       reviewed: {
         who: 'AI 審批建議',
-        what: '有條件批准',
+        what: '有條件同意',
       },
       approved: {
         who: '李明',
-        what: '批准了 60 天帳期',
+        what: '同意了 60 天帳期',
       },
       won: {
         who: '王小芳',

@@ -47,17 +47,6 @@ const meta = {
 } as unknown as Metadata;
 
 describe('fieldChoices', () => {
-  it('offers an approval only to those who may approve it', () => {
-    const field: Field = {
-      key: 'approverId',
-      type: 'relation',
-      relation: 'users',
-    };
-    expect(fieldChoices('approvals', field, meta, text)).toEqual([
-      { value: 'boss', label: 'Morgan' },
-    ]);
-  });
-
   it("reads a company's type from its own options", () => {
     const field: Field = { key: 'type', type: 'select', options: ['x'] };
     expect(

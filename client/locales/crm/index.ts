@@ -82,7 +82,6 @@ const wording = {
   },
   approvalCenter: {
     openRequest: ['Open request', '查看申请'],
-    chosenApprover: ['Approver chosen on the request', '申请中指定的审批人'],
   },
   greeting: {
     morning: ['Morning, {{name}}', '早上好，{{name}}'],
@@ -745,7 +744,6 @@ const wording = {
     searchDeals: ['Search opportunities…', '搜索商机…'],
     saveDraft: ['Save draft', '保存草稿'],
     submit: ['Submit', '提交审批'],
-    approverFirst: ['Choose an approver to submit', '选择审批人后才能提交'],
   },
   // The opportunity page's particulars, grouped as the lead's.
   // The company, contact and approval pages' particulars, likewise.
@@ -879,8 +877,8 @@ const wording = {
     // One of a deal's approvals, read after the person's name.
     approval: {
       pending: ['submitted', '提交了'],
-      approved: ['approved', '批准了'],
-      rejected: ['rejected', '驳回了'],
+      approved: ['approved', '同意了'],
+      rejected: ['rejected', '拒绝了'],
       withdrawn: ['withdrew', '撤回了'],
       noun: ['approval', '审批'],
     },
@@ -920,6 +918,9 @@ const wording = {
       accepted: ['Accepted', '已采纳'],
       dismissed: ['Ignored', '已忽略'],
       superseded: ['Replaced', '已替代'],
+      // An approval's review the request left behind: withdrawn, or decided
+      // without it.
+      lapsed: ['No longer applies', '已失效'],
       failed: ['Failed', '失败'],
       done: ['Handled', '已处理'],
     },
@@ -1096,9 +1097,9 @@ const wording = {
       addContact: ['Add to the opportunity', '加到商机'],
       termStatus: {
         standard: ['Within the standard', '标准内'],
-        approved: ['Approved', '已批准'],
+        approved: ['Approved', '已通过'],
         pending: ['Awaiting approval', '审批中'],
-        rejected: ['Rejected', '已驳回'],
+        rejected: ['Rejected', '已拒绝'],
         needed: ['Needs approval', '需审批'],
       },
       approvalsHint: [
@@ -1258,6 +1259,21 @@ const wording = {
   // An approval the reader decides.
   // The header's control choosing whose records a list page shows.
   listScope: ['Whose records', '谁的记录'],
+  // The approval list's tabs, by the reader's part in a request.
+  approvalTabs: {
+    all: ['All', '全部'],
+    asked: ['My requests', '我申请的'],
+    waiting: ['To approve', '待我审批'],
+    decided: ['Decided by me', '我已审批'],
+    empty: {
+      asked: [
+        'You have not asked for an approval yet.',
+        '你还没有申请过审批。',
+      ],
+      waiting: ['No request is waiting on you.', '没有待你审批的申请。'],
+      decided: ['You have not decided a request yet.', '你还没有审批过申请。'],
+    },
+  },
   team: ['Team', '团队'],
   search: ['Search records…', '搜索记录…'],
   // A list page's own filtering, apart from the global search.
@@ -1483,7 +1499,6 @@ const wording = {
     title: ['AI review', 'AI 审批建议'],
     running: ['The AI is reviewing the request…', 'AI 正在分析这个申请…'],
     failed: ['The AI could not review it', '没能给出审批建议'],
-    superseded: ['decided on the approval itself', '已在审批上直接处理'],
     // Where the latest review stands, and asking for another, on its chip.
     working: ['Reviewing', '分析中'],
     again: ['Rerun the AI review', '重新运行 AI 辅助审批'],
@@ -1491,31 +1506,31 @@ const wording = {
     retired: {
       withdrawn: [
         '{{name}} withdrew the request {{time}}; this review no longer applies',
-        '{{name}} {{time}} 撤回了审批，这条建议已作废',
+        '{{name}} {{time}} 撤回了审批，这条建议已失效',
       ],
       approved: [
         '{{name}} approved it on the request {{time}}; this review no longer applies',
-        '{{name}} {{time}} 在审批上直接批准，这条建议已作废',
+        '{{name}} {{time}} 直接同意了申请，这条建议已失效',
       ],
       rejected: [
         '{{name}} rejected it on the request {{time}}; this review no longer applies',
-        '{{name}} {{time}} 在审批上直接驳回，这条建议已作废',
+        '{{name}} {{time}} 直接拒绝了申请，这条建议已失效',
       ],
     },
     // What the approver did from the card, in the card's heading.
     statuses: {
-      approve: ['Approved', '已批准'],
-      reject: ['Rejected', '已驳回'],
+      approve: ['Approved', '已通过'],
+      reject: ['Rejected', '已拒绝'],
     },
     recommendations: {
-      approve: ['Approve', '建议批准'],
-      conditional: ['Approve on conditions', '建议有条件批准'],
-      reject: ['Reject', '建议驳回'],
+      approve: ['Approve', '建议同意'],
+      conditional: ['Approve on conditions', '建议有条件同意'],
+      reject: ['Reject', '建议拒绝'],
       needMore: ['Ask for more', '建议补充信息'],
     },
     summary: ['Why', '理由'],
     asked: ['Asked vs standard', '申请与标准'],
-    conditions: ['Conditions', '批准条件'],
+    conditions: ['Conditions', '附带条件'],
     reasons: ['Grounds', '依据'],
     together: ['Taken together', '合在一起看'],
     precedents: ['Earlier requests', '以往同类'],
@@ -1530,19 +1545,19 @@ const wording = {
     },
     // The card's accept: what the review recommends, with its comment.
     accept: {
-      approve: ['Approve as advised', '按建议批准'],
-      reject: ['Reject as advised', '按建议驳回'],
+      approve: ['Approve as advised', '按建议同意'],
+      reject: ['Reject as advised', '按建议拒绝'],
     },
     // What the accept does, listed on its hover.
     will: {
       title: ['Accepting will:', '采纳将：'],
       approve: [
         'Approve the request with the comment above',
-        '批准此申请，并附上上面的审批意见',
+        '同意此申请，并附上上面的审批意见',
       ],
       reject: [
         'Reject the request with the comment above',
-        '驳回此申请，并附上上面的审批意见',
+        '拒绝此申请，并附上上面的审批意见',
       ],
     },
     // Asking for a review, the first or another, as "Follow up" is for a
@@ -1571,18 +1586,18 @@ const wording = {
   submit: ['Submit for approval', '提交审批'],
   saveAndSubmit: ['Save and submit', '保存并提交'],
   withdraw: ['Withdraw request', '撤回审批'],
-  approve: ['Approve', '通过'],
+  approve: ['Approve', '同意'],
   reject: ['Reject', '拒绝'],
   decisionTitle: {
     submit: ['Submit "{{name}}" for approval?', '提交审批「{{name}}」？'],
     withdraw: ['Withdraw "{{name}}"?', '撤回审批「{{name}}」？'],
-    approve: ['Approve "{{name}}"?', '通过「{{name}}」？'],
+    approve: ['Approve "{{name}}"?', '同意「{{name}}」？'],
     reject: ['Reject "{{name}}"?', '拒绝「{{name}}」？'],
   },
   decisionHint: {
     submit: [
-      'It goes to {{approver}} for a decision. Once submitted it cannot be edited — only withdrawn.',
-      '提交给 {{approver}} 审批。提交后不能再修改，只能撤回。',
+      'It goes to the sales managers for a decision; any one of them decides. Once submitted it cannot be edited — only withdrawn.',
+      '提交给销售经理审批，任意一位处理即可。提交后不能再修改，只能撤回。',
     ],
     withdraw: [
       'The approver will no longer act on it. It returns to "withdrawn", where you can edit it and submit again.',
@@ -1590,7 +1605,7 @@ const wording = {
     ],
     approve: [
       'A comment is optional. The decision is final; the applicant is notified.',
-      '审批意见选填。通过后不可更改，申请人会收到通知。',
+      '审批意见选填。同意后不可更改，申请人会收到通知。',
     ],
     reject: [
       'Say why, so the applicant knows what to change. The decision is final; a new request is needed to try again.',
@@ -2205,6 +2220,15 @@ const wording = {
   addToOpportunity: ['Add', '加入'],
   yourDecision: ['Waiting for me', '待我审批'],
   youApprove: ['You are the approver', '你是审批人'],
+  // Several are asked, and any one of them decides.
+  approversAnyOne: [
+    '{{names}} (any one can decide)',
+    '{{names}}（任一人审批即可）',
+  ],
+  approversShort: [
+    '{{name}}, {{total}} in all (any one)',
+    '{{name}} 等 {{total}} 人（任一）',
+  ],
   joinOpportunityTitle: [
     'Add {{name}} to this opportunity',
     '将 {{name}} 加入本商机',
@@ -2401,8 +2425,8 @@ const wording = {
       approval: {
         submit: ['Submit approval', '提交审批'],
         withdraw: ['Withdraw approval', '撤回审批'],
-        approve: ['Approve', '批准'],
-        reject: ['Reject', '驳回'],
+        approve: ['Approve', '同意'],
+        reject: ['Reject', '拒绝'],
       },
       suggestion: {
         accept: [
@@ -2908,8 +2932,6 @@ const wording = {
     demoData: ['Demo data', '演示数据'],
     agentWork: ['Agents', 'Agents'],
     guidance: ['Business guidance', '业务指导'],
-    // How an approval moves (pages/settings/approval-flow/).
-    approvalFlow: ['Approval process', '审批流程'],
     agentList: ['Agents', 'Agent'],
     models: ['Models', '模型'],
     skills: ['Skills', '技能'],
@@ -2934,10 +2956,6 @@ const wording = {
       'How early to remind, how long without contact counts as stalled, and when to review again.',
       '提前多久提醒，多久没联系算停滞，隔多久复查。',
     ],
-    approvalFlow: [
-      'Who may approve, and the states an approval goes through.',
-      '谁可以审批，以及审批要经过的状态。',
-    ],
     // The dedicated demo deployment's page (Demo Mode).
     demoEnvironment: [
       "Generate, clear and reset the demo site's fictional data.",
@@ -2961,8 +2979,6 @@ const wording = {
     ],
   },
   admin: adminWording,
-  // System settings → Approval process (pages/settings/approval-flow/): the
-  // approvals' lifecycle, read only, and who may approve.
   // Settings → Custom fields (pages/settings/custom-fields.tsx) and a
   // record's card of them (components/crm/custom-fields.tsx).
   customFields: {
@@ -3051,63 +3067,6 @@ const wording = {
         '每类记录最多 30 个自定义字段。',
       ],
     },
-  },
-  approvalFlow: {
-    title: ['Approval process', '审批流程'],
-    description: [
-      'Who may approve, and the states an approval goes through, from a draft to a decision. The states are set in the product; who may approve is yours to set.',
-      '谁可以审批，以及一个审批从草稿到决定要经过的状态。状态由产品内置，谁可以审批由你设置。',
-    ],
-    approvers: {
-      title: ['Who may approve', '谁可以审批'],
-      // The diagram's button for the rule, on its submit step.
-      configure: ['Approvers', '审批人'],
-      hint: [
-        'An applicant chooses the approver from these roles and people; any one of them is enough. A change applies to approvals created after it; existing ones, drafts included, keep the rule they were created under.',
-        '申请人从这些角色和人员中选择审批人，满足其中一项即可。修改只影响之后新建的审批，已有的审批（包括草稿）仍按创建时的规则。',
-      ],
-      roles: ['Roles', '角色'],
-      people: ['People', '人员'],
-      now: [
-        'Approvers now: {{names}}. Each must be active and hold the Decide approvals permission.',
-        '当前可选审批人：{{names}}。审批人须为启用状态，并拥有审批权限。',
-      ],
-      nobody: [
-        'Nobody is an approver now: no one named is active and holds the Decide approvals permission.',
-        '当前没有可选审批人：所选的人中没有启用且拥有审批权限的。',
-      ],
-      changed: [
-        'Version {{revision}}, set by {{name}} at {{time}}.',
-        '第 {{revision}} 版，由{{name}}于 {{time}} 设置。',
-      ],
-      default: ['The default: sales managers.', '默认设置：销售经理。'],
-    },
-    diagram: ['Approval process diagram', '审批流程图'],
-    end: ['End', '结束'],
-    steps: ['Steps', '每一步'],
-    and: [' and ', '和'],
-    who: {
-      submit: [
-        'The applicant, once an approver is chosen from who may approve. A withdrawn request can be changed and submitted again.',
-        '申请人，从可审批的人中选好审批人后才能提交。撤回的申请可以修改后再次提交。',
-      ],
-      withdraw: [
-        'The applicant, while the request awaits a decision.',
-        '申请人，在审批人做决定之前。',
-      ],
-      approve: [
-        'The chosen approver, who is never the applicant.',
-        '指定的审批人，不能是申请人本人。',
-      ],
-      reject: [
-        'The chosen approver, who is never the applicant.',
-        '指定的审批人，不能是申请人本人。',
-      ],
-    },
-    final: [
-      '{{states}} end a request: to ask again, raise a new approval.',
-      '{{states}}之后申请就结束了，要再申请需新建一条审批。',
-    ],
   },
   // A company's Signals tab and its timeline lines (company-signals.tsx).
   signals: {
@@ -3535,16 +3494,16 @@ const wording = {
       '结束时间不能早于任务时间。',
     ],
     selfApproval: [
-      'Someone else can approve, so you cannot choose yourself as the approver.',
-      '有其他人可以审批时，不能选自己为审批人。',
+      'Someone else has been asked, so you cannot decide your own request.',
+      '有其他审批人时，不能审批自己的申请。',
     ],
     approvalOpportunity: [
       'An approval can only be raised for an opportunity you may edit.',
       '只能为自己负责的商机发起审批。',
     ],
-    invalidApprover: [
-      'Choose an approver from who may approve, set under System settings → Approval process.',
-      '请从可审批的人中选择审批人（在系统设置 → 审批流程中配置）。',
+    noApprover: [
+      'No one holds the Sales manager role to approve this. Ask an administrator to assign it under System settings → Users.',
+      '目前没有销售经理，无法提交审批。请联系管理员在「系统设置 → 用户」中为成员分配销售经理角色。',
     ],
     signalsUnavailable: [
       'Checking a company on the web needs a model service, set up in System settings → AI → Model services.',
@@ -3553,10 +3512,6 @@ const wording = {
     signalsFailed: [
       'The web search failed. Try again later.',
       '联网搜索失败，请稍后再试。',
-    ],
-    noApprovers: [
-      'Nobody named here is active and holds the Decide approvals permission, so no request could be submitted.',
-      '所选的人中没有启用且拥有审批权限的，这样任何申请都无法提交。',
     ],
     conflict: [
       'This record changed. Refresh and try again.',

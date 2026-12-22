@@ -713,7 +713,7 @@ describe("a deal's follow-up card", () => {
     expect(screen.getByText('条款核对')).toBeTruthy();
     const row = (term: string) =>
       screen.getByText(term).parentElement?.textContent ?? '';
-    expect(row('85 折')).toContain('已批准');
+    expect(row('85 折')).toContain('已通过');
     expect(row('85 折')).toContain('一期8折优惠申请');
     expect(row('尾款验收后 60 天')).toContain('需审批');
   });

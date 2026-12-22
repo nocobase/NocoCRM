@@ -336,13 +336,7 @@ async function prepareTask(
   if (input.status !== 'completed') input.completedAt = null;
 }
 
-async function checkApproval({
-  service,
-  actor,
-  tx,
-  input,
-  previous,
-}: RecordWrite) {
+async function checkApproval({ service, actor, tx, input }: RecordWrite) {
   // The deal must be one the applicant may edit (their own, for a
   // salesperson); a deal they can only read gets a reason, not "not
   // found".
@@ -359,6 +353,4 @@ async function checkApproval({
     await service.get(actor, 'opportunities', toText(input.opportunityId), tx);
     throw new CrmError('approvalOpportunity', 403, 'opportunityId');
   }
-  if (input.approverId)
-    await service.checkApprover(actor, toText(input.approverId), previous);
 }

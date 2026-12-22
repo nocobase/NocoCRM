@@ -15,9 +15,7 @@ import {
   removeDemoCustomFields,
 } from './demo-custom-fields.js';
 import type { QueryAdapter, Row } from '@nocobase/db';
-import { parameterIdentity } from '@nocobase/lifecycle';
 import { randomUUID } from 'node:crypto';
-import { LIFECYCLE_PARAMETER_SCOPE } from '../lifecycles.js';
 import { eventKey } from './signal-reading.js';
 import type { AppAuthorization } from '@nocobase/app-plugin-authorization/server';
 import { convertLead } from './conversion.js';
@@ -171,7 +169,7 @@ export interface DemoMailboxes {
 export interface DemoInbox {
   removeOrphans(): Promise<void>;
   // Dates the in-app notifications the import has just sent, each found by
-  // its message's key once the notification plugin has delivered it, to
+  // its idempotency key once the notification plugin has delivered it, to
   // when it happened, and marks it read then, or leaves it unread.
   backdate(
     entries: readonly { key: string; at: string; readAt: string | null }[],
@@ -556,7 +554,8 @@ async function prepareDemo(
     });
     userIds[account.seat] = id;
   }
-  // The importer becomes a sales manager too, keeping every set they hold.
+  // The importer becomes a sales manager too, keeping every set they hold;
+  // the flow `approvals/deal` asks them with the other managers.
   const managerSet = roleKey('sales-manager');
   const importerManager = !(
     await authz.permissionSets.listAssignments(managerSet)
@@ -1701,7 +1700,6 @@ async function populateApprovals({
         name: text.approvals.draftDiscount.name,
         opportunityId: opportunities[40].id,
         topic: 'discount',
-        approverId: managerActor.id,
         description: text.approvals.draftDiscount.description,
       },
       -1,
@@ -3138,7 +3136,24 @@ async function populateNotifications(
   // after. Without the in-app plugin, or in tests, none is sent.
   const deliver = service.deliver;
   if (deliver && options.inbox) await tellTeam(deliver, options.inbox);
-  await service.approvalFlow?.openForDemo();
+  // The decided approvals are told of by the Approvals plugin as they are put
+  // through it, dated the same way.
+  const told = await service.approvalFlow?.openForDemo(
+    manifest.records
+      .filter((record) => record.entity === 'approvals')
+      .map((record) => record.id),
+    Boolean(deliver && options.inbox),
+  );
+  if (told?.length)
+    await options.inbox?.backdate(
+      told.map((notice) => ({
+        ...notice,
+        readAt:
+          notice.at >= at(-1, 0)
+            ? null
+            : new Date(Date.parse(notice.at) + 3600000).toISOString(),
+      })),
+    );
   async function tellTeam(
     send: (message: CrmMessage) => Promise<boolean>,
     inbox: DemoInbox,
@@ -3234,49 +3249,6 @@ async function populateNotifications(
       });
     }
 
-    // An approval, submitted to its approver, then decided for its applicant.
-    for (const approval of await inList('approvals', (chunk) =>
-      query
-        .selectFrom('crmApprovals')
-        .select([
-          'id',
-          'ownerId',
-          'approverId',
-          'status',
-          'submittedAt',
-          'decidedAt',
-        ])
-        .where('id', 'in', chunk)
-        .execute(),
-    )) {
-      const id = toText(approval.id);
-      const submitted = iso(approval.submittedAt);
-      // One still waiting is told of by the Approvals plugin, handed to it
-      // below (approval-flow.ts).
-      if (
-        submitted &&
-        !(service.approvalFlow && approval.status === 'pending') &&
-        toText(approval.approverId) !== toText(approval.ownerId)
-      )
-        tell(submitted, {
-          entity: 'approvals',
-          recordId: id,
-          recipientId: toText(approval.approverId),
-          event: 'pending',
-          key: `approval-notification:${id}:pending:${submitted}`,
-        });
-      const decided = iso(approval.decidedAt);
-      const event = toText(approval.status);
-      if (decided && ['approved', 'rejected'].includes(event))
-        tell(decided, {
-          entity: 'approvals',
-          recordId: id,
-          recipientId: toText(approval.ownerId),
-          event,
-          key: `approval-notification:${id}:${event}:${decided}`,
-        });
-    }
-
     // A signal, to the company's owner and its open deals' owners.
     for (const signal of await inList('companies', (chunk) =>
       query
@@ -3341,7 +3313,7 @@ async function populateNotifications(
       if (await send(message)) {
         const readAt = later(when, 60 + (index % 5) * 75);
         sent.push({
-          key: message.key,
+          key: `crm:${message.key}`,
           at: when,
           readAt: when >= fresh || readAt >= until ? null : readAt,
         });
@@ -3468,43 +3440,12 @@ async function deleteRecords(
         .deleteFrom('crmSignalChecks')
         .where('companyId', 'in', companies)
         .execute();
-    // The approvals' lifecycle log (server/lifecycles/approvals.ts) goes
-    // with them, and so do the rule each froze and the rule each move ran
-    // under (keyed by the library's identities, under the CRM's scope).
+    // Their documents in the Approvals plugin go with them. The log
+    // `@nocobase/lifecycle` kept of approvals imported before 2026-12-22
+    // stays, as the history nothing reads any more.
     const approvals = byEntity.get('approvals') ?? [];
-    if (approvals.length) {
-      if (service.approvalFlow) await removeApprovalDocuments(q, approvals);
-      await q
-        .deleteFrom('lifecycleParameterSnapshots')
-        .where(
-          'id',
-          'in',
-          approvals.map((id) =>
-            parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
-          ),
-        )
-        .execute();
-      await q
-        .deleteFrom('lifecycleParameterUsages')
-        .where(
-          'recordKey',
-          'in',
-          approvals.map((id) =>
-            parameterIdentity(LIFECYCLE_PARAMETER_SCOPE, 'approvals', id),
-          ),
-        )
-        .execute();
-      await q
-        .deleteFrom('lifecycleEffectRuns')
-        .where('lifecycle', '=', 'approvals')
-        .where('recordId', 'in', approvals)
-        .execute();
-      await q
-        .deleteFrom('lifecycleTransitions')
-        .where('lifecycle', '=', 'approvals')
-        .where('recordId', 'in', approvals)
-        .execute();
-    }
+    if (approvals.length && service.approvalFlow)
+      await removeApprovalDocuments(q, approvals);
     for (const [entity, table] of [
       ['tasks', 'crmTasks'],
       ['approvals', 'crmApprovals'],

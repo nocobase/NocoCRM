@@ -5,7 +5,6 @@ import type { DatabaseConnection, Row, QueryAdapter } from '@nocobase/db';
 import { crmToken } from '../../providers/crm/index.js';
 import { DEMO_MARKER } from '../../providers/crm/demo.js';
 import { encodeRow, jsonValue } from '../../providers/crm/values.js';
-import { createLifecycleRuntime } from '../../providers/lifecycles.js';
 import { createApproval, relatedTables, testUserFactory } from '../shared.js';
 import { relationships } from '../quality/bindings.js';
 import { bindings } from './bindings.js';
@@ -157,11 +156,6 @@ async function verify(query: QueryAdapter, table: string, expected: Row[]) {
 export async function seedPerformanceData(app: Application, password: string) {
   const start = performance.now();
   const { database } = app.container.resolve(crmToken);
-  const runtime = createLifecycleRuntime(
-    database,
-    undefined,
-    () => new Date(timestamp),
-  );
   const series = [...business(), ...communications(), ...settings()];
   const entities: Record<string, Row[]> = { user: users };
   const reused = await database.transaction(async (connection) => {
@@ -182,7 +176,6 @@ export async function seedPerformanceData(app: Application, password: string) {
           for (const item of rows)
             await createApproval(
               connection,
-              runtime,
               item as Row & { id: string; name: string },
             );
         } else

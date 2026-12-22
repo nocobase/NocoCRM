@@ -1,4 +1,4 @@
-import { Handshake, ShieldCheck, Tag } from 'lucide-react';
+import { Handshake, Tag } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { Button } from '#components/ui/button';
 import {
@@ -9,15 +9,13 @@ import {
   useMetadata,
   type Data,
 } from './api.js';
-import { approverChoices } from './approver-choices.js';
 import { recordTitle } from './lookups.js';
 import { useDebounced, useMatches } from './record-search.js';
 import { TaskSearchChip, type SearchOption } from './task-quick.js';
 
 // A new approval's chips (RecordForm's quick mode), as a new task's are:
-// what kind of condition it asks for, the deal it is for, and who decides
-// it. The topic and the deal are required; the approver is needed only to
-// submit.
+// what kind of condition it asks for and the deal it is for, both
+// required. Who decides it, the approval flow finds.
 
 export function ApprovalChips({
   input,
@@ -55,10 +53,6 @@ export function ApprovalChips({
     ? (known[dealId] ?? names[dealId] ?? deals.titles[dealId] ?? '')
     : '';
   const topic = options.find((o) => o.value === input.topic)?.label;
-  const approvers = approverChoices(meta.users, meta.userId).filter(
-    (u) => u.roles.length,
-  );
-  const approver = approvers.find((u) => u.id === input.approverId)?.name;
   return (
     <>
       <TaskSearchChip
@@ -116,21 +110,6 @@ export function ApprovalChips({
           }}
         />
       )}
-      <TaskSearchChip
-        icon={<ShieldCheck />}
-        label={approver ?? text(fieldLabelKey('approvals', 'approverId'))}
-        empty={!approver}
-        placeholder={toText(text('taskQuick.searchPeople'))}
-        groups={[
-          {
-            key: 'users',
-            options: approvers.map((u) => ({ id: u.id, label: u.name })),
-          },
-        ]}
-        selected={new Set([toText(input.approverId ?? '')])}
-        limit={8}
-        onPick={(_group, option) => onChange({ approverId: option.id })}
-      />
     </>
   );
 }

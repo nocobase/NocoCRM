@@ -54,7 +54,6 @@ export const crmFrFR: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Ouvrir la demande',
-    chosenApprover: 'Approbateur choisi dans la demande',
   },
   greeting: {
     morning: 'Bonjour, {{name}}',
@@ -481,7 +480,6 @@ export const crmFrFR: CrmWording = {
     searchDeals: 'Rechercher des opportunités…',
     saveDraft: 'Enregistrer le brouillon',
     submit: 'Soumettre',
-    approverFirst: 'Choisissez un approbateur pour soumettre',
   },
   companyGroups: {
     general: 'Général',
@@ -610,6 +608,7 @@ export const crmFrFR: CrmWording = {
       accepted: 'Acceptée',
       dismissed: 'Ignorée',
       superseded: 'Remplacée',
+      lapsed: 'Caduque',
       failed: 'Échec',
       done: 'Traitée',
     },
@@ -820,6 +819,17 @@ export const crmFrFR: CrmWording = {
   mine: 'Les miens',
   involved: 'Les miens',
   listScope: 'Périmètre des fiches',
+  approvalTabs: {
+    all: 'Toutes',
+    asked: 'Mes demandes',
+    waiting: 'À décider',
+    decided: 'Décidées par moi',
+    empty: {
+      asked: "Vous n'avez encore demandé aucune approbation.",
+      waiting: "Aucune demande n'attend votre décision.",
+      decided: "Vous n'avez encore décidé aucune demande.",
+    },
+  },
   team: 'Équipe',
   search: 'Rechercher des fiches…',
   filterList: 'Filtrer cette liste',
@@ -964,7 +974,6 @@ export const crmFrFR: CrmWording = {
     title: 'Analyse IA',
     running: "L'IA analyse la demande…",
     failed: "L'IA n'a pas pu l'analyser",
-    superseded: "décidée directement sur l'approbation",
     working: 'Analyse',
     again: "Relancer l'analyse IA",
     retired: {
@@ -1030,7 +1039,7 @@ export const crmFrFR: CrmWording = {
   },
   decisionHint: {
     submit:
-      'La demande est transmise à {{approver}} pour décision. Une fois soumise, elle ne peut plus être modifiée, seulement retirée.',
+      'La demande est transmise aux responsables commerciaux ; l’un d’eux décide. Une fois soumise, elle ne peut plus être modifiée, seulement retirée.',
     withdraw:
       "L'approbateur ne la traitera plus. Elle repasse à l'état « retirée », où vous pouvez la modifier et la soumettre à nouveau.",
     approve:
@@ -1420,6 +1429,8 @@ export const crmFrFR: CrmWording = {
   addToOpportunity: 'Ajouter',
   yourDecision: 'En attente de ma décision',
   youApprove: "Vous êtes l'approbateur",
+  approversAnyOne: '{{names}} (une seule décision suffit)',
+  approversShort: '{{name}}, {{total}} au total (un seul suffit)',
   joinOpportunityTitle: 'Ajouter {{name}} à cette opportunité',
   joinOpportunityHint: "Choisissez le rôle de cette personne dans l'affaire.",
   removeContactTitle: 'Retirer {{name}} de cette opportunité ?',
@@ -1901,7 +1912,6 @@ export const crmFrFR: CrmWording = {
     demoData: 'Données de démonstration',
     agentWork: 'Agents',
     guidance: 'Consignes métier',
-    approvalFlow: "Processus d'approbation",
     agentList: 'Agents',
     models: 'Modèles',
     skills: 'Compétences',
@@ -1913,8 +1923,6 @@ export const crmFrFR: CrmWording = {
     defaults: "Le fuseau horaire, la devise et la langue de l'IA du CRM.",
     timeLimits:
       "Combien de temps à l'avance rappeler, au bout de combien de temps sans contact une fiche est au point mort, et quand la revoir.",
-    approvalFlow:
-      'Qui peut approuver, et les états par lesquels passe une approbation.',
     demoEnvironment:
       'Générez, effacez et réinitialisez les données fictives du site de démonstration.',
     users: 'Les comptes, les rôles de chacun et les invitations.',
@@ -2379,7 +2387,6 @@ export const crmFrFR: CrmWording = {
         tasks: 'Tâches',
         comments: 'Commentaires',
         signals: "Signaux d'entreprise",
-        approvals: 'Approbations',
       },
       always:
         'Jamais envoyée à la personne qui a fait la modification, pour une fiche supprimée ni à un compte désactivé, et seulement tant que le destinataire peut encore voir la fiche.',
@@ -2458,25 +2465,10 @@ export const crmFrFR: CrmWording = {
             "Le responsable de l'entreprise et les responsables de ses opportunités en cours.",
           rule: "Une fois par actualité et par personne ; elle ouvre l'onglet Signaux de l'entreprise.",
         },
-        approvalPending: {
-          name: 'Approbation demandée',
-          trigger: "Une demande d'approbation est soumise.",
-          recipients: "L'approbateur.",
-        },
         approvalWithdrawn: {
           name: "Demande d'approbation retirée",
           trigger: 'Le demandeur retire une demande soumise.',
           recipients: "L'approbateur.",
-        },
-        approvalApproved: {
-          name: "Demande d'approbation approuvée",
-          trigger: "L'approbateur approuve une demande.",
-          recipients: 'Le demandeur.',
-        },
-        approvalRejected: {
-          name: "Demande d'approbation refusée",
-          trigger: "L'approbateur refuse une demande.",
-          recipients: 'Le demandeur.',
         },
       },
       variableText: {
@@ -2539,36 +2531,6 @@ export const crmFrFR: CrmWording = {
       removed: 'Un champ ne peut pas être supprimé ; désactivez-le.',
       tooMany: 'Un objet accepte au plus 30 champs personnalisés.',
     },
-  },
-  approvalFlow: {
-    title: "Processus d'approbation",
-    description:
-      "Qui peut approuver, et les états par lesquels passe une approbation, du brouillon à la décision. Les états sont définis par le produit ; c'est à vous de définir qui peut approuver.",
-    approvers: {
-      title: 'Qui peut approuver',
-      configure: 'Approbateurs',
-      hint: "Le demandeur choisit l'approbateur parmi ces rôles et ces personnes ; un seul suffit. Une modification s'applique aux approbations créées ensuite ; celles qui existent, brouillons compris, gardent la règle sous laquelle elles ont été créées.",
-      roles: 'Rôles',
-      people: 'Personnes',
-      now: "Approbateurs actuels : {{names}}. Chacun doit être actif et disposer de l'autorisation Décider des approbations.",
-      nobody:
-        "Aucun approbateur pour l'instant : aucune des personnes désignées n'est active avec l'autorisation Décider des approbations.",
-      changed: 'Version {{revision}}, définie par {{name}} le {{time}}.',
-      default: 'Par défaut : les responsables commerciaux.',
-    },
-    diagram: "Schéma du processus d'approbation",
-    end: 'Fin',
-    steps: 'Étapes',
-    and: ' et ',
-    who: {
-      submit:
-        "Le demandeur, une fois l'approbateur choisi parmi ceux qui peuvent approuver. Une demande retirée peut être modifiée et soumise à nouveau.",
-      withdraw: 'Le demandeur, tant que la demande attend une décision.',
-      approve: "L'approbateur choisi, qui n'est jamais le demandeur.",
-      reject: "L'approbateur choisi, qui n'est jamais le demandeur.",
-    },
-    final:
-      '{{states}} mettent fin à une demande : pour redemander, créez une nouvelle approbation.',
   },
   signals: {
     tab: 'Signaux',
@@ -2886,16 +2848,14 @@ export const crmFrFR: CrmWording = {
     endBeforeStart:
       "L'heure de fin doit être postérieure à l'heure de la tâche.",
     selfApproval:
-      'D’autres personnes peuvent approuver : vous ne pouvez pas vous choisir comme approbateur.',
+      'D’autres personnes sont sollicitées : vous ne pouvez pas décider de votre propre demande.',
     approvalOpportunity:
       'Une approbation ne peut être demandée que pour une opportunité que vous pouvez modifier.',
-    invalidApprover:
-      "Choisissez un approbateur parmi ceux qui peuvent approuver, définis dans Paramètres système → Processus d'approbation.",
+    noApprover:
+      'Personne n’a le rôle Responsable commercial pour approuver. Demandez à un administrateur de l’attribuer dans Paramètres système → Utilisateurs.',
     signalsUnavailable:
       "La vérification d'une entreprise sur le web nécessite un service de modèle, à configurer dans Paramètres système → AI → Modèles.",
     signalsFailed: 'La recherche sur le web a échoué. Réessayez plus tard.',
-    noApprovers:
-      "Aucune des personnes désignées ici n'est active avec l'autorisation Décider des approbations ; aucune demande ne pourrait donc être soumise.",
     conflict: 'Cette fiche a été modifiée. Actualisez et réessayez.',
     aiBusy: 'Le message précédent attend encore sa réponse.',
     aiDisabled: "L'assistant IA est désactivé dans les paramètres système.",

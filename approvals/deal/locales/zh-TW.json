@@ -1,13 +1,12 @@
 {
   "approval.name": "商機審批",
-  "approval.category": "銷售",
+  "approval.description": "商機的折扣、付款條件、合約條款和特殊承諾，超出權限時發起。",
   "node.approver": "審批人",
   "field.approvalId": "審批編號",
   "field.name": "標題",
   "field.opportunity": "商機",
   "field.topic": "類型",
   "field.description": "說明",
-  "field.approver": "審批人",
   "option.topic.discount": "折扣",
   "option.topic.paymentTerms": "付款條件",
   "option.topic.contractTerms": "合約條款",
@@ -16,7 +15,10 @@
   "hook.submitted.title": "在 CRM 中提交申請",
   "hook.submitted.description": "把商機的審批申請標記為已提交。",
   "hook.decided.title": "在 CRM 中記錄結果",
-  "hook.decided.description": "把商機的審批申請標記為已通過或已駁回，並記錄意見。",
+  "hook.decided.description": "把商機的審批申請標記為已通過或已拒絕，並記錄意見。",
   "hook.withdrawn.title": "在 CRM 中撤回申請",
-  "hook.withdrawn.description": "把商機的審批申請退回給申請人。"
+  "hook.withdrawn.description": "把商機的審批申請退回給申請人。",
+  "hook.own.title": "不能審批自己的申請",
+  "hook.own.description": "有其他審批人時，拒絕申請人審批自己的申請。",
+  "hook.own.refused": "有其他審批人時，不能審批自己的申請。"
 }

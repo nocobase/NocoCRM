@@ -1,4 +1,3 @@
-import type { LifecycleDescription } from '@nocobase/lifecycle';
 import { z } from 'zod';
 import type { AgentSwitches } from '../../providers/crm/agents.js';
 import { AGENDA_PAGE } from '../../providers/crm/dashboard.js';
@@ -12,7 +11,6 @@ import {
   customFieldTypes,
 } from '../../providers/crm/custom-fields.js';
 import type { CrmSettings } from '../../providers/crm/schema.js';
-import type { ApproverRuleView as ServiceApproverRuleView } from '../../providers/crm/service.js';
 import { JsonObject, PageQuery, TitlesShape } from './common.js';
 import { AiEntry } from './operations.js';
 
@@ -213,145 +211,6 @@ export const Workspace = z
     }),
   })
   .meta({ ref: 'CrmWorkspace' });
-
-// The approvals' lifecycle as the library describes it
-// (server/lifecycles/approvals.ts): its states, which are final, and the
-// transitions between them, which the settings' approval process page draws.
-const names = z.array(z.string());
-// A definition's own notes, kept as JSON.
-const meta = z.record(z.string(), z.json());
-export const ApprovalLifecycleView: z.ZodType<LifecycleDescription> = z
-  .object({
-    name: z.string(),
-    // The process it is a version of, its version, and the approval field
-    // naming the definition each approval follows.
-    key: z.string(),
-    version: z.number().int(),
-    definitionField: z.string().optional(),
-    initial: z.string(),
-    initialStates: names,
-    states: names,
-    stateInfo: z.array(
-      z.object({
-        name: z.string(),
-        title: z.string(),
-        final: z.boolean(),
-        meta,
-      }),
-    ),
-    transitions: z.array(
-      z.object({
-        name: z.string(),
-        title: z.string(),
-        from: names,
-        to: names,
-        effects: names,
-        accept: names,
-        manual: z.boolean(),
-        meta,
-      }),
-    ),
-    continuations: z.array(
-      z.object({
-        effect: z.string(),
-        onSuccess: z.string().optional(),
-        onFailure: z.string().optional(),
-      }),
-    ),
-    onEnter: z.record(z.string(), names),
-    triggers: z.array(
-      z.object({ name: z.string(), transition: z.string(), when: names }),
-    ),
-    // What an administrator may set on it: the approver rule.
-    parameterConfiguration: z
-      .object({
-        groups: z.array(
-          z.object({
-            key: z.string(),
-            title: z.string(),
-            schemaVersion: z.number().int(),
-            fields: z.record(
-              z.string(),
-              z.object({
-                type: z.enum([
-                  'number',
-                  'string',
-                  'boolean',
-                  'object',
-                  'reviewers',
-                ]),
-                title: z.string(),
-                bindings: z
-                  .array(
-                    z.object({
-                      state: z.string().optional(),
-                      transition: z.string().optional(),
-                    }),
-                  )
-                  .optional(),
-                minimum: z.number().optional(),
-                maximum: z.number().optional(),
-              }),
-            ),
-          }),
-        ),
-      })
-      .optional(),
-  })
-  .meta({ ref: 'CrmApprovalLifecycle' });
-
-// Who may approve (Settings → Approval process): CRM roles and people, any
-// one of which is enough.
-const approverChoice = {
-  roles: z
-    .array(
-      z.enum(['sales-representative', 'sales-manager', 'system-administrator']),
-    )
-    .max(3)
-    .describe('CRM roles whose holders may approve.'),
-  users: z
-    .array(z.string().min(1).max(64))
-    .max(97)
-    .describe('Users who may approve, by id.'),
-};
-export const ApproverRuleView: z.ZodType<ServiceApproverRuleView> = z
-  .object({
-    ...approverChoice,
-    revision: z
-      .number()
-      .int()
-      .describe('The version of the rule; 0 while it is the default.'),
-    updatedById: z
-      .string()
-      .nullable()
-      .describe('Who saved this version; null for the default.'),
-    updatedAt: z.string().nullable().describe('When this version was saved.'),
-    approvers: z
-      .array(z.string())
-      .describe(
-        'The users the rule names now: active and holding the approve capability.',
-      ),
-  })
-  .meta({ ref: 'CrmApproverRule' });
-export const UpdateApproverRuleInput = z
-  .strictObject({
-    ...approverChoice,
-    revision: z
-      .number()
-      .int()
-      .min(0)
-      .describe(
-        'The version the change was made from; a version saved meanwhile is a conflict (409).',
-      ),
-    requestId: z
-      .string()
-      .min(1)
-      .max(100)
-      .describe(
-        'A new id for each save; sent again, the same save is not repeated.',
-      ),
-  })
-  .meta({ ref: 'CrmApproverRuleInput' });
 
 export const PlaceQuery = z.object({
   q: z

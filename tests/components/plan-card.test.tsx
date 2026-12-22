@@ -214,7 +214,7 @@ describe('a plan card', () => {
     expect(within(card).getByText(/折扣已经批准/u)).toBeTruthy();
     expect(within(card).getByText('执行后从你的邮箱发出。')).toBeTruthy();
     // Deciding an approval reads as the decision.
-    expect(within(card).getByText('批准')).toBeTruthy();
+    expect(within(card).getByText('同意')).toBeTruthy();
   });
 
   it('says an email of a plan carried out was not sent', async () => {

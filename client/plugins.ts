@@ -14,7 +14,6 @@ import { pagePermissionTitles } from './pages/settings/page-permission-titles.js
 import { permissionPageCatalog } from './pages/settings/permission-catalog.js';
 import databaseExplorer from '@nocobase/app-plugin-database-explorer/client';
 import users from '@nocobase/app-plugin-users/client';
-import department from '@nocobase/app-plugin-department/client';
 import webPush from '@nocobase/app-plugin-notification-web-push/client';
 import config from '@nocobase/app-plugin-config/client';
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
@@ -49,7 +48,6 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   restrictionRules(),
   databaseExplorer(),
   users(),
-  department(),
   apiKeys(),
   i18n(),
   auditLabels(),

@@ -1,13 +1,12 @@
 {
   "approval.name": "商机审批",
-  "approval.category": "销售",
+  "approval.description": "商机的折扣、付款条件、合同条款和特殊承诺，超出权限时发起。",
   "node.approver": "审批人",
   "field.approvalId": "审批编号",
   "field.name": "标题",
   "field.opportunity": "商机",
   "field.topic": "类型",
   "field.description": "说明",
-  "field.approver": "审批人",
   "option.topic.discount": "折扣",
   "option.topic.paymentTerms": "付款条件",
   "option.topic.contractTerms": "合同条款",
@@ -16,7 +15,10 @@
   "hook.submitted.title": "在 CRM 中提交申请",
   "hook.submitted.description": "把商机的审批申请标记为已提交。",
   "hook.decided.title": "在 CRM 中记录结果",
-  "hook.decided.description": "把商机的审批申请标记为已通过或已驳回，并记录意见。",
+  "hook.decided.description": "把商机的审批申请标记为已通过或已拒绝，并记录意见。",
   "hook.withdrawn.title": "在 CRM 中撤回申请",
-  "hook.withdrawn.description": "把商机的审批申请退回给申请人。"
+  "hook.withdrawn.description": "把商机的审批申请退回给申请人。",
+  "hook.own.title": "不能审批自己的申请",
+  "hook.own.description": "有其他审批人时，拒绝申请人审批自己的申请。",
+  "hook.own.refused": "有其他审批人时，不能审批自己的申请。"
 }

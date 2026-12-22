@@ -36,7 +36,7 @@ export function orderKind(entity: Entity, key: string): OrderKind {
   const definition = definitions[entity];
   if (key === definition.statusField)
     return { kind: 'option', options: definition.statuses };
-  if (key === 'ownerId' || key === 'createdById')
+  if (['ownerId', 'createdById', 'approverId'].includes(key))
     return { kind: 'relation', target: 'users' };
   const field = definition.fields.find((f) => f.key === key);
   switch (field?.type) {

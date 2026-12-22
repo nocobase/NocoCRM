@@ -76,7 +76,7 @@ const renderCard = (ui: ReactElement) =>
 
 beforeEach(() => {
   api.mockClear();
-  approval = { approverId: 'boss', status: 'pending' };
+  approval = { approverIds: ['boss'], status: 'pending' };
   assistant = true;
 });
 
@@ -93,7 +93,7 @@ describe('the approval review card', () => {
     );
     expect(await screen.findByText('折扣在标准之内，建议批准。')).toBeTruthy();
     expect(screen.queryByText('AI 审批建议')).toBeNull();
-    const accept = await screen.findByRole('button', { name: /按建议批准/ });
+    const accept = await screen.findByRole('button', { name: /按建议同意/ });
     const foot = container.querySelector('.border-t') as HTMLElement;
     expect(within(foot).getByRole('button', { name: /讨论/ })).toBeTruthy();
     expect(within(foot).getByRole('button', { name: /忽略/ })).toBeTruthy();
@@ -125,7 +125,7 @@ describe('the approval review card', () => {
     await renderCard(card);
     expect(await screen.findByText('折扣在标准之内，建议批准。')).toBeTruthy();
     expect(
-      await screen.findByRole('button', { name: /按建议批准/ }),
+      await screen.findByRole('button', { name: /按建议同意/ }),
     ).toBeTruthy();
     await userEvent.type(
       screen.getByPlaceholderText('告诉 AI 怎么改'),
@@ -165,7 +165,7 @@ describe('the approval review card', () => {
   });
 
   it('offers only Discuss to anyone but the approver', async () => {
-    approval = { approverId: 'someone-else', status: 'pending' };
+    approval = { approverIds: ['someone-else'], status: 'pending' };
     const { container } = await renderCard(
       <ReviewPanel
         entry={entry}
@@ -189,4 +189,34 @@ describe('the approval review card', () => {
     expect(within(foot).queryByRole('button', { name: /忽略/ })).toBeNull();
     expect(within(foot).queryByRole('textbox')).toBeNull();
   });
+});
+
+// A review the request left behind says so in its own word, never the
+// approval's outcome, which would read as the review's.
+it('calls a review the approval was decided without lapsed', async () => {
+  const { ReviewFeedEntry, ReviewStatus } =
+    await import('../../client/components/crm/approval-review.js');
+  const left = {
+    ...entry,
+    status: 'superseded' as const,
+    ai: { ...entry.ai, approvalOutcome: 'rejected' as const },
+  };
+  approval = { id: 'approval-1', status: 'rejected', approverIds: ['boss'] };
+  renderCrm(
+    <>
+      <ReviewFeedEntry entry={{ aiStatus: left.status, ai: left.ai }} />
+      <ReviewStatus approvalId='approval-1' onOpen={() => {}} />
+    </>,
+    {
+      api: (call: ApiCall): unknown =>
+        call.path === 'approvals/approval-1/reviews/latest'
+          ? { data: left }
+          : api(call),
+      locale: 'zh-CN',
+      user: { id: 'boss', name: '李明' },
+    },
+  );
+  await waitFor(() => expect(screen.getAllByText('已失效')).toHaveLength(2));
+  expect(screen.queryByText('已拒绝')).toBeNull();
+  expect(screen.queryByText('已替代')).toBeNull();
 });

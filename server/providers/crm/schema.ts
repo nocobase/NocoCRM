@@ -423,7 +423,6 @@ export const definitions: Record<Entity, EntityDefinition> = {
         'commitment',
         'other',
       ]),
-      field('approverId', 'relation', false, undefined, 'users'),
       field('description', 'textarea'),
       attachments,
     ],
@@ -454,7 +453,15 @@ export const extraFields: Partial<Record<Entity, string[]>> = {
   contacts: ['customFields'],
   opportunities: ['closedAt'],
   tasks: ['completedAt'],
-  approvals: ['status', 'decisionComment', 'submittedAt', 'decidedAt'],
+  // `approverId` names who decided it; whom it waits on, the Approvals
+  // plugin's tasks (approvers.ts).
+  approvals: [
+    'status',
+    'approverId',
+    'decisionComment',
+    'submittedAt',
+    'decidedAt',
+  ],
 };
 export function fieldsFor(entity: Entity): string[] {
   return [

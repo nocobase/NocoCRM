@@ -80,20 +80,10 @@ describe('CRM API document', () => {
     }
   });
 
-  it('rejects unknown fields in signal, approver and work agent requests', async () => {
+  it('rejects unknown fields in signal and work agent requests', async () => {
     for (const [path, method, body] of [
       ['/companies/id/signals/watch', 'PUT', { watched: true }],
       ['/signals/id', 'PATCH', { status: 'new' }],
-      [
-        '/approverRule',
-        'PUT',
-        {
-          roles: ['sales-manager'],
-          users: [],
-          revision: 0,
-          requestId: 'extra',
-        },
-      ],
       ['/aiAgents/leads/setup', 'PUT', { model: null, instructions: null }],
     ] as const) {
       const response = await request(path, 'admin', method, {

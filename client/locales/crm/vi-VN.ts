@@ -49,7 +49,6 @@ export const crmViVN: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Mở yêu cầu',
-    chosenApprover: 'Người phê duyệt được chọn trong yêu cầu',
   },
   greeting: {
     morning: 'Chào buổi sáng, {{name}}',
@@ -469,7 +468,6 @@ export const crmViVN: CrmWording = {
     searchDeals: 'Tìm cơ hội…',
     saveDraft: 'Lưu nháp',
     submit: 'Gửi',
-    approverFirst: 'Chọn người phê duyệt để gửi',
   },
   companyGroups: {
     general: 'Chung',
@@ -598,6 +596,7 @@ export const crmViVN: CrmWording = {
       accepted: 'Đã chấp nhận',
       dismissed: 'Đã bỏ qua',
       superseded: 'Đã thay thế',
+      lapsed: 'Hết hiệu lực',
       failed: 'Thất bại',
       done: 'Đã xử lý',
     },
@@ -801,6 +800,17 @@ export const crmViVN: CrmWording = {
   mine: 'Của tôi',
   involved: 'Của tôi',
   listScope: 'Bản ghi của ai',
+  approvalTabs: {
+    all: 'Tất cả',
+    asked: 'Yêu cầu của tôi',
+    waiting: 'Chờ tôi duyệt',
+    decided: 'Tôi đã xử lý',
+    empty: {
+      asked: 'Bạn chưa gửi yêu cầu phê duyệt nào.',
+      waiting: 'Không có yêu cầu nào chờ bạn duyệt.',
+      decided: 'Bạn chưa xử lý yêu cầu nào.',
+    },
+  },
   team: 'Nhóm',
   search: 'Tìm bản ghi…',
   filterList: 'Lọc danh sách này',
@@ -944,7 +954,6 @@ export const crmViVN: CrmWording = {
     title: 'AI đánh giá',
     running: 'AI đang đánh giá yêu cầu…',
     failed: 'AI không thể đánh giá',
-    superseded: 'đã được quyết định trực tiếp trên phê duyệt',
     working: 'Đang đánh giá',
     again: 'Chạy lại AI đánh giá',
     retired: {
@@ -1010,7 +1019,7 @@ export const crmViVN: CrmWording = {
   },
   decisionHint: {
     submit:
-      'Yêu cầu sẽ được gửi đến {{approver}} để quyết định. Sau khi gửi sẽ không thể chỉnh sửa — chỉ có thể rút lại.',
+      'Yêu cầu sẽ được gửi đến các quản lý bán hàng; bất kỳ ai trong số họ đều có thể quyết định. Sau khi gửi sẽ không thể chỉnh sửa — chỉ có thể rút lại.',
     withdraw:
       'Người phê duyệt sẽ không xử lý yêu cầu nữa. Yêu cầu trở về trạng thái “đã rút lại”, tại đó bạn có thể chỉnh sửa và gửi lại.',
     approve:
@@ -1396,6 +1405,8 @@ export const crmViVN: CrmWording = {
   addToOpportunity: 'Thêm',
   yourDecision: 'Đang chờ tôi',
   youApprove: 'Bạn là người phê duyệt',
+  approversAnyOne: '{{names}} (chỉ cần một người quyết định)',
+  approversShort: '{{name}}, tổng {{total}} người (chỉ cần một)',
   joinOpportunityTitle: 'Thêm {{name}} vào cơ hội này',
   joinOpportunityHint: 'Chọn vai trò của người này trong cơ hội.',
   removeContactTitle: 'Gỡ {{name}} khỏi cơ hội này?',
@@ -1864,7 +1875,6 @@ export const crmViVN: CrmWording = {
     demoData: 'Dữ liệu mẫu',
     agentWork: 'Agents',
     guidance: 'Hướng dẫn nghiệp vụ',
-    approvalFlow: 'Quy trình phê duyệt',
     agentList: 'Agent',
     models: 'Mô hình',
     skills: 'Kỹ năng',
@@ -1876,8 +1886,6 @@ export const crmViVN: CrmWording = {
     defaults: 'Múi giờ, tiền tệ và ngôn ngữ AI mà CRM sử dụng.',
     timeLimits:
       'Nhắc trước bao lâu, bao lâu không liên hệ thì coi là đình trệ và khi nào xem lại.',
-    approvalFlow:
-      'Ai được phê duyệt, và các trạng thái mà một phê duyệt trải qua.',
     demoEnvironment: 'Tạo, xóa và đặt lại dữ liệu hư cấu của trang demo.',
     users: 'Tài khoản, vai trò của từng người và lời mời.',
     roles: 'Mỗi vai trò được mở trang nào, làm gì và thấy những bản ghi nào.',
@@ -2331,7 +2339,6 @@ export const crmViVN: CrmWording = {
         tasks: 'Công việc',
         comments: 'Bình luận',
         signals: 'Tín hiệu công ty',
-        approvals: 'Phê duyệt',
       },
       always:
         'Không bao giờ gửi cho người thực hiện thay đổi, về bản ghi đã bị xóa hoặc tới tài khoản đã bị vô hiệu hóa, và chỉ gửi khi người nhận vẫn còn xem được bản ghi.',
@@ -2411,25 +2418,10 @@ export const crmViVN: CrmWording = {
             'Người phụ trách công ty và người phụ trách các cơ hội đang mở của công ty.',
           rule: 'Mỗi người chỉ một lần cho mỗi tin; thông báo mở tab Tín hiệu của công ty.',
         },
-        approvalPending: {
-          name: 'Có yêu cầu phê duyệt',
-          trigger: 'Một yêu cầu phê duyệt được gửi.',
-          recipients: 'Người phê duyệt.',
-        },
         approvalWithdrawn: {
           name: 'Yêu cầu phê duyệt đã rút lại',
           trigger: 'Người yêu cầu rút lại yêu cầu đã gửi.',
           recipients: 'Người phê duyệt.',
-        },
-        approvalApproved: {
-          name: 'Yêu cầu phê duyệt đã được duyệt',
-          trigger: 'Người phê duyệt phê duyệt một yêu cầu.',
-          recipients: 'Người yêu cầu.',
-        },
-        approvalRejected: {
-          name: 'Yêu cầu phê duyệt bị từ chối',
-          trigger: 'Người phê duyệt từ chối một yêu cầu.',
-          recipients: 'Người yêu cầu.',
         },
       },
       variableText: {
@@ -2491,36 +2483,6 @@ export const crmViVN: CrmWording = {
       removed: 'Không thể xóa trường; hãy tắt trường đó.',
       tooMany: 'Mỗi đối tượng có tối đa 30 trường tùy chỉnh.',
     },
-  },
-  approvalFlow: {
-    title: 'Quy trình phê duyệt',
-    description:
-      'Ai được phê duyệt, và các trạng thái mà một phê duyệt trải qua, từ bản nháp đến quyết định. Các trạng thái do sản phẩm đặt sẵn; ai được phê duyệt do bạn thiết lập.',
-    approvers: {
-      title: 'Ai được phê duyệt',
-      configure: 'Người phê duyệt',
-      hint: 'Người đề nghị chọn người phê duyệt từ các vai trò và người dưới đây; chỉ cần một người là đủ. Thay đổi áp dụng cho các phê duyệt được tạo sau đó; các phê duyệt hiện có, kể cả bản nháp, giữ quy tắc lúc được tạo.',
-      roles: 'Vai trò',
-      people: 'Người dùng',
-      now: 'Người phê duyệt hiện tại: {{names}}. Mỗi người phải đang hoạt động và có quyền Quyết định phê duyệt.',
-      nobody:
-        'Hiện không có người phê duyệt: không ai trong danh sách đang hoạt động và có quyền Quyết định phê duyệt.',
-      changed: 'Phiên bản {{revision}}, do {{name}} thiết lập lúc {{time}}.',
-      default: 'Mặc định: quản lý bán hàng.',
-    },
-    diagram: 'Sơ đồ quy trình phê duyệt',
-    end: 'Kết thúc',
-    steps: 'Các bước',
-    and: ' và ',
-    who: {
-      submit:
-        'Người đề nghị, sau khi đã chọn người phê duyệt trong số những người được phê duyệt. Yêu cầu đã rút lại có thể được sửa và gửi lại.',
-      withdraw: 'Người đề nghị, khi yêu cầu đang chờ quyết định.',
-      approve: 'Người phê duyệt được chọn, không bao giờ là người đề nghị.',
-      reject: 'Người phê duyệt được chọn, không bao giờ là người đề nghị.',
-    },
-    final:
-      '{{states}} kết thúc một yêu cầu: muốn đề nghị lại, hãy tạo phê duyệt mới.',
   },
   signals: {
     tab: 'Tín hiệu',
@@ -2832,16 +2794,14 @@ export const crmViVN: CrmWording = {
       'Cơ hội này có công việc gắn với công ty hiện tại, nên không thể chuyển sang công ty khác.',
     endBeforeStart: 'Thời gian kết thúc phải sau thời gian của công việc.',
     selfApproval:
-      'Đã có người khác có thể phê duyệt, nên bạn không thể chọn chính mình làm người phê duyệt.',
+      'Đã có người khác được yêu cầu phê duyệt, nên bạn không thể tự quyết định yêu cầu của mình.',
     approvalOpportunity:
       'Chỉ có thể tạo phê duyệt cho cơ hội mà bạn được phép chỉnh sửa.',
-    invalidApprover:
-      'Hãy chọn người phê duyệt trong số những người được phê duyệt, thiết lập tại Cài đặt hệ thống → Quy trình phê duyệt.',
+    noApprover:
+      'Chưa có ai giữ vai trò Quản lý bán hàng để phê duyệt. Hãy nhờ quản trị viên gán vai trò này tại Cài đặt hệ thống → Người dùng.',
     signalsUnavailable:
       'Kiểm tra công ty trên web cần một dịch vụ mô hình, thiết lập tại Cài đặt hệ thống → AI → Mô hình.',
     signalsFailed: 'Tìm kiếm trên web thất bại. Hãy thử lại sau.',
-    noApprovers:
-      'Không ai trong danh sách đang hoạt động và có quyền Quyết định phê duyệt, nên sẽ không thể gửi yêu cầu nào.',
     conflict: 'Bản ghi này đã thay đổi. Hãy làm mới và thử lại.',
     aiBusy: 'Tin nhắn trước vẫn đang chờ phản hồi.',
     aiDisabled: 'Trợ lý AI đã bị tắt trong cài đặt hệ thống.',

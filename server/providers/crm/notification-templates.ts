@@ -45,15 +45,23 @@ const CONTRIBUTOR = 'crm';
 // Notification plugin's settings pages show them: by key, in the reader's
 // language, from the CRM's client copy (`admin.notificationTemplates` in
 // client/locales/crm, in every language), the English here the fallback.
-// The approvals' notices share the Approvals plugin's category (`approvalFlows`),
-// so the inbox's type filter lists one Approvals: the plugin sends most of them,
-// the CRM a withdrawal, which the plugin does not tell of.
+// The Approvals plugin tells of a request submitted and decided, the CRM of one
+// withdrawn, which the plugin does not: that kind takes the plugin's category
+// (PLUGIN_CATEGORY), so the inbox and the settings page show one Approvals.
 const CATEGORY_KEYS: Readonly<Record<string, string>> = {
   records: 'records',
   tasks: 'tasks',
   comments: 'comments',
   'company-signals': 'signals',
-  approvalFlows: 'approvals',
+};
+// The settings page groups kinds by their category's text key, the inbox and
+// the preferences by `categoryKey`: both are the plugin's own.
+const PLUGIN_CATEGORY: Readonly<Record<string, NotificationI18nText>> = {
+  approvalFlows: {
+    ns: '@nocobase/app-plugin-approvals',
+    key: 'noticeKinds.category',
+    defaultValue: 'Approvals',
+  },
 };
 const worded = (path: string, defaultValue: string): NotificationI18nText => ({
   ns: 'crm',
@@ -292,17 +300,6 @@ const scenarios: readonly Scenario[] = [
     sample: samples.company,
   },
   {
-    event: 'pending',
-    id: 'crm.approval-pending',
-    category: 'Approvals',
-    categoryKey: 'approvalFlows',
-    name: 'Approval requested',
-    trigger: 'An approval request is submitted.',
-    recipients: 'The approver.',
-    businessRule: ALWAYS,
-    sample: samples.approval,
-  },
-  {
     event: 'withdrawn',
     id: 'crm.approval-withdrawn',
     category: 'Approvals',
@@ -310,28 +307,6 @@ const scenarios: readonly Scenario[] = [
     name: 'Approval request withdrawn',
     trigger: 'The applicant withdraws a submitted approval request.',
     recipients: 'The approver.',
-    businessRule: ALWAYS,
-    sample: samples.approval,
-  },
-  {
-    event: 'approved',
-    id: 'crm.approval-approved',
-    category: 'Approvals',
-    categoryKey: 'approvalFlows',
-    name: 'Approval request approved',
-    trigger: 'The approver approves a request.',
-    recipients: 'The applicant (the request owner).',
-    businessRule: ALWAYS,
-    sample: samples.approval,
-  },
-  {
-    event: 'rejected',
-    id: 'crm.approval-rejected',
-    category: 'Approvals',
-    categoryKey: 'approvalFlows',
-    name: 'Approval request rejected',
-    trigger: 'The approver rejects a request.',
-    recipients: 'The applicant (the request owner).',
     businessRule: ALWAYS,
     sample: samples.approval,
   },
@@ -347,7 +322,15 @@ export const crmNotificationTemplateIds: readonly string[] = scenarios.map(
 export const crmNotificationKindOf = (event: string): string | undefined =>
   scenarios.find((scenario) => scenario.event === event)?.id;
 export const crmNotificationEventOf = (kind: string): string | undefined =>
-  scenarios.find((scenario) => scenario.id === kind)?.event;
+  scenarios.find((scenario) => scenario.id === kind)?.event ??
+  RETIRED_KINDS[kind];
+// The CRM's own until 2026-12-22, the Approvals plugin's since; a message
+// sent before keeps its kind.
+const RETIRED_KINDS: Readonly<Record<string, string>> = {
+  'crm.approval-pending': 'pending',
+  'crm.approval-approved': 'approved',
+  'crm.approval-rejected': 'rejected',
+};
 
 // Registers every kind; returns the release to call at shutdown, or nothing
 // when the Notification plugin is not installed.
@@ -367,10 +350,12 @@ export function registerCrmNotificationTemplates(input: {
   const definition = (scenario: Scenario): NotificationKindDefinition => ({
     id: scenario.id,
     contributor: CONTRIBUTOR,
-    category: worded(
-      `categories.${CATEGORY_KEYS[scenario.categoryKey] ?? scenario.categoryKey}`,
-      scenario.category,
-    ),
+    category:
+      PLUGIN_CATEGORY[scenario.categoryKey] ??
+      worded(
+        `categories.${CATEGORY_KEYS[scenario.categoryKey] ?? scenario.categoryKey}`,
+        scenario.category,
+      ),
     categoryKey: scenario.categoryKey,
     name: worded(`items.${itemKey(scenario.id)}.name`, scenario.name),
     trigger: worded(`items.${itemKey(scenario.id)}.trigger`, scenario.trigger),

@@ -264,7 +264,7 @@ export function registerRecordRoutes(
       const ids = (rows: readonly Row[]) => rows.map((r) => toText(r.id));
       // Leads and opportunities the AI is following up or has a suggestion
       // waiting on; approvals whose review is being written or waits, for
-      // their approver alone, whose review it is; tasks whose preparation is
+      // their approvers alone, whose review it is; tasks whose preparation is
       // being written or waits, for the people doing them alone.
       const states =
         entity === 'leads' || entity === 'opportunities'
@@ -272,7 +272,11 @@ export function registerRecordRoutes(
           : entity === 'approvals'
             ? await aiStates(
                 service,
-                ids(result.data.filter((r) => r.approverId === actor.id)),
+                ids(
+                  result.data.filter((r) =>
+                    array(r.approverIds).includes(actor.id),
+                  ),
+                ),
                 'approvals',
               )
             : entity === 'tasks'

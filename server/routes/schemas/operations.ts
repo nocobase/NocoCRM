@@ -99,16 +99,11 @@ export const DecideOpportunityEvaluationInput = z.strictObject({
   companyFields: companyFindings.optional(),
   task: PlannedTask.optional(),
   approvals: z
-    .array(
-      z.object({
-        index: z.number().int().min(0),
-        approverId: z.string().optional(),
-      }),
-    )
+    .array(z.object({ index: z.number().int().min(0) }))
     .optional()
     .meta({
       description:
-        'The proposed approvals to submit, by their place in the result, each to its approver.',
+        'The proposed approvals to submit, by their place in the result.',
     }),
   contacts: z.array(z.number().int().min(0)).optional().meta({
     description: 'The proposed people to keep, by their place in the result.',

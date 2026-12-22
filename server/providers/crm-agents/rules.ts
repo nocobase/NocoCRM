@@ -73,7 +73,7 @@ export function crmRuleLines(
       (mode === 'shell'
         ? 'Every command prints'
         : 'The `crm` tool answers each command with') +
-        " `{ ok, result: { data, meta } }`. A list's records are `.result.data[]`, with `.result.meta.total` and `.result.meta.names` (id → name); a get's record is `.result.data.record`, with the first page of `.result.data.history`; a history's entries are `.result.data[]`. Main fields: ownerId, companyId, leadId, opportunityId; an opportunity's stage, amount, currency, expectedCloseAt; a task's status (open, completed, cancelled) and dueAt; an approval's status, topic and approverId.",
+        " `{ ok, result: { data, meta } }`. A list's records are `.result.data[]`, with `.result.meta.total` and `.result.meta.names` (id → name); a get's record is `.result.data.record`, with the first page of `.result.data.history`; a history's entries are `.result.data[]`. Main fields: ownerId, companyId, leadId, opportunityId; an opportunity's stage, amount, currency, expectedCloseAt; a task's status (open, completed, cancelled) and dueAt; an approval's status, topic and approverIds (whom it waits on; decided, who decided it).",
       mode === 'shell'
         ? 'Put commands that do not depend on each other in one shell call. Cut output with jq or `head -n`, never `head -c`, which splits Chinese characters into unreadable bytes.'
         : 'Put commands that do not depend on each other in one call of the `crm` tool, as items of its `commands`. A long answer is cut short: narrow a list with `--q`, `--ids` or `--page-size` rather than reading everything.',

@@ -249,7 +249,13 @@ describe('demo dataset', () => {
         inbox: {
           removeOrphans: async () => undefined,
           backdate: async (entries) => {
-            dated.push(...entries);
+            // By idempotency key: `crm:` and the message's own.
+            dated.push(
+              ...entries.map((entry) => ({
+                ...entry,
+                key: entry.key.replace(/^crm:/, ''),
+              })),
+            );
           },
         },
       });
@@ -272,8 +278,6 @@ describe('demo dataset', () => {
       new Set([
         'starting',
         'replied',
-        'pending',
-        'approved',
         'signal',
         'assigned',
         // The lead pool's: the day-before warnings and the recalls.

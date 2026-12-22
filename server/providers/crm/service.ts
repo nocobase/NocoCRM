@@ -77,8 +77,6 @@ import {
 } from './schema.js';
 import { capabilityActions } from './resources.js';
 import { jsonTextLike } from './json-text.js';
-import type { LifecycleRuntime } from '@nocobase/lifecycle';
-import { createLifecycleRuntime } from '../lifecycles.js';
 import { LONG_TEXT_LIMIT } from './limits.js';
 import { CrmComments } from './comments.js';
 import { CrmApprovals } from './approvals.js';
@@ -95,10 +93,6 @@ import { writeRules, prepareWrite } from './record-write.js';
 
 export { array, sellerRoles } from './record-fields.js';
 export { RELATED_PAGE } from './history.js';
-export type { ApproverRuleView } from './approvals.js';
-
-// The approval statuses that carry a message, named by the status.
-const approvalEvents = ['pending', 'withdrawn', 'approved', 'rejected'];
 
 export interface ListOptions {
   search?: string;
@@ -230,12 +224,15 @@ const quiet = new AsyncLocalStorage<boolean>();
 // Why the reader may not edit or delete a record (CrmService.detail).
 export type Refusal = 'noPermission' | 'notOwn' | 'state';
 
-export class CrmService {
-  // The record lifecycles' runtime the approvals move by
-  // (server/providers/lifecycles.ts); one over the same database when none
-  // is given, as in tests.
-  public readonly lifecycles: LifecycleRuntime;
+// Requests someone decided, or whose waiting ones they are asked to decide.
+const decidedBy =
+  (userId: string, waiting: readonly string[]) => (eb: ExpressionBuilder) =>
+    eb.or([
+      eb.and([eb('approverId', '=', userId), eb('status', '!=', 'draft')]),
+      ...(waiting.length ? [eb('id', 'in', [...waiting])] : []),
+    ]);
 
+export class CrmService {
   private readonly approvals: CrmApprovals;
   private readonly comments = new CrmComments(this, (message) =>
     this.sendMessage(message),
@@ -250,11 +247,8 @@ export class CrmService {
   constructor(
     public readonly database: DatabaseManager,
     public readonly authz: AppAuthorization,
-    lifecycles?: LifecycleRuntime,
     options: { defaultLocale?: string } = {},
   ) {
-    this.lifecycles = lifecycles ?? createLifecycleRuntime(database);
-
     this.approvals = new CrmApprovals(this);
     this.defaults = {
       ...defaultSettings,
@@ -643,7 +637,7 @@ export class CrmService {
       held.add(role);
       assignedRoles.set(subject.id, held);
     }
-    const listed = users.map((user) => {
+    return users.map((user) => {
       if (everyone) capable.add(user.id);
       const held = assignedRoles.get(user.id);
       return {
@@ -655,19 +649,17 @@ export class CrmService {
         // Disabled at the company, on the Users page: such a user cannot
         // sign in, and is not offered as an owner or approver either.
         disabled: disabled.has(toText(user.id)),
+        // Active and holding the approve capability; whom a request is sent
+        // to, the approval flow says (approvers.ts).
+        canApprove: capable.has(user.id) && !disabled.has(toText(user.id)),
       };
     });
-
-    return this.approvals.withApprovers(listed, capable);
   }
-  approverRuleView(...args: Parameters<CrmApprovals['approverRuleView']>) {
-    return this.approvals.approverRuleView(...args);
+  approversOf(...args: Parameters<CrmApprovals['approversOf']>) {
+    return this.approvals.approversOf(...args);
   }
-  saveApproverRule(...args: Parameters<CrmApprovals['saveApproverRule']>) {
-    return this.approvals.saveApproverRule(...args);
-  }
-  checkApprover(...args: Parameters<CrmApprovals['checkApprover']>) {
-    return this.approvals.checkApprover(...args);
+  withApprovers<T extends Row>(rows: readonly T[], query: QueryAdapter) {
+    return this.approvals.withApprovers(rows, query);
   }
   // The Approvals plugin running the approvals (approval-flow.ts), set at
   // boot; without it a request moves in the CRM alone.
@@ -799,13 +791,20 @@ export class CrmService {
           participantLikes(involved),
         )
       : null;
+    const waiting =
+      narrow.approverId && entity === 'approvals'
+        ? await this.approvals.waitingOn(
+            this.database.query(),
+            narrow.approverId,
+          )
+        : [];
     return (eb) => {
       let ids = eb
         .selectFrom(definitions[entity].table)
         .select('id')
         .where((inner) => compileFilter(inner, access.scope));
       if (narrow.approverId && entity === 'approvals')
-        ids = ids.where('approverId', '=', narrow.approverId);
+        ids = ids.where(decidedBy(narrow.approverId, waiting));
       if (involved && participant)
         ids = ids.where((inner) =>
           inner.or([inner('ownerId', '=', involved), participant(inner)]),
@@ -838,7 +837,6 @@ export class CrmService {
       'opportunityId',
       'source',
       'topic',
-      'approverId',
     ] as const)
       if (options[key] && fieldsFor(entity).includes(key))
         select = select.where(key, '=', options[key]);
@@ -885,12 +883,19 @@ export class CrmService {
         eb.or([eb('ownerId', '=', id), participant(eb)]),
       );
     }
+    // An approval waiting on someone, or decided by them.
+    if (options.approverId && entity === 'approvals')
+      select = select.where(
+        decidedBy(
+          options.approverId,
+          await this.approvals.waitingOn(query, options.approverId),
+        ),
+      );
     // An approval is mine whether I asked for it or decide it.
     if (options.involvedId && entity === 'approvals') {
       const id = options.involvedId;
-      select = select.where((eb) =>
-        eb.or([eb('ownerId', '=', id), eb('approverId', '=', id)]),
-      );
+      const mine = decidedBy(id, await this.approvals.waitingOn(query, id));
+      select = select.where((eb) => eb.or([eb('ownerId', '=', id), mine(eb)]));
     }
     // A select custom field holding a choice; a field the object does not
     // have, or not a select one, is ignored as any filter the list does not
@@ -1096,7 +1101,7 @@ export class CrmService {
       .orderBy('id', 'asc')
       .limit(1000)
       .execute();
-    return rows.map((row) => decodeRow(row) as CrmRecord);
+    return this.decoded(entity, rows, this.database.query());
   }
   async list(
     actor: Actor,
@@ -1196,7 +1201,7 @@ export class CrmService {
         : await ordered.limit(pageSize).offset(offset).execute();
     }
     return {
-      data: records.map((row) => decodeRow(row) as CrmRecord),
+      data: await this.decoded(entity, records, query),
       total,
       page,
       pageSize,
@@ -1275,7 +1280,18 @@ export class CrmService {
       .where((eb) => compileFilter(eb, access.scope))
       .executeTakeFirst();
     if (!row) throw new CrmError('notFound', 404);
-    return decodeRow(row) as CrmRecord;
+    return (await this.decoded(entity, [row], query))[0];
+  }
+  // Rows as records, an approval's with who decides it (approvers.ts).
+  private async decoded(
+    entity: Entity,
+    rows: readonly Row[],
+    query: QueryAdapter,
+  ): Promise<CrmRecord[]> {
+    const records = rows.map((row) => decodeRow(row) as CrmRecord);
+    return entity === 'approvals'
+      ? this.approvals.withApprovers(records, query)
+      : records;
   }
   // A record's activity feed, newest first, a page at a time, with the
   // fields the reader may not see left out of each entry: people's changes,
@@ -1333,7 +1349,7 @@ export class CrmService {
     if (!row) throw new CrmError('notFound', 404);
     const { editableId, deletableId, ...visible } = row;
     return {
-      record: decodeRow(visible) as CrmRecord,
+      record: (await this.decoded(entity, [visible], this.database.query()))[0],
       canEdit: editAll || editableId != null,
       canDelete: deleteAll || deletableId != null,
       holdsEdit: held.update,
@@ -1422,9 +1438,7 @@ export class CrmService {
           .executeTakeFirstOrThrow();
         total = Number(count.total);
       }
-      const data = rows
-        .slice(0, limit)
-        .map((row) => decodeRow(row) as CrmRecord);
+      const data = await this.decoded(child, rows.slice(0, limit), query);
       related[child] = data.slice(0, RELATED_PAGE);
       relatedTotals[child] = total;
       if (unrestricted && parent === id) reuseTotal(child, field, total);
@@ -1516,7 +1530,7 @@ export class CrmService {
         deleteRefusal,
         approve:
           entity === 'approvals' &&
-          record.approverId === actor.id &&
+          array(record.approverIds).includes(actor.id) &&
           record.status === 'pending' &&
           (await capability(actor, 'approve')),
       },
@@ -1536,6 +1550,9 @@ export class CrmService {
     const supplied = object(raw);
     const known = new Set(definitions[entity].fields.map((f) => f.key));
     if (holdsCustomFields(entity)) known.add('customFields');
+    // Not a field of the form or the API (InputSchemas): the datasets that
+    // name who decides a request the Approvals plugin does not hold.
+    if (entity === 'approvals') known.add('approverId');
     if (Object.keys(supplied).some((f) => !known.has(f)))
       throw new CrmError('invalidInput');
     const access = await conditions(
@@ -1609,11 +1626,16 @@ export class CrmService {
         .filter((key) => input[key] !== undefined)
         .map((key) => [key, input[key]]),
     );
-    // An approval's status is its lifecycle's alone
-    // (server/lifecycles/approvals.ts): an edit leaves it as it is, and a
-    // new approval is created through the runtime, which starts it as a
-    // draft and logs its creation.
-    if (entity === 'approvals') delete values.status;
+    // An approval's status moves only through its actions
+    // (CrmApprovals.approvalAction): an edit leaves it as it is, and a new
+    // approval starts as a draft.
+    if (entity === 'approvals') {
+      delete values.status;
+      if (!id) {
+        values.status = 'draft';
+        values.statusChangedAt = now;
+      }
+    }
     if (id) {
       const result = await tx
         .updateTable(definitions[entity].table)
@@ -1623,8 +1645,6 @@ export class CrmService {
         .where((eb) => compileFilter(eb, access.scope))
         .execute();
       if (!result.updatedCount) throw new CrmError('conflict', 409);
-    } else if (entity === 'approvals') {
-      await this.approvals.create(actor, values);
     } else
       await tx
         .insertInto(definitions[entity].table)
@@ -1960,22 +1980,26 @@ export class CrmService {
     const { actorId: _actorId, ...sent } = message;
     return this.deliver(sent);
   }
-  // A submission or withdrawal to the approver, a decision to the
-  // applicant.
-  async notifyApproval(actor: Actor, record: CrmRecord): Promise<boolean> {
-    const event = toText(record.status);
-    if (!approvalEvents.includes(event)) return false;
+  // A withdrawal, to the approvers it waited on. The Approvals plugin tells
+  // of a submission and a decision itself.
+  async notifyApprovalWithdrawn(
+    actor: Actor,
+    record: CrmRecord,
+  ): Promise<boolean> {
     const approvalId = toText(record.id);
-    return this.sendMessage({
-      entity: 'approvals',
-      recordId: approvalId,
-      recipientId: ['pending', 'withdrawn'].includes(event)
-        ? toText(record.approverId)
-        : toText(record.ownerId),
-      actorId: actor.id,
-      event,
-      key: `approval-notification:${approvalId}:${event}:${toText(record.updatedAt)}`,
-    });
+    const recipients = await this.approvals.approversOf(approvalId);
+    let sent = false;
+    for (const recipientId of recipients)
+      sent =
+        (await this.sendMessage({
+          entity: 'approvals',
+          recordId: approvalId,
+          recipientId,
+          actorId: actor.id,
+          event: 'withdrawn',
+          key: `approval-notification:${approvalId}:withdrawn:${toText(record.updatedAt)}${recipients.length > 1 ? `:${recipientId}` : ''}`,
+        })) || sent;
+    return sent;
   }
   // A record changing hands, and a task's internal participants being
   // invited, removed, rescheduled or told of a cancellation.

@@ -49,7 +49,6 @@ export const crmIdID: CrmWording = {
   },
   approvalCenter: {
     openRequest: 'Buka permintaan',
-    chosenApprover: 'Pemberi persetujuan yang dipilih pada permintaan',
   },
   greeting: {
     morning: 'Selamat pagi, {{name}}',
@@ -472,7 +471,6 @@ export const crmIdID: CrmWording = {
     searchDeals: 'Cari peluang…',
     saveDraft: 'Simpan draf',
     submit: 'Ajukan',
-    approverFirst: 'Pilih pemberi persetujuan untuk mengajukan',
   },
   companyGroups: {
     general: 'Umum',
@@ -601,6 +599,7 @@ export const crmIdID: CrmWording = {
       accepted: 'Diterima',
       dismissed: 'Diabaikan',
       superseded: 'Digantikan',
+      lapsed: 'Tidak berlaku lagi',
       failed: 'Gagal',
       done: 'Ditangani',
     },
@@ -810,6 +809,17 @@ export const crmIdID: CrmWording = {
   mine: 'Milik saya',
   involved: 'Milik saya',
   listScope: 'Data milik siapa',
+  approvalTabs: {
+    all: 'Semua',
+    asked: 'Permintaan saya',
+    waiting: 'Menunggu saya',
+    decided: 'Sudah saya putuskan',
+    empty: {
+      asked: 'Anda belum mengajukan persetujuan.',
+      waiting: 'Tidak ada permintaan yang menunggu keputusan Anda.',
+      decided: 'Anda belum memutuskan permintaan apa pun.',
+    },
+  },
   team: 'Tim',
   search: 'Cari data…',
   filterList: 'Filter daftar ini',
@@ -952,7 +962,6 @@ export const crmIdID: CrmWording = {
     title: 'Tinjauan AI',
     running: 'AI sedang meninjau permintaan…',
     failed: 'AI tidak dapat meninjaunya',
-    superseded: 'diputuskan langsung pada persetujuan',
     working: 'Meninjau',
     again: 'Jalankan ulang tinjauan AI',
     retired: {
@@ -1019,7 +1028,7 @@ export const crmIdID: CrmWording = {
   },
   decisionHint: {
     submit:
-      'Permintaan dikirim ke {{approver}} untuk diputuskan. Setelah diajukan, permintaan tidak dapat diedit — hanya dapat ditarik.',
+      'Permintaan dikirim ke para manajer penjualan; salah satu dari mereka memutuskan. Setelah diajukan, permintaan tidak dapat diedit — hanya dapat ditarik.',
     withdraw:
       'Pemberi persetujuan tidak akan memprosesnya lagi. Permintaan kembali ke "ditarik", tempat Anda dapat mengeditnya dan mengajukannya lagi.',
     approve:
@@ -1401,6 +1410,8 @@ export const crmIdID: CrmWording = {
   addToOpportunity: 'Tambah',
   yourDecision: 'Menunggu saya',
   youApprove: 'Anda pemberi persetujuan',
+  approversAnyOne: '{{names}} (cukup satu yang memutuskan)',
+  approversShort: '{{name}}, total {{total}} orang (cukup satu)',
   joinOpportunityTitle: 'Tambahkan {{name}} ke peluang ini',
   joinOpportunityHint: 'Pilih peran orang ini dalam kesepakatan.',
   removeContactTitle: 'Keluarkan {{name}} dari peluang ini?',
@@ -1874,7 +1885,6 @@ export const crmIdID: CrmWording = {
     demoData: 'Data demo',
     agentWork: 'Agents',
     guidance: 'Panduan bisnis',
-    approvalFlow: 'Proses persetujuan',
     agentList: 'Agent',
     models: 'Model',
     skills: 'Keahlian',
@@ -1886,8 +1896,6 @@ export const crmIdID: CrmWording = {
     defaults: 'Zona waktu, mata uang, dan bahasa AI yang digunakan CRM.',
     timeLimits:
       'Seberapa awal mengingatkan, berapa lama tanpa kontak dianggap macet, dan kapan ditinjau lagi.',
-    approvalFlow:
-      'Siapa yang boleh menyetujui, dan status yang dilalui sebuah persetujuan.',
     demoEnvironment: 'Buat, hapus, dan atur ulang data fiktif situs demo.',
     users: 'Akun, peran yang dimiliki setiap orang, dan undangan.',
     roles:
@@ -2346,7 +2354,6 @@ export const crmIdID: CrmWording = {
         tasks: 'Tugas',
         comments: 'Komentar',
         signals: 'Sinyal perusahaan',
-        approvals: 'Persetujuan',
       },
       always:
         'Tidak pernah dikirim kepada orang yang membuat perubahan, untuk data yang sudah dihapus, atau ke akun yang dinonaktifkan, dan hanya selama penerima masih dapat melihat data tersebut.',
@@ -2424,25 +2431,10 @@ export const crmIdID: CrmWording = {
             'Penanggung jawab perusahaan dan penanggung jawab peluangnya yang masih terbuka.',
           rule: 'Sekali per berita dan orang; notifikasi membuka tab Sinyal perusahaan tersebut.',
         },
-        approvalPending: {
-          name: 'Persetujuan diminta',
-          trigger: 'Permintaan persetujuan diajukan.',
-          recipients: 'Pemberi persetujuan.',
-        },
         approvalWithdrawn: {
           name: 'Permintaan persetujuan ditarik',
           trigger: 'Pemohon menarik permintaan yang sudah diajukan.',
           recipients: 'Pemberi persetujuan.',
-        },
-        approvalApproved: {
-          name: 'Permintaan persetujuan disetujui',
-          trigger: 'Pemberi persetujuan menyetujui permintaan.',
-          recipients: 'Pemohon.',
-        },
-        approvalRejected: {
-          name: 'Permintaan persetujuan ditolak',
-          trigger: 'Pemberi persetujuan menolak permintaan.',
-          recipients: 'Pemohon.',
         },
       },
       variableText: {
@@ -2505,38 +2497,6 @@ export const crmIdID: CrmWording = {
       removed: 'Bidang tidak dapat dihapus; nonaktifkan saja.',
       tooMany: 'Setiap objek paling banyak memiliki 30 bidang kustom.',
     },
-  },
-  approvalFlow: {
-    title: 'Proses persetujuan',
-    description:
-      'Siapa yang boleh menyetujui, dan status yang dilalui sebuah persetujuan, dari draf hingga keputusan. Status ditetapkan oleh produk; siapa yang boleh menyetujui Anda yang tentukan.',
-    approvers: {
-      title: 'Siapa yang boleh menyetujui',
-      configure: 'Pemberi persetujuan',
-      hint: 'Pemohon memilih pemberi persetujuan dari peran dan orang berikut; salah satu saja sudah cukup. Perubahan berlaku untuk persetujuan yang dibuat setelahnya; yang sudah ada, termasuk draf, tetap memakai aturan saat dibuat.',
-      roles: 'Peran',
-      people: 'Orang',
-      now: 'Pemberi persetujuan saat ini: {{names}}. Masing-masing harus aktif dan memiliki izin Memutuskan persetujuan.',
-      nobody:
-        'Saat ini tidak ada pemberi persetujuan: tidak ada orang yang disebut yang aktif dan memiliki izin Memutuskan persetujuan.',
-      changed: 'Versi {{revision}}, diatur oleh {{name}} pada {{time}}.',
-      default: 'Default: manajer penjualan.',
-    },
-    diagram: 'Diagram proses persetujuan',
-    end: 'Selesai',
-    steps: 'Langkah',
-    and: ' dan ',
-    who: {
-      submit:
-        'Pemohon, setelah memilih pemberi persetujuan dari yang boleh menyetujui. Permintaan yang ditarik dapat diubah dan diajukan lagi.',
-      withdraw: 'Pemohon, selama permintaan menunggu keputusan.',
-      approve:
-        'Pemberi persetujuan yang dipilih, yang tidak pernah merupakan pemohon.',
-      reject:
-        'Pemberi persetujuan yang dipilih, yang tidak pernah merupakan pemohon.',
-    },
-    final:
-      '{{states}} mengakhiri permintaan: untuk meminta lagi, buat persetujuan baru.',
   },
   signals: {
     tab: 'Sinyal',
@@ -2850,16 +2810,14 @@ export const crmIdID: CrmWording = {
       'Peluang ini memiliki tugas dengan perusahaannya saat ini, sehingga tidak dapat dipindahkan ke perusahaan lain.',
     endBeforeStart: 'Waktu selesai harus setelah waktu tugas.',
     selfApproval:
-      'Ada orang lain yang dapat menyetujui, jadi Anda tidak dapat memilih diri sendiri sebagai penyetuju.',
+      'Ada orang lain yang diminta memutuskan, jadi Anda tidak dapat memutuskan permintaan Anda sendiri.',
     approvalOpportunity:
       'Persetujuan hanya dapat diajukan untuk peluang yang boleh Anda edit.',
-    invalidApprover:
-      'Pilih pemberi persetujuan dari yang boleh menyetujui, diatur di Pengaturan sistem → Proses persetujuan.',
+    noApprover:
+      'Belum ada yang memiliki peran Manajer penjualan untuk menyetujui. Minta administrator menetapkannya di Pengaturan sistem → Pengguna.',
     signalsUnavailable:
       'Pemeriksaan perusahaan di web memerlukan layanan model, yang diatur di Pengaturan sistem → AI → Model.',
     signalsFailed: 'Pencarian web gagal. Coba lagi nanti.',
-    noApprovers:
-      'Tidak ada orang yang disebut di sini yang aktif dan memiliki izin Memutuskan persetujuan, sehingga tidak ada permintaan yang dapat diajukan.',
     conflict: 'Data ini telah berubah. Muat ulang dan coba lagi.',
     aiBusy: 'Pesan sebelumnya masih menunggu balasan.',
     aiDisabled: 'Asisten AI dinonaktifkan di pengaturan sistem.',

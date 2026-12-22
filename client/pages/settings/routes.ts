@@ -4,12 +4,7 @@ import {
   type AppClientRouteContribution,
 } from '@nocobase/app-client/plugins';
 import { demoModeRoutes } from '@nocobase/app-plugin-demo-mode/client';
-import {
-  PackageOpen,
-  SlidersHorizontal,
-  TextCursorInput,
-  Workflow,
-} from 'lucide-react';
+import { PackageOpen, SlidersHorizontal, TextCursorInput } from 'lucide-react';
 
 /**
  * The CRM's settings pages, declared with `defineSystemSettingsRoutes()` (template 2.0.0-beta.7), so each is mounted
@@ -115,20 +110,6 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     auth: 'required',
     authz: pageAccess('settings.crm'),
     componentLoader: () => import('./general-moved.js'),
-  },
-  {
-    // How an approval moves, read only; the administrators', as General is.
-    parent: 'settingsBusiness',
-    name: 'settings-approval-flow',
-    path: '/approval-flow',
-    auth: 'required',
-    authz: pageAccess('settings.crm'),
-    navigation: {
-      title: 'crm.navigation.approvalFlow',
-      description: 'crm.settingsCards.approvalFlow',
-      icon: Workflow,
-    },
-    componentLoader: () => import('./approval-flow/index.js'),
   },
   // Last: a trial's, rarely opened once the CRM is in use.
   ...demoEnvironmentRoutes,

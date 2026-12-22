@@ -413,9 +413,7 @@ export function demoServices(app: Application): {
         async backdate(entries) {
           if (!entries.length) return;
           const query = app.container.resolve(crmToken).database.query();
-          const byKey = new Map(
-            entries.map((entry) => [`crm:${entry.key}`, entry]),
-          );
+          const byKey = new Map(entries.map((entry) => [entry.key, entry]));
           const keys = [...byKey.keys()];
           const delivered = new Map<
             string,
@@ -476,5 +474,10 @@ export function demoServices(app: Application): {
         },
       }
     : undefined;
-  return { demoAccounts, demoMailboxes, demoChats, demoInbox };
+  return {
+    demoAccounts,
+    demoMailboxes,
+    demoChats,
+    demoInbox,
+  };
 }

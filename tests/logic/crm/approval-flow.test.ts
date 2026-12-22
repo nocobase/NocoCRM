@@ -13,7 +13,8 @@ import {
 
 // Approvals as the Approvals plugin runs them (approval-flow.ts, the flow
 // `approvals/deal`), through the real application: the CRM's request and the
-// plugin's document move together, whichever of the two someone acts on.
+// plugin's document move together, whichever of the two someone acts on, and
+// the sales managers decide, any one of them.
 
 const test = createStandaloneAppTest({
   config: {
@@ -85,8 +86,7 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
     };
   };
   const rep = await user('flow-rep', 'crm-sales-representative');
-  const chosen = await user('flow-chosen', 'crm-sales-manager');
-  const other = await user('flow-other', 'crm-sales-manager');
+  const other = await user('flow-other', 'crm-sales-representative');
   const outsider = await user('flow-outsider');
   const company = await send(rep.session, '/companies', { name: 'Flow Co' });
   const deal = await send(rep.session, '/opportunities', {
@@ -99,7 +99,6 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
       opportunityId: deal.body.data.id,
       topic: 'discount',
       description: 'Ten percent',
-      approverId: chosen.id,
     });
     expect(made.status).toBe(201);
     return made.body.data.id as string;
@@ -143,9 +142,41 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
   expect(await status(first)).toBe('draft');
   await enable(true);
 
+  // Nobody to decide while no one is a sales manager, the administrator
+  // included.
+  const alone = await send(rep.session, `/approvals/${first}/submit`);
+  expect(alone.status).toBe(400);
+  expect(JSON.stringify(alone.body)).toContain('NO_APPROVER');
+  expect(await status(first)).toBe('draft');
+  const chosen = await user('flow-chosen', 'crm-sales-manager');
+  const manager = await user('flow-second', 'crm-sales-manager');
+  // The API takes no approver: the flow finds them.
+  expect(
+    (
+      await send(
+        rep.session,
+        `/approvals/${first}`,
+        { approverId: other.id },
+        'PATCH',
+      )
+    ).status,
+  ).toBe(400);
+
   const submitted = await send(rep.session, `/approvals/${first}/submit`);
+  expect([...(submitted.body.data.approverIds as string[])].sort()).toEqual(
+    [chosen.id, manager.id].sort(),
+  );
+  // It waits on both, in the CRM's lists too.
+  for (const [person, count] of [
+    [chosen, 1],
+    [manager, 1],
+    [other, 0],
+  ] as const)
+    expect(
+      await read(person.session, `/approvals?approverId=${person.id}`),
+    ).toHaveLength(count);
   expect(submitted.body).toMatchObject({ data: { status: 'pending' } });
-  // The person chosen, not every manager.
+  // The sales managers alone.
   expect(await tasks(other.session)).toHaveLength(0);
   const waiting = await tasks(chosen.session);
   expect(waiting).toHaveLength(1);
@@ -157,8 +188,15 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
     comment: 'Fine',
   });
   expect(approved.body).toMatchObject({
-    data: { status: 'approved', decisionComment: 'Fine' },
+    data: {
+      status: 'approved',
+      decisionComment: 'Fine',
+      // Who decided it, and no longer whoever else was asked.
+      approverId: chosen.id,
+      approverIds: [chosen.id],
+    },
   });
+  expect(await tasks(manager.session)).toHaveLength(0);
   expect(await tasks(chosen.session)).toHaveLength(0);
 
   // Withdrawn, submitted again, and decided from the approval center.
@@ -282,12 +320,12 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
         .where('d.channelType', '=', channel)
         .execute()
     ).length;
-  await expect.poll(() => sent('email'), { timeout: 10000 }).toBe(4);
-  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(4);
+  await expect.poll(() => sent('email'), { timeout: 10000 }).toBe(8);
+  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(8);
   await crm.approvalFlow?.adopt();
   await crm.approvalFlow?.adopt();
-  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(5);
-  expect(await sent('email')).toBe(4);
+  await expect.poll(() => sent('in-app'), { timeout: 10000 }).toBe(10);
+  expect(await sent('email')).toBe(8);
   expect(await tasks(chosen.session)).toHaveLength(2);
   expect(
     (await send(chosen.session, `/approvals/${old}/approve`)).body,
@@ -307,10 +345,110 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
       name: 'Forged',
       opportunity: 'Flow deal',
       topic: 'discount',
-      approver: { id: other.id },
     },
   });
   expect(forged.status).toBeGreaterThanOrEqual(400);
   expect(await status(third)).toBe('draft');
   expect(await tasks(other.session)).toHaveLength(0);
+
+  // A manager's own request goes to the other manager alone, and the center
+  // refuses the applicant as the CRM does.
+  const ownDeal = await send(chosen.session, '/opportunities', {
+    name: 'Own deal',
+    companyId: (await send(chosen.session, '/companies', { name: 'Own Co' }))
+      .body.data.id,
+  });
+  const own = await send(chosen.session, '/approvals', {
+    name: 'Own request',
+    opportunityId: ownDeal.body.data.id,
+    topic: 'discount',
+  });
+  const ownId = String(own.body.data.id);
+  expect(
+    (await send(chosen.session, `/approvals/${ownId}/submit`)).body.data,
+  ).toMatchObject({ status: 'pending', approverIds: [manager.id] });
+  expect(
+    (await send(chosen.session, `/approvals/${ownId}/approve`)).status,
+  ).toBe(403);
+  const mine = (await tasks(chosen.session)).find((item) =>
+    JSON.stringify(item).includes('Own request'),
+  )!;
+  const ownDocument = (await read(
+    chosen.session,
+    `/approvalFlows/documents/${String(mine.documentId ?? (mine.document as Data).id)}`,
+  )) as Data;
+  const refusedOwn = await send(
+    chosen.session,
+    `/approvalFlows/tasks/${String((ownDocument.myTasks as Data[])[0].id)}/approve`,
+    {
+      requestId: randomUUID(),
+      revision: (ownDocument.run as Data).revision,
+    },
+  );
+  expect(refusedOwn.status).toBe(400);
+  expect(
+    (await send(manager.session, `/approvals/${ownId}/approve`)).body.data,
+  ).toMatchObject({ status: 'approved', approverIds: [manager.id] });
+
+  // An open flow still on a version that asked the leaders the Department
+  // plugin kept is replaced at the next start.
+  const versions = () =>
+    connection.query
+      .selectFrom('approvalFlows')
+      .select('currentVersionId')
+      .where('key', '=', 'deal')
+      .executeTakeFirstOrThrow();
+  const { currentVersionId } = await versions();
+  const row = await connection.query
+    .selectFrom('approvalFlowVersions')
+    .selectAll()
+    .where('id', '=', currentVersionId)
+    .executeTakeFirstOrThrow();
+  const { id: _id, ...copy } = row;
+  await connection.query
+    .insertInto('approvalFlowVersions')
+    .values({
+      ...copy,
+      no: Number(row.no) - 1,
+      hash: 'retired',
+      files: String(row.files)
+        .replaceAll('"role"', '"department.subjectLeaders"')
+        .replaceAll('\\"role\\"', '\\"department.subjectLeaders\\"'),
+    })
+    .execute();
+  const retired = await connection.query
+    .selectFrom('approvalFlowVersions')
+    .select('id')
+    .where('hash', '=', 'retired')
+    .executeTakeFirstOrThrow();
+  await connection.query
+    .updateTable('approvalFlows')
+    .set({ currentVersionId: retired.id })
+    .where('key', '=', 'deal')
+    .execute();
+  await crm.approvalFlow?.begin();
+  expect((await versions()).currentVersionId).toBe(currentVersionId);
+
+  // A request still running on that version is decided all the same.
+  const running = await draft('Running request');
+  await send(rep.session, `/approvals/${running}/submit`);
+  for (const table of ['approvalFlowDocuments', 'approvalFlowRuns'])
+    await connection.query
+      .updateTable(table)
+      .set({ versionId: retired.id })
+      .where(
+        table === 'approvalFlowRuns' ? 'documentId' : 'id',
+        '=',
+        (
+          await connection.query
+            .selectFrom('approvalFlowDocuments')
+            .select('id')
+            .where('refKey', '=', running)
+            .executeTakeFirstOrThrow()
+        ).id,
+      )
+      .execute();
+  expect(
+    (await send(chosen.session, `/approvals/${running}/approve`)).body.data,
+  ).toMatchObject({ status: 'approved' });
 });

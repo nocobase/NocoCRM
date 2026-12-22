@@ -1,13 +1,12 @@
 {
   "approval.name": "Phê duyệt cơ hội",
-  "approval.category": "Bán hàng",
+  "approval.description": "Chiết khấu, điều khoản thanh toán, điều khoản hợp đồng và cam kết của cơ hội vượt quá quyền hạn của người bán.",
   "node.approver": "Người phê duyệt",
   "field.approvalId": "ID phê duyệt",
   "field.name": "Tiêu đề",
   "field.opportunity": "Cơ hội",
   "field.topic": "Loại",
   "field.description": "Mô tả",
-  "field.approver": "Người phê duyệt",
   "option.topic.discount": "Chiết khấu",
   "option.topic.paymentTerms": "Điều khoản thanh toán",
   "option.topic.contractTerms": "Điều khoản hợp đồng",
@@ -18,5 +17,8 @@
   "hook.decided.title": "Ghi quyết định vào CRM",
   "hook.decided.description": "Đánh dấu yêu cầu là đã phê duyệt hoặc bị từ chối, kèm nhận xét.",
   "hook.withdrawn.title": "Rút yêu cầu trong CRM",
-  "hook.withdrawn.description": "Trả yêu cầu phê duyệt về cho người yêu cầu."
+  "hook.withdrawn.description": "Trả yêu cầu phê duyệt về cho người yêu cầu.",
+  "hook.own.title": "Không tự quyết định yêu cầu của mình",
+  "hook.own.description": "Từ chối việc người yêu cầu tự quyết định khi đã có người phê duyệt khác.",
+  "hook.own.refused": "Đã có người khác được yêu cầu phê duyệt, nên bạn không thể tự quyết định yêu cầu của mình."
 }

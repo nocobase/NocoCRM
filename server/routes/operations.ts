@@ -70,6 +70,7 @@ import {
 } from './schemas/operations.js';
 import { RecordParams, RecordSchemas } from './schemas/records.js';
 import { DEFAULT_TIME_ZONE } from '../providers/crm/zone-time.js';
+import { array } from '../providers/crm/record-fields.js';
 
 // The leads', opportunities', tasks' and approvals' own operations, as
 // custom methods on the object (`/leads/capture`) or on one record
@@ -1069,9 +1070,9 @@ export function registerOperationRoutes(
       const approvalId = toText(c.req.valid('param').approvalId);
       const body = c.req.valid('json');
       const approval = await service.get(actor, 'approvals', approvalId);
-      // The approver's alone, like the review itself (the one submission
+      // The approvers' alone, like the review itself (the one submission
       // starts is requested by the service, not through this route).
-      if (approval.approverId !== actor.id)
+      if (!array(approval.approverIds).includes(actor.id))
         throw new CrmError('forbidden', 403);
       const entry = await ai
         .approvals()

@@ -5,59 +5,52 @@ import type { Metadata } from '../../client/components/crm/api.js';
 import { ApprovalActions } from '../../client/components/crm/approval-actions.js';
 import { renderCrm } from '../helpers/crm-client.js';
 
-// An approval's steps (client/components/crm/approval-actions.tsx): the
-// confirmation before submitting names the approver it goes to, from the
-// CRM's users, which the record titles the page passes do not hold.
+// An approval's steps (client/components/crm/approval-actions.tsx), offered
+// to whoever may take them: the applicant, or any one of those asked.
 
-const person = (id: string, name: string) => ({
-  id,
-  name,
-  roles: ['sales'],
-  disabled: false,
-  canApprove: false,
-});
-const metadata: Partial<Metadata> = {
-  userId: 'rep',
-  approve: false,
+const metadata = (userId: string, approve: boolean): Partial<Metadata> => ({
+  userId,
+  approve,
   settingsAccess: false,
   permissions: { approvals: { delete: false } } as Metadata['permissions'],
-  users: [person('rep', 'Riley Rep'), person('manager', 'Morgan Manager')],
-};
-
-const draft = (approverId: string) => ({
+  users: [],
+});
+const approval = (status: string, approverIds: string[] = []) => ({
   id: 'approval-1',
   name: 'Discount for Acme',
-  status: 'draft',
+  status,
   ownerId: 'rep',
-  approverId,
+  approverIds,
 });
 
-it('names the approver in the confirmation before submitting', async () => {
+it('says in the confirmation before submitting who will decide', async () => {
   const user = userEvent.setup();
-  await renderCrm(
-    <ApprovalActions
-      approval={draft('manager')}
-      names={{ 'deal-1': 'Acme / Platform' }}
-    />,
-    { metadata },
-  );
-  await user.click(await screen.findByRole('button', { name: /submit/iu }));
-  const dialog = await screen.findByRole('dialog');
-  expect(
-    await within(dialog).findByText(
-      /It goes to Morgan Manager for a decision/u,
-    ),
-  ).toBeTruthy();
-});
-
-it('falls back to the word for an approver who is not listed', async () => {
-  const user = userEvent.setup();
-  await renderCrm(<ApprovalActions approval={draft('gone')} names={{}} />, {
-    metadata,
+  await renderCrm(<ApprovalActions approval={approval('draft')} />, {
+    metadata: metadata('rep', false),
   });
   await user.click(await screen.findByRole('button', { name: /submit/iu }));
   const dialog = await screen.findByRole('dialog');
-  expect(
-    await within(dialog).findByText(/It goes to Approver for a decision/u),
-  ).toBeTruthy();
+  expect(await within(dialog).findByText(/the sales managers/u)).toBeTruthy();
+});
+
+it('lets any one of those asked decide, a rejection only with a comment', async () => {
+  const user = userEvent.setup();
+  await renderCrm(
+    <ApprovalActions approval={approval('pending', ['boss', 'second'])} />,
+    { metadata: metadata('second', true) },
+  );
+  await user.click(await screen.findByRole('button', { name: /reject/iu }));
+  const dialog = await screen.findByRole('dialog');
+  const confirm = within(dialog).getByRole('button', { name: /confirm/iu });
+  expect(confirm).toBeDisabled();
+  await user.type(within(dialog).getByRole('textbox'), 'Too low');
+  expect(confirm).toBeEnabled();
+});
+
+it('offers nothing to someone who was not asked', async () => {
+  await renderCrm(
+    <ApprovalActions approval={approval('pending', ['boss'])} />,
+    { metadata: metadata('second', true) },
+  );
+  expect(screen.queryByRole('button')).toBeNull();
 });

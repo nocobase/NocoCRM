@@ -49,7 +49,6 @@ export const crmJaJP: CrmWording = {
   },
   approvalCenter: {
     openRequest: '申請を開く',
-    chosenApprover: '申請で指定された承認者',
   },
   greeting: {
     morning: 'おはようございます、{{name}}さん',
@@ -468,7 +467,6 @@ export const crmJaJP: CrmWording = {
     searchDeals: '商談を検索…',
     saveDraft: '下書きを保存',
     submit: '申請',
-    approverFirst: '申請するには承認者を選択してください',
   },
   companyGroups: {
     general: '概要',
@@ -596,6 +594,7 @@ export const crmJaJP: CrmWording = {
       accepted: '採用済み',
       dismissed: '無視済み',
       superseded: '置き換え済み',
+      lapsed: '無効',
       failed: '失敗',
       done: '対応済み',
     },
@@ -806,6 +805,17 @@ export const crmJaJP: CrmWording = {
   mine: '自分の担当',
   involved: '自分の',
   listScope: '対象範囲',
+  approvalTabs: {
+    all: 'すべて',
+    asked: '自分の申請',
+    waiting: '承認待ち',
+    decided: '自分が判断済み',
+    empty: {
+      asked: 'まだ承認を申請していません。',
+      waiting: 'あなたの承認を待つ申請はありません。',
+      decided: 'まだ判断した申請はありません。',
+    },
+  },
   team: 'チーム',
   search: 'レコードを検索…',
   filterList: 'このリストを絞り込む',
@@ -947,7 +957,6 @@ export const crmJaJP: CrmWording = {
     title: 'AI レビュー',
     running: 'AI が申請をレビューしています…',
     failed: 'AI はレビューできませんでした',
-    superseded: '承認画面で直接判断済み',
     working: 'レビュー中',
     again: 'AI レビューを再実行',
     retired: {
@@ -1013,7 +1022,7 @@ export const crmJaJP: CrmWording = {
   },
   decisionHint: {
     submit:
-      '{{approver}} に送られ、判断を待ちます。申請後は編集できず、取り下げのみ可能です。',
+      '営業マネージャーに送られ、いずれか 1 人が判断します。申請後は編集できず、取り下げのみ可能です。',
     withdraw:
       '承認者は対応しなくなります。申請は「取り下げ済み」に戻り、編集して再申請できます。',
     approve: 'コメントは任意です。判断は確定し、申請者に通知されます。',
@@ -1392,6 +1401,8 @@ export const crmJaJP: CrmWording = {
   addToOpportunity: '追加',
   yourDecision: '自分の承認待ち',
   youApprove: 'あなたが承認者です',
+  approversAnyOne: '{{names}}（いずれか 1 名の承認で可）',
+  approversShort: '{{name}} ほか、計 {{total}} 名（いずれか）',
   joinOpportunityTitle: '{{name}} をこの商談に追加',
   joinOpportunityHint: 'この人物が商談で果たす役割を選択してください。',
   removeContactTitle: '{{name}} をこの商談から外しますか？',
@@ -1862,7 +1873,6 @@ export const crmJaJP: CrmWording = {
     demoData: 'デモデータ',
     agentWork: 'Agents',
     guidance: '業務ガイダンス',
-    approvalFlow: '承認プロセス',
     agentList: 'Agent',
     models: 'モデル',
     skills: 'スキル',
@@ -1874,7 +1884,6 @@ export const crmJaJP: CrmWording = {
     defaults: 'CRM が使うタイムゾーン、通貨、AI の言語。',
     timeLimits:
       'どれだけ前に知らせるか、連絡がないまま何日で停滞とみなすか、何日後に見直すか。',
-    approvalFlow: '承認できるユーザーと、承認がたどるステータス。',
     demoEnvironment: 'デモサイトの架空データを生成、削除、リセットします。',
     users: 'アカウント、各ユーザーのロール、招待。',
     roles: '各ロールが開けるページ、実行できる操作、表示できるレコード。',
@@ -2327,7 +2336,6 @@ export const crmJaJP: CrmWording = {
         tasks: 'タスク',
         comments: 'コメント',
         signals: '会社のシグナル',
-        approvals: '承認',
       },
       always:
         '変更した本人、削除されたレコード、無効化されたアカウントには送信されません。また、受信者がそのレコードを閲覧できる場合にのみ届きます。',
@@ -2403,25 +2411,10 @@ export const crmJaJP: CrmWording = {
           recipients: '会社の担当者と、その会社の進行中の商談の担当者。',
           rule: '同じニュースにつき、1 人 1 回のみ。開くと会社の「シグナル」タブが表示されます。',
         },
-        approvalPending: {
-          name: '承認の申請',
-          trigger: '承認申請が提出されたとき。',
-          recipients: '承認者。',
-        },
         approvalWithdrawn: {
           name: '承認申請の取り下げ',
           trigger: '申請者が提出済みの申請を取り下げたとき。',
           recipients: '承認者。',
-        },
-        approvalApproved: {
-          name: '承認申請の承認',
-          trigger: '承認者が申請を承認したとき。',
-          recipients: '申請者。',
-        },
-        approvalRejected: {
-          name: '承認申請の却下',
-          trigger: '承認者が申請を却下したとき。',
-          recipients: '申請者。',
         },
       },
       variableText: {
@@ -2483,36 +2476,6 @@ export const crmJaJP: CrmWording = {
       removed: '項目は削除できません。代わりに無効にしてください。',
       tooMany: 'カスタム項目は 1 つのオブジェクトにつき 30 個までです。',
     },
-  },
-  approvalFlow: {
-    title: '承認プロセス',
-    description:
-      '承認できるユーザーと、承認が下書きから決定までにたどるステータス。ステータスは製品で定義されており、承認できるユーザーはお客様が設定します。',
-    approvers: {
-      title: '承認できるユーザー',
-      configure: '承認者',
-      hint: '申請者はこれらのロールとユーザーの中から承認者を選びます。いずれか 1 つに該当すれば承認者になれます。変更はその後に作成される承認に適用され、既存の承認（下書きを含む）は作成時のルールのままです。',
-      roles: 'ロール',
-      people: 'ユーザー',
-      now: '現在の承認者: {{names}}。承認者は有効なユーザーで、「承認を決定」権限を持っている必要があります。',
-      nobody:
-        '現在、承認者はいません。指定されたユーザーの中に、有効で「承認を決定」権限を持つユーザーがいません。',
-      changed: 'バージョン {{revision}}、{{time}} に {{name}} が設定。',
-      default: 'デフォルト: 営業マネージャー。',
-    },
-    diagram: '承認プロセス図',
-    end: '終了',
-    steps: 'ステップ',
-    and: 'と',
-    who: {
-      submit:
-        '申請者。承認できるユーザーから承認者を選んだ後に申請できます。取り下げた申請は変更して再申請できます。',
-      withdraw: '申請者。申請が決定を待っている間に限ります。',
-      approve: '選ばれた承認者。申請者本人は承認者になれません。',
-      reject: '選ばれた承認者。申請者本人は承認者になれません。',
-    },
-    final:
-      '{{states}}になると申請は終了します。再度申請するには、新しい承認を作成してください。',
   },
   signals: {
     tab: 'シグナル',
@@ -2822,16 +2785,14 @@ export const crmJaJP: CrmWording = {
     opportunityHasTasks:
       'この商談には現在の会社とのタスクがあるため、別の会社に移動できません。',
     endBeforeStart: '終了日時はタスクの日時より後にしてください。',
-    selfApproval: 'ほかに承認できる人がいる場合は、自分を承認者に選べません。',
+    selfApproval: 'ほかに承認者がいるため、自分の申請は判断できません。',
     approvalOpportunity: '承認は、編集権限のある商談に対してのみ申請できます。',
-    invalidApprover:
-      '承認できるユーザーの中から承認者を選択してください（システム設定 → 承認プロセスで設定）。',
+    noApprover:
+      '営業マネージャーのロールを持つユーザーがいないため、申請できません。システム設定 → ユーザーで割り当てるよう管理者に依頼してください。',
     signalsUnavailable:
       'ウェブで会社をチェックするにはモデルサービスが必要です。システム設定 → AI → モデルで設定してください。',
     signalsFailed:
       'ウェブ検索に失敗しました。しばらくしてからもう一度お試しください。',
-    noApprovers:
-      '指定されたユーザーの中に、有効で「承認を決定」権限を持つユーザーがいないため、申請を送信できなくなります。',
     conflict:
       'このレコードは変更されています。更新してもう一度お試しください。',
     aiBusy: '前のメッセージはまだ返信を待っています。',

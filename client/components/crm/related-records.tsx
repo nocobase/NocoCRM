@@ -1,3 +1,4 @@
+import { colon } from '#components/crm/punctuation';
 import { GatedButton } from './gated.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { CustomFieldRows } from './custom-fields.js';
@@ -35,6 +36,8 @@ import {
   type Entity,
   type Field,
 } from './api.js';
+import { approves } from './approver-choices.js';
+import { useApproverNames } from './use-approver-names.js';
 import { ErrorNotice, RecordLink, Status, Value } from './common.js';
 import { InlineField } from './inline.js';
 import { LocationField } from './location-field.js';
@@ -1000,13 +1003,14 @@ function PrimaryStar({
 // opens the approval in the page's drawer, the way a task does, where
 // it is edited and decided.
 export function ApprovalItem({ approval }: { approval: Data }): ReactElement {
-  const { text } = useCrmText();
+  const { text, language } = useCrmText();
   const approvalLink = useRecordLink('approvals', toText(approval.id));
   const { data: meta } = useMetadata();
   const status = toText(approval.status);
-  const mine = Boolean(meta && approval.approverId === meta.userId);
-  const nameOf = (id: unknown): string =>
-    meta?.users.find((u) => u.id === toText(id))?.name ?? '';
+  const mine = approves(approval, meta?.userId);
+  const applicant =
+    meta?.users.find((u) => u.id === toText(approval.ownerId))?.name ?? '';
+  const approvers = useApproverNames()(approval);
   const name = toText(approval.name);
   // One line, as a related deal's row: its topic, name and status, whose
   // side the reader is on, and who asks and who decides, muted at the
@@ -1039,21 +1043,30 @@ export function ApprovalItem({ approval }: { approval: Data }): ReactElement {
         <span className='flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs whitespace-nowrap text-muted-foreground @xl:ml-auto'>
           {(
             [
-              ['fields.applicant', approval.ownerId, User],
-              ['fields.approverId', approval.approverId, ShieldCheck],
+              ['fields.applicant', applicant, applicant, User],
+              [
+                'fields.approverId',
+                approvers.short,
+                approvers.full,
+                ShieldCheck,
+              ],
             ] as const
-          ).map(([label, id, Icon]) =>
-            id ? (
+          ).map(([label, names, whole, Icon]) =>
+            names ? (
               <span
                 key={label}
                 className='flex items-center gap-1'
-                title={toText(text(label))}
+                title={
+                  names === whole
+                    ? toText(text(label))
+                    : toText(text(label)) + colon(language) + whole
+                }
               >
                 <Icon
                   className='size-3.5 shrink-0'
                   aria-label={toText(text(label))}
                 />
-                {nameOf(id)}
+                {names}
               </span>
             ) : null,
           )}

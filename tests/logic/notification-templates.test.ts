@@ -78,10 +78,7 @@ describe('the CRM notification templates', () => {
       'crm.comment-mentioned',
       'crm.comment-replied',
       'crm.company-signal',
-      'crm.approval-pending',
       'crm.approval-withdrawn',
-      'crm.approval-approved',
-      'crm.approval-rejected',
     ]);
     for (const item of registry.list()) {
       expect(item.contributor).toBe('crm');
@@ -152,8 +149,8 @@ describe('the CRM notification templates', () => {
       body: 'Example Trading Co. / Sample renewal',
     });
     expect(
-      (await registry.preview('crm.approval-pending', 'zh-CN'))?.content,
-    ).toEqual({ title: '待审批申请', body: '示例折扣申请' });
+      (await registry.preview('crm.approval-withdrawn', 'zh-CN'))?.content,
+    ).toEqual({ title: '审批已撤回', body: '示例折扣申请' });
     // A language the messages are not written in shows the first, English.
     expect(await registry.preview('crm.task-starting', 'xx-XX')).toMatchObject({
       effectiveLocale: 'en-US',
@@ -273,7 +270,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
   expect(body.meta.total).toBe(body.data.length);
   // The configured in-app channel, which the kind requires.
   expect(
-    body.data.find((item) => item.id === 'crm.approval-pending')?.channels,
+    body.data.find((item) => item.id === 'crm.approval-withdrawn')?.channels,
   ).toEqual([
     expect.objectContaining({
       name: 'inbox',
@@ -286,11 +283,8 @@ test('lists and previews for an administrator and refuses everyone else', async 
     await admin.fetch('/notifications/kinds?category=Approvals')
   ).json()) as { data: { id: string }[] };
   expect(filtered.data.map((item) => item.id)).toEqual([
-    'crm.approval-pending',
     'crm.approval-withdrawn',
-    'crm.approval-approved',
-    'crm.approval-rejected',
-    // The Approvals plugin's, which tells of a deal's approval.
+    // The Approvals plugin's, which tells of the rest of a deal's approval.
     'approvalFlows.todo',
     'approvalFlows.cc',
     'approvalFlows.approved',
@@ -298,6 +292,13 @@ test('lists and previews for an administrator and refuses everyone else', async 
     'approvalFlows.returned',
     'approvalFlows.terminated',
   ]);
+  // One group on the settings page, which groups by the category's text.
+  const category = (id: string) =>
+    (body.data.find((item) => item.id === id) as { category?: unknown })
+      .category;
+  expect(category('crm.approval-withdrawn')).toEqual(
+    category('approvalFlows.todo'),
+  );
   expect(
     (await admin.fetch('/notifications/kinds/crm.task-starting')).status,
   ).toBe(200);

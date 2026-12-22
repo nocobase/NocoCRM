@@ -69,8 +69,8 @@ export function DecisionList({
   const [now] = useState(() => Date.now());
   const end = useLoadNear(more, handled.length);
   // What became of a handled suggestion. An approval's review: approved or
-  // rejected on the card, dismissed, or the approval withdrawn or decided on
-  // itself; a task's preparation: written into the task or set aside; a
+  // rejected on the card, dismissed, or lapsed, the approval withdrawn or decided
+  // without it; a task's preparation: written into the task or set aside; a
   // follow-up: accepted or dismissed.
   const outcomeOf = (entry: DecisionItem): string => {
     if (entry.entity === 'tasks')
@@ -83,20 +83,14 @@ export function DecisionList({
       );
     if (entry.entity !== 'approvals')
       return toText(text(`evaluation.statuses.${entry.status}`));
-    const ai = entry.ai as { decision?: string; approvalOutcome?: string };
+    const ai = entry.ai as { decision?: string };
     if (entry.status === 'accepted')
       return toText(
         text(`approvalReview.statuses.${ai.decision ?? 'approve'}`),
       );
     if (entry.status === 'dismissed')
       return toText(text('evaluation.statuses.dismissed'));
-    return toText(
-      ai.approvalOutcome === 'withdrawn'
-        ? text('options.withdrawn')
-        : text(
-            `approvalReview.statuses.${ai.approvalOutcome === 'rejected' ? 'reject' : 'approve'}`,
-          ),
-    );
+    return toText(text('aiChip.status.lapsed'));
   };
   // Each group's heading, over a rule across the column, held at the top of
   // the column while its group scrolls under it, as tall as the tabs' row

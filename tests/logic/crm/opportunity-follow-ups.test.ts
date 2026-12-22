@@ -1406,6 +1406,7 @@ describe('CRM opportunity follow-up', () => {
         actor('manager'),
         toText(rejected.id),
         'reject',
+        'No',
       );
       const { evaluator: again } = following({
         ...advance,
@@ -1497,8 +1498,8 @@ describe('CRM opportunity follow-up', () => {
         'discount',
         'commitment',
       ]);
-      // The discount kept, sent to the default approver; the commitment
-      // left out.
+      // The discount kept, submitted for the flow to find who decides; the
+      // commitment left out.
       const accepted = await evaluator.decide(
         actor('rep'),
         opportunity.id,
@@ -1517,17 +1518,18 @@ describe('CRM opportunity follow-up', () => {
         status: 'pending',
         ownerId: 'rep',
       });
-      expect(approval.approverId).toBeTruthy();
-      expect(approval.approverId).not.toBe('rep');
+      // Without the Approvals plugin here, whom it waits on is set by hand.
+      await database
+        .query()
+        .updateTable('crmApprovals')
+        .set({ approverId: 'manager' })
+        .where('id', '=', approvalId)
+        .execute();
       // The decision asks for the deal to be followed up again.
       const decided = vi.fn();
       service.approvalDecided = decided;
       try {
-        await service.approvalAction(
-          actor(toText(approval.approverId)),
-          approvalId,
-          'approve',
-        );
+        await service.approvalAction(actor('manager'), approvalId, 'approve');
         expect(decided).toHaveBeenCalledWith(
           expect.anything(),
           expect.objectContaining({ id: approvalId, status: 'approved' }),
@@ -1802,7 +1804,12 @@ describe('CRM opportunity follow-up', () => {
       );
       // Two still wait: not yet.
       expect(await approvalsSettled(service, first)).toBeNull();
-      await service.approvalAction(actor('manager'), toText(b.id), 'reject');
+      await service.approvalAction(
+        actor('manager'),
+        toText(b.id),
+        'reject',
+        'No',
+      );
       const last = await service.approvalAction(
         actor('rep'),
         toText(c.id),
