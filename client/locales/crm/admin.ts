@@ -639,12 +639,8 @@ export const adminWording = {
       signals: ['Company signals', '公司信号'],
       approvals: ['Approvals', '审批'],
     },
-    // A CRM notification's conditions: its switch, any rule of its own,
-    // then what every one of them keeps to.
-    switchRule: [
-      'Sent while “{{switch}}” is on under Settings → General → Reminders (on by default).',
-      '设置 › 通用 › 提醒设置 中的“{{switch}}”开启时发送（默认开启）。',
-    ],
+    // A CRM notification's conditions: any rule of its own, then what every
+    // one of them keeps to.
     always: [
       'Never sent to the person who made the change, about a deleted record, or to a disabled account, and only while the recipient can still see the record.',
       '不会发给操作者本人，记录已删除或账号已停用时不发送，并且只在收件人仍能查看该记录时送达。',
@@ -724,8 +720,8 @@ export const adminWording = {
       taskStarting: {
         name: ['Task coming up', '任务即将开始'],
         trigger: [
-          'A task with a time, not just a date, is about to start, within the lead time set under Settings → General → Reminders.',
-          '设了具体时刻（不只是日期）的任务即将开始，提前多久在 设置 › 通用 › 提醒设置 中设定。',
+          'A task with a time, not just a date, is about to start, within the lead time set under Settings → Business settings → Time limits.',
+          '设了具体时刻（不只是日期）的任务即将开始，提前多久在 设置 › 业务设置 › 时限设置 中设定。',
         ],
         recipients: [
           'The task owner and its participants.',

@@ -1195,7 +1195,6 @@ export const crmJaJP: CrmWording = {
       'バックグラウンドで Agents が行った作業の成果です。あなたの判断を待っています。',
     empty: '対応待ちのものはありません。',
   },
-  settings: '一般',
   leadCapture: {
     aiTab: 'AI で整理',
     formTab: 'フォームに入力',
@@ -1299,35 +1298,19 @@ export const crmJaJP: CrmWording = {
       'テキストが変更されました。整理し直すと商談が置き換えられます。',
     create: '商談を作成',
   },
-  settingsDescription: '既定値とリマインダー。',
   business: '既定値',
-  reminders: 'リマインダー',
+  timeLimits: '期限設定',
   guidance: '業務ガイダンス',
   guidanceHint:
     'すべての会話と、すべてのフォローアップ、レビュー、準備で AI が基にする内容です：自社について、エディションと価格、フォローアップのタイミング、承認を求めるタイミングなど。Markdown 対応。',
   guidanceShipped:
-    '既定のガイダンスです。リマインダーの日数と AI 作業言語に従います。',
+    '既定のガイダンスです。期限設定の日数と AI 作業言語に従います。',
   guidanceCustom:
     '保存したガイダンスを使用中です。「既定に戻す」で既定のガイダンスに戻せます。',
   guidanceRestore: '既定に戻す',
   guidanceRestoreTitle: '業務ガイダンスを既定に戻しますか？',
   guidanceRestoreHint:
     'ここに書いた内容は既定のテンプレートに置き換えられ、すぐに保存されます。元に戻すことはできません。',
-  notifications: {
-    heading: 'アプリ内通知',
-    notifyApprovals: '承認の通知',
-    notifyApprovalsHint:
-      '申請が取り下げられたときに承認者に通知します。新しい申請と承認結果は承認センターが通知します。',
-    notifyRecordChanges: 'レコード変更の通知',
-    notifyRecordChangesHint:
-      'レコードの担当者が変わったときは新しい担当者に、タスクの参加者が招待・削除されたときやタスクの日程変更・キャンセル時には参加者に、AI が会社のニュースを見つけたときはその会社を担当する営業に通知します。',
-    notifyComments: 'コメントの通知',
-    notifyCommentsHint:
-      'コメントで @メンションされた同僚と、スレッドに返信があったときはそのスレッドに書き込んだ全員に通知します。',
-    notifyTaskReminders: 'タスクのリマインダー',
-    notifyTaskRemindersHint:
-      '時刻が設定されたタスクの開始前に、担当者と参加者に通知します。日付のみのタスクは通知されません。',
-  },
   settingsSaved: '設定を保存しました',
   searchRecords: '入力して検索',
   noMatches: '一致するレコードがありません',
@@ -1864,6 +1847,7 @@ export const crmJaJP: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: '業務設定',
     customFields: 'カスタム項目',
     reports: 'レポート',
     records: 'レコード',
@@ -1878,7 +1862,6 @@ export const crmJaJP: CrmWording = {
     demoData: 'デモデータ',
     agentWork: 'Agents',
     guidance: '業務ガイダンス',
-    general: '一般',
     approvalFlow: '承認プロセス',
     agentList: 'Agent',
     models: 'モデル',
@@ -1886,9 +1869,11 @@ export const crmJaJP: CrmWording = {
     usage: '使用量',
   },
   settingsCards: {
+    businessSettings: 'CRM の既定値と期限設定。',
     customFields: '会社と連絡先に追加した独自の項目。',
-    general:
-      'CRM が使うタイムゾーン、通貨、AI の言語と、CRM が送るリマインダー。',
+    defaults: 'CRM が使うタイムゾーン、通貨、AI の言語。',
+    timeLimits:
+      'どれだけ前に知らせるか、連絡がないまま何日で停滞とみなすか、何日後に見直すか。',
     approvalFlow: '承認できるユーザーと、承認がたどるステータス。',
     demoEnvironment: 'デモサイトの架空データを生成、削除、リセットします。',
     users: 'アカウント、各ユーザーのロール、招待。',
@@ -2344,8 +2329,6 @@ export const crmJaJP: CrmWording = {
         signals: '会社のシグナル',
         approvals: '承認',
       },
-      switchRule:
-        '設定 › 一般 › リマインダー の「{{switch}}」がオンのときに送信されます（既定はオン）。',
       always:
         '変更した本人、削除されたレコード、無効化されたアカウントには送信されません。また、受信者がそのレコードを閲覧できる場合にのみ届きます。',
       crmLanguage:
@@ -2395,7 +2378,7 @@ export const crmJaJP: CrmWording = {
         taskStarting: {
           name: 'タスクの開始前',
           trigger:
-            '日付だけでなく時刻が設定されたタスクの開始が近づいたとき。どれだけ前に通知するかは 設定 › 一般 › リマインダー で設定します。',
+            '日付だけでなく時刻が設定されたタスクの開始が近づいたとき。どれだけ前に通知するかは 設定 › 業務設定 › 期限設定 で設定します。',
           recipients: 'タスクの担当者と参加者。',
           rule: '同じタスク・同じ開始時刻につき、1 人 1 回のみ。',
         },
@@ -2451,9 +2434,6 @@ export const crmJaJP: CrmWording = {
     },
   },
   customFields: {
-    title: 'カスタム項目',
-    description:
-      '会社と連絡先に独自の項目を追加します。レコードとフォームに表示され、AI も参照します。',
     add: '項目を追加',
     edit: '項目を編集',
     label: '項目名',

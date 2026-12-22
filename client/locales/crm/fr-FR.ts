@@ -1215,7 +1215,6 @@ export const crmFrFR: CrmWording = {
       'Ce que les Agents ont préparé en arrière-plan, en attente de votre décision.',
     empty: 'Rien ne vous attend.',
   },
-  settings: 'Général',
   leadCapture: {
     aiTab: "Organiser avec l'IA",
     formTab: 'Remplir un formulaire',
@@ -1322,35 +1321,19 @@ export const crmFrFR: CrmWording = {
       "Le texte a changé : organisez-le à nouveau pour remplacer l'opportunité.",
     create: "Créer l'opportunité",
   },
-  settingsDescription: 'Valeurs par défaut et rappels.',
   business: 'Valeurs par défaut',
-  reminders: 'Rappels',
+  timeLimits: 'Délais',
   guidance: 'Directives commerciales',
   guidanceHint:
     "Ce sur quoi l'IA s'appuie dans chaque conversation et chaque suivi, analyse et préparation : qui vous êtes, vos éditions et vos prix, quand assurer le suivi et quand demander une approbation. Markdown.",
   guidanceShipped:
-    "Les directives par défaut : elles suivent les jours des rappels et la langue de travail de l'IA.",
+    "Les directives par défaut : elles suivent les jours des délais et la langue de travail de l'IA.",
   guidanceCustom:
     'Les directives enregistrées sont utilisées. « Rétablir les valeurs par défaut » revient à celles par défaut.',
   guidanceRestore: 'Rétablir les valeurs par défaut',
   guidanceRestoreTitle: 'Rétablir les directives commerciales par défaut ?',
   guidanceRestoreHint:
     'Le texte écrit ici est remplacé par le modèle par défaut et enregistré aussitôt. Cette action est irréversible.',
-  notifications: {
-    heading: "Notifications dans l'application",
-    notifyApprovals: "Notifications d'approbation",
-    notifyApprovalsHint:
-      'À l’approbateur lorsqu’une demande est retirée. Le centre d’approbation notifie lui-même les nouvelles demandes et les décisions.',
-    notifyRecordChanges: 'Notifications de modification de fiche',
-    notifyRecordChangesHint:
-      "Au nouveau responsable lorsqu'une fiche change de mains, aux participants d'une tâche lorsqu'ils sont invités ou retirés ou que la tâche est replanifiée ou annulée, et aux personnes qui vendent à une entreprise lorsque l'IA trouve des actualités à son sujet.",
-    notifyComments: 'Notifications de commentaire',
-    notifyCommentsHint:
-      "Au collègue mentionné avec @ dans un commentaire, et à toutes les personnes ayant écrit dans un fil lorsque quelqu'un y répond.",
-    notifyTaskReminders: 'Rappels de tâche',
-    notifyTaskRemindersHint:
-      "Au responsable et aux participants avant le début d'une tâche avec une heure ; une tâche avec une date seule ne fait pas l'objet d'un rappel.",
-  },
   settingsSaved: 'Paramètres enregistrés',
   searchRecords: 'Saisissez pour rechercher',
   noMatches: 'Aucune fiche correspondante',
@@ -1903,6 +1886,7 @@ export const crmFrFR: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Paramètres métier',
     customFields: 'Champs personnalisés',
     reports: 'Rapports',
     records: 'Fiches',
@@ -1917,7 +1901,6 @@ export const crmFrFR: CrmWording = {
     demoData: 'Données de démonstration',
     agentWork: 'Agents',
     guidance: 'Consignes métier',
-    general: 'Général',
     approvalFlow: "Processus d'approbation",
     agentList: 'Agents',
     models: 'Modèles',
@@ -1925,9 +1908,11 @@ export const crmFrFR: CrmWording = {
     usage: 'Utilisation',
   },
   settingsCards: {
+    businessSettings: 'Les valeurs par défaut et les délais du CRM.',
     customFields: 'Vos propres champs sur les entreprises et les contacts.',
-    general:
-      "Le fuseau horaire, la devise et la langue de l'IA du CRM, et les rappels qu'il envoie.",
+    defaults: "Le fuseau horaire, la devise et la langue de l'IA du CRM.",
+    timeLimits:
+      "Combien de temps à l'avance rappeler, au bout de combien de temps sans contact une fiche est au point mort, et quand la revoir.",
     approvalFlow:
       'Qui peut approuver, et les états par lesquels passe une approbation.',
     demoEnvironment:
@@ -2396,8 +2381,6 @@ export const crmFrFR: CrmWording = {
         signals: "Signaux d'entreprise",
         approvals: 'Approbations',
       },
-      switchRule:
-        'Envoyée tant que « {{switch}} » est activé dans Paramètres › Général › Rappels (activé par défaut).',
       always:
         'Jamais envoyée à la personne qui a fait la modification, pour une fiche supprimée ni à un compte désactivé, et seulement tant que le destinataire peut encore voir la fiche.',
       crmLanguage:
@@ -2449,7 +2432,7 @@ export const crmFrFR: CrmWording = {
         taskStarting: {
           name: 'Tâche imminente',
           trigger:
-            'Une tâche avec une heure, et pas seulement une date, va commencer, dans le délai défini dans Paramètres › Général › Rappels.',
+            'Une tâche avec une heure, et pas seulement une date, va commencer, dans le délai défini dans Paramètres › Paramètres métier › Délais.',
           recipients: 'Le responsable de la tâche et ses participants.',
           rule: 'Une fois par tâche, par heure de début et par personne.',
         },
@@ -2506,9 +2489,6 @@ export const crmFrFR: CrmWording = {
     },
   },
   customFields: {
-    title: 'Champs personnalisés',
-    description:
-      "Vos propres champs sur les entreprises et les contacts : affichés sur la fiche et dans son formulaire, et lus par l'IA.",
     add: 'Ajouter un champ',
     edit: 'Modifier le champ',
     label: 'Nom du champ',

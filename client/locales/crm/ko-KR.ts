@@ -1184,7 +1184,6 @@ export const crmKoKR: CrmWording = {
       '백그라운드에서 Agents가 작업한 결과로, 내 결정을 기다리고 있습니다.',
     empty: '기다리고 있는 항목이 없습니다.',
   },
-  settings: '일반',
   leadCapture: {
     aiTab: 'AI로 정리',
     formTab: '양식 작성',
@@ -1284,34 +1283,19 @@ export const crmKoKR: CrmWording = {
       '텍스트가 변경되었습니다. 영업 기회를 대체하려면 다시 정리하세요.',
     create: '영업 기회 만들기',
   },
-  settingsDescription: '기본값과 알림 설정입니다.',
   business: '기본값',
-  reminders: '알림',
+  timeLimits: '기한 설정',
   guidance: '비즈니스 가이드',
   guidanceHint:
     '모든 대화와 모든 후속 조치, 검토, 준비에서 AI가 참고하는 내용입니다. 회사 소개, 에디션과 가격, 후속 조치 시점과 승인 요청 시점 등을 작성하세요. Markdown 형식입니다.',
-  guidanceShipped: '기본 가이드입니다. 알림 일수와 AI 작업 언어를 따릅니다.',
+  guidanceShipped:
+    '기본 가이드입니다. 기한 설정의 일수와 AI 작업 언어를 따릅니다.',
   guidanceCustom:
     '저장한 가이드를 사용 중입니다. "기본값으로 복원"을 누르면 기본 가이드로 돌아갑니다.',
   guidanceRestore: '기본값으로 복원',
   guidanceRestoreTitle: '비즈니스 가이드를 기본값으로 복원할까요?',
   guidanceRestoreHint:
     '여기에 작성한 내용이 기본 템플릿으로 바뀌고 즉시 저장됩니다. 되돌릴 수 없습니다.',
-  notifications: {
-    heading: '앱 내 알림',
-    notifyApprovals: '승인 알림',
-    notifyApprovalsHint:
-      '요청이 철회되면 승인자에게 알립니다. 새 요청과 결정은 승인 센터가 직접 알립니다.',
-    notifyRecordChanges: '레코드 변경 알림',
-    notifyRecordChangesHint:
-      '레코드의 담당자가 바뀌면 새 담당자에게, 작업에 초대되거나 제외되거나 작업 일정이 변경되거나 취소되면 작업 참여자에게, AI가 회사의 소식을 찾으면 해당 회사를 담당하는 영업 사원에게 알립니다.',
-    notifyComments: '댓글 알림',
-    notifyCommentsHint:
-      '댓글에서 @멘션된 동료에게, 그리고 누군가 스레드에 답글을 달면 해당 스레드에 글을 쓴 모든 사람에게 알립니다.',
-    notifyTaskReminders: '작업 알림',
-    notifyTaskRemindersHint:
-      '시간이 지정된 작업이 시작되기 전에 담당자와 참여자에게 알립니다. 날짜만 있는 작업은 알리지 않습니다.',
-  },
   settingsSaved: '설정을 저장했습니다',
   searchRecords: '입력하여 검색',
   noMatches: '일치하는 레코드가 없습니다',
@@ -1842,6 +1826,7 @@ export const crmKoKR: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: '업무 설정',
     customFields: '사용자 지정 필드',
     reports: '보고서',
     records: '레코드',
@@ -1856,7 +1841,6 @@ export const crmKoKR: CrmWording = {
     demoData: '데모 데이터',
     agentWork: 'Agents',
     guidance: '비즈니스 가이드',
-    general: '일반',
     approvalFlow: '승인 프로세스',
     agentList: 'Agent',
     models: '모델',
@@ -1864,8 +1848,11 @@ export const crmKoKR: CrmWording = {
     usage: '사용량',
   },
   settingsCards: {
+    businessSettings: 'CRM의 기본값과 기한 설정입니다.',
     customFields: '회사와 연락처에 직접 추가한 필드입니다.',
-    general: 'CRM이 사용하는 시간대, 통화, AI 언어와 CRM이 보내는 알림입니다.',
+    defaults: 'CRM이 사용하는 시간대, 통화, AI 언어입니다.',
+    timeLimits:
+      '얼마나 미리 알릴지, 연락 없이 며칠이 지나면 정체로 볼지, 며칠 뒤 다시 검토할지 정합니다.',
     approvalFlow: '누가 승인할 수 있는지, 그리고 승인이 거치는 상태입니다.',
     demoEnvironment: '데모 사이트의 가상 데이터를 생성, 삭제, 초기화합니다.',
     users: '계정, 각 사용자가 가진 역할, 초대입니다.',
@@ -2320,8 +2307,6 @@ export const crmKoKR: CrmWording = {
         signals: '회사 시그널',
         approvals: '승인',
       },
-      switchRule:
-        '설정 › 일반 › 알림에서 "{{switch}}"이(가) 켜져 있을 때 보냅니다(기본값: 켜짐).',
       always:
         '변경한 본인, 삭제된 레코드, 비활성화된 계정에는 보내지 않으며, 받는 사람이 아직 해당 레코드를 볼 수 있을 때만 전달됩니다.',
       crmLanguage:
@@ -2370,7 +2355,7 @@ export const crmKoKR: CrmWording = {
         taskStarting: {
           name: '작업 시작 임박',
           trigger:
-            '날짜만이 아니라 시간이 지정된 작업이 곧 시작됩니다. 얼마나 미리 알릴지는 설정 › 일반 › 알림에서 정합니다.',
+            '날짜만이 아니라 시간이 지정된 작업이 곧 시작됩니다. 얼마나 미리 알릴지는 설정 › 업무 설정 › 기한 설정에서 정합니다.',
           recipients: '작업 담당자와 참여자.',
           rule: '같은 작업, 같은 시작 시간에 대해 한 사람당 한 번만 알립니다.',
         },
@@ -2426,9 +2411,6 @@ export const crmKoKR: CrmWording = {
     },
   },
   customFields: {
-    title: '사용자 지정 필드',
-    description:
-      '회사와 연락처에 직접 필드를 추가합니다. 레코드와 양식에 표시되며 AI도 읽습니다.',
     add: '필드 추가',
     edit: '필드 편집',
     label: '필드 이름',

@@ -1204,7 +1204,6 @@ export const crmPtBR: CrmWording = {
       'O que os Agents prepararam em segundo plano, aguardando sua decisão.',
     empty: 'Nada aguardando você.',
   },
-  settings: 'Geral',
   leadCapture: {
     aiTab: 'Organizar com IA',
     formTab: 'Preencher formulário',
@@ -1305,35 +1304,19 @@ export const crmPtBR: CrmWording = {
       'O texto mudou: organize-o novamente para substituir a oportunidade.',
     create: 'Criar oportunidade',
   },
-  settingsDescription: 'Valores padrão e lembretes.',
   business: 'Valores padrão',
-  reminders: 'Lembretes',
+  timeLimits: 'Prazos',
   guidance: 'Orientações de negócio',
   guidanceHint:
     'A base do trabalho da IA em cada conversa e em cada acompanhamento, revisão e preparação: quem vocês são, suas edições e preços, quando acompanhar e quando pedir aprovação. Markdown.',
   guidanceShipped:
-    'As orientações padrão: seguem os dias dos lembretes e o idioma de trabalho da IA.',
+    'As orientações padrão: seguem os dias dos prazos e o idioma de trabalho da IA.',
   guidanceCustom:
     'As orientações salvas estão em uso. "Restaurar o padrão" volta às orientações padrão.',
   guidanceRestore: 'Restaurar o padrão',
   guidanceRestoreTitle: 'Restaurar as orientações de negócio padrão?',
   guidanceRestoreHint:
     'O que está escrito aqui é substituído pelo modelo padrão e salvo na hora. Não é possível desfazer.',
-  notifications: {
-    heading: 'Notificações no app',
-    notifyApprovals: 'Notificações de aprovação',
-    notifyApprovalsHint:
-      'Para o aprovador quando uma solicitação é retirada. Novas solicitações e decisões são notificadas pela central de aprovações.',
-    notifyRecordChanges: 'Notificações de alteração de registros',
-    notifyRecordChangesHint:
-      'Para o novo responsável quando um registro muda de mãos, para os participantes de uma tarefa quando são convidados ou removidos ou quando a tarefa é reagendada ou cancelada, e para quem vende para uma empresa quando a IA encontra notícias sobre ela.',
-    notifyComments: 'Notificações de comentários',
-    notifyCommentsHint:
-      'Para um colega mencionado com @ em um comentário, e para todos que escreveram em uma conversa quando alguém responde a ela.',
-    notifyTaskReminders: 'Lembretes de tarefas',
-    notifyTaskRemindersHint:
-      'Para o responsável e os participantes antes do início de uma tarefa com horário; uma tarefa só com data não gera lembrete.',
-  },
   settingsSaved: 'Configurações salvas',
   searchRecords: 'Digite para pesquisar',
   noMatches: 'Nenhum registro correspondente',
@@ -1878,6 +1861,7 @@ export const crmPtBR: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Configurações de negócio',
     customFields: 'Campos personalizados',
     reports: 'Relatórios',
     records: 'Registros',
@@ -1892,7 +1876,6 @@ export const crmPtBR: CrmWording = {
     demoData: 'Dados de demonstração',
     agentWork: 'Agents',
     guidance: 'Orientações de negócio',
-    general: 'Geral',
     approvalFlow: 'Processo de aprovação',
     agentList: 'Agents',
     models: 'Modelos',
@@ -1900,9 +1883,12 @@ export const crmPtBR: CrmWording = {
     usage: 'Uso',
   },
   settingsCards: {
+    businessSettings: 'Os valores padrão e prazos do CRM.',
     customFields: 'Seus próprios campos em empresas e contatos.',
-    general:
-      'O fuso horário, a moeda e o idioma da IA com que o CRM trabalha, e os lembretes que ele envia.',
+    defaults:
+      'O fuso horário, a moeda e o idioma da IA com que o CRM trabalha.',
+    timeLimits:
+      'Com quanta antecedência lembrar, quanto tempo sem contato conta como parado e quando revisar de novo.',
     approvalFlow:
       'Quem pode aprovar e os estados pelos quais uma aprovação passa.',
     demoEnvironment:
@@ -2364,8 +2350,6 @@ export const crmPtBR: CrmWording = {
         signals: 'Sinais de empresas',
         approvals: 'Aprovações',
       },
-      switchRule:
-        'Enviada enquanto "{{switch}}" estiver ativado em Configurações › Geral › Lembretes (ativado por padrão).',
       always:
         'Nunca é enviada para quem fez a alteração, sobre um registro excluído nem para uma conta desativada, e só enquanto o destinatário ainda puder ver o registro.',
       crmLanguage:
@@ -2417,7 +2401,7 @@ export const crmPtBR: CrmWording = {
         taskStarting: {
           name: 'Tarefa prestes a começar',
           trigger:
-            'Uma tarefa com horário, não só com data, está prestes a começar, dentro da antecedência definida em Configurações › Geral › Lembretes.',
+            'Uma tarefa com horário, não só com data, está prestes a começar, dentro da antecedência definida em Configurações › Configurações de negócio › Prazos.',
           recipients: 'O responsável pela tarefa e os participantes.',
           rule: 'Uma vez por tarefa, horário de início e pessoa.',
         },
@@ -2474,9 +2458,6 @@ export const crmPtBR: CrmWording = {
     },
   },
   customFields: {
-    title: 'Campos personalizados',
-    description:
-      'Seus próprios campos em empresas e contatos: aparecem no registro e no formulário, e a IA os lê.',
     add: 'Adicionar campo',
     edit: 'Editar campo',
     label: 'Nome do campo',

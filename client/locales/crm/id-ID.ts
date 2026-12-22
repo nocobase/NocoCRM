@@ -1203,7 +1203,6 @@ export const crmIdID: CrmWording = {
       'Hasil kerja Agents di latar belakang, menunggu keputusan Anda.',
     empty: 'Tidak ada yang menunggu Anda.',
   },
-  settings: 'Umum',
   leadCapture: {
     aiTab: 'Susun dengan AI',
     formTab: 'Isi formulir',
@@ -1302,35 +1301,19 @@ export const crmIdID: CrmWording = {
     reorganiseHint: 'Teks berubah: susun ulang untuk mengganti peluang.',
     create: 'Buat peluang',
   },
-  settingsDescription: 'Nilai default dan pengingat.',
   business: 'Nilai default',
-  reminders: 'Pengingat',
+  timeLimits: 'Batas waktu',
   guidance: 'Panduan bisnis',
   guidanceHint:
     'Dasar kerja AI di setiap percakapan dan setiap tindak lanjut, tinjauan, dan persiapan: siapa Anda, edisi dan harga Anda, kapan menindaklanjuti, dan kapan meminta persetujuan. Markdown.',
   guidanceShipped:
-    'Panduan default: mengikuti jumlah hari di pengingat dan bahasa kerja AI.',
+    'Panduan default: mengikuti jumlah hari di batas waktu dan bahasa kerja AI.',
   guidanceCustom:
     'Panduan yang disimpan sedang digunakan. Klik "Pulihkan default" untuk kembali ke panduan default.',
   guidanceRestore: 'Pulihkan default',
   guidanceRestoreTitle: 'Pulihkan panduan bisnis default?',
   guidanceRestoreHint:
     'Isi yang ditulis di sini diganti dengan templat default dan langsung disimpan. Tindakan ini tidak dapat dibatalkan.',
-  notifications: {
-    heading: 'Notifikasi dalam aplikasi',
-    notifyApprovals: 'Notifikasi persetujuan',
-    notifyApprovalsHint:
-      'Kepada pemberi persetujuan saat permintaan ditarik. Permintaan baru dan keputusan diberitahukan oleh pusat persetujuan.',
-    notifyRecordChanges: 'Notifikasi perubahan data',
-    notifyRecordChangesHint:
-      'Kepada penanggung jawab baru saat data berpindah tangan, kepada peserta tugas saat mereka diundang atau dikeluarkan atau tugas dijadwalkan ulang atau dibatalkan, dan kepada orang yang menjual ke suatu perusahaan saat AI menemukan berita tentangnya.',
-    notifyComments: 'Notifikasi komentar',
-    notifyCommentsHint:
-      'Kepada rekan kerja yang di-@ dalam komentar, dan kepada semua yang pernah menulis di suatu utas saat ada yang membalasnya.',
-    notifyTaskReminders: 'Pengingat tugas',
-    notifyTaskRemindersHint:
-      'Kepada penanggung jawab dan peserta sebelum tugas yang memiliki waktu dimulai; tugas yang hanya memiliki tanggal tidak diingatkan.',
-  },
   settingsSaved: 'Pengaturan disimpan',
   searchRecords: 'Ketik untuk mencari',
   noMatches: 'Tidak ada data yang cocok',
@@ -1876,6 +1859,7 @@ export const crmIdID: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Pengaturan bisnis',
     customFields: 'Bidang kustom',
     reports: 'Laporan',
     records: 'Data',
@@ -1890,7 +1874,6 @@ export const crmIdID: CrmWording = {
     demoData: 'Data demo',
     agentWork: 'Agents',
     guidance: 'Panduan bisnis',
-    general: 'Umum',
     approvalFlow: 'Proses persetujuan',
     agentList: 'Agent',
     models: 'Model',
@@ -1898,9 +1881,11 @@ export const crmIdID: CrmWording = {
     usage: 'Penggunaan',
   },
   settingsCards: {
+    businessSettings: 'Nilai default dan batas waktu CRM.',
     customFields: 'Bidang milik Anda sendiri untuk perusahaan dan kontak.',
-    general:
-      'Zona waktu, mata uang, dan bahasa AI yang digunakan CRM, serta pengingat yang dikirimnya.',
+    defaults: 'Zona waktu, mata uang, dan bahasa AI yang digunakan CRM.',
+    timeLimits:
+      'Seberapa awal mengingatkan, berapa lama tanpa kontak dianggap macet, dan kapan ditinjau lagi.',
     approvalFlow:
       'Siapa yang boleh menyetujui, dan status yang dilalui sebuah persetujuan.',
     demoEnvironment: 'Buat, hapus, dan atur ulang data fiktif situs demo.',
@@ -2363,8 +2348,6 @@ export const crmIdID: CrmWording = {
         signals: 'Sinyal perusahaan',
         approvals: 'Persetujuan',
       },
-      switchRule:
-        'Dikirim selama "{{switch}}" aktif di Pengaturan › Umum › Pengingat (aktif secara bawaan).',
       always:
         'Tidak pernah dikirim kepada orang yang membuat perubahan, untuk data yang sudah dihapus, atau ke akun yang dinonaktifkan, dan hanya selama penerima masih dapat melihat data tersebut.',
       crmLanguage:
@@ -2415,7 +2398,7 @@ export const crmIdID: CrmWording = {
         taskStarting: {
           name: 'Tugas akan dimulai',
           trigger:
-            'Tugas yang memiliki waktu, bukan hanya tanggal, akan segera dimulai, sesuai waktu pengingat yang diatur di Pengaturan › Umum › Pengingat.',
+            'Tugas yang memiliki waktu, bukan hanya tanggal, akan segera dimulai, sesuai waktu pengingat yang diatur di Pengaturan › Pengaturan bisnis › Batas waktu.',
           recipients: 'Penanggung jawab tugas dan pesertanya.',
           rule: 'Sekali per tugas, waktu mulai, dan orang.',
         },
@@ -2472,9 +2455,6 @@ export const crmIdID: CrmWording = {
     },
   },
   customFields: {
-    title: 'Bidang kustom',
-    description:
-      'Bidang milik Anda sendiri untuk perusahaan dan kontak: tampil di catatan dan formulirnya, serta dibaca oleh AI.',
     add: 'Tambah bidang',
     edit: 'Edit bidang',
     label: 'Nama bidang',

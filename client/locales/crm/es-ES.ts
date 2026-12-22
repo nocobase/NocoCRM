@@ -1217,7 +1217,6 @@ export const crmEsES: CrmWording = {
       'Lo que los Agents han preparado en segundo plano, a la espera de tu decisión.',
     empty: 'No tienes nada pendiente.',
   },
-  settings: 'General',
   leadCapture: {
     aiTab: 'Organizar con IA',
     formTab: 'Rellenar un formulario',
@@ -1322,14 +1321,13 @@ export const crmEsES: CrmWording = {
       'El texto ha cambiado: vuelve a organizarlo para sustituir la oportunidad.',
     create: 'Crear oportunidad',
   },
-  settingsDescription: 'Valores predeterminados y recordatorios.',
   business: 'Valores predeterminados',
-  reminders: 'Recordatorios',
+  timeLimits: 'Plazos',
   guidance: 'Directrices comerciales',
   guidanceHint:
     'En qué se basa la IA en cada conversación y en cada seguimiento, revisión y preparación: quiénes sois, vuestras ediciones y precios, cuándo hacer seguimiento y cuándo pedir aprobación. Markdown.',
   guidanceShipped:
-    'Las directrices predeterminadas: siguen los días de los recordatorios y el idioma de trabajo de la IA.',
+    'Las directrices predeterminadas: siguen los días de los plazos y el idioma de trabajo de la IA.',
   guidanceCustom:
     'Se usan las directrices guardadas. Con «Restablecer las predeterminadas» vuelves a las predeterminadas.',
   guidanceRestore: 'Restablecer las predeterminadas',
@@ -1337,21 +1335,6 @@ export const crmEsES: CrmWording = {
     '¿Restablecer las directrices comerciales predeterminadas?',
   guidanceRestoreHint:
     'Lo escrito aquí se sustituye por la plantilla predeterminada y se guarda de inmediato. No se puede deshacer.',
-  notifications: {
-    heading: 'Notificaciones en la aplicación',
-    notifyApprovals: 'Notificaciones de aprobación',
-    notifyApprovalsHint:
-      'Al aprobador cuando se retira una solicitud. El centro de aprobaciones notifica las solicitudes nuevas y las decisiones.',
-    notifyRecordChanges: 'Notificaciones de cambios en registros',
-    notifyRecordChangesHint:
-      'Al nuevo responsable cuando un registro cambia de manos, a los participantes de una tarea cuando se les invita o se les quita o la tarea se reprograma o se cancela, y a quienes venden a una empresa cuando la IA encuentra novedades sobre ella.',
-    notifyComments: 'Notificaciones de comentarios',
-    notifyCommentsHint:
-      'Al compañero al que un comentario menciona con @, y a todos los que han escrito en un hilo cuando alguien responde en él.',
-    notifyTaskReminders: 'Recordatorios de tareas',
-    notifyTaskRemindersHint:
-      'Al responsable y a los participantes antes de que empiece una tarea con hora; las tareas que solo tienen fecha no se recuerdan.',
-  },
   settingsSaved: 'Configuración guardada',
   searchRecords: 'Escribe para buscar',
   noMatches: 'No hay registros coincidentes',
@@ -1899,6 +1882,7 @@ export const crmEsES: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Configuración del negocio',
     customFields: 'Campos personalizados',
     reports: 'Informes',
     records: 'Registros',
@@ -1913,7 +1897,6 @@ export const crmEsES: CrmWording = {
     demoData: 'Datos de demostración',
     agentWork: 'Agents',
     guidance: 'Directrices de negocio',
-    general: 'General',
     approvalFlow: 'Proceso de aprobación',
     agentList: 'Agents',
     models: 'Modelos',
@@ -1921,9 +1904,12 @@ export const crmEsES: CrmWording = {
     usage: 'Uso',
   },
   settingsCards: {
+    businessSettings: 'Los valores predeterminados y plazos del CRM.',
     customFields: 'Tus propios campos en empresas y contactos.',
-    general:
-      'La zona horaria, la moneda y el idioma de la IA con que trabaja el CRM, y los recordatorios que envía.',
+    defaults:
+      'La zona horaria, la moneda y el idioma de la IA con que trabaja el CRM.',
+    timeLimits:
+      'Con cuánta antelación se avisa, cuánto tiempo sin contacto cuenta como estancado y cuándo se vuelve a revisar.',
     approvalFlow:
       'Quién puede aprobar y los estados por los que pasa una aprobación.',
     demoEnvironment:
@@ -2388,8 +2374,6 @@ export const crmEsES: CrmWording = {
         signals: 'Señales de empresas',
         approvals: 'Aprobaciones',
       },
-      switchRule:
-        'Se envía mientras "{{switch}}" esté activado en Configuración › General › Recordatorios (activado de forma predeterminada).',
       always:
         'Nunca se envía a quien hizo el cambio, sobre un registro eliminado ni a una cuenta desactivada, y solo mientras el destinatario pueda seguir viendo el registro.',
       crmLanguage:
@@ -2440,7 +2424,7 @@ export const crmEsES: CrmWording = {
         taskStarting: {
           name: 'Tarea a punto de empezar',
           trigger:
-            'Una tarea con hora, no solo con fecha, está a punto de empezar, dentro de la antelación fijada en Configuración › General › Recordatorios.',
+            'Una tarea con hora, no solo con fecha, está a punto de empezar, dentro de la antelación fijada en Configuración › Configuración del negocio › Plazos.',
           recipients: 'El responsable de la tarea y sus participantes.',
           rule: 'Una vez por tarea, hora de inicio y persona.',
         },
@@ -2497,9 +2481,6 @@ export const crmEsES: CrmWording = {
     },
   },
   customFields: {
-    title: 'Campos personalizados',
-    description:
-      'Tus propios campos en empresas y contactos: se muestran en el registro y en su formulario, y la IA los lee.',
     add: 'Añadir campo',
     edit: 'Editar campo',
     label: 'Nombre del campo',

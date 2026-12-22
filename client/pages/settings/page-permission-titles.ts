@@ -26,5 +26,5 @@ export const pagePermissionTitles: PagePermissionTitles = {
   'crm-whatsapp-new-lead': 'crm.authz.pages.whatsapp',
   'crm-agents-tab': 'crm.authz.pages.agents',
   // The CRM's settings, at their old address.
-  'crm-settings-moved': 'crm.navigation.general',
+  'crm-settings-moved': 'crm.business',
 };

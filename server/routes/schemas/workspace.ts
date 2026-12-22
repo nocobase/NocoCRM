@@ -34,10 +34,6 @@ const SettingsShape = {
   staleDays: z.number().int(),
   nurtureReviewDays: z.number().int(),
   aiLanguage: z.enum(aiLanguages),
-  notifyApprovals: z.boolean(),
-  notifyRecordChanges: z.boolean(),
-  notifyComments: z.boolean(),
-  notifyTaskReminders: z.boolean(),
   businessGuidance: z.string().max(LONG_TEXT_LIMIT).meta({
     description:
       'The business guidance the AI works from, in Markdown; empty for the shipped one.',

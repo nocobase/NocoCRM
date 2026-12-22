@@ -37,6 +37,7 @@ describe('System settings', () => {
     expect(
       [
         'crm:crm-settings',
+        'crm:crm-settings-time-limits',
         'crm:settings-custom-fields',
         'crm:settings-approval-flow',
       ]
@@ -44,16 +45,23 @@ describe('System settings', () => {
         .map((route) => [route.name, route.path, route.authz]),
     ).toEqual([
       ['crm-settings', '/settings/general', manage],
+      ['crm-settings-time-limits', '/settings/time-limits', manage],
       ['settings-custom-fields', '/settings/custom-fields', manage],
       ['settings-approval-flow', '/settings/approval-flow', manage],
     ]);
     const catalog = buildSettingsCatalog(runtime.routes, new Set());
     expect(catalog[0]?.route.name).toBe('systemSettings.settingsBusiness');
+    // Business settings, whose tabs the first two are, then Custom fields.
     expect(catalog[0]?.modules.map(({ route }) => route.name)).toEqual([
-      'crm-settings',
+      'crm-business-settings',
       'settings-custom-fields',
       'settings-approval-flow',
     ]);
+    expect(
+      byId(routes, 'crm:crm-business-settings').children?.map(
+        ({ name }) => name,
+      ),
+    ).toEqual(['crm-settings', 'crm-settings-time-limits']);
   });
 
   it("offers the plugins' own administration pages at their addresses", async () => {

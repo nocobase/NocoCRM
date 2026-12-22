@@ -1151,7 +1151,6 @@ export const crmZhTW: CrmWording = {
     description: '後台 Agents 的工作成果，等你決定。',
     empty: '沒有等你處理的事。',
   },
-  settings: '一般',
   leadCapture: {
     aiTab: 'AI 整理',
     formTab: '表單填寫',
@@ -1235,34 +1234,18 @@ export const crmZhTW: CrmWording = {
     reorganiseHint: '原文改過了，重新整理會取代上面的商機。',
     create: '建立商機',
   },
-  settingsDescription: '設定預設值和提醒。',
   business: '預設值',
-  reminders: '提醒設定',
+  timeLimits: '時限設定',
   guidance: '業務指引',
   guidanceHint:
     'AI 在每段對話和每次跟進、審批輔助、任務準備時遵循的業務指引：公司定位、版本和價格、跟進節奏、何時需要審批。支援 Markdown。',
   guidanceShipped:
-    '目前是預設指引：跟進天數取自提醒設定，語言跟隨 AI 工作語言。',
+    '目前是預設指引：跟進天數取自時限設定，語言跟隨 AI 工作語言。',
   guidanceCustom:
     '目前使用的是已儲存的業務指引，點「恢復預設」可以換回預設指引。',
   guidanceRestore: '恢復預設',
   guidanceRestoreTitle: '恢復預設的業務指引？',
   guidanceRestoreHint: '這裡寫的內容會被預設範本取代並立即儲存，無法復原。',
-  notifications: {
-    heading: '站內通知',
-    notifyApprovals: '審批通知',
-    notifyApprovalsHint:
-      '申請撤回時通知審批人。新的申請和審批結果由審批中心通知。',
-    notifyRecordChanges: '記錄變更通知',
-    notifyRecordChangesHint:
-      '記錄更換負責人時通知新負責人；任務參與人被邀請、移除，或任務改期、取消時通知參與人；AI 發現客戶新動態時通知公司和商機的負責人。',
-    notifyComments: '評論通知',
-    notifyCommentsHint:
-      '評論裡 @ 到的同事會收到通知；有人回覆時，通知參與過該討論的人。',
-    notifyTaskReminders: '任務提醒',
-    notifyTaskRemindersHint:
-      '有具體時間的任務開始前提醒負責人和參與人；只填日期的任務不提醒。',
-  },
   settingsSaved: '設定已儲存',
   searchRecords: '輸入關鍵字搜尋',
   noMatches: '沒有符合的記錄',
@@ -1773,6 +1756,7 @@ export const crmZhTW: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: '業務設定',
     customFields: '自訂欄位',
     reports: '報表',
     records: '記錄',
@@ -1787,7 +1771,6 @@ export const crmZhTW: CrmWording = {
     demoData: '示範資料',
     agentWork: 'Agents',
     guidance: '業務指導',
-    general: '一般',
     approvalFlow: '審批流程',
     agentList: 'Agent',
     models: '模型',
@@ -1795,8 +1778,10 @@ export const crmZhTW: CrmWording = {
     usage: '用量',
   },
   settingsCards: {
+    businessSettings: 'CRM 的預設值和時限。',
     customFields: '公司和聯絡人上你自己加的欄位。',
-    general: 'CRM 使用的時區、幣別和 AI 語言，以及它傳送的提醒。',
+    defaults: 'CRM 使用的時區、幣別和 AI 語言。',
+    timeLimits: '提前多久提醒，多久沒聯絡算停滯，隔多久複查。',
     approvalFlow: '誰可以審批，以及審批要經過的狀態。',
     demoEnvironment: '產生、清除和重設示範站的虛構資料。',
     users: '帳號、每個人擁有的角色，以及邀請。',
@@ -2226,8 +2211,6 @@ export const crmZhTW: CrmWording = {
         signals: '公司訊號',
         approvals: '審批',
       },
-      switchRule:
-        '設定 › 一般 › 提醒設定 中的「{{switch}}」開啟時傳送（預設開啟）。',
       always:
         '不會發給操作者本人，記錄已刪除或帳號已停用時不傳送，且只在收件人仍能檢視該記錄時送達。',
       crmLanguage: '依每位收件人在帳號選單中選擇的語言傳送；未選擇時使用英文。',
@@ -2275,7 +2258,7 @@ export const crmZhTW: CrmWording = {
         taskStarting: {
           name: '任務即將開始',
           trigger:
-            '設了具體時間（不只是日期）的任務即將開始，提前多久在 設定 › 一般 › 提醒設定 中設定。',
+            '設了具體時間（不只是日期）的任務即將開始，提前多久在 設定 › 業務設定 › 時限設定 中設定。',
           recipients: '任務負責人和參與人。',
           rule: '同一任務、同一開始時間，每人只提醒一次。',
         },
@@ -2329,9 +2312,6 @@ export const crmZhTW: CrmWording = {
     },
   },
   customFields: {
-    title: '自訂欄位',
-    description:
-      '為公司和聯絡人加上你自己的欄位：顯示在記錄和表單中，AI 也能讀到。',
     add: '新增欄位',
     edit: '編輯欄位',
     label: '欄位名稱',

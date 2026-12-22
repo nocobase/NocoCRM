@@ -276,53 +276,6 @@ describe('record notifications', () => {
     );
   });
 
-  it('tells of mentions under their own switch, not the record changes one', async () => {
-    const lead = await service.save(actor('rep'), 'leads', {
-      name: 'Quietly mentioned lead',
-      ownerId: 'rep',
-    });
-    // Record changes off: a mention is still told.
-    await service.saveSettings(actor('admin'), { notifyRecordChanges: false });
-    try {
-      await service.addComment(
-        actor('rep'),
-        'leads',
-        toText(lead.id),
-        '@Manager a look',
-        ['manager'],
-      );
-      await vi.waitFor(async () =>
-        expect(
-          (await queued(lead.id)).map(([event, recipient]) => [
-            event,
-            recipient,
-          ]),
-        ).toEqual([['mentioned', 'manager']]),
-      );
-    } finally {
-      await service.saveSettings(actor('admin'), {
-        notifyRecordChanges: true,
-      });
-    }
-    // Comments off: the next mention is not.
-    await service.saveSettings(actor('admin'), { notifyComments: false });
-    try {
-      await service.addComment(
-        actor('rep'),
-        'leads',
-        toText(lead.id),
-        '@Other another look',
-        ['other'],
-      );
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(
-        (await queued(lead.id)).map(([event, recipient]) => [event, recipient]),
-      ).toEqual([['mentioned', 'manager']]);
-    } finally {
-      await service.saveSettings(actor('admin'), { notifyComments: true });
-    }
-  });
-
   it('attaches files to a comment, which the readers of its record may then open', async () => {
     const lead = await service.save(actor('rep'), 'leads', {
       name: 'Comment file lead',
@@ -558,7 +511,19 @@ describe('record notifications', () => {
     expect(sentAbout(task.id)).toEqual(messages);
   });
 
-  it('queues nothing when the change is rolled back, or while switched off', async () => {
+  it('drops the four switches a stored row kept from before', () => {
+    const settings = service.businessSettings({
+      staleDays: 9,
+      notifyComments: false,
+      notifyRecordChanges: false,
+    });
+    expect(settings.staleDays).toBe(9);
+    expect(Object.keys(settings).filter((key) => /^notify/.test(key))).toEqual(
+      [],
+    );
+  });
+
+  it('queues nothing when the change is rolled back', async () => {
     const before = sentMessages.length;
     await expect(
       service.save(actor('manager'), 'leads', {
@@ -567,18 +532,6 @@ describe('record notifications', () => {
       }),
     ).rejects.toBeDefined();
     expect(sentMessages.length).toBe(before);
-    await service.saveSettings(actor('admin'), { notifyRecordChanges: false });
-    try {
-      const lead = await service.save(actor('manager'), 'leads', {
-        name: 'Quiet handoff',
-        ownerId: 'rep',
-      });
-      expect(await queued(lead.id)).toEqual([]);
-    } finally {
-      await service.saveSettings(actor('admin'), {
-        notifyRecordChanges: true,
-      });
-    }
   });
 });
 describe('the notifications the inbox describes', () => {

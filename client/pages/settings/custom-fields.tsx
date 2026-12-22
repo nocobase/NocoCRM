@@ -126,8 +126,8 @@ export default function CustomFieldsPage(): ReactElement {
   return (
     <PageContainer>
       <PageHeader
-        title={text('customFields.title')}
-        description={text('customFields.description')}
+        title={text('navigation.customFields')}
+        description={text('settingsCards.customFields')}
         actions={
           <Button
             onClick={() => setEditing('new')}

@@ -1194,7 +1194,6 @@ export const crmViVN: CrmWording = {
       'Kết quả làm việc của các Agents trong nền, đang chờ bạn quyết định.',
     empty: 'Không có việc gì đang chờ bạn.',
   },
-  settings: 'Chung',
   leadCapture: {
     aiTab: 'Sắp xếp bằng AI',
     formTab: 'Điền biểu mẫu',
@@ -1297,35 +1296,19 @@ export const crmViVN: CrmWording = {
     reorganiseHint: 'Văn bản đã thay đổi: hãy sắp xếp lại để thay thế cơ hội.',
     create: 'Tạo cơ hội',
   },
-  settingsDescription: 'Giá trị mặc định và nhắc nhở.',
   business: 'Giá trị mặc định',
-  reminders: 'Nhắc nhở',
+  timeLimits: 'Thời hạn',
   guidance: 'Hướng dẫn nghiệp vụ',
   guidanceHint:
     'Những gì AI dựa vào trong mọi hội thoại và mỗi lần theo dõi, đánh giá và chuẩn bị: bạn là ai, các phiên bản và giá của bạn, khi nào cần theo dõi và khi nào cần xin phê duyệt. Hỗ trợ Markdown.',
   guidanceShipped:
-    'Hướng dẫn mặc định: theo số ngày trong phần nhắc nhở và ngôn ngữ làm việc của AI.',
+    'Hướng dẫn mặc định: theo số ngày trong phần thời hạn và ngôn ngữ làm việc của AI.',
   guidanceCustom:
     'Đang dùng hướng dẫn đã lưu. Nhấn "Khôi phục mặc định" để quay lại hướng dẫn mặc định.',
   guidanceRestore: 'Khôi phục mặc định',
   guidanceRestoreTitle: 'Khôi phục hướng dẫn nghiệp vụ mặc định?',
   guidanceRestoreHint:
     'Nội dung viết ở đây sẽ được thay bằng mẫu mặc định và lưu ngay. Không thể hoàn tác.',
-  notifications: {
-    heading: 'Thông báo trong ứng dụng',
-    notifyApprovals: 'Thông báo phê duyệt',
-    notifyApprovalsHint:
-      'Gửi cho người phê duyệt khi yêu cầu được rút lại. Yêu cầu mới và quyết định do trung tâm phê duyệt thông báo.',
-    notifyRecordChanges: 'Thông báo thay đổi bản ghi',
-    notifyRecordChangesHint:
-      'Gửi cho người phụ trách mới khi bản ghi đổi người phụ trách, cho người tham gia công việc khi họ được mời hoặc bị gỡ khỏi công việc hay khi công việc được dời lịch hoặc bị hủy, và cho những người đang bán hàng cho một công ty khi AI tìm thấy tin tức về công ty đó.',
-    notifyComments: 'Thông báo bình luận',
-    notifyCommentsHint:
-      'Gửi cho đồng nghiệp được @-nhắc đến trong bình luận, và cho mọi người đã viết trong một chuỗi thảo luận khi có người trả lời.',
-    notifyTaskReminders: 'Nhắc nhở công việc',
-    notifyTaskRemindersHint:
-      'Gửi cho người phụ trách và người tham gia trước khi công việc có giờ cụ thể bắt đầu; công việc chỉ có ngày sẽ không được nhắc.',
-  },
   settingsSaved: 'Đã lưu cài đặt',
   searchRecords: 'Nhập để tìm kiếm',
   noMatches: 'Không có bản ghi phù hợp',
@@ -1866,6 +1849,7 @@ export const crmViVN: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Cài đặt nghiệp vụ',
     customFields: 'Trường tùy chỉnh',
     reports: 'Báo cáo',
     records: 'Bản ghi',
@@ -1880,7 +1864,6 @@ export const crmViVN: CrmWording = {
     demoData: 'Dữ liệu mẫu',
     agentWork: 'Agents',
     guidance: 'Hướng dẫn nghiệp vụ',
-    general: 'Chung',
     approvalFlow: 'Quy trình phê duyệt',
     agentList: 'Agent',
     models: 'Mô hình',
@@ -1888,9 +1871,11 @@ export const crmViVN: CrmWording = {
     usage: 'Mức sử dụng',
   },
   settingsCards: {
+    businessSettings: 'Giá trị mặc định và thời hạn của CRM.',
     customFields: 'Các trường riêng của bạn cho công ty và liên hệ.',
-    general:
-      'Múi giờ, tiền tệ và ngôn ngữ AI mà CRM sử dụng, cùng các lời nhắc CRM gửi đi.',
+    defaults: 'Múi giờ, tiền tệ và ngôn ngữ AI mà CRM sử dụng.',
+    timeLimits:
+      'Nhắc trước bao lâu, bao lâu không liên hệ thì coi là đình trệ và khi nào xem lại.',
     approvalFlow:
       'Ai được phê duyệt, và các trạng thái mà một phê duyệt trải qua.',
     demoEnvironment: 'Tạo, xóa và đặt lại dữ liệu hư cấu của trang demo.',
@@ -2348,8 +2333,6 @@ export const crmViVN: CrmWording = {
         signals: 'Tín hiệu công ty',
         approvals: 'Phê duyệt',
       },
-      switchRule:
-        'Được gửi khi “{{switch}}” đang bật trong Cài đặt › Chung › Nhắc nhở (mặc định bật).',
       always:
         'Không bao giờ gửi cho người thực hiện thay đổi, về bản ghi đã bị xóa hoặc tới tài khoản đã bị vô hiệu hóa, và chỉ gửi khi người nhận vẫn còn xem được bản ghi.',
       crmLanguage:
@@ -2402,7 +2385,7 @@ export const crmViVN: CrmWording = {
         taskStarting: {
           name: 'Công việc sắp bắt đầu',
           trigger:
-            'Một công việc có giờ cụ thể, không chỉ có ngày, sắp bắt đầu, trong khoảng thời gian báo trước đặt tại Cài đặt › Chung › Nhắc nhở.',
+            'Một công việc có giờ cụ thể, không chỉ có ngày, sắp bắt đầu, trong khoảng thời gian báo trước đặt tại Cài đặt › Cài đặt nghiệp vụ › Thời hạn.',
           recipients: 'Người phụ trách công việc và những người tham gia.',
           rule: 'Mỗi người chỉ một lần cho mỗi công việc và giờ bắt đầu.',
         },
@@ -2459,9 +2442,6 @@ export const crmViVN: CrmWording = {
     },
   },
   customFields: {
-    title: 'Trường tùy chỉnh',
-    description:
-      'Các trường riêng của bạn cho công ty và liên hệ: hiển thị trên bản ghi và trong biểu mẫu, và AI cũng đọc được.',
     add: 'Thêm trường',
     edit: 'Sửa trường',
     label: 'Tên trường',

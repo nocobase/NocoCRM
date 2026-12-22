@@ -70,12 +70,10 @@ import {
   definitions,
   entities,
   fieldsFor,
-  notificationSwitches,
   object,
   type CrmRecord,
   type CrmSettings,
   type Entity,
-  type NotificationKind,
 } from './schema.js';
 import { capabilityActions } from './resources.js';
 import { jsonTextLike } from './json-text.js';
@@ -240,7 +238,7 @@ export class CrmService {
 
   private readonly approvals: CrmApprovals;
   private readonly comments = new CrmComments(this, (message) =>
-    this.sendMessage('comments', message),
+    this.sendMessage(message),
   );
   // The settings a company has not chosen: `defaultSettings`, the AI's
   // language, the currency and the business time zone following the
@@ -295,13 +293,13 @@ export class CrmService {
     // language for the whole team, the default unless one was chosen.
     if (stored.aiLanguage !== undefined && !isAiLanguage(stored.aiLanguage))
       delete stored.aiLanguage;
-    // Mentions and replies were told under the record-change switch until
-    // they had one of their own: a row from before keeps what it chose.
-    if (
-      stored.notifyComments === undefined &&
-      stored.notifyRecordChanges === false
-    )
-      stored.notifyComments = false;
+    // The four switches of the in-app notifications, gone 2026-12-22: a
+    // row from before drops them here, and is saved without them next.
+    for (const key of Object.keys(stored))
+      if (
+        /^notify(?:Approvals|RecordChanges|Comments|TaskReminders)$/.test(key)
+      )
+        delete stored[key as keyof CrmSettings];
     return {
       ...this.defaults,
       ...stored,
@@ -574,12 +572,8 @@ export class CrmService {
     ] as const)
       if (!Number.isFinite(value[key]) || value[key] < 0 || value[key] > 525600)
         throw new CrmError('invalidInput', 400, key);
-    for (const key of [
-      ...Object.values(notificationSwitches),
-      'leadPoolRecall',
-    ] as const)
-      if (typeof value[key] !== 'boolean')
-        throw new CrmError('invalidInput', 400, key);
+    if (typeof value.leadPoolRecall !== 'boolean')
+      throw new CrmError('invalidInput', 400, 'leadPoolRecall');
     // Written over the shipped guidance; blank goes back to it.
     if (
       typeof value.businessGuidance !== 'string' ||
@@ -1945,19 +1939,17 @@ export class CrmService {
   // CrmProvider's `deliver` (the Notification plugin's notify()), once the
   // change that caused it has committed. Its key makes it once: a repeat
   // sends nothing more. None to whoever made the change, for a record that
-  // is gone, while the settings switch its kind off, or inside `quietly`.
+  // is gone, or inside `quietly`.
   // These were workflows of the workflow plugin until the template stopped
   // enabling the plugin (1.0.0-beta.58), then rows of the CRM's own outbox
   // (crmOutbox) a pass sent every half minute until 1.0.0-beta.93; the
   // rules are the same.
   private async sendMessage(
-    kind: NotificationKind,
     message: CrmMessage & { actorId: string },
   ): Promise<boolean> {
     if (quiet.getStore()) return false;
     if (!message.recipientId || message.recipientId === message.actorId)
       return false;
-    if (!(await this.settings())[notificationSwitches[kind]]) return false;
     const record = await this.database
       .query()
       .selectFrom(definitions[message.entity].table)
@@ -1974,7 +1966,7 @@ export class CrmService {
     const event = toText(record.status);
     if (!approvalEvents.includes(event)) return false;
     const approvalId = toText(record.id);
-    return this.sendMessage('approvals', {
+    return this.sendMessage({
       entity: 'approvals',
       recordId: approvalId,
       recipientId: ['pending', 'withdrawn'].includes(event)
@@ -1995,7 +1987,7 @@ export class CrmService {
     event: string,
   ): Promise<boolean> {
     const recordId = toText(record.id);
-    return this.sendMessage('recordChanges', {
+    return this.sendMessage({
       entity,
       recordId,
       recipientId,
@@ -2011,7 +2003,7 @@ export class CrmService {
     signalId: string,
     recipientId: string,
   ): Promise<boolean> {
-    return this.sendMessage('recordChanges', {
+    return this.sendMessage({
       entity: 'companies',
       recordId: companyId,
       recipientId,
@@ -2031,7 +2023,7 @@ export class CrmService {
     actorId: string,
     round: string,
   ): Promise<boolean> {
-    return this.sendMessage('recordChanges', {
+    return this.sendMessage({
       entity: 'leads',
       recordId: leadId,
       recipientId,
@@ -2046,7 +2038,7 @@ export class CrmService {
   async remindTask(task: Row, recipientId: string): Promise<boolean> {
     const taskId = toText(task.id);
     const dueAt = toText(task.dueAt);
-    return this.sendMessage('taskReminders', {
+    return this.sendMessage({
       entity: 'tasks',
       recordId: taskId,
       recipientId,

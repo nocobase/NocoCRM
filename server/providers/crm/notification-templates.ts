@@ -24,7 +24,8 @@ import { titleOf } from './titles.js';
 // (notification-content.ts): the record's kind and its name come in the
 // send's data; the preview renders synthetic records only and reads no
 // record, user or setting. The in-app channel is required, so the inbox stays
-// complete; no other channel is offered. A change to a message, its trigger
+// complete: the plugin holds every kind's to that, whatever is declared, and
+// nobody turns one off. No other channel is offered. A change to a message, its trigger
 // or its recipients is made here.
 //
 // Not in the directory:
@@ -68,7 +69,7 @@ const itemKey = (id: string): string =>
 // Every text the settings drawer shows is a key of the CRM's client copy, in
 // the reader's language, the English here its fallback. The conditions are a
 // sentence per kind (`items.<kind>.conditions`), which the client copy puts
-// together from the switch, the kind's own rule and what every kind keeps to
+// together from the kind's own rule and what every kind keeps to
 // (client/locales/crm/notification-conditions.ts), since a key names one
 // sentence and the plugin fills in nothing.
 //
@@ -79,13 +80,10 @@ const LANGUAGE_POLICY = worded(
   "In each recipient's own language, the one they chose in their account menu; English when they have not chosen one.",
 );
 
-// What every message is held to besides its own switch (sendMessage and
+// What every message is held to besides its own rule (sendMessage and
 // CrmProvider's deliver).
 const ALWAYS =
   'Never sent to the person who made the change, for a record that no longer exists, or to a disabled account; sent only while the recipient may still read the record, and once per message.';
-
-const switchRule = (label: string): string =>
-  `Sent while Settings → General → Reminders → ${label} is on (the default). ${ALWAYS}`;
 
 const OBJECT_VARIABLES = [
   {
@@ -172,7 +170,7 @@ const scenarios: readonly Scenario[] = [
     trigger:
       'A lead, opportunity, company, contact, task or approval is saved with a different owner than before, a new record created for someone else included.',
     recipients: 'The new owner.',
-    businessRule: switchRule('Record change notifications'),
+    businessRule: ALWAYS,
     sample: samples.lead,
   },
   {
@@ -184,7 +182,7 @@ const scenarios: readonly Scenario[] = [
     trigger:
       "The daily lead pool recall finds a lead that will have stalled by its next pass: no contact for the stalled leads' days and nothing planned. A contact or a planned task that day keeps it.",
     recipients: "The lead's owner.",
-    businessRule: `Sent while Settings → General → Defaults → Stalled leads return to the lead pool is on (off by default) and Record change notifications is on. Once each time the lead goes quiet. ${ALWAYS}`,
+    businessRule: `Sent while Settings → Business settings → Defaults → Stalled leads return to the lead pool is on (off by default). Once each time the lead goes quiet. ${ALWAYS}`,
     sample: samples.lead,
   },
   {
@@ -196,7 +194,7 @@ const scenarios: readonly Scenario[] = [
     trigger:
       'The daily lead pool recall takes back a stalled lead, or someone who may assign records gives a lead back to the pool.',
     recipients: 'The owner the lead had.',
-    businessRule: `${switchRule('Record change notifications')} Once each time the lead enters the pool.`,
+    businessRule: `Once each time the lead enters the pool. ${ALWAYS}`,
     sample: samples.lead,
   },
   {
@@ -207,7 +205,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Added to a task',
     trigger: "A person is added to a task's internal participants.",
     recipients: 'Each internal participant added.',
-    businessRule: switchRule('Record change notifications'),
+    businessRule: ALWAYS,
     sample: samples.task,
   },
   {
@@ -218,7 +216,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Removed from a task',
     trigger: "A person is removed from a task's internal participants.",
     recipients: 'Each internal participant removed.',
-    businessRule: switchRule('Record change notifications'),
+    businessRule: ALWAYS,
     sample: samples.task,
   },
   {
@@ -230,7 +228,7 @@ const scenarios: readonly Scenario[] = [
     trigger: 'A task is saved as cancelled.',
     recipients:
       'Each internal participant who stays on the task (the owner is not told).',
-    businessRule: switchRule('Record change notifications'),
+    businessRule: ALWAYS,
     sample: samples.task,
   },
   {
@@ -242,7 +240,7 @@ const scenarios: readonly Scenario[] = [
     trigger: 'A task that is not cancelled is saved with a different time.',
     recipients:
       'Each internal participant who stays on the task (the owner is not told).',
-    businessRule: switchRule('Record change notifications'),
+    businessRule: ALWAYS,
     sample: samples.task,
   },
   {
@@ -252,9 +250,9 @@ const scenarios: readonly Scenario[] = [
     categoryKey: 'tasks',
     name: 'Task coming up',
     trigger:
-      'The reminder pass, every half minute, finds an open task with a time (not a date alone) starting within the lead time set under Reminders.',
+      'The reminder pass, every half minute, finds an open task with a time (not a date alone) starting within the lead time set under Time limits.',
     recipients: 'The task owner and each internal participant.',
-    businessRule: `${switchRule('Task reminders')} Once per task, start time and person.`,
+    businessRule: `Once per task, start time and person. ${ALWAYS}`,
     sample: samples.task,
   },
   {
@@ -266,7 +264,7 @@ const scenarios: readonly Scenario[] = [
     trigger:
       'A comment on a record @-mentions a colleague, when it is written or when an edit adds the mention.',
     recipients: 'Each active colleague the comment newly mentions.',
-    businessRule: `${switchRule('Comment notifications')} Once per comment and person.`,
+    businessRule: `Once per comment and person. ${ALWAYS}`,
     sample: samples.opportunity,
   },
   {
@@ -278,7 +276,7 @@ const scenarios: readonly Scenario[] = [
     trigger: 'Someone replies to a comment, or to a reply, on a record.',
     recipients:
       'Everyone who has written in the thread, except those the reply mentions, who are told of the mention instead.',
-    businessRule: `${switchRule('Comment notifications')} Once per reply and person.`,
+    businessRule: `Once per reply and person. ${ALWAYS}`,
     sample: samples.contact,
   },
   {
@@ -290,7 +288,7 @@ const scenarios: readonly Scenario[] = [
     trigger:
       "The company signals check records news the AI's web search found about a company.",
     recipients: "The company's owner and the owners of its open opportunities.",
-    businessRule: `${switchRule('Record change notifications')} Once per signal and person; opens the company's signals.`,
+    businessRule: `Once per signal and person; opens the company's signals. ${ALWAYS}`,
     sample: samples.company,
   },
   {
@@ -301,7 +299,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Approval requested',
     trigger: 'An approval request is submitted.',
     recipients: 'The approver.',
-    businessRule: switchRule('Approval notifications'),
+    businessRule: ALWAYS,
     sample: samples.approval,
   },
   {
@@ -312,7 +310,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Approval request withdrawn',
     trigger: 'The applicant withdraws a submitted approval request.',
     recipients: 'The approver.',
-    businessRule: switchRule('Approval notifications'),
+    businessRule: ALWAYS,
     sample: samples.approval,
   },
   {
@@ -323,7 +321,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Approval request approved',
     trigger: 'The approver approves a request.',
     recipients: 'The applicant (the request owner).',
-    businessRule: switchRule('Approval notifications'),
+    businessRule: ALWAYS,
     sample: samples.approval,
   },
   {
@@ -334,7 +332,7 @@ const scenarios: readonly Scenario[] = [
     name: 'Approval request rejected',
     trigger: 'The approver rejects a request.',
     recipients: 'The applicant (the request owner).',
-    businessRule: switchRule('Approval notifications'),
+    businessRule: ALWAYS,
     sample: samples.approval,
   },
 ];

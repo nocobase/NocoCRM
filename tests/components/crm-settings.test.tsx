@@ -7,9 +7,8 @@ import { crmText, renderCrm } from '../helpers/crm-client.js';
 
 const { text } = await crmText();
 
-// The settings page's in-app notification switches: each kind of message
-// the CRM sends, on by default, saved by the reminders card's own Save with
-// that card's settings alone; and the business guidance page, the shipped
+// Business settings' Defaults and Time limits tabs, each saving its own
+// settings alone; and the business guidance page, the shipped
 // guidance until an administrator writes over it.
 
 // The application's languages, outside the application's root here.
@@ -68,44 +67,34 @@ beforeEach(() => {
 
 const { default: SettingsPage } =
   await import('../../client/pages/crm-settings.js');
+const { default: TimeLimitsPage } =
+  await import('../../client/pages/settings/time-limits.js');
 const { default: GuidancePage } =
   await import('../../client/pages/crm-guidance.js');
 
 describe('the settings page', () => {
-  it("switches a kind of in-app message off and saves it with the reminders card's settings", async () => {
+  it('saves the time limits alone, with no switch for the in-app notifications', async () => {
     const user = userEvent.setup();
-    await renderCrm(<SettingsPage />, {
+    await renderCrm(<TimeLimitsPage />, {
       ...options,
-      route: '/settings/general',
+      route: '/settings/time-limits',
     });
-    const approvals = await screen.findByRole('switch', {
-      name: text('notifications.notifyApprovals'),
-    });
-    for (const name of [
-      text('notifications.notifyApprovals'),
-      text('notifications.notifyRecordChanges'),
-      text('notifications.notifyTaskReminders'),
-    ])
-      expect(
-        screen.getByRole('switch', { name }).getAttribute('aria-checked'),
-      ).toBe('true');
-    const card = document.getElementById('settings-reminders') as HTMLElement;
-    const save = within(card).getByRole('button', { name: text('save') });
-    // Nothing to save until something on the card changes.
+    const days = await screen.findByLabelText(text('fields.closeReminderDays'));
+    expect(screen.queryByRole('switch')).toBeNull();
+    const save = screen.getByRole('button', { name: text('save') });
+    // Nothing to save until something changes.
     expect(save).toHaveProperty('disabled', true);
-    await user.click(approvals);
-    expect(approvals.getAttribute('aria-checked')).toBe('false');
+    await user.type(days, '1');
     await user.click(save);
     await waitFor(() =>
       expect(saves()).toEqual([
         expect.objectContaining({
-          notifyApprovals: false,
-          notifyRecordChanges: true,
-          notifyTaskReminders: true,
+          closeReminderDays: Number(`${defaultSettings.closeReminderDays}1`),
+          staleDays: defaultSettings.staleDays,
         }),
       ]),
     );
-    // The business card's settings are its own Save's.
+    // The defaults are their own tab's.
     expect(saves().at(-1)).not.toHaveProperty('currency');
   });
 
@@ -123,9 +112,7 @@ describe('the settings page', () => {
     await user.click(
       await screen.findByRole('switch', { name: text('pool.recallSetting') }),
     );
-    // In the defaults card, saved by its Save.
-    const card = document.getElementById('settings-business') as HTMLElement;
-    await user.click(within(card).getByRole('button', { name: text('save') }));
+    await user.click(screen.getByRole('button', { name: text('save') }));
     await waitFor(() =>
       expect(saves()).toContainEqual(
         expect.objectContaining({ leadPoolRecall: true }),
@@ -139,19 +126,19 @@ describe('the settings page', () => {
     );
   });
 
-  it("keeps only the lead pool's switch in the defaults card, the ask box's being on the assistant's page", async () => {
+  it("keeps only the lead pool's switch in the defaults, the ask box's being on the assistant's page", async () => {
     await renderCrm(<SettingsPage />, {
       ...options,
       route: '/settings/general',
     });
-    await screen.findByText(text('business'));
-    const card = document.getElementById('settings-business') as HTMLElement;
-    expect(within(card).getByText(text('business'))).toBeTruthy();
+    await screen.findByRole('switch', { name: text('pool.recallSetting') });
     expect(
-      within(card)
+      screen
         .getAllByRole('switch')
         .map((item) => item.getAttribute('aria-label')),
     ).toEqual([text('pool.recallSetting')]);
+    // The reminders are the other tab's.
+    expect(screen.queryByText(text('fields.staleDays'))).toBeNull();
   });
 
   it('shows the shipped business guidance, saves one written over it, and restores the default', async () => {

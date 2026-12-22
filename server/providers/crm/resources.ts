@@ -118,7 +118,7 @@ export const crmWhatsappResource: ResourceDefinition = {
   actions: { view: { title: crm('authz.actions.view') } },
 };
 
-// The CRM's own settings: General, custom fields, the approval flow, the
+// The CRM's own settings: defaults, time limits, custom fields, the approval flow, the
 // WhatsApp numbers and the business guidance.
 export const CRM_SETTINGS_RESOURCE = 'crm.settings';
 export const CRM_SETTINGS_PAGE = 'settings.crm';

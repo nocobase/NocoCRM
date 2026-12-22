@@ -491,15 +491,6 @@ export interface CrmSettings {
   // assistant's prompt: `zh-CN` or `en-US`. The skills are English either
   // way. The chat always answers in the language the user writes in.
   aiLanguage: string;
-  // Whether the CRM sends each kind of in-app message (service.ts,
-  // queueMessage): approvals submitted, withdrawn and decided; records
-  // changing hands and task participants told of a change; a colleague a
-  // comment mentions and the people of a thread a reply answers; and
-  // reminders before a task starts.
-  notifyApprovals: boolean;
-  notifyRecordChanges: boolean;
-  notifyComments: boolean;
-  notifyTaskReminders: boolean;
   // The deployment's business guidance as an administrator wrote it on the
   // settings page (Markdown); empty for the one shipped in guidance.ts, in
   // the AI language with the reminders' days. Every conversation and every
@@ -507,14 +498,6 @@ export interface CrmSettings {
   businessGuidance: string;
   options: Record<string, string[]>;
 }
-export type NotificationKind =
-  'approvals' | 'recordChanges' | 'comments' | 'taskReminders';
-export const notificationSwitches = {
-  approvals: 'notifyApprovals',
-  recordChanges: 'notifyRecordChanges',
-  comments: 'notifyComments',
-  taskReminders: 'notifyTaskReminders',
-} as const satisfies Record<NotificationKind, keyof CrmSettings>;
 // The languages the AI may work in (locales/crm-ai/languages.ts).
 export { aiLanguages } from '../../locales/crm-ai/languages.js';
 // The currency a company starts with, by the application's language
@@ -561,10 +544,6 @@ export const defaultSettings: CrmSettings = {
   staleDays: 14,
   nurtureReviewDays: 90,
   aiLanguage: 'en-US',
-  notifyApprovals: true,
-  notifyRecordChanges: true,
-  notifyComments: true,
-  notifyTaskReminders: true,
   businessGuidance: '',
   options: {
     source: sources,

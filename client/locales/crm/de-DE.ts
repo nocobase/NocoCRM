@@ -1221,7 +1221,6 @@ export const crmDeDE: CrmWording = {
       'Was die Agents im Hintergrund erarbeitet haben – wartet auf Ihre Entscheidung.',
     empty: 'Nichts wartet auf Sie.',
   },
-  settings: 'Allgemein',
   leadCapture: {
     aiTab: 'Mit KI aufbereiten',
     formTab: 'Formular ausfüllen',
@@ -1327,35 +1326,19 @@ export const crmDeDE: CrmWording = {
       'Der Text wurde geändert: Bereiten Sie ihn erneut auf, um die Verkaufschance zu ersetzen.',
     create: 'Verkaufschance erstellen',
   },
-  settingsDescription: 'Standardwerte und Erinnerungen.',
   business: 'Standardwerte',
-  reminders: 'Erinnerungen',
+  timeLimits: 'Zeitvorgaben',
   guidance: 'Geschäftsleitfaden',
   guidanceHint:
     'Die Arbeitsgrundlage der KI in jeder Unterhaltung und bei jedem Nachfassen, jeder Prüfung und jeder Vorbereitung: wer Sie sind, Ihre Editionen und Preise, wann nachgefasst und wann eine Genehmigung eingeholt wird. Markdown.',
   guidanceShipped:
-    'Der Standardleitfaden: Er folgt den Tagen aus den Erinnerungen und der KI-Arbeitssprache.',
+    'Der Standardleitfaden: Er folgt den Tagen aus den Zeitvorgaben und der KI-Arbeitssprache.',
   guidanceCustom:
     'Ein gespeicherter Leitfaden ist in Gebrauch. Mit „Standard wiederherstellen“ kehren Sie zum Standard zurück.',
   guidanceRestore: 'Standard wiederherstellen',
   guidanceRestoreTitle: 'Standard-Geschäftsleitfaden wiederherstellen?',
   guidanceRestoreHint:
     'Der hier geschriebene Text wird durch die Standardvorlage ersetzt und sofort gespeichert. Das lässt sich nicht rückgängig machen.',
-  notifications: {
-    heading: 'In-App-Benachrichtigungen',
-    notifyApprovals: 'Genehmigungsbenachrichtigungen',
-    notifyApprovalsHint:
-      'An den Genehmiger, wenn ein Antrag zurückgezogen wird. Neue Anträge und Entscheidungen meldet das Genehmigungscenter selbst.',
-    notifyRecordChanges: 'Benachrichtigungen zu Datensatzänderungen',
-    notifyRecordChangesHint:
-      'An den neuen Verantwortlichen, wenn ein Datensatz neu zugewiesen wird; an die Teilnehmer einer Aufgabe, wenn sie eingeladen oder entfernt werden oder die Aufgabe verschoben oder abgesagt wird; und an die Personen, die an ein Unternehmen verkaufen, wenn die KI Neuigkeiten darüber findet.',
-    notifyComments: 'Kommentarbenachrichtigungen',
-    notifyCommentsHint:
-      'An Kollegen, die in einem Kommentar per @ erwähnt werden, und an alle, die in einem Thread geschrieben haben, wenn jemand darauf antwortet.',
-    notifyTaskReminders: 'Aufgabenerinnerungen',
-    notifyTaskRemindersHint:
-      'An den Verantwortlichen und die Teilnehmer vor Beginn einer Aufgabe mit Uhrzeit; an Aufgaben nur mit Datum wird nicht erinnert.',
-  },
   settingsSaved: 'Einstellungen gespeichert',
   searchRecords: 'Zum Suchen tippen',
   noMatches: 'Keine passenden Datensätze',
@@ -1901,6 +1884,7 @@ export const crmDeDE: CrmWording = {
     },
   },
   navigation: {
+    businessSettings: 'Geschäftseinstellungen',
     customFields: 'Benutzerdefinierte Felder',
     reports: 'Berichte',
     records: 'Datensätze',
@@ -1915,7 +1899,6 @@ export const crmDeDE: CrmWording = {
     demoData: 'Demodaten',
     agentWork: 'Agents',
     guidance: 'Geschäftsrichtlinien',
-    general: 'Allgemein',
     approvalFlow: 'Genehmigungsprozess',
     agentList: 'Agents',
     models: 'Modelle',
@@ -1923,9 +1906,11 @@ export const crmDeDE: CrmWording = {
     usage: 'Nutzung',
   },
   settingsCards: {
+    businessSettings: 'Die Standardwerte und Zeitvorgaben des CRM.',
     customFields: 'Ihre eigenen Felder für Unternehmen und Kontakte.',
-    general:
-      'Zeitzone, Währung und KI-Sprache, mit denen das CRM arbeitet, und die Erinnerungen, die es sendet.',
+    defaults: 'Zeitzone, Währung und KI-Sprache, mit denen das CRM arbeitet.',
+    timeLimits:
+      'Wie früh erinnert wird, wie lange ohne Kontakt als stagnierend gilt und wann erneut geprüft wird.',
     approvalFlow:
       'Wer genehmigen darf und welche Status eine Genehmigung durchläuft.',
     demoEnvironment:
@@ -2395,8 +2380,6 @@ export const crmDeDE: CrmWording = {
         signals: 'Unternehmenssignale',
         approvals: 'Genehmigungen',
       },
-      switchRule:
-        'Wird gesendet, solange „{{switch}}“ unter Einstellungen › Allgemein › Erinnerungen aktiviert ist (standardmäßig aktiviert).',
       always:
         'Wird nie an die Person gesendet, die die Änderung vorgenommen hat, nicht zu einem gelöschten Datensatz und nicht an ein deaktiviertes Konto, und nur, solange der Empfänger den Datensatz noch sehen kann.',
       crmLanguage:
@@ -2448,7 +2431,7 @@ export const crmDeDE: CrmWording = {
         taskStarting: {
           name: 'Aufgabe steht bevor',
           trigger:
-            'Eine Aufgabe mit Uhrzeit, nicht nur mit Datum, beginnt bald, innerhalb der Vorlaufzeit unter Einstellungen › Allgemein › Erinnerungen.',
+            'Eine Aufgabe mit Uhrzeit, nicht nur mit Datum, beginnt bald, innerhalb der Vorlaufzeit unter Einstellungen › Geschäftseinstellungen › Zeitvorgaben.',
           recipients: 'Der Verantwortliche der Aufgabe und ihre Teilnehmer.',
           rule: 'Einmal pro Aufgabe, Startzeit und Person.',
         },
@@ -2505,9 +2488,6 @@ export const crmDeDE: CrmWording = {
     },
   },
   customFields: {
-    title: 'Benutzerdefinierte Felder',
-    description:
-      'Ihre eigenen Felder für Unternehmen und Kontakte: angezeigt im Datensatz und in seinem Formular, und von der KI gelesen.',
     add: 'Feld hinzufügen',
     edit: 'Feld bearbeiten',
     label: 'Feldname',

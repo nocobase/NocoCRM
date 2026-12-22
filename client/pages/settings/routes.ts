@@ -52,22 +52,49 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     children: [],
   },
   {
+    // One module since 2026-12-22, its pages the tabs of
+    // `SettingsModulePage`; each keeps the address, the route name and the
+    // grant it had as a page of its own.
     parent: 'settingsBusiness',
-    name: 'crm-settings',
-    // /settings/crm until 2026-12-03, which leads here (below).
-    path: '/general',
-    auth: 'required',
-    authz: pageAccess('settings.crm'),
+    name: 'crm-business-settings',
+    kind: 'module',
+    breadcrumb: { title: 'crm.navigation.businessSettings' },
     navigation: {
-      title: 'crm.navigation.general',
-      description: 'crm.settingsCards.general',
+      title: 'crm.navigation.businessSettings',
+      description: 'crm.settingsCards.businessSettings',
       icon: SlidersHorizontal,
     },
-    componentLoader: () => import('../crm-settings.js'),
+    children: [
+      {
+        // The defaults, at the address and route name of General, which
+        // held the time limits too until 2026-12-22; /settings/crm until
+        // 2026-12-03, which leads here (below).
+        name: 'crm-settings',
+        path: '/general',
+        auth: 'required',
+        authz: pageAccess('settings.crm'),
+        navigation: {
+          title: 'crm.business',
+          description: 'crm.settingsCards.defaults',
+        },
+        componentLoader: () => import('../crm-settings.js'),
+      },
+      {
+        name: 'crm-settings-time-limits',
+        path: '/time-limits',
+        auth: 'required',
+        authz: pageAccess('settings.crm'),
+        navigation: {
+          title: 'crm.timeLimits',
+          description: 'crm.settingsCards.timeLimits',
+        },
+        componentLoader: () => import('./time-limits.js'),
+      },
+    ],
   },
   {
-    // The administrator's own fields on companies and contacts; the
-    // administrators', as General is.
+    // The administrator's own fields on companies and contacts, a page of
+    // its own under Business settings.
     parent: 'settingsBusiness',
     name: 'settings-custom-fields',
     path: '/custom-fields',
@@ -81,7 +108,7 @@ const settingsRoutes: AppClientRouteContribution = defineSystemSettingsRoutes([
     componentLoader: () => import('./custom-fields.js'),
   },
   {
-    // General's former address, kept for bookmarks, with no menu entry.
+    // The defaults' former address, kept for bookmarks, with no menu entry.
     parent: 'settingsBusiness',
     name: 'crm-settings-moved',
     path: '/crm',

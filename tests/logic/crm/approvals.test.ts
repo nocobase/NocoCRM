@@ -588,24 +588,4 @@ describe('approval notifications', () => {
     expect(await service.notifyApproval(actor('manager'), decided)).toBe(false);
     expect(await outboxEvents(approval.id)).toHaveLength(4);
   });
-
-  it('queues nothing while the settings switch approval messages off', async () => {
-    await service.saveSettings(actor('admin'), { notifyApprovals: false });
-    try {
-      const approval = await approvalFor(service, 'Quiet company');
-      await service.approvalAction(actor('rep'), approval.id, 'submit');
-      const decided = await service.approvalAction(
-        actor('manager'),
-        approval.id,
-        'approve',
-      );
-      expect(decided.status).toBe('approved');
-      expect(await outboxEvents(approval.id)).toEqual([]);
-      await expect(
-        service.saveSettings(actor('admin'), { notifyApprovals: 'no' }),
-      ).rejects.toMatchObject({ code: 'invalidInput' });
-    } finally {
-      await service.saveSettings(actor('admin'), { notifyApprovals: true });
-    }
-  });
 });

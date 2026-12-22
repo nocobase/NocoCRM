@@ -1873,10 +1873,6 @@ const wording = {
     ],
     empty: ['Nothing is waiting on you.', '没有等你处理的事。'],
   },
-  // The settings' General tab, named so in the permission catalog too
-  // (server/providers/crm/authorization.ts).
-  // The General settings page's title, as its menu entry reads.
-  settings: ['General', '通用'],
   leadCapture: {
     aiTab: ['Organise with AI', 'AI 整理'],
     formTab: ['Fill in a form', '表单录入'],
@@ -2053,9 +2049,8 @@ const wording = {
     ],
     create: ['Create opportunity', '创建商机'],
   },
-  settingsDescription: ['Defaults and reminders.', '配置默认值和提醒。'],
   business: ['Defaults', '默认值'],
-  reminders: ['Reminders', '提醒设置'],
+  timeLimits: ['Time limits', '时限设置'],
   // The business guidance page (crm-guidance.tsx).
   guidance: ['Business guidance', '业务指导'],
   guidanceHint: [
@@ -2063,8 +2058,8 @@ const wording = {
     'AI 在每段对话和每次跟进、审批辅助、任务准备时遵循的业务指导：公司定位、版本和价格、跟进节奏、何时需要审批。支持 Markdown。',
   ],
   guidanceShipped: [
-    "The default guidance: it follows the reminders' days and the AI working language.",
-    '当前是默认指导：跟进天数取自提醒设置，语言跟随 AI 工作语言。',
+    'The default guidance: it follows the days under Time limits and the AI working language.',
+    '当前是默认指导：跟进天数取自时限设置，语言跟随 AI 工作语言。',
   ],
   guidanceCustom: [
     'Your saved guidance is in use. Restore the default to go back to the default guidance.',
@@ -2079,30 +2074,6 @@ const wording = {
     'What is written here is replaced by the default template and saved at once. This cannot be undone.',
     '这里写的内容会被默认模板替换并立即保存，无法撤销。',
   ],
-  // The settings' switches for the in-app messages the CRM sends.
-  notifications: {
-    heading: ['In-app notifications', '站内通知'],
-    notifyApprovals: ['Approval notifications', '审批通知'],
-    notifyApprovalsHint: [
-      'To the approver when a request is withdrawn. New requests and decisions are notified by the approval center itself.',
-      '申请撤回时通知审批人。新的申请和审批结果由审批中心通知。',
-    ],
-    notifyRecordChanges: ['Record change notifications', '记录变更通知'],
-    notifyRecordChangesHint: [
-      "To the new owner when a record changes hands, to a task's participants when they are invited or removed or the task is rescheduled or cancelled, and to the people selling to a company when the AI finds news about it.",
-      '记录更换负责人时通知新负责人；任务参与人被邀请、移除，或任务改期、取消时通知参与人；AI 发现客户新动态时通知公司和商机的负责人。',
-    ],
-    notifyComments: ['Comment notifications', '评论通知'],
-    notifyCommentsHint: [
-      'To a colleague a comment @-mentions, and to everyone who has written in a thread when someone replies to it.',
-      '评论里 @ 到的同事会收到通知；有人回复时，通知参与过该讨论的人。',
-    ],
-    notifyTaskReminders: ['Task reminders', '任务提醒'],
-    notifyTaskRemindersHint: [
-      'To the owner and participants before a task with a time starts; a task with a date alone is not reminded of.',
-      '有具体时刻的任务开始前提醒负责人和参与人；只填日期的任务不提醒。',
-    ],
-  },
   settingsSaved: ['Settings saved', '设置已保存'],
   searchRecords: ['Type to search', '输入关键字搜索'],
   noMatches: ['No matching records', '没有匹配的记录'],
@@ -2912,6 +2883,8 @@ const wording = {
     },
   },
   navigation: {
+    // Its tabs are Defaults (`business`) and Time limits (`timeLimits`).
+    businessSettings: ['Business settings', '业务设置'],
     // The administrator's own fields (pages/settings/custom-fields.tsx).
     customFields: ['Custom fields', '自定义字段'],
     reports: ['Reports', '报表'],
@@ -2935,8 +2908,6 @@ const wording = {
     demoData: ['Demo data', '演示数据'],
     agentWork: ['Agents', 'Agents'],
     guidance: ['Business guidance', '业务指导'],
-    // The CRM's general settings (pages/crm-settings.tsx).
-    general: ['General', '通用'],
     // How an approval moves (pages/settings/approval-flow/).
     approvalFlow: ['Approval process', '审批流程'],
     agentList: ['Agents', 'Agent'],
@@ -2947,13 +2918,21 @@ const wording = {
   // What each card of the settings home is for, under its title
   // (client/pages/settings/routes.ts).
   settingsCards: {
+    businessSettings: [
+      "The CRM's defaults and time limits.",
+      'CRM 的默认值和时限。',
+    ],
     customFields: [
       'Your own fields on companies and contacts.',
       '公司和联系人上你自己加的字段。',
     ],
-    general: [
-      'The time zone, currency and AI language the CRM works in, and the reminders it sends.',
-      'CRM 使用的时区、币种和 AI 语言，以及它发送的提醒。',
+    defaults: [
+      'The time zone, currency and AI language the CRM works in.',
+      'CRM 使用的时区、币种和 AI 语言。',
+    ],
+    timeLimits: [
+      'How early to remind, how long without contact counts as stalled, and when to review again.',
+      '提前多久提醒，多久没联系算停滞，隔多久复查。',
     ],
     approvalFlow: [
       'Who may approve, and the states an approval goes through.',
@@ -2987,11 +2966,6 @@ const wording = {
   // Settings → Custom fields (pages/settings/custom-fields.tsx) and a
   // record's card of them (components/crm/custom-fields.tsx).
   customFields: {
-    title: ['Custom fields', '自定义字段'],
-    description: [
-      'Your own fields on companies and contacts: shown on the record and in its form, and read by the AI.',
-      '给公司和联系人加上你自己的字段：显示在记录和表单里，AI 也能读到。',
-    ],
     add: ['Add field', '添加字段'],
     edit: ['Edit field', '编辑字段'],
     label: ['Field name', '字段名称'],
