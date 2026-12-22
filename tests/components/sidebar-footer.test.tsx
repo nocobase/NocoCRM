@@ -15,13 +15,13 @@ vi.stubGlobal('matchMedia', () => ({
   removeEventListener: () => undefined,
 }));
 
-it('shows the application’s own name and version, not the template’s', () => {
+it('shows the application’s own version, not the template’s', () => {
   render(
     <SidebarProvider>
       <AppSidebarFooter />
     </SidebarProvider>,
   );
-  expect(screen.getByText(`NocoCRM v${manifest.version}`)).toBeTruthy();
+  expect(screen.getByText(`v${manifest.version}`)).toBeTruthy();
   expect(
     screen.queryByText(new RegExp(manifest.nocobase.defaultTemplateVersion)),
   ).toBeNull();

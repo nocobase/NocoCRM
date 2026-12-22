@@ -28,15 +28,15 @@ const EDITION_BADGE_CLASSES: Readonly<Record<ProductEdition, string>> = {
   ee: 'border-primary/25 bg-primary/10 text-primary',
 };
 
-// Application change: the application's own name and version ("NocoCRM v1.0.0")
+// Application change: the application's own version ("v1.0.0")
 // where the template shows the version of the template it was made from. Built
 // in, since a host may serve the page without the application's package.json.
-const versionLabel = `${manifest.displayName} v${manifest.version}`;
+const versionLabel = `v${manifest.version}`;
 const editionLabel = edition ? EDITION_BADGE_LABELS[edition] : undefined;
 
 /**
  * The application's sidebar footer, as `client.layout.sidebarFooter` sets it: the brand, product edition badge
- * (`CE` / `Pro` / `EE`) and the application's name and version across two compact lines (`default`), a single line with
+ * (`CE` / `Pro` / `EE`) and the application's version across two compact lines (`default`), a single line with
  * the brand and edition badge (`compact`), the application's own title and subtitle in Professional and Enterprise, or
  * nothing (`false`). Every page, settings included, renders the same footer so moving between areas never shifts the
  * sidebar. In icon mode only the shield remains, and a tooltip carries the full brand, slogan and version.
