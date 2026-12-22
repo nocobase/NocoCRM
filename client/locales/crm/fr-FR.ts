@@ -330,7 +330,7 @@ export const crmFrFR: CrmWording = {
     manualNoteTasksAgent:
       "Le responsable ou un participant d'une tâche peut toujours lancer {{agent}} sur la tâche, même si ces déclencheurs sont désactivés.",
     decides:
-      "Ne fait que suggérer : le responsable décide dans « Suggestions de l'IA » s'il accepte.",
+      "Ne fait que suggérer : le responsable décide dans « À décider » s'il accepte.",
     decidesTasks:
       "Ne modifie rien : le responsable et les participants de la tâche consultent le résultat sur la tâche et peuvent l'intégrer à la description.",
     decidesSignals:
@@ -1108,7 +1108,7 @@ export const crmFrFR: CrmWording = {
       shown: 'Suggestion de {{agent}} sur « {{title}} »',
     },
     replaced:
-      'Cette suggestion sur « {{title}} » a été remplacée par une plus récente, sur la fiche et dans « Suggestions de l’IA ».',
+      'Cette suggestion sur « {{title}} » a été remplacée par une plus récente, sur la fiche et dans « À décider ».',
   },
   agentWork: {
     names: {
@@ -1179,7 +1179,7 @@ export const crmFrFR: CrmWording = {
     pages: {
       home: 'Accueil',
       record: 'Pages de fiche',
-      decisions: "Suggestions de l'IA",
+      decisions: 'À décider',
       agents: 'Agents',
       runnerAgents: 'Agents (des exécuteurs)',
       reports: 'Rapports',
@@ -1187,11 +1187,15 @@ export const crmFrFR: CrmWording = {
     },
   },
   inbox: {
-    suggestions: "Suggestions de l'IA",
+    suggestions: 'À décider',
   },
   decisions: {
+    waiting: 'En attente',
+    handled: 'Traitées',
+    handledWindow:
+      'Seulement les {{days}} derniers jours ; les plus anciennes sont sur chaque fiche.',
     description:
-      'Les suggestions de l’IA sur les leads, opportunités, approbations et tâches qui attendent votre décision.',
+      'Ce que les Agents ont préparé en arrière-plan, en attente de votre décision.',
     empty: 'Rien ne vous attend.',
   },
   settings: 'Général',
@@ -2122,7 +2126,7 @@ export const crmFrFR: CrmWording = {
       },
       pages: {
         'crm-record': 'Pages des fiches',
-        'crm-decisions': "Suggestions de l'IA",
+        'crm-decisions': 'À décider',
         agents: 'Agents des runners',
         scheduler: {
           schedules: 'Tâches planifiées',

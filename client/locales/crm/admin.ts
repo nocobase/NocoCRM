@@ -299,7 +299,7 @@ export const adminWording = {
     // several entries share, by the page id `client/routes.ts` declares.
     pages: {
       'crm-record': ['Record pages', '记录详情页'],
-      'crm-decisions': ['AI suggestions', 'AI 建议'],
+      'crm-decisions': ['To decide', '待决定'],
       // The Agents plugin's page of the coding agents runners report, off
       // the menu since the CRM's assistant is its own.
       agents: ['Runner agents', 'Runner Agent'],

@@ -327,8 +327,7 @@ export const crmPtBR: CrmWording = {
       'Uma pessoa sempre pode executar {{agent}} em um registro, independentemente do que estiver desativado.',
     manualNoteTasksAgent:
       'O responsável ou um participante da tarefa sempre pode executar {{agent}} na tarefa, independentemente do que estiver desativado.',
-    decides:
-      'Apenas sugere: o responsável decide em “Sugestões da IA” se aceita.',
+    decides: 'Apenas sugere: o responsável decide em “A decidir” se aceita.',
     decidesTasks:
       'Não altera nada: o responsável e os participantes da tarefa o leem na tarefa e podem incluí-lo na descrição.',
     decidesSignals:
@@ -1102,7 +1101,7 @@ export const crmPtBR: CrmWording = {
       shown: 'Sugestão de {{agent}} sobre “{{title}}”',
     },
     replaced:
-      'Esta sugestão sobre “{{title}}” foi substituída por uma mais recente, no registro e em “Sugestões da IA”.',
+      'Esta sugestão sobre “{{title}}” foi substituída por uma mais recente, no registro e em “A decidir”.',
   },
   agentWork: {
     names: {
@@ -1173,7 +1172,7 @@ export const crmPtBR: CrmWording = {
     pages: {
       home: 'Início',
       record: 'Páginas de registro',
-      decisions: 'Sugestões da IA',
+      decisions: 'A decidir',
       agents: 'Agents',
       runnerAgents: 'Agentes (de executores)',
       reports: 'Relatórios',
@@ -1181,11 +1180,15 @@ export const crmPtBR: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'Sugestões da IA',
+    suggestions: 'A decidir',
   },
   decisions: {
+    waiting: 'Pendentes',
+    handled: 'Tratadas',
+    handledWindow:
+      'Apenas os últimos {{days}} dias; as anteriores estão em cada registro.',
     description:
-      'Sugestões da IA sobre leads, oportunidades, aprovações e tarefas que aguardam sua decisão.',
+      'O que os Agents prepararam em segundo plano, aguardando sua decisão.',
     empty: 'Nada aguardando você.',
   },
   settings: 'Geral',
@@ -2098,7 +2101,7 @@ export const crmPtBR: CrmWording = {
       },
       pages: {
         'crm-record': 'Páginas de registros',
-        'crm-decisions': 'Sugestões da IA',
+        'crm-decisions': 'A decidir',
         agents: 'Agentes de runners',
         scheduler: {
           schedules: 'Tarefas agendadas',

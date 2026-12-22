@@ -328,7 +328,7 @@ export const crmIdID: CrmWording = {
     manualNoteTasksAgent:
       'Penanggung jawab atau peserta tugas selalu dapat menjalankan {{agent}} pada tugas, apa pun yang dinonaktifkan.',
     decides:
-      'Hanya memberi saran: penanggung jawab memutuskan di “Saran AI” apakah akan menerimanya.',
+      'Hanya memberi saran: penanggung jawab memutuskan di “Perlu diputuskan” apakah akan menerimanya.',
     decidesTasks:
       'Tidak mengubah apa pun: penanggung jawab dan peserta tugas membacanya di tugas dan dapat menuliskannya ke deskripsi.',
     decidesSignals:
@@ -1101,7 +1101,7 @@ export const crmIdID: CrmWording = {
       shown: 'Saran {{agent}} untuk “{{title}}”',
     },
     replaced:
-      'Saran untuk “{{title}}” ini telah diganti dengan yang lebih baru, di data dan di “Saran AI”.',
+      'Saran untuk “{{title}}” ini telah diganti dengan yang lebih baru, di data dan di “Perlu diputuskan”.',
   },
   agentWork: {
     names: {
@@ -1172,7 +1172,7 @@ export const crmIdID: CrmWording = {
     pages: {
       home: 'Beranda',
       record: 'Halaman data',
-      decisions: 'Saran AI',
+      decisions: 'Perlu diputuskan',
       agents: 'Agents',
       runnerAgents: 'Agen (dari runner)',
       reports: 'Laporan',
@@ -1180,11 +1180,15 @@ export const crmIdID: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'Saran AI',
+    suggestions: 'Perlu diputuskan',
   },
   decisions: {
+    waiting: 'Menunggu',
+    handled: 'Ditangani',
+    handledWindow:
+      'Hanya {{days}} hari terakhir; yang lebih lama ada di masing-masing data.',
     description:
-      'Saran AI tentang prospek, peluang, persetujuan, dan tugas yang menunggu keputusan Anda.',
+      'Hasil kerja Agents di latar belakang, menunggu keputusan Anda.',
     empty: 'Tidak ada yang menunggu Anda.',
   },
   settings: 'Umum',
@@ -2097,7 +2101,7 @@ export const crmIdID: CrmWording = {
       },
       pages: {
         'crm-record': 'Halaman data',
-        'crm-decisions': 'Saran AI',
+        'crm-decisions': 'Perlu diputuskan',
         agents: 'Agen runner',
         scheduler: {
           schedules: 'Tugas terjadwal',

@@ -916,6 +916,29 @@ describe('CRM lead evaluation', () => {
         await pendingDecisions(service, actor('rep'), { state: 'all' })
       ).data.filter((e) => e.recordId === lead.id);
       expect(both.map((e) => e.status)).toEqual(['pending', 'accepted']);
+      // The handled ones alone, as the page reads them a batch at a time.
+      const handledOnly = await pendingDecisions(service, actor('rep'), {
+        state: 'handled',
+        pageSize: 1,
+      });
+      expect(handledOnly.data.map((e) => e.status)).toEqual(['accepted']);
+      expect(handledOnly.total).toBeGreaterThanOrEqual(1);
+      // Made more than 90 days ago, it stays on its record but leaves the list.
+      await database
+        .query()
+        .updateTable('crmHistory')
+        .set({
+          createdAt: new Date(
+            Date.now() - 91 * 24 * 60 * 60 * 1000,
+          ).toISOString(),
+        })
+        .where('id', '=', pending!.id)
+        .execute();
+      expect(
+        (
+          await pendingDecisions(service, actor('rep'), { state: 'handled' })
+        ).data.map((e) => e.id),
+      ).not.toContain(pending!.id);
       const rows = await database
         .query()
         .selectFrom('crmHistory')

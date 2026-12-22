@@ -333,7 +333,7 @@ export const crmDeDE: CrmWording = {
     manualNoteTasksAgent:
       'Verantwortliche oder Beteiligte einer Aufgabe können {{agent}} jederzeit für die Aufgabe ausführen, unabhängig davon, was ausgeschaltet ist.',
     decides:
-      'Macht nur Vorschläge: Der Verantwortliche entscheidet unter „KI-Vorschläge“, ob er sie annimmt.',
+      'Macht nur Vorschläge: Der Verantwortliche entscheidet unter „Zu entscheiden“, ob er sie annimmt.',
     decidesTasks:
       'Ändert nichts: Verantwortlicher und Beteiligte der Aufgabe lesen das Ergebnis in der Aufgabe und können es in die Beschreibung übernehmen.',
     decidesSignals:
@@ -1115,7 +1115,7 @@ export const crmDeDE: CrmWording = {
       shown: 'Vorschlag von {{agent}} zu „{{title}}“',
     },
     replaced:
-      'Dieser Vorschlag zu „{{title}}“ wurde durch einen neueren ersetzt – im Datensatz und unter „KI-Vorschläge“.',
+      'Dieser Vorschlag zu „{{title}}“ wurde durch einen neueren ersetzt – im Datensatz und unter „Zu entscheiden“.',
   },
   agentWork: {
     names: {
@@ -1187,7 +1187,7 @@ export const crmDeDE: CrmWording = {
     pages: {
       home: 'Übersicht',
       record: 'Datensatzseiten',
-      decisions: 'KI-Vorschläge',
+      decisions: 'Zu entscheiden',
       agents: 'Agents',
       runnerAgents: 'Agents (von Runnern)',
       reports: 'Berichte',
@@ -1195,11 +1195,15 @@ export const crmDeDE: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'KI-Vorschläge',
+    suggestions: 'Zu entscheiden',
   },
   decisions: {
+    waiting: 'Offen',
+    handled: 'Bearbeitet',
+    handledWindow:
+      'Nur die letzten {{days}} Tage; ältere finden Sie im jeweiligen Datensatz.',
     description:
-      'Vorschläge der KI zu Leads, Verkaufschancen, Genehmigungen und Aufgaben, die auf Ihre Entscheidung warten.',
+      'Was die Agents im Hintergrund erarbeitet haben – wartet auf Ihre Entscheidung.',
     empty: 'Nichts wartet auf Sie.',
   },
   settings: 'Allgemein',
@@ -2124,7 +2128,7 @@ export const crmDeDE: CrmWording = {
       },
       pages: {
         'crm-record': 'Datensatzseiten',
-        'crm-decisions': 'KI-Vorschläge',
+        'crm-decisions': 'Zu entscheiden',
         agents: 'Runner-Agents',
         scheduler: {
           schedules: 'Geplante Aufgaben',

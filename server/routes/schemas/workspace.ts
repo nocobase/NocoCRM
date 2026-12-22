@@ -441,8 +441,9 @@ export const Dashboard = z
 // the record's page.
 export const DecisionsQuery = z.object({
   ...PageQuery.shape,
-  state: z.enum(['pending', 'all']).optional().meta({
-    description: '`all` lists the decided ones too, after those waiting.',
+  state: z.enum(['pending', 'all', 'handled']).optional().meta({
+    description:
+      '`all` lists the decided ones too, after those waiting; `handled` the decided ones alone made in the last 90 days, the latest decision first.',
   }),
 });
 // The in-app notifications the CRM sent the reader, by their ids, for the

@@ -312,7 +312,7 @@ export const crmZhTW: CrmWording = {
       '在記錄上點「執行 {{agent}}」隨時可以手動發起，不受這些開關影響。',
     manualNoteTasksAgent:
       '任務負責人和參與人在任務上點「執行 {{agent}}」隨時可以手動發起，不受這些開關影響。',
-    decides: '它只提出建議，由負責人在「AI 建議」裡決定是否採納。',
+    decides: '它只提出建議，由負責人在「待決定」裡決定是否採納。',
     decidesTasks:
       '它不改動任何記錄，任務負責人和參與人在任務上查看，可以寫入任務描述。',
     decidesSignals: '它不改動公司資料，不準確或不相關的信號可以忽略。',
@@ -1051,7 +1051,7 @@ export const crmZhTW: CrmWording = {
       shown: '{{agent}}對「{{title}}」的建議',
     },
     replaced:
-      '「{{title}}」的這則建議已被新的建議取代，可在記錄和「AI 建議」中查看。',
+      '「{{title}}」的這則建議已被新的建議取代，可在記錄和「待決定」中查看。',
   },
   agentWork: {
     names: {
@@ -1122,7 +1122,7 @@ export const crmZhTW: CrmWording = {
     pages: {
       home: '工作台',
       record: '記錄詳情頁',
-      decisions: 'AI 建議',
+      decisions: '待決定',
       agents: 'Agents',
       runnerAgents: 'Agent（來自執行器）',
       reports: '報表',
@@ -1130,10 +1130,13 @@ export const crmZhTW: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'AI 建議',
+    suggestions: '待決定',
   },
   decisions: {
-    description: 'AI 對線索、商機、審批和任務的建議，等你決定。',
+    waiting: '未處理',
+    handled: '已處理',
+    handledWindow: '只顯示最近 {{days}} 天的，更早的請在各筆記錄裡查看。',
+    description: '後台 Agents 的工作成果，等你決定。',
     empty: '沒有等你處理的事。',
   },
   settings: '一般',
@@ -1978,7 +1981,7 @@ export const crmZhTW: CrmWording = {
       },
       pages: {
         'crm-record': '記錄詳情頁',
-        'crm-decisions': 'AI 建議',
+        'crm-decisions': '待決定',
         agents: 'Runner Agent',
         scheduler: {
           schedules: '排程任務',

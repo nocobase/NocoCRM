@@ -326,7 +326,7 @@ export const crmViVN: CrmWording = {
     manualNoteTasksAgent:
       'Người phụ trách hoặc người tham gia công việc luôn có thể chạy {{agent}} trên công việc, dù đã tắt mục nào.',
     decides:
-      'Chỉ đề xuất: người phụ trách quyết định trong “Đề xuất AI” có chấp nhận hay không.',
+      'Chỉ đề xuất: người phụ trách quyết định trong “Chờ quyết định” có chấp nhận hay không.',
     decidesTasks:
       'Không thay đổi gì: người phụ trách và người tham gia công việc đọc kết quả trên công việc và có thể đưa vào phần mô tả.',
     decidesSignals:
@@ -1092,7 +1092,7 @@ export const crmViVN: CrmWording = {
       shown: 'Đề xuất của {{agent}} cho “{{title}}”',
     },
     replaced:
-      'Đề xuất này cho “{{title}}” đã được thay bằng một đề xuất mới hơn, trên bản ghi và trong “Đề xuất AI”.',
+      'Đề xuất này cho “{{title}}” đã được thay bằng một đề xuất mới hơn, trên bản ghi và trong “Chờ quyết định”.',
   },
   agentWork: {
     names: {
@@ -1163,7 +1163,7 @@ export const crmViVN: CrmWording = {
     pages: {
       home: 'Tổng quan',
       record: 'Trang bản ghi',
-      decisions: 'Đề xuất AI',
+      decisions: 'Chờ quyết định',
       agents: 'Agents',
       runnerAgents: 'Agent (từ runner)',
       reports: 'Báo cáo',
@@ -1171,11 +1171,15 @@ export const crmViVN: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'Đề xuất AI',
+    suggestions: 'Chờ quyết định',
   },
   decisions: {
+    waiting: 'Chờ xử lý',
+    handled: 'Đã xử lý',
+    handledWindow:
+      'Chỉ hiển thị {{days}} ngày gần nhất; các mục cũ hơn xem trong từng bản ghi.',
     description:
-      'Các đề xuất của AI về khách hàng tiềm năng, cơ hội, phê duyệt và công việc đang chờ bạn quyết định.',
+      'Kết quả làm việc của các Agents trong nền, đang chờ bạn quyết định.',
     empty: 'Không có việc gì đang chờ bạn.',
   },
   settings: 'Chung',
@@ -2084,7 +2088,7 @@ export const crmViVN: CrmWording = {
       },
       pages: {
         'crm-record': 'Trang bản ghi',
-        'crm-decisions': 'Đề xuất AI',
+        'crm-decisions': 'Chờ quyết định',
         agents: 'Agent của runner',
         scheduler: {
           schedules: 'Tác vụ định kỳ',

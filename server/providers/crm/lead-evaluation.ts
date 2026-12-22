@@ -72,6 +72,7 @@ import {
   type AiLanguage,
 } from '../../locales/crm-ai/languages.js';
 import { aiTexts } from '../../locales/crm-ai/texts/index.js';
+import { HANDLED_DAYS } from './decision-window.js';
 
 // Following a lead up: the AI looks at everything the lead now holds (its
 // fields, tasks, comments, mail and related records) and
@@ -301,13 +302,17 @@ async function editableIds(
   }
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
 export async function pendingDecisions(
   service: CrmService,
   actor: Actor,
   options: {
     page?: number;
     pageSize?: number;
-    // "all" lists the decided ones as well, after those still waiting; the
+    // "all" lists the decided ones as well, after those still waiting;
+    // "handled" the decided ones alone made in the last HANDLED_DAYS, the
+    // latest decision first. The
     // count ("pending") is only of those still waiting.
     state?: string;
   } = {},
@@ -320,26 +325,34 @@ export async function pendingDecisions(
 }> {
   const page = Math.max(1, options.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, options.pageSize ?? 20));
-  const entries = (
-    await service.database
-      .query()
-      .selectFrom('crmHistory')
-      .selectAll()
-      .where('entity', 'in', ['leads', 'opportunities', 'approvals', 'tasks'])
-      .where('action', '=', 'ai')
-      .where(
-        'aiStatus',
-        'in',
-        // Running too: a card being redone stays in its place meanwhile.
-        // A review voided by its approval leaving the queue (withdrawn, or
-        // decided on the approval itself) counts among the handled.
-        options.state === 'all'
-          ? ['running', 'pending', 'accepted', 'dismissed', 'superseded']
+  let query = service.database
+    .query()
+    .selectFrom('crmHistory')
+    .selectAll()
+    .where('entity', 'in', ['leads', 'opportunities', 'approvals', 'tasks'])
+    .where('action', '=', 'ai')
+    .where(
+      'aiStatus',
+      'in',
+      // Running too: a card being redone stays in its place meanwhile.
+      // A review voided by its approval leaving the queue (withdrawn, or
+      // decided on the approval itself) counts among the handled.
+      options.state === 'all'
+        ? ['running', 'pending', 'accepted', 'dismissed', 'superseded']
+        : options.state === 'handled'
+          ? ['accepted', 'dismissed', 'superseded']
           : ['running', 'pending'],
-      )
-      .orderBy('createdAt', 'desc')
-      .orderBy('id', 'asc')
-      .execute()
+    );
+  // The handled ones alone reach back HANDLED_DAYS: the page lists them,
+  // and older ones stay on their records.
+  if (options.state === 'handled')
+    query = query.where(
+      'createdAt',
+      '>=',
+      new Date(Date.now() - HANDLED_DAYS * DAY).toISOString(),
+    );
+  const entries = (
+    await query.orderBy('createdAt', 'desc').orderBy('id', 'asc').execute()
   )
     .map((row) => ({ ...readEntry(row), entity: toText(row.entity) }))
     // Superseded is listed only for that: a card replaced by a newer one

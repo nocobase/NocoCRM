@@ -329,7 +329,7 @@ export const crmEsES: CrmWording = {
     manualNoteTasksAgent:
       'El responsable o un participante de una tarea siempre puede ejecutar {{agent}} en ella, independientemente de lo que esté desactivado.',
     decides:
-      'Solo sugiere: el responsable decide en «Sugerencias de IA» si lo acepta.',
+      'Solo sugiere: el responsable decide en «Por decidir» si lo acepta.',
     decidesTasks:
       'No cambia nada: el responsable y los participantes de la tarea lo leen en la tarea y pueden incorporarlo a la descripción.',
     decidesSignals:
@@ -1111,7 +1111,7 @@ export const crmEsES: CrmWording = {
       shown: 'Sugerencia de {{agent}} sobre “{{title}}”',
     },
     replaced:
-      'Esta sugerencia sobre “{{title}}” se ha sustituido por otra más reciente, en el registro y en «Sugerencias de IA».',
+      'Esta sugerencia sobre “{{title}}” se ha sustituido por otra más reciente, en el registro y en «Por decidir».',
   },
   agentWork: {
     names: {
@@ -1182,7 +1182,7 @@ export const crmEsES: CrmWording = {
     pages: {
       home: 'Inicio',
       record: 'Páginas de registro',
-      decisions: 'Sugerencias de IA',
+      decisions: 'Por decidir',
       agents: 'Agents',
       runnerAgents: 'Agentes (de ejecutores)',
       reports: 'Informes',
@@ -1190,11 +1190,15 @@ export const crmEsES: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'Sugerencias de IA',
+    suggestions: 'Por decidir',
   },
   decisions: {
+    waiting: 'Pendientes',
+    handled: 'Gestionadas',
+    handledWindow:
+      'Solo los últimos {{days}} días; las anteriores están en cada registro.',
     description:
-      'Sugerencias de la IA sobre leads, oportunidades, aprobaciones y tareas que esperan tu decisión.',
+      'Lo que los Agents han preparado en segundo plano, a la espera de tu decisión.',
     empty: 'No tienes nada pendiente.',
   },
   settings: 'General',
@@ -2117,7 +2121,7 @@ export const crmEsES: CrmWording = {
       },
       pages: {
         'crm-record': 'Páginas de registros',
-        'crm-decisions': 'Sugerencias de IA',
+        'crm-decisions': 'Por decidir',
         agents: 'Agentes de runners',
         scheduler: {
           schedules: 'Tareas programadas',

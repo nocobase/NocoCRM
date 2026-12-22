@@ -1,6 +1,6 @@
 import notificationInApp from '@nocobase/app-plugin-notification-in-app/client';
 import type { ApiCall } from '@nocobase/app-testing/client';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
@@ -72,10 +72,32 @@ const api = vi.fn((call: ApiCall): unknown => {
   if (path === 'notificationInApp/unreadCount') return { data: { count: 0 } };
   if (path === 'notificationInApp/messages') return { data: [], meta: {} };
   if (path === 'notices') return { data: [] };
-  if (path === 'decisions') return decisions;
+  if (path === 'decisions') return answerDecisions(call);
   if (path === 'plans') return { data: plans, meta: { total: plans.length } };
   return undefined;
 });
+// The read the page makes: those waiting whole, or the handled ones
+// (`state=handled`) a page at a time.
+function answerDecisions(call: ApiCall): unknown {
+  const { data, meta } = decisions as {
+    data: { status: string }[];
+    meta: Record<string, unknown>;
+  };
+  if (call.query?.state !== 'handled')
+    return {
+      data: data.filter((item) => ['pending', 'running'].includes(item.status)),
+      meta,
+    };
+  const handled = data.filter(
+    (item) => !['pending', 'running'].includes(item.status),
+  );
+  const page = Number(call.query.page ?? 1);
+  const size = Number(call.query.pageSize ?? 20);
+  return {
+    data: handled.slice((page - 1) * size, page * size),
+    meta: { ...meta, total: handled.length },
+  };
+}
 const asked = (path: string) =>
   api.mock.calls.filter(([call]) => call.path === path);
 
@@ -167,13 +189,24 @@ describe("The AI suggestions' page", () => {
     };
     await renderAt('/decisions');
     expect(
-      await screen.findByRole('heading', { name: 'AI 建议' }),
+      await screen.findByRole('heading', { name: '待决定' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('panel e1')).toBeInTheDocument();
-    // The handled one is not listed.
-    expect(screen.queryByText('林悦')).toBeNull();
-    // Each says its kind by its menu icon, named to screen readers.
-    expect(screen.getAllByTitle('线索')).toHaveLength(2);
+    // Those waiting under their heading, the handled one after them under
+    // its own.
+    expect(
+      within(screen.getByRole('region', { name: /^未处理\s*\d+$/ })).getByText(
+        '周晓',
+      ),
+    ).toBeInTheDocument();
+    const handled = screen.getByRole('region', { name: /^已处理/ });
+    expect(within(handled).getByText('林悦')).toBeInTheDocument();
+    // Each says its kind beside its time.
+    expect(
+      [...document.querySelectorAll('[data-decision-item]')].map(
+        (card) => card.textContent?.includes('线索 ·') ?? false,
+      ),
+    ).toEqual([true, true, true]);
     await userEvent.click(screen.getByText('陈立'));
     expect(await screen.findByText('panel e3')).toBeInTheDocument();
     expect(screen.getByTestId('where').textContent).toBe('/decisions?entry=e3');
@@ -186,7 +219,40 @@ describe("The AI suggestions' page", () => {
     };
     await renderAt('/decisions');
     expect(await screen.findByText('没有等你处理的事。')).toBeInTheDocument();
+    // The handled one is still listed, but opens only when chosen.
+    expect(screen.getByRole('region', { name: /^已处理/ })).toBeInTheDocument();
     expect(screen.queryByText('panel e2')).toBeNull();
+  });
+
+  it('lists the handled ones a batch at a time, the next on asking', async () => {
+    decisions = {
+      data: [
+        entry('e1', '周晓'),
+        ...Array.from({ length: 25 }, (_, i) =>
+          entry(`h${i}`, `已办${i}`, 'accepted'),
+        ),
+      ],
+      meta: { page: 1, pageSize: 100, total: 26, pending: 1 },
+    };
+    await renderAt('/decisions');
+    const handled = await screen.findByRole('region', { name: /^已处理/ });
+    expect(await within(handled).findByText('已办19')).toBeInTheDocument();
+    expect(within(handled).queryByText('已办20')).toBeNull();
+    await userEvent.click(
+      within(handled).getByRole('button', { name: '加载更多' }),
+    );
+    expect(await within(handled).findByText('已办24')).toBeInTheDocument();
+    // All read, nothing more to ask for: how far back they go instead.
+    await waitFor(() =>
+      expect(
+        within(handled).queryByRole('button', { name: '加载更多' }),
+      ).toBeNull(),
+    );
+    expect(
+      within(handled).getByText(
+        '只显示最近 90 天的，更早的请在各条记录里查看。',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows what the AI suggested without a model to ask, as an external demo does', async () => {

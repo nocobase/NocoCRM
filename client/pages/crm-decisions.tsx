@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '#components/page-header';
 import { useCrmText } from '../components/crm/api.js';
@@ -7,6 +7,7 @@ import {
   DECISION_PARAM,
   isDecided,
   useDecisions,
+  useHandledDecisions,
 } from '../components/crm/inbox-decisions-data.js';
 import {
   DecisionDetail,
@@ -14,14 +15,18 @@ import {
 } from '../components/crm/inbox-decisions-view.js';
 import { RecordDrawerHost } from '../components/crm/record-drawer-host.js';
 
-// The AI's suggestions waiting on the reader: listed on the left, the chosen
-// one's record on the right, where it is decided. Notifications are the
+// The AI's suggestions for the reader: those waiting listed on the left,
+// then those handled under their heading, the chosen one's record on the
+// right, where it is decided. Notifications are the
 // header's inbox (pages/inbox.tsx); the two share nothing.
 export default function DecisionsPage(): ReactElement {
   const { text } = useCrmText();
   const [params, setParams] = useSearchParams();
   const query = useDecisions();
+  const handledQuery = useHandledDecisions();
   const waiting = (query.data?.data ?? []).filter((item) => !isDecided(item));
+  const handled = handledQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const scroller = useRef<HTMLDivElement>(null);
   const chosen = params.get(DECISION_PARAM);
   // Beside the list, the first is open until one is chosen. It is kept once
   // open, so deciding it does not take it from under the reader.
@@ -48,7 +53,7 @@ export default function DecisionsPage(): ReactElement {
           <Loading />
         ) : query.error && !query.data ? (
           <ErrorNotice error={query.error} />
-        ) : !waiting.length && !shown ? (
+        ) : !waiting.length && !handled.length && !shown ? (
           <p className='p-8 text-center text-sm text-muted-foreground'>
             {text('decisions.empty')}
           </p>
@@ -56,19 +61,22 @@ export default function DecisionsPage(): ReactElement {
           <div className='flex min-h-0 flex-1'>
             {/* Narrow, the list or the chosen one at a time. */}
             <div
-              className={`min-h-0 w-full overflow-y-auto border-r bg-sidebar/60 px-2 py-3 lg:w-[26rem] lg:shrink-0 ${chosen ? 'max-lg:hidden' : ''}`}
+              ref={scroller}
+              className={`scrollbar-none min-h-0 w-full overflow-y-auto border-r bg-sidebar/60 px-2 pb-3 lg:w-[26rem] lg:shrink-0 ${chosen ? 'max-lg:hidden' : ''}`}
             >
-              {waiting.length ? (
-                <DecisionList
-                  items={waiting}
-                  selectedId={shown}
-                  onSelect={choose}
-                />
-              ) : (
-                <p className='p-6 text-center text-sm text-muted-foreground'>
-                  {text('decisions.empty')}
-                </p>
-              )}
+              <DecisionList
+                waiting={waiting}
+                handled={handled}
+                selectedId={shown}
+                onSelect={choose}
+                more={{
+                  hasMore: Boolean(handledQuery.hasNextPage),
+                  loading: handledQuery.isFetchingNextPage,
+                  failed: handledQuery.isFetchNextPageError,
+                  load: () => void handledQuery.fetchNextPage(),
+                  scrollRoot: scroller,
+                }}
+              />
             </div>
             <div
               className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-card ${chosen ? '' : 'max-lg:hidden'}`}

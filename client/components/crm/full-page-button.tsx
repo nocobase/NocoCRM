@@ -12,7 +12,7 @@ import { toText, useCrmText } from './api.js';
 // The way from a drawer or a detail pane to the same thing's own page: an
 // icon alone, named in its tooltip and to a screen reader, in every drawer's
 // header (a record's, a WhatsApp conversation's, a skill's) and over the
-// Agent suggestions' detail pane.
+// AI suggestions' detail pane.
 export function FullPageButton({
   to,
   className,

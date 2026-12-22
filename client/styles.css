@@ -241,6 +241,18 @@
   }
 }
 
+/* A scroller without a bar, which takes no room: the AI suggestions list,
+   whose group headings and rules run across the whole column to the
+   detail pane's edge, level with its toolbar's rule, where even an unseen
+   bar's 6px gutter would cut them short. It still scrolls by wheel, touch
+   and keys. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* A scroller whose bar always shows, thicker, to be dragged: the boards',
    wider than the page, which a mouse without a sideways wheel moves only by
    their bar. Plain rules beside the ones above rather than a utility, which

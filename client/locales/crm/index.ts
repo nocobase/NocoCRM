@@ -493,8 +493,8 @@ const wording = {
     ],
     // Who decides on what it finds, on every agent's page.
     decides: [
-      'It only suggests: the owner decides in AI suggestions whether to accept.',
-      '它只提出建议，由负责人在「AI 建议」里决定是否采纳。',
+      'It only suggests: the owner decides in To decide whether to accept.',
+      '它只提出建议，由负责人在「待决定」里决定是否采纳。',
     ],
     // The task agent's: it decides nothing, its card waits on the task.
     decidesTasks: [
@@ -1695,8 +1695,8 @@ const wording = {
     // A suggestion shown in the conversation that was redone or followed
     // up again elsewhere since.
     replaced: [
-      'This suggestion on “{{title}}” has been replaced by a newer one, on the record and in AI suggestions.',
-      '「{{title}}」的这条建议已被新的建议替换，可在记录和「AI 建议」中查看。',
+      'This suggestion on “{{title}}” has been replaced by a newer one, on the record and in To decide.',
+      '「{{title}}」的这条建议已被新的建议替换，可在记录和「待决定」中查看。',
     ],
   },
   agentWork: {
@@ -1808,21 +1808,29 @@ const wording = {
     pages: {
       home: ['Overview', '工作台'],
       record: ['Record pages', '记录详情页'],
-      decisions: ['AI suggestions', 'AI 建议'],
+      decisions: ['To decide', '待决定'],
       agents: ['Agents', 'Agents'],
       runnerAgents: ['Agents (from runners)', 'Agent（来自运行器）'],
       reports: ['Reports', '报表'],
       whatsapp: ['WhatsApp', 'WhatsApp'],
     },
   },
-  // The AI's suggestions' page and menu entry.
+  // The page of the agents' suggestions and its menu entry (To decide).
   inbox: {
-    suggestions: ['AI suggestions', 'AI 建议'],
+    suggestions: ['To decide', '待决定'],
   },
   decisions: {
+    // The To decide page's headings over those waiting and those handled.
+    waiting: ['Not handled', '未处理'],
+    handled: ['Handled', '已处理'],
+    // Under the handled ones, once all are read: how far back they go.
+    handledWindow: [
+      'Showing the last {{days}} days; older ones are on their records.',
+      '只显示最近 {{days}} 天的，更早的请在各条记录里查看。',
+    ],
     description: [
-      'What the AI suggests on your leads, deals, approvals and tasks, waiting for you to decide.',
-      'AI 对线索、商机、审批和任务的建议，等你决定。',
+      'What the agents found in the background, waiting for you to decide.',
+      '后台 Agents 的工作成果，等你决定。',
     ],
     empty: ['Nothing is waiting on you.', '没有等你处理的事。'],
   },

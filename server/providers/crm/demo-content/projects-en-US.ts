@@ -199,7 +199,7 @@ export const enProjects: DemoProjects = {
         },
         {
           role: 'assistant',
-          text: "Yes, and quickly. The AI follow-up graded it **A, follow up**:\n\n- Kevin Liang runs operations digitalisation for 300+ outlets in South China and presents a plan to the regional head next month;\n- he asks for private deployment and single sign-on, both Enterprise strengths;\n- a successful pilot in South China could spread to other regions.\n\nThe AI has drafted a reply proposing a call on Wednesday or Thursday afternoon. Check it in your inbox's AI suggestions and send it from there.",
+          text: 'Yes, and quickly. The AI follow-up graded it **A, follow up**:\n\n- Kevin Liang runs operations digitalisation for 300+ outlets in South China and presents a plan to the regional head next month;\n- he asks for private deployment and single sign-on, both Enterprise strengths;\n- a successful pilot in South China could spread to other regions.\n\nThe AI has drafted a reply proposing a call on Wednesday or Thursday afternoon. Check it in To decide and send it from there.',
         },
       ],
     },

@@ -321,7 +321,8 @@ export const crmKoKR: CrmWording = {
       '무엇이 꺼져 있든 사람은 언제든지 레코드에서 {{agent}}을(를) 실행할 수 있습니다.',
     manualNoteTasksAgent:
       '무엇이 꺼져 있든 작업의 담당자나 참여자는 언제든지 작업에서 {{agent}}을(를) 실행할 수 있습니다.',
-    decides: '제안만 할 뿐이며, 수락 여부는 담당자가 ‘AI 제안’에서 결정합니다.',
+    decides:
+      '제안만 할 뿐이며, 수락 여부는 담당자가 ‘결정 대기’에서 결정합니다.',
     decidesTasks:
       '아무것도 변경하지 않으며, 작업의 담당자와 참여자가 작업에서 읽고 설명에 반영할 수 있습니다.',
     decidesSignals:
@@ -1081,7 +1082,7 @@ export const crmKoKR: CrmWording = {
       shown: '“{{title}}”에 대한 {{agent}}의 제안',
     },
     replaced:
-      '“{{title}}”에 대한 이 제안은 레코드와 ‘AI 제안’에서 더 새로운 제안으로 대체되었습니다.',
+      '“{{title}}”에 대한 이 제안은 레코드와 ‘결정 대기’에서 더 새로운 제안으로 대체되었습니다.',
   },
   agentWork: {
     names: {
@@ -1152,7 +1153,7 @@ export const crmKoKR: CrmWording = {
     pages: {
       home: '개요',
       record: '레코드 페이지',
-      decisions: 'AI 제안',
+      decisions: '결정 대기',
       agents: 'Agents',
       runnerAgents: 'Agent (러너 제공)',
       reports: '보고서',
@@ -1160,11 +1161,15 @@ export const crmKoKR: CrmWording = {
     },
   },
   inbox: {
-    suggestions: 'AI 제안',
+    suggestions: '결정 대기',
   },
   decisions: {
+    waiting: '대기 중',
+    handled: '처리됨',
+    handledWindow:
+      '최근 {{days}}일만 표시합니다. 이전 항목은 각 레코드에서 확인하세요.',
     description:
-      '리드, 영업 기회, 승인, 작업에 대한 AI의 제안으로, 내 결정을 기다리고 있습니다.',
+      '백그라운드에서 Agents가 작업한 결과로, 내 결정을 기다리고 있습니다.',
     empty: '기다리고 있는 항목이 없습니다.',
   },
   settings: '일반',
@@ -2056,7 +2061,7 @@ export const crmKoKR: CrmWording = {
       },
       pages: {
         'crm-record': '레코드 페이지',
-        'crm-decisions': 'AI 제안',
+        'crm-decisions': '결정 대기',
         agents: '러너 Agent',
         scheduler: {
           schedules: '예약 작업',

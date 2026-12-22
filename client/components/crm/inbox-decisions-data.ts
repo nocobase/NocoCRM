@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { EvaluationEntry } from './lead-evaluation.js';
 import { recordTitle } from './lookups.js';
 import {
@@ -87,10 +87,9 @@ interface DecisionsAnswer {
   meta: { total: number; pending: number };
 }
 
-// Those waiting and, after them, those already decided, so an address may
-// still open one of these. The reader's own: a colleague's is handled from
+// Those waiting, read whole. The reader's own: a colleague's is handled from
 // the record's page. The list and the detail share this read.
-const DECISIONS_PATH = 'decisions?state=all&pageSize=100';
+const DECISIONS_PATH = 'decisions?pageSize=100';
 export const decisionsQuery = (
   api: ReturnType<typeof useCrmApi>,
   scopeKey: readonly string[],
@@ -111,6 +110,31 @@ export function useDecisions(enabled = true) {
       query.state.data?.data.some((entry) => entry.status === 'running')
         ? 4000
         : 30000,
+  });
+}
+
+// Those already decided, the latest decision first, a batch at a time
+// (the page loads the next as the list nears its end). The list and the
+// detail share this read, so an address may still open one of these.
+const HANDLED_PAGE = 20;
+export function useHandledDecisions(enabled = true) {
+  const api = useCrmApi();
+  const scopeKey = useCrmScopeKey();
+  return useInfiniteQuery({
+    enabled: enabled && scopeKey[1] !== 'anonymous',
+    queryKey: [...scopeKey, 'decisions?state=handled'],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      api<DecisionsAnswer>(
+        `decisions?state=handled&pageSize=${HANDLED_PAGE}&page=${pageParam}`,
+      ),
+    getNextPageParam: (last, pages) =>
+      pages.reduce((count, page) => count + page.data.length, 0) <
+        last.meta.total && last.data.length
+        ? pages.length + 1
+        : undefined,
+    // A suggestion decided meanwhile joins them.
+    refetchInterval: 30000,
   });
 }
 
