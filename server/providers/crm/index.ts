@@ -26,7 +26,7 @@ import { sweepSearchAnswers } from '../crm-agents/search-answers.js';
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { isEndOfDay, DEFAULT_TIME_ZONE } from './zone-time.js';
 import { scanDealSignals } from './deal-signals.js';
-import { scheduleTexts } from './schedule-texts.js';
+import { scheduleLabels, scheduleTexts } from './schedule-texts.js';
 import { jobExecutorServiceToken } from '@nocobase/app-server/jobs';
 import type { JobExecutor } from '@nocobase/jobs';
 import {
@@ -306,8 +306,6 @@ export default class CrmProvider extends ServiceProvider<Application> {
       const scheduler = this.app.container.resolve(schedulerServiceToken);
       const service = this.app.container.resolve(crmToken);
       const settings = await service.settings();
-      // The scheduled tasks page shows these as stored, untranslated, so
-      // they are in English (schedule-texts.ts).
       const words = scheduleTexts;
       const timezone = settings.timeZone || DEFAULT_TIME_ZONE;
       const isObject = (config: unknown) =>
@@ -342,8 +340,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.lead-signals',
-        title: words.leadTitle,
-        description: words.leadDescription,
+        ...scheduleLabels('lead'),
         schedule: { cron: '0 9 * * *', timezone },
         target: { type: 'app.crm-lead-signals', config: {} },
       });
@@ -380,8 +377,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.lead-pool-recall',
-        title: words.poolTitle,
-        description: words.poolDescription,
+        ...scheduleLabels('pool'),
         schedule: { cron: '30 8 * * *', timezone },
         target: { type: 'app.crm-lead-pool-recall', config: {} },
       });
@@ -414,8 +410,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.deal-signals',
-        title: words.dealTitle,
-        description: words.dealDescription,
+        ...scheduleLabels('deal'),
         schedule: { cron: '0 9 * * *', timezone },
         target: { type: 'app.crm-deal-signals', config: {} },
       });
@@ -450,8 +445,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.file-sweep',
-        title: words.fileTitle,
-        description: words.fileDescription,
+        ...scheduleLabels('file'),
         schedule: { cron: '0 3 * * *', timezone },
         target: { type: 'app.crm-file-sweep', config: {} },
       });
@@ -491,8 +485,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.search-answer-sweep',
-        title: words.searchTitle,
-        description: words.searchDescription,
+        ...scheduleLabels('search'),
         schedule: { cron: '0 3 * * *', timezone },
         target: { type: 'app.crm-search-answer-sweep', config: {} },
       });
@@ -525,8 +518,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.task-preparation',
-        title: words.taskTitle,
-        description: words.taskDescription,
+        ...scheduleLabels('task'),
         schedule: { cron: '0 9 * * *', timezone },
         target: { type: 'app.crm-task-preparation', config: {} },
       });
@@ -565,8 +557,7 @@ export default class CrmProvider extends ServiceProvider<Application> {
       });
       scheduler.defineSchedule({
         key: 'crm.company-signals',
-        title: words.signalTitle,
-        description: words.signalDescription,
+        ...scheduleLabels('signal'),
         schedule: { cron: '0 8 * * *', timezone },
         target: { type: 'app.crm-company-signals', config: {} },
       });
