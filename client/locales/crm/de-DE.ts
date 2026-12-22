@@ -2368,7 +2368,7 @@ export const crmDeDE: CrmWording = {
       },
       categories: {
         accounts: 'Konten',
-        records: 'Datensätze',
+        records: 'Zuweisungen',
         tasks: 'Aufgaben',
         comments: 'Kommentare',
         signals: 'Unternehmenssignale',

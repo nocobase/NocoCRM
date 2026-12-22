@@ -2296,7 +2296,7 @@ export const crmKoKR: CrmWording = {
       },
       categories: {
         accounts: '계정',
-        records: '레코드',
+        records: '배정',
         tasks: '작업',
         comments: '댓글',
         signals: '회사 시그널',

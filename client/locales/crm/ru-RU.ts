@@ -2325,7 +2325,7 @@ export const crmRuRU: CrmWording = {
       },
       categories: {
         accounts: 'Учётные записи',
-        records: 'Записи',
+        records: 'Назначения',
         tasks: 'Задачи',
         comments: 'Комментарии',
         signals: 'Сигналы компаний',

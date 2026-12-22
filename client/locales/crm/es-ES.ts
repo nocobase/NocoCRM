@@ -2360,7 +2360,7 @@ export const crmEsES: CrmWording = {
       },
       categories: {
         accounts: 'Cuentas',
-        records: 'Registros',
+        records: 'Asignaciones',
         tasks: 'Tareas',
         comments: 'Comentarios',
         signals: 'Señales de empresas',

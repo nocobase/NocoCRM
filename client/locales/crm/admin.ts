@@ -633,7 +633,7 @@ export const adminWording = {
     },
     categories: {
       accounts: ['Accounts', '账号'],
-      records: ['Records', '记录'],
+      records: ['Assignments', '分配'],
       tasks: ['Tasks', '任务'],
       comments: ['Comments', '评论'],
       signals: ['Company signals', '公司信号'],

@@ -97,7 +97,13 @@ describe('the CRM notification templates', () => {
     // The inbox filters by these.
     expect(
       [...new Set(registry.list().map((item) => item.categoryKey))].sort(),
-    ).toEqual(['approvals', 'comments', 'company-signals', 'records', 'tasks']);
+    ).toEqual([
+      'approvalFlows',
+      'comments',
+      'company-signals',
+      'records',
+      'tasks',
+    ]);
     release();
     expect(registry.list()).toEqual([]);
   });

@@ -2204,7 +2204,7 @@ export const crmZhTW: CrmWording = {
       },
       categories: {
         accounts: '帳號',
-        records: '記錄',
+        records: '分配',
         tasks: '任務',
         comments: '評論',
         signals: '公司訊號',

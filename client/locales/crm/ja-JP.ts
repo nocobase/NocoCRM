@@ -2321,7 +2321,7 @@ export const crmJaJP: CrmWording = {
       },
       categories: {
         accounts: 'アカウント',
-        records: 'レコード',
+        records: '担当割り当て',
         tasks: 'タスク',
         comments: 'コメント',
         signals: '会社のシグナル',

@@ -153,6 +153,24 @@
   }
 }
 
+/* A count at the right of a select's option, such as the unread count beside
+   each notification category in the inbox's type filter (the in-app
+   notification plugin's, whose list is outside the page and so out of reach
+   of the page's own classes): it stands at the option's right edge, where
+   the chosen option's check mark would be, rather than a check mark's width
+   short of it, and in proportional figures, so a 1 ends where a 3 does. The
+   chosen option keeps the room for its check mark. To be proposed to the
+   plugin with client/components/crm/inbox-header-button.tsx's changes. */
+[data-slot='select-item']:not([data-selected]):has(
+    > div > span > span.tabular-nums[aria-label]
+  )
+  > div {
+  margin-right: calc(var(--spacing) * -6);
+}
+[data-slot='select-item'] > div > span > span.tabular-nums[aria-label] {
+  font-variant-numeric: proportional-nums;
+}
+
 /* What a jump lands on (flash in client/components/crm/flash.ts): a
    timeline entry a link or a notification names, the message a reply
    answers, a mail conversation. Its background alone takes a faint tint of

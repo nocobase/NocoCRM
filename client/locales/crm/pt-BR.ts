@@ -2340,7 +2340,7 @@ export const crmPtBR: CrmWording = {
       },
       categories: {
         accounts: 'Contas',
-        records: 'Registros',
+        records: 'Atribuições',
         tasks: 'Tarefas',
         comments: 'Comentários',
         signals: 'Sinais de empresas',

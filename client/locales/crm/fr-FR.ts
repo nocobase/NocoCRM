@@ -2367,7 +2367,7 @@ export const crmFrFR: CrmWording = {
       },
       categories: {
         accounts: 'Comptes',
-        records: 'Fiches',
+        records: 'Attributions',
         tasks: 'Tâches',
         comments: 'Commentaires',
         signals: "Signaux d'entreprise",

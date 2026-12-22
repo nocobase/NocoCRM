@@ -2339,7 +2339,7 @@ export const crmIdID: CrmWording = {
       },
       categories: {
         accounts: 'Akun',
-        records: 'Data',
+        records: 'Penugasan',
         tasks: 'Tugas',
         comments: 'Komentar',
         signals: 'Sinyal perusahaan',

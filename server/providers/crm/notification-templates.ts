@@ -44,12 +44,15 @@ const CONTRIBUTOR = 'crm';
 // Notification plugin's settings pages show them: by key, in the reader's
 // language, from the CRM's client copy (`admin.notificationTemplates` in
 // client/locales/crm, in every language), the English here the fallback.
+// The approvals' notices share the Approvals plugin's category (`approvalFlows`),
+// so the inbox's type filter lists one Approvals: the plugin sends most of them,
+// the CRM a withdrawal, which the plugin does not tell of.
 const CATEGORY_KEYS: Readonly<Record<string, string>> = {
   records: 'records',
   tasks: 'tasks',
   comments: 'comments',
   'company-signals': 'signals',
-  approvals: 'approvals',
+  approvalFlows: 'approvals',
 };
 const worded = (path: string, defaultValue: string): NotificationI18nText => ({
   ns: 'crm',
@@ -264,7 +267,7 @@ const scenarios: readonly Scenario[] = [
     event: 'pending',
     id: 'crm.approval-pending',
     category: 'Approvals',
-    categoryKey: 'approvals',
+    categoryKey: 'approvalFlows',
     name: 'Approval requested',
     trigger: 'An approval request is submitted.',
     recipients: 'The approver.',
@@ -275,7 +278,7 @@ const scenarios: readonly Scenario[] = [
     event: 'withdrawn',
     id: 'crm.approval-withdrawn',
     category: 'Approvals',
-    categoryKey: 'approvals',
+    categoryKey: 'approvalFlows',
     name: 'Approval request withdrawn',
     trigger: 'The applicant withdraws a submitted approval request.',
     recipients: 'The approver.',
@@ -286,7 +289,7 @@ const scenarios: readonly Scenario[] = [
     event: 'approved',
     id: 'crm.approval-approved',
     category: 'Approvals',
-    categoryKey: 'approvals',
+    categoryKey: 'approvalFlows',
     name: 'Approval request approved',
     trigger: 'The approver approves a request.',
     recipients: 'The applicant (the request owner).',
@@ -297,7 +300,7 @@ const scenarios: readonly Scenario[] = [
     event: 'rejected',
     id: 'crm.approval-rejected',
     category: 'Approvals',
-    categoryKey: 'approvals',
+    categoryKey: 'approvalFlows',
     name: 'Approval request rejected',
     trigger: 'The approver rejects a request.',
     recipients: 'The applicant (the request owner).',

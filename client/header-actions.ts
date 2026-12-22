@@ -7,6 +7,7 @@ import {
 import { DemoModeMenu } from '@nocobase/app-plugin-demo-mode/client/menu';
 
 import { AssistantHeaderButton } from './components/crm/assistant-header-button.js';
+import { InboxHeaderButton } from './components/crm/inbox-header-button.js';
 import { useInboxHeaderBadge } from './components/crm/menu-badges.js';
 
 /**
@@ -37,5 +38,6 @@ export const headerActions: readonly AppClientHeaderActionDefinition[] =
 export const headerActionOverrides: readonly AppClientHeaderActionOverride[] =
   defineHeaderActionOverrides([
     { name: 'agent', component: AssistantHeaderButton },
-    { name: 'inbox', badge: useInboxHeaderBadge },
+    // The in-app notification plugin's button with the changes inbox-header-button.tsx lists, and the CRM's count.
+    { name: 'inbox', component: InboxHeaderButton, badge: useInboxHeaderBadge },
   ]);

@@ -2324,7 +2324,7 @@ export const crmViVN: CrmWording = {
       },
       categories: {
         accounts: 'Tài khoản',
-        records: 'Bản ghi',
+        records: 'Phân công',
         tasks: 'Công việc',
         comments: 'Bình luận',
         signals: 'Tín hiệu công ty',
