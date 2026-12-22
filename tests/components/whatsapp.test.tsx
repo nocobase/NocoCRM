@@ -696,9 +696,9 @@ describe("a record's WhatsApp tab", () => {
     // The latest to write first, the other a tab away.
     expect(await screen.findByText('Message m1')).toBeTruthy();
     expect(screen.queryByText('Message m2')).toBe(null);
-    // Laid out by its own head, out of the line tabs' shared rule.
-    expect(screen.getByRole('tablist').getAttribute('data-tabs-layout')).toBe(
-      'own',
+    // A segmented switch, unlike the record's own line tabs above it.
+    expect(screen.getByRole('tablist').getAttribute('data-variant')).toBe(
+      'default',
     );
     await user.click(screen.getByRole('tab', { name: /Bruno Lima/ }));
     expect(await screen.findByText('Message m2')).toBeTruthy();

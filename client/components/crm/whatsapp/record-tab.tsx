@@ -121,9 +121,9 @@ export function RecordWhatsAppPanel({
     // body each drawing their part of the card's border, so the head keeps
     // its top edge and corners while it stays at the top of the column.
     <div data-slot='record-whatsapp' className='flex flex-col'>
-      {/* Whose conversation: line tabs over a rule, as the record's own
-          tabs are, each person with their count; one person, their name.
-          It stays at the top of the column while the body scrolls under
+      {/* Whose conversation: a segmented switch, not line tabs, which
+          would repeat the record's own just above; each person with their
+          count; one person, their name. It stays at the top of the column while the body scrolls under
           it. */}
       <div className='sticky top-0 z-10 flex min-h-14 items-center justify-between gap-3 rounded-t-xl border border-border bg-card px-4'>
         {talking.length > 1 ? (
@@ -131,21 +131,9 @@ export function RecordWhatsAppPanel({
             value={person ?? ''}
             onValueChange={(next) => setPicked(String(next))}
           >
-            <TabsList
-              variant='line'
-              // Laid out by this head, not by the line tabs' shared rule
-              // (client/styles.css).
-              data-tabs-layout='own'
-              className='h-14 gap-4 p-0'
-              aria-label={toText(text('whatsapp.tabPeopleLabel'))}
-            >
+            <TabsList aria-label={toText(text('whatsapp.tabPeopleLabel'))}>
               {talking.map((one) => (
-                <TabsTrigger
-                  key={one.id}
-                  value={one.id}
-                  // The active line on the head's rule, not under it.
-                  className='px-0 group-data-horizontal/tabs:after:bottom-[-2px]'
-                >
+                <TabsTrigger key={one.id} value={one.id} className='px-3'>
                   {one.name}
                   <span className='font-normal text-muted-foreground'>
                     {one.messageCount.toLocaleString(language)}

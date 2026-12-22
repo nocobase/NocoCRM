@@ -534,13 +534,8 @@ label:has(> .sr-only:focus-visible),
    wins over the primitive's utilities. A row whose tabs keep off its edges
    sets --tabs-inset; its rule still runs edge to edge. Every line tab takes
    it: a settings module's views, the permission editor's categories and the
-   Agents plugin's pages (an agent's General, Capabilities, History).
-   Application change: a row laid out by its own head opts out with
-   `data-tabs-layout='own'` (a WhatsApp conversation's people,
-   whatsapp/record-tab.tsx). */
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']:not(
-    [data-tabs-layout='own']
-  ) {
+   Agents plugin's pages (an agent's General, Capabilities, History). */
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal'] {
   width: 100%;
   height: auto;
   justify-content: flex-start;
@@ -548,9 +543,7 @@ label:has(> .sr-only:focus-visible),
   padding: 0 var(--tabs-inset, 0px);
   border-bottom: 1px solid var(--border);
 }
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']:not(
-    [data-tabs-layout='own']
-  )
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
   > [data-slot='tabs-trigger'] {
   flex: none;
   height: calc(var(--spacing) * 10);
@@ -558,15 +551,11 @@ label:has(> .sr-only:focus-visible),
   border-inline-width: 0;
   color: var(--muted-foreground);
 }
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']:not(
-    [data-tabs-layout='own']
-  )
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
   > [data-slot='tabs-trigger']:is(:hover, [data-active]) {
   color: var(--foreground);
 }
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']:not(
-    [data-tabs-layout='own']
-  )
+[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
   > [data-slot='tabs-trigger']::after {
   bottom: -1px;
   height: 2px;
@@ -913,37 +902,6 @@ label:has(> .sr-only:focus-visible),
    keeps it; unlayered, so it wins over the utility. */
 [data-slot='card'][class~='ring-foreground/10'] {
   --tw-ring-color: var(--border);
-}
-
-/* Line tabs as a record page's tabs: from the left, the open one in the
-   foreground over a 2px line that sits on a thin rule under the row, the
-   others muted until hovered. Unlayered, so it wins over the primitive's
-   utilities. A row whose tabs keep off its edges sets --tabs-inset; its rule
-   still runs edge to edge. */
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal'] {
-  width: 100%;
-  height: auto;
-  justify-content: flex-start;
-  gap: calc(var(--spacing) * 5);
-  padding: 0 var(--tabs-inset, 0px);
-  border-bottom: 1px solid var(--border);
-}
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
-  > [data-slot='tabs-trigger'] {
-  flex: none;
-  height: calc(var(--spacing) * 10);
-  padding-inline: 0;
-  border-inline-width: 0;
-  color: var(--muted-foreground);
-}
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
-  > [data-slot='tabs-trigger']:is(:hover, [data-active]) {
-  color: var(--foreground);
-}
-[data-slot='tabs-list'][data-variant='line'][data-orientation='horizontal']
-  > [data-slot='tabs-trigger']::after {
-  bottom: -1px;
-  height: 2px;
 }
 
 /* Every scrollbar, across and down: a thin rounded bar in a faint grey on no
