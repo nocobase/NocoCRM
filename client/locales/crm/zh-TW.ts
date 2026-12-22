@@ -1784,7 +1784,6 @@ export const crmZhTW: CrmWording = {
     apiKeys: 'API 金鑰',
     scheduledTasks: '排程任務',
     agentsGroup: 'AI',
-    myConversations: '我的對話',
     demoData: '示範資料',
     agentWork: 'Agents',
     guidance: '業務指導',

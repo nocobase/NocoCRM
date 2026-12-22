@@ -1914,7 +1914,6 @@ export const crmFrFR: CrmWording = {
     apiKeys: 'Clés API',
     scheduledTasks: 'Tâches planifiées',
     agentsGroup: 'AI',
-    myConversations: 'Mes conversations',
     demoData: 'Données de démonstration',
     agentWork: 'Agents',
     guidance: 'Consignes métier',

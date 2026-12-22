@@ -1853,7 +1853,6 @@ export const crmKoKR: CrmWording = {
     apiKeys: 'API 키',
     scheduledTasks: '예약 작업',
     agentsGroup: 'AI',
-    myConversations: '내 대화',
     demoData: '데모 데이터',
     agentWork: 'Agents',
     guidance: '비즈니스 가이드',

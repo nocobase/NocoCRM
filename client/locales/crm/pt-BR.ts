@@ -1889,7 +1889,6 @@ export const crmPtBR: CrmWording = {
     apiKeys: 'Chaves de API',
     scheduledTasks: 'Tarefas agendadas',
     agentsGroup: 'AI',
-    myConversations: 'Minhas conversas',
     demoData: 'Dados de demonstração',
     agentWork: 'Agents',
     guidance: 'Orientações de negócio',

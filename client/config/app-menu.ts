@@ -48,10 +48,6 @@ export const appMenu: AppMenuConfig | undefined = [
   // The AI's suggestions, right under the overview. The in-app notification plugin's inbox, optional by default, is left
   // to the header's button.
   item('crm-decisions'),
-  // The person's conversations with the agents (the Agents plugin's list at /chat), under what they found.
-  item('@nocobase/app-plugin-agents:agentConversations', {
-    title: 'crm.navigation.myConversations',
-  }),
   item('crm-tasks'),
   // The Approvals plugin's center, under the tasks: both are what waits on the person.
   item('@nocobase/app-plugin-approvals:approvals'),

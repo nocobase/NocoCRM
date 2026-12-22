@@ -1875,7 +1875,6 @@ export const crmJaJP: CrmWording = {
     apiKeys: 'API キー',
     scheduledTasks: 'スケジュールタスク',
     agentsGroup: 'AI',
-    myConversations: '自分の会話',
     demoData: 'デモデータ',
     agentWork: 'Agents',
     guidance: '業務ガイダンス',
