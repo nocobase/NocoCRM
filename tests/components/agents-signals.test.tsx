@@ -300,9 +300,9 @@ it('opens its skill in a drawer for a reader of the skill library', async () => 
   expect(await screen.findByText('Search the web.')).toBeTruthy();
   expect(screen.getByText('Checks a company for news.')).toBeTruthy();
   expect(document.body.textContent).not.toContain('name: company-signals');
-  expect(
-    screen.getByText('Open full page').closest('a')?.getAttribute('href'),
-  ).toBe('/settings/skills/skill-1');
+  expect(screen.getByLabelText('Open full page').getAttribute('href')).toBe(
+    '/settings/skills/skill-1',
+  );
 });
 
 it("counts what waits now apart from a period's figures on a work agent's page", async () => {

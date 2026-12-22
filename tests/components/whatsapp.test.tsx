@@ -713,10 +713,7 @@ describe("a record's WhatsApp tab", () => {
       await within(drawer).findByRole('heading', { name: 'Bruno Lima' }),
     ).toBeTruthy();
     expect(
-      within(drawer)
-        .getByText(crmEn.openFullPage)
-        .closest('a')
-        ?.getAttribute('href'),
+      within(drawer).getByLabelText(crmEn.openFullPage).getAttribute('href'),
     ).toBe('/whatsapp/c1?view=all');
   });
 });

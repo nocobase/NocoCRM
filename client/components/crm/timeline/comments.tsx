@@ -466,8 +466,10 @@ export function CommentComposer({
     // Stays under the tabs as the timeline scrolls: stacked, right under
     // the sticky tab bar, whose height DetailColumns measures; side by side,
     // atop the tab's own scrolling content. On the page's background, its
-    // gap below its own so entries pass under it.
-    <div className='sticky top-[var(--crm-tabs-h,3.75rem)] z-[9] grid gap-2 bg-background pb-5 @3xl:top-0'>
+    // gap below its own so entries pass under it. Room above for the box's
+    // focus ring, which the scrolling content (or, stacked, the tab bar)
+    // would otherwise cut at its top edge.
+    <div className='sticky top-[var(--crm-tabs-h,3.75rem)] z-[9] grid gap-2 bg-background pt-1 pb-5 @3xl:top-0'>
       {/* The writer's avatar before the box, drawn as the account menu's:
           the first letter of each of the name's first two words, in its
           proportion (CommentAvatar). */}
