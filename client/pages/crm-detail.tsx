@@ -102,6 +102,7 @@ import { useAnnounceRecord } from '../components/crm/current-record.js';
 import { useRecordBreadcrumb } from '../components/crm/record-breadcrumb.js';
 import { emailsOf, useMailSetup } from '../components/crm/mail.js';
 import { deferred } from '../components/crm/deferred.js';
+import { usePreload } from '../components/crm/use-preload.js';
 import {
   InfoRow,
   WebsiteField,
@@ -355,6 +356,10 @@ function LeadDetail({ id }: { id: string }): ReactElement {
   const { text } = useCrmText();
   const gate = useGate('leads');
   const mailSetup = useMailSetup();
+  // The tabs whose code comes apart, ready before they are opened.
+  usePreload(TaskCards, true);
+  usePreload(RecordMailPanel, mailSetup.can);
+  usePreload(RecordWhatsAppPanel, Boolean(meta?.whatsapp?.configured));
   const [tabSlug, setTab] = useDetailTab();
   const tab =
     resolveTab(tabSlug, [

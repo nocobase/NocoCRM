@@ -103,6 +103,7 @@ import {
   type MailTarget,
 } from '../../server/providers/crm/mail-target.js';
 import { deferred } from '../components/crm/deferred.js';
+import { usePreload } from '../components/crm/use-preload.js';
 import {
   OpportunityContacts,
   CARD_EMPTY,
@@ -188,6 +189,15 @@ function useDetailLayout({ entity, id }: DetailProps) {
   const commentFiles = useCommentFileList(entity, id);
   const { data: meta } = useMetadata();
   const mailSetup = useMailSetup();
+  // The tabs whose code comes apart, ready before they are opened. Tasks
+  // and approvals have none of them, a contact no tasks.
+  const hasMessages = entity !== 'tasks' && entity !== 'approvals';
+  usePreload(TaskCards, hasMessages && entity !== 'contacts');
+  usePreload(RecordMailPanel, hasMessages && mailSetup.can);
+  usePreload(
+    RecordWhatsAppPanel,
+    hasMessages && Boolean(meta?.whatsapp?.configured),
+  );
   // The objects whose people mail is exchanged with.
   const mailEntity = ['companies', 'contacts', 'opportunities'].includes(
     entity,
