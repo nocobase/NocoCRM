@@ -346,8 +346,10 @@ export function RecordLink({
     </Link>
   ) : (
     <Link
-      // No `block`: it would override the clamp's own display.
-      className='line-clamp-2 max-w-full font-medium break-words underline-offset-4 hover:underline'
+      // No `block`: it would override the clamp's own display. The clamp
+      // clips at the last line's box, so the line is a little taller and the
+      // underline a little closer for the second line's to show whole.
+      className='line-clamp-2 max-w-full leading-normal font-medium break-words underline-offset-2 hover:underline'
       title={record.name}
       {...link}
     >

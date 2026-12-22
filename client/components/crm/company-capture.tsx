@@ -307,7 +307,7 @@ export function CompanyCaptureDialog({
                           href={source.url}
                           target='_blank'
                           rel='noreferrer noopener'
-                          className='line-clamp-2 underline-offset-2 hover:underline'
+                          className='line-clamp-2 leading-normal underline-offset-2 hover:underline'
                           title={source.url}
                         >
                           {source.title}
