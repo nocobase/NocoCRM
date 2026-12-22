@@ -73,11 +73,12 @@ export function DetailColumns({
   const bare = drawer?.bare ?? false;
   // The To decide page's pane names the record in its own bar.
   const headless = drawer?.headless ?? false;
-  // The left column's sides: the page's room, and a drawer's narrower
+  // The left column's sides: the page's room, growing with the room the
+  // page has (a narrow window keeps its text wide), and a drawer's narrower
   // room, whose own padding already sets it off.
   const sidePad = inDrawer
     ? '@3xl:pr-5 @3xl:pl-4'
-    : '@3xl:pr-12 @3xl:pl-10 md:@3xl:pr-16 md:@3xl:pl-16';
+    : '@3xl:pr-6 @3xl:pl-5 @5xl:pr-12 @5xl:pl-10 @7xl:px-16';
   // Side by side, the intro folds away once the tab's content is scrolled
   // down and comes back at its top, as if it had scrolled away with it.
   // Apart, so the content's own height change cannot undo it: it folds past

@@ -374,10 +374,9 @@ function AppLayoutShell({
             <AssistantChatExtensions>
               <AppSidebarProvider>
                 <AppSidebar
-                  // Application change: the search beside the brand; in the collapsed sidebar, under the overview.
-                  action={
-                    inAlternateSidebar ? undefined : <SearchHeaderButton />
-                  }
+                  // Application change: the search beside the brand, on every page, settings and route sidebars
+                  // included; in the collapsed sidebar, under the overview.
+                  action={<SearchHeaderButton />}
                   label={navigationLabel}
                   workspace={activeSidebarRoute?.id}
                   // Settings keep the way back and the search or the person's identity in view above their menu.
