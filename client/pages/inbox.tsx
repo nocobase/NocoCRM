@@ -63,6 +63,12 @@ const PAGE = cn(
   '[&_[data-inbox-item]_[data-slot=button]>span:nth-child(2)]:mt-0! [&_[data-inbox-item]_[data-slot=button]>span:nth-child(2)]:pr-20',
   '[&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:absolute [&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:top-[calc(var(--spacing)*2-3px)] [&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:right-2',
   '[&_[data-inbox-item]:hover_[data-slot=button]>span:first-child]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger]:focus-visible)_[data-slot=button]>span:first-child]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger][data-popup-open])_[data-slot=button]>span:first-child]:opacity-0',
+  // A stand-in until the plugin offers it (PM-3550): in the detail's header the link moves from the notification's
+  // title to the sentence under it, the record's name, which is what it opens; the title stays as plain words, as the
+  // card's title on the left is. Only where there is a sentence: a notification without one keeps its title's link.
+  // The sentence is made a link by `useSentenceLink`, the plugin's header offering no such option.
+  '[&_div:has(>h2+p)>h2_[data-slot=inbox-detail-link]]:pointer-events-none [&_div:has(>h2+p)>h2_[data-slot=inbox-detail-link]>svg]:hidden',
+  "[&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:cursor-pointer [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:underline-offset-4 [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:hover:underline [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:ml-1 [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:content-['↗']",
   // A message's title is underlined while its card holds focus, which a click leaves behind: only keyboard focus
   // underlines it.
   "[&_[data-inbox-item]:not(:has(:focus-visible))_[class~='group-focus-within:underline']]:no-underline",
@@ -119,6 +125,51 @@ function useLoadMoreOnScroll(root: RefObject<HTMLDivElement | null>): void {
   }, [root]);
 }
 
+// The detail header's sentence, under a title that links somewhere.
+const SENTENCE = 'div:has(>h2>[data-slot=inbox-detail-link])>h2+p';
+
+/**
+ * A stand-in until the plugin offers it (PM-3550): the detail header's sentence, the record's name, opens what the title's link opens, by click or
+ * by Enter, and is announced as a link; the title's own link is left out of the tab order, its place taken.
+ */
+function useSentenceLink(root: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return undefined;
+    const linkOf = (target: EventTarget | null): HTMLAnchorElement | null => {
+      const sentence =
+        target instanceof Element ? target.closest(SENTENCE) : null;
+      return (
+        sentence?.previousElementSibling?.querySelector<HTMLAnchorElement>(
+          '[data-slot=inbox-detail-link]',
+        ) ?? null
+      );
+    };
+    const mark = (): void => {
+      for (const sentence of element.querySelectorAll<HTMLElement>(SENTENCE)) {
+        if (sentence.getAttribute('role') === 'link') continue;
+        sentence.setAttribute('role', 'link');
+        sentence.tabIndex = 0;
+        linkOf(sentence)?.setAttribute('tabindex', '-1');
+      }
+    };
+    const click = (event: MouseEvent): void => linkOf(event.target)?.click();
+    const key = (event: KeyboardEvent): void => {
+      if (event.key === 'Enter') linkOf(event.target)?.click();
+    };
+    const observer = new MutationObserver(mark);
+    observer.observe(element, { childList: true, subtree: true });
+    mark();
+    element.addEventListener('click', click);
+    element.addEventListener('keydown', key);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('click', click);
+      element.removeEventListener('keydown', key);
+    };
+  }, [root]);
+}
+
 /**
  * The in-app notification plugin's inbox page, replaced through `client/route-overrides.ts` for the CRM's record drawer
  * around it. It is notifications alone, opened from the header's button: what waits on the reader from the AI has its
@@ -141,6 +192,7 @@ export default function InboxPage(): ReactElement {
   );
   const page = useRef<HTMLDivElement>(null);
   useLoadMoreOnScroll(page);
+  useSentenceLink(page);
   return (
     <RecordDrawerHost>
       <div ref={page} className={PAGE}>
