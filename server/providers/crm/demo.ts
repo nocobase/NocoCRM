@@ -2713,41 +2713,38 @@ async function populateMail(
   // as a mailbox connects, then a mailbox for each demo account and the
   // importer, holding the conversations of the records they own.
   if (mailboxes) {
-    const people = await query
+    const importer = await query
       .selectFrom('user')
-      .select(['id', 'username', 'email', 'name'])
-      .where('id', 'in', [actor.id, ...Object.values(userIds)])
-      .execute();
+      .select(['username', 'name'])
+      .where('id', '=', actor.id)
+      .executeTakeFirst();
     // Every demo mailbox is at the demo's own domain, the importer's too:
     // a demo mailbox sends only to the demo's addresses, and one at the
-    // importer's real address would collide with their real mailbox.
-    const mailboxOf = (id: string, name?: string): DemoMailbox => {
-      const person = people.find((p) => toText(p.id) === id);
-      const username = toText(person?.username ?? '') || id;
-      return {
-        address: `${username.toLowerCase()}@demo.example`,
-        name: name ?? (toText(person?.name ?? '') || username),
-      };
+    // importer's real address would collide with their real mailbox. Theirs
+    // is not named after their sign-in name, `nocobase` on a new
+    // installation, which reads as another company's.
+    const own: DemoMailbox = {
+      address: 'admin@demo.example',
+      name:
+        toText(importer?.name ?? '') ||
+        toText(importer?.username ?? '') ||
+        actor.id,
     };
-    const seatName = (seat: DemoSeat): string => text.accounts[seat].name;
-    const seat = (key: DemoSeat): DemoMailbox =>
-      mailboxOf(userIds[key], seatName(key));
-    const own = mailboxOf(actor.id);
     const demoSeats = {
       manager: {
-        ...seat('manager'),
+        name: text.accounts.manager.name,
         address: `${text.accounts.manager.username}@demo.example`,
       },
       secondManager: {
-        ...seat('secondManager'),
+        name: text.accounts.secondManager.name,
         address: `${text.accounts.secondManager.username}@demo.example`,
       },
       firstSeller: {
-        ...seat('firstSeller'),
+        name: text.accounts.firstSeller.name,
         address: `${text.accounts.firstSeller.username}@demo.example`,
       },
       secondSeller: {
-        ...seat('secondSeller'),
+        name: text.accounts.secondSeller.name,
         address: `${text.accounts.secondSeller.username}@demo.example`,
       },
     };

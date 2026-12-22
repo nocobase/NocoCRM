@@ -4,6 +4,7 @@ import {
   appEdition,
   type ProductEdition,
 } from '../../client/lib/edition.js';
+import { defaultBrand } from '../../client/lib/default-brand.js';
 import { themePresets } from '../../client/theme/theme-presets.js';
 
 const schemes = ['light', 'dark', 'system'];
@@ -159,8 +160,10 @@ export function clientConfig(edition: ProductEdition | undefined) {
   return defineAppConfig<ClientSettings>({
     // Application change: System settings opens beside the account menu, and
     // the sidebar is inset; the Appearance page reads these defaults, the
-    // shell its own (client/config/shell.ts).
+    // shell its own (client/config/shell.ts). The name and logo are the same
+    // for both (client/lib/default-brand.ts).
     defaults: {
+      app: defaultBrand,
       personalSettings: { openMode: 'page' },
       systemSettings: { entry: 'header' },
       layout: { sidebarVariant: 'inset' },

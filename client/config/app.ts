@@ -1,5 +1,7 @@
 import { defineAppConfig, type AppConfigFactory } from '@nocobase/app-client';
 
+import { defaultBrand } from '../lib/default-brand.js';
+
 /**
  * A logo given as one image for every place, or as its variants: `light` and `dark` are the full logo for the expanded
  * sidebar, `mark` and `markDark` the square mark for the collapsed sidebar, the sign-in pages and shared links. Each
@@ -27,16 +29,10 @@ export interface AppBrandConfig {
   readonly watermark?: string | boolean;
 }
 
-// Application change: the CRM's name and logo, the official lockup drawn to files (components/brand-logo.tsx holds the
-// geometry). System settings › Appearance overrides both while the application runs.
-const app: AppConfigFactory<AppBrandConfig> = defineAppConfig((_runtime) => ({
-  title: 'NocoCRM',
-  logo: {
-    light: '/assets/nococrm-logo.svg',
-    dark: '/assets/nococrm-logo-dark.svg',
-    mark: '/assets/nococrm-mark.svg',
-    markDark: '/assets/nococrm-mark-dark.svg',
-  },
-}));
+// Application change: the CRM's own name and logo (lib/default-brand.ts). System settings › Appearance overrides both
+// while the application runs.
+const app: AppConfigFactory<AppBrandConfig> = defineAppConfig(
+  (_runtime) => defaultBrand,
+);
 
 export default app;
