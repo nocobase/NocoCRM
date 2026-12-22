@@ -25,6 +25,9 @@ export interface RecordDrawerApi {
   // AI suggestions pane (RecordPane in pages/crm-detail.tsx), which is drawn
   // as the drawer is otherwise.
   bare?: boolean;
+  // Without the record's heading, which the pane's own bar names (the To
+  // decide page's RecordPaneFrame); its actions stay.
+  headless?: boolean;
   // The timeline entry to bring into view and open, where no address names
   // one (the pane's AI card).
   focus?: string;

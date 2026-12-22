@@ -71,6 +71,8 @@ export function DetailColumns({
   const inDrawer = drawer?.inDrawer ?? false;
   // The inbox's pane draws the left column alone.
   const bare = drawer?.bare ?? false;
+  // The To decide page's pane names the record in its own bar.
+  const headless = drawer?.headless ?? false;
   // The left column's sides: the page's room, and a drawer's narrower
   // room, whose own padding already sets it off.
   const sidePad = inDrawer
@@ -160,11 +162,13 @@ export function DetailColumns({
               <header
                 className={`@3xl:col-start-1 @3xl:row-start-1 ${
                   intro ? '@3xl:pb-2' : '@3xl:pb-3'
-                } ${sidePad} ${inDrawer ? 'pt-0' : 'pt-5 @3xl:pt-4'}`}
+                } ${sidePad} ${headless ? 'pt-0' : inDrawer ? 'pt-0' : 'pt-5 @3xl:pt-4'}`}
               >
                 <DetailKind entity={entity} />
                 <div className='grid gap-2'>
-                  <div className='flex items-start gap-2'>
+                  <div
+                    className={`flex items-start gap-2 ${headless ? 'hidden' : ''}`}
+                  >
                     {/* The way back to the page before, ahead of the
                         heading, at every width; not in a drawer, which
                         closes, nor in the inbox's pane. */}

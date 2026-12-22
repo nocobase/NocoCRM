@@ -40,6 +40,8 @@ const PAGE = cn(
   // it, instead of on a rule of their own that stopped short of the filter above it; the row is the tabs' height,
   // their words as far from the rule above as from the line below.
   '[&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:flex [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:items-center [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:gap-3 [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:space-y-0 [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:py-0',
+  // The row white, as the To decide page's group headings and the detail pane's bar beside it are.
+  '[&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])]:bg-card',
   '[&_[data-slot=tabs]:has(>[data-testid$=inbox-views])]:min-w-0 [&_[data-slot=tabs]:has(>[data-testid$=inbox-views])]:flex-1 [&_[data-testid$=inbox-views]]:border-b-0!',
   '[&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])>div:last-child]:shrink-0',
   '[&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:w-auto [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:border-transparent [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:text-muted-foreground [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:hover:bg-muted [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:hover:text-foreground [&_div:has(>[data-slot=tabs]>[data-testid$=inbox-views])_[data-slot=select-trigger]]:aria-expanded:bg-muted',
@@ -49,14 +51,18 @@ const PAGE = cn(
   // A message's icon centred on its first line, the record type: the plugin's 2 (1.8 pixels) above it set it a pixel
   // low.
   '[&_[data-inbox-item]>span:nth-child(2)]:mt-px',
-  // A message's time and its actions button (…) stand at the card's top right, their right edge on the arrow's, and
-  // the button takes the time's place instead of a room of its own, which stayed blank between the time and the arrow
-  // until the card was hovered: the time gives way to it on hover, on keyboard focus and while its menu is open. Both
-  // sit inside the card's top and right padding (2 and 2): the time 5 pixels further in, where the arrow's and the
-  // button's marks end, the button 3 pixels up, so the two share a centre.
-  '[&_[data-inbox-item]_time]:absolute [&_[data-inbox-item]_time]:top-2 [&_[data-inbox-item]_time]:right-[calc(var(--spacing)*2+5px)]',
+  // A message's card in two lines, as the To decide page's cards read: its title, then its sentence, the line above
+  // them moved to the title's right, where the plugin's arrow, dropped, stood, and holding the time alone: the
+  // record's kind it led with is left out, the title already naming it. The card is as far in on the right as on the
+  // left (3), and the title keeps room for the time and gives its 4 pixels above back. The actions button (…) takes
+  // the time's place instead of a room of its own: the time gives way to it on hover, on keyboard focus and while its
+  // menu is open, the button 3 pixels up so the two share a centre.
+  '[&_[data-inbox-item]>svg:last-child]:hidden [&_[data-inbox-item]]:pr-3',
+  '[&_[data-inbox-item]_[data-slot=button]>span:first-child]:absolute [&_[data-inbox-item]_[data-slot=button]>span:first-child]:top-2 [&_[data-inbox-item]_[data-slot=button]>span:first-child]:right-3 [&_[data-inbox-item]_[data-slot=button]>span:first-child]:max-w-1/2 [&_[data-inbox-item]_[data-slot=button]>span:first-child]:gap-1',
+  '[&_[data-inbox-item]_[data-slot=button]>span:first-child>.truncate]:hidden [&_[data-inbox-item]_time]:ml-0',
+  '[&_[data-inbox-item]_[data-slot=button]>span:nth-child(2)]:mt-0! [&_[data-inbox-item]_[data-slot=button]>span:nth-child(2)]:pr-20',
   '[&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:absolute [&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:top-[calc(var(--spacing)*2-3px)] [&_[data-inbox-item]>[data-slot=dropdown-menu-trigger]]:right-2',
-  '[&_[data-inbox-item]:hover_time]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger]:focus-visible)_time]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger][data-popup-open])_time]:opacity-0',
+  '[&_[data-inbox-item]:hover_[data-slot=button]>span:first-child]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger]:focus-visible)_[data-slot=button]>span:first-child]:opacity-0 [&_[data-inbox-item]:has(>[data-slot=dropdown-menu-trigger][data-popup-open])_[data-slot=button]>span:first-child]:opacity-0',
   // A message's title is underlined while its card holds focus, which a click leaves behind: only keyboard focus
   // underlines it.
   "[&_[data-inbox-item]:not(:has(:focus-visible))_[class~='group-focus-within:underline']]:no-underline",

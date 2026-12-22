@@ -258,7 +258,9 @@ describe("The AI suggestions' page", () => {
   it('shows what the AI suggested without a model to ask, as an external demo does', async () => {
     assistant = false;
     await renderAt('/decisions');
-    expect(await screen.findByText('周晓')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: '周晓' }),
+    ).toBeInTheDocument();
   });
 
   it('opens from its address from before, a handled one too', async () => {

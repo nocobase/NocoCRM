@@ -1,5 +1,5 @@
 import { useTranslation } from '@nocobase/i18n/client';
-import { ArrowLeft, Maximize2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -13,11 +13,6 @@ import {
 import { Link } from 'react-router';
 import { StatusBadge } from '#components/status-badge';
 import { Button } from '#components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '#components/ui/tooltip';
 import { ErrorNotice, Loading } from './common.js';
 import { ENTITY_ICONS } from './entity-icons.js';
 import { HANDLED_DAYS } from '../../../server/providers/crm/decision-window.js';
@@ -104,9 +99,9 @@ export function DecisionList({
     );
   };
   // Each group's heading, over a rule across the column, held at the top of
-  // the column while its group scrolls under it, as tall as the detail
-  // pane's bar beside it (RecordPaneFrame) so their rules meet in one line,
-  // and white as that bar is, hiding the cards that pass beneath; those
+  // the column while its group scrolls under it, as tall as the tabs' row
+  // of the inbox's list, and white as the detail pane beside it is, hiding
+  // the cards that pass beneath; those
   // not handled are counted beside their heading (the handled reach back
   // only HANDLED_DAYS, which the note under them says).
   const heading = (id: string, label: ReactNode, count?: number) => (
@@ -117,7 +112,9 @@ export function DecisionList({
       <span className='flex h-full items-center px-5 text-sm font-medium text-foreground'>
         {label}
         {count === undefined ? null : (
-          <span className='ml-1.5 font-normal text-muted-foreground tabular-nums'>
+          // A count as the menu draws its own (badgeTone in
+          // client/layouts/components/navigation-menu.tsx): a round grey pill.
+          <span className='ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/8 px-1.5 text-xs font-medium tabular-nums dark:bg-foreground/15'>
             {count}
           </span>
         )}
@@ -328,6 +325,7 @@ export function DecisionDetail({
   readonly id: string | null;
   readonly onBack: () => void;
 }): ReactElement {
+  const { nameOf } = useWording();
   const query = useDecisions();
   const handled = useHandledDecisions();
   const waiting = (query.data?.data ?? []).filter((entry) => !isDecided(entry));
@@ -353,6 +351,7 @@ export function DecisionDetail({
       focus={current.id}
       paneKey={current.id}
       onBack={onBack}
+      title={nameOf(current)}
     />
   );
 }
@@ -374,6 +373,7 @@ export function RecordPaneFrame({
   paneKey,
   onBack,
   bar = true,
+  title,
 }: {
   readonly entity: Entity;
   readonly recordId: string;
@@ -384,6 +384,8 @@ export function RecordPaneFrame({
   // Without its bar under the plugin's own header, which already names the
   // record's kind and opens its page (a CRM notification's detail).
   readonly bar?: boolean;
+  // The record's name, under its kind in the bar, opening its full page.
+  readonly title?: ReactNode;
 }): ReactElement {
   const { text } = useCrmText();
   const { t } = useTranslation();
@@ -396,66 +398,58 @@ export function RecordPaneFrame({
     // record, so its tabs and comment box, sticky only in a pane of fixed
     // height, scroll with the rest under the header, which stays: the entry
     // it opens at is brought to the top with room kept for the header alone.
-    // The suggestions' pane, with the bar, is white, so the record's sticky
-    // tabs and comment box, drawn on the page's ground, take its color; the
-    // inbox's is on the page's ground itself.
+    // Both are on the page's ground, as the inbox's detail is.
     <div
       data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col ${bar ? '[&_.bg-background]:bg-card' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
+      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
     >
-      {/* The way back to the list, narrow, as the inbox's own items have;
-          the record's kind, as the record drawer's bar names it; and the
-          record's full page, with its particulars, an icon. A bar over a rule, as
-          the drawer's is, as tall as the list's group headings beside it, so
-          the two rules meet in one line. It stays at the top while the pane
-          scrolls. */}
+      {/* Drawn as the inbox's notification header is: the way back to the
+          list, narrow, as the inbox's own items have, and the record's kind
+          with its menu icon; under them the record's name, opening its full
+          page with its particulars, an arrow after it. The record's own
+          heading below is left out (headless), its actions right under
+          this one, without a rule between, as on the record's page. */}
       {bar ? (
-        <div className='sticky top-0 z-20 flex h-9 shrink-0 items-center gap-2 border-b border-border bg-card px-4'>
-          {onBack ? (
-            <button
-              type='button'
-              onClick={onBack}
-              className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
+        <header className='flex shrink-0 flex-col gap-3 px-4 pt-4'>
+          <div className='flex min-h-7 items-center gap-2'>
+            {onBack ? (
+              <button
+                type='button'
+                onClick={onBack}
+                className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
+              >
+                <ArrowLeft className='size-4' />
+                {t('navigation.back')}
+              </button>
+            ) : null}
+            <p className='flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground'>
+              <BarIcon entity={entity} />
+              <span className='truncate'>{text(`entities.${entity}`)}</span>
+            </p>
+          </div>
+          <h2 className='font-heading text-lg font-semibold tracking-tight wrap-anywhere'>
+            <Link
+              to={`${recordPath(entity, recordId, 'history')}${search}`}
+              title={toText(text('openFullPage'))}
+              className='rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
             >
-              <ArrowLeft className='size-4' />
-              {t('navigation.back')}
-            </button>
-          ) : null}
-          {/* The kind with its menu icon, as the list's cards show it. */}
-          <p className='flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground'>
-            <BarIcon entity={entity} />
-            <span className='truncate'>{text(`entities.${entity}`)}</span>
-          </p>
-          {/* An icon, named in its tooltip, as a CRM notification's header
-              has it (NoticeOpenButton); pulled out by its own padding, so
-              the icon ends where the content's right edge does below. */}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant='ghost'
-                  size='icon-sm'
-                  aria-label={toText(text('openFullPage'))}
-                  className='-mr-1.5'
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to={`${recordPath(entity, recordId, 'history')}${search}`}
-                    />
-                  }
-                />
-              }
-            >
-              <Maximize2 />
-            </TooltipTrigger>
-            <TooltipContent side='bottom'>
-              {text('openFullPage')}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+              {title}
+              <ArrowUpRight
+                aria-hidden
+                className='ml-1 inline size-4 align-baseline text-muted-foreground'
+              />
+            </Link>
+          </h2>
+        </header>
       ) : null}
       <Suspense fallback={<Loading />}>
-        <RecordPane key={paneKey} entity={entity} id={recordId} focus={focus} />
+        <RecordPane
+          key={paneKey}
+          entity={entity}
+          id={recordId}
+          focus={focus}
+          headless={bar}
+        />
       </Suspense>
     </div>
   );

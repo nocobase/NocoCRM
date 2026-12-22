@@ -187,10 +187,12 @@ export function RecordPane({
   entity,
   id,
   focus,
+  headless = false,
 }: {
   entity: Entity;
   id: string;
   focus?: string;
+  headless?: boolean;
 }): ReactElement {
   const page = useRecordDrawer();
   const noop = (): void => undefined;
@@ -201,6 +203,7 @@ export function RecordPane({
         close: page?.close ?? noop,
         inDrawer: true,
         bare: true,
+        headless,
         focus,
       }}
     >

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { PageHeader } from '#components/page-header';
 import { useCrmText } from '../components/crm/api.js';
 import { ErrorNotice, Loading } from '../components/crm/common.js';
+import { refocus } from '../components/crm/flash.js';
 import {
   DECISION_PARAM,
   isDecided,
@@ -33,13 +34,20 @@ export default function DecisionsPage(): ReactElement {
   const [first, setFirst] = useState<string | null>(null);
   if (!first && waiting[0]) setFirst(waiting[0].id);
   const shown = chosen ?? first;
-  const choose = (id: string | null): void =>
+  // The card already shown, picked again, brings its entry back into view in
+  // the pane, which stays as it is (refocus in flash.ts).
+  const choose = (id: string | null): void => {
+    if (id && id === shown) {
+      refocus();
+      return;
+    }
     setParams((current) => {
       const next = new URLSearchParams(current);
       if (id) next.set(DECISION_PARAM, id);
       else next.delete(DECISION_PARAM);
       return next;
     });
+  };
   return (
     <RecordDrawerHost>
       <div className='flex h-full min-h-0 flex-col'>
@@ -79,7 +87,7 @@ export default function DecisionsPage(): ReactElement {
               />
             </div>
             <div
-              className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-card ${chosen ? '' : 'max-lg:hidden'}`}
+              className={`min-h-0 min-w-0 flex-1 overflow-y-auto ${chosen ? '' : 'max-lg:hidden'}`}
             >
               <DecisionDetail id={shown} onBack={() => choose(null)} />
             </div>
