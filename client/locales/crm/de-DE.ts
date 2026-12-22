@@ -1895,6 +1895,7 @@ export const crmDeDE: CrmWording = {
     apiKeys: 'API-Schlüssel',
     scheduledTasks: 'Geplante Aufgaben',
     agentsGroup: 'AI',
+    myConversations: 'Meine Unterhaltungen',
     demoData: 'Demodaten',
     agentWork: 'Agents',
     guidance: 'Geschäftsrichtlinien',

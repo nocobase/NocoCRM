@@ -1863,6 +1863,7 @@ export const crmViVN: CrmWording = {
     apiKeys: 'Khóa API',
     scheduledTasks: 'Tác vụ định kỳ',
     agentsGroup: 'AI',
+    myConversations: 'Cuộc trò chuyện của tôi',
     demoData: 'Dữ liệu mẫu',
     agentWork: 'Agents',
     guidance: 'Hướng dẫn nghiệp vụ',

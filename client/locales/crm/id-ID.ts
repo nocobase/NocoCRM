@@ -1873,6 +1873,7 @@ export const crmIdID: CrmWording = {
     apiKeys: 'Kunci API',
     scheduledTasks: 'Tugas terjadwal',
     agentsGroup: 'AI',
+    myConversations: 'Percakapan saya',
     demoData: 'Data demo',
     agentWork: 'Agents',
     guidance: 'Panduan bisnis',

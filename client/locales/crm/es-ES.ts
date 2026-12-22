@@ -1892,6 +1892,7 @@ export const crmEsES: CrmWording = {
     apiKeys: 'Claves de API',
     scheduledTasks: 'Tareas programadas',
     agentsGroup: 'AI',
+    myConversations: 'Mis conversaciones',
     demoData: 'Datos de demostración',
     agentWork: 'Agents',
     guidance: 'Directrices de negocio',

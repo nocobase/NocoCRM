@@ -263,8 +263,11 @@ describe('demo dataset', () => {
         'opportunities:dismissed',
         'opportunities:pending',
         'tasks:pending',
-        ...Array<string>(4).fill('leads:accepted'),
-        ...Array<string>(4).fill('opportunities:accepted'),
+        // The team's runs on the importer's records, two of them dismissed.
+        ...Array<string>(3).fill('leads:accepted'),
+        'leads:dismissed',
+        ...Array<string>(3).fill('opportunities:accepted'),
+        'opportunities:dismissed',
       ].sort(),
     );
     // Every demo company and lead carries its whole region: the province

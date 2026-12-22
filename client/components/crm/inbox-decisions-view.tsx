@@ -356,10 +356,6 @@ export function DecisionDetail({
   );
 }
 
-// A record in a detail pane, an AI suggestion's or, in the inbox, a
-// notification's (inbox-notice-detail.tsx): its record's left column
-// (heading, actions and tabs, without the particulars), opened on the
-// timeline at `focus` when given. Its code loads with the pane.
 // A record kind's menu icon, beside its name in the pane's bar.
 function BarIcon({ entity }: { readonly entity: Entity }): ReactElement {
   const Icon = ENTITY_ICONS[entity];
@@ -372,7 +368,6 @@ export function RecordPaneFrame({
   focus,
   paneKey,
   onBack,
-  bar = true,
   title,
 }: {
   readonly entity: Entity;
@@ -381,9 +376,6 @@ export function RecordPaneFrame({
   // A new pane for each item: its timeline, scrolled to it.
   readonly paneKey: string;
   readonly onBack?: () => void;
-  // Without its bar under the plugin's own header, which already names the
-  // record's kind and opens its page (a CRM notification's detail).
-  readonly bar?: boolean;
   // The record's name, under its kind in the bar, opening its full page.
   readonly title?: ReactNode;
 }): ReactElement {
@@ -391,64 +383,55 @@ export function RecordPaneFrame({
   const { t } = useTranslation();
   const search = focus ? `?focus=${encodeURIComponent(focus)}` : '';
   return (
-    // Without the bar, inside the plugin's padded body, pulled out by the
-    // record pane's own padding so the record's heading starts where the
-    // header's words above it do, and up by the body's, the pane's own
-    // padding alone under the header's rule. There the pane grows with its
-    // record, so its tabs and comment box, sticky only in a pane of fixed
-    // height, scroll with the rest under the header, which stays: the entry
-    // it opens at is brought to the top with room kept for the header alone.
-    // Both are on the page's ground, as the inbox's detail is.
-    <div
-      data-crm-notice-pane={bar ? undefined : ''}
-      className={`flex min-h-full flex-col ${bar ? '' : '-mx-4 -mt-5 [&_.scroll-mt-24]:scroll-mt-14'}`}
-    >
+    // An AI suggestion's record in the To decide page's detail pane: its
+    // left column (actions and tabs, without the particulars), opened on the
+    // timeline at `focus`, on the page's ground as the inbox's detail is.
+    // Its code loads with the pane.
+    <div className='flex min-h-full flex-col'>
       {/* Drawn as the inbox's notification header is: the way back to the
           list, narrow, as the inbox's own items have, and the record's kind
           with its menu icon; under them the record's name, opening its full
           page with its particulars, an arrow after it. The record's own
           heading below is left out (headless), its actions right under
           this one, without a rule between, as on the record's page. */}
-      {bar ? (
-        <header className='flex shrink-0 flex-col gap-3 px-4 pt-4'>
-          <div className='flex min-h-7 items-center gap-2'>
-            {onBack ? (
-              <button
-                type='button'
-                onClick={onBack}
-                className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
-              >
-                <ArrowLeft className='size-4' />
-                {t('navigation.back')}
-              </button>
-            ) : null}
-            <p className='flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground'>
-              <BarIcon entity={entity} />
-              <span className='truncate'>{text(`entities.${entity}`)}</span>
-            </p>
-          </div>
-          <h2 className='font-heading text-lg font-semibold tracking-tight wrap-anywhere'>
-            <Link
-              to={`${recordPath(entity, recordId, 'history')}${search}`}
-              title={toText(text('openFullPage'))}
-              className='rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+      <header className='flex shrink-0 flex-col gap-3 px-4 pt-4'>
+        <div className='flex min-h-7 items-center gap-2'>
+          {onBack ? (
+            <button
+              type='button'
+              onClick={onBack}
+              className='inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden'
             >
-              {title}
-              <ArrowUpRight
-                aria-hidden
-                className='ml-1 inline size-4 align-baseline text-muted-foreground'
-              />
-            </Link>
-          </h2>
-        </header>
-      ) : null}
+              <ArrowLeft className='size-4' />
+              {t('navigation.back')}
+            </button>
+          ) : null}
+          <p className='flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground'>
+            <BarIcon entity={entity} />
+            <span className='truncate'>{text(`entities.${entity}`)}</span>
+          </p>
+        </div>
+        <h2 className='font-heading text-lg font-semibold tracking-tight wrap-anywhere'>
+          <Link
+            to={`${recordPath(entity, recordId, 'history')}${search}`}
+            title={toText(text('openFullPage'))}
+            className='rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+          >
+            {title}
+            <ArrowUpRight
+              aria-hidden
+              className='ml-1 inline size-4 align-baseline text-muted-foreground'
+            />
+          </Link>
+        </h2>
+      </header>
       <Suspense fallback={<Loading />}>
         <RecordPane
           key={paneKey}
           entity={entity}
           id={recordId}
           focus={focus}
-          headless={bar}
+          headless
         />
       </Suspense>
     </div>

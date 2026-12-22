@@ -1861,6 +1861,7 @@ export const crmRuRU: CrmWording = {
     apiKeys: 'API-ключи',
     scheduledTasks: 'Запланированные задачи',
     agentsGroup: 'AI',
+    myConversations: 'Мои беседы',
     demoData: 'Демо-данные',
     agentWork: 'Agents',
     guidance: 'Бизнес-инструкции',

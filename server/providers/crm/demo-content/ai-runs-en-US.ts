@@ -731,7 +731,7 @@ export const enAiRuns: DemoAiRuns = {
       day: -2,
       hour: 10,
       minute: 3,
-      status: 'accepted',
+      status: 'dismissed',
       result: {
         recommendation: 'follow',
         grade: 'B',
@@ -1449,7 +1449,7 @@ export const enAiRuns: DemoAiRuns = {
       day: -2,
       hour: 10,
       minute: 5,
-      status: 'accepted',
+      status: 'dismissed',
       result: {
         recommendation: 'continue',
         confidence: 'medium',

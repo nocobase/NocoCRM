@@ -719,7 +719,7 @@ export const zhAiRuns: DemoAiRuns = {
       day: -3,
       hour: 10,
       minute: 3,
-      status: 'accepted',
+      status: 'dismissed',
       result: {
         recommendation: 'follow',
         grade: 'B',
@@ -1408,7 +1408,7 @@ export const zhAiRuns: DemoAiRuns = {
       day: -6,
       hour: 10,
       minute: 5,
-      status: 'accepted',
+      status: 'dismissed',
       result: {
         recommendation: 'continue',
         confidence: 'medium',

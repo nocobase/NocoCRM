@@ -2888,6 +2888,7 @@ const wording = {
     scheduledTasks: ['Scheduled tasks', '定时任务'],
     // The Agents plugin's pages, in Settings (migration step 2).
     agentsGroup: ['AI', 'AI'],
+    myConversations: ['My conversations', '我的对话'],
     // The CRM's four agents on one page (pages/crm-agents.tsx).
     demoData: ['Demo data', '演示数据'],
     agentWork: ['Agents', 'Agents'],

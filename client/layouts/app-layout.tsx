@@ -23,6 +23,7 @@ import {
 import { useInboxTitleCount } from '#components/crm/waiting-count';
 import { AssistantChatExtensions } from '#components/crm/agent-chat/extensions';
 import { AssistantPageContext } from '#components/crm/agent-chat/page-context';
+import { useAgentAttention } from '@nocobase/app-plugin-agents/client';
 
 import { PersonalSettingsDialog } from '../routing/personal-settings-dialog.js';
 import { ThemeAccountSync } from '../theme/theme-account.js';
@@ -32,6 +33,7 @@ import { RouteLeaveBoundary } from '../routing/route-leave-boundary.js';
 import {
   AppAsideOutlet,
   AppLayoutProviders,
+  badgeCount,
   collectMenuRouteItems,
   NavigationSelectionProvider,
   PageBreadcrumbProvider,
@@ -320,6 +322,10 @@ function AppLayoutShell({
   if (!inSystemSettings && settingsQuery) setSettingsQuery('');
   // What the viewer folded, held here because the phone's sheet unmounts its menu each time it closes; each menu area
   // keeps its own.
+  // Application change: the Agents plugin's conversation list, which the menu shows as My conversations
+  // (client/config/app-menu.ts, which takes no badge), counts the conversations waiting for the viewer, as the header's
+  // assistant button does (`useAgentAttention`, a reply to read, a confirmation to give or a failure to look at).
+  const conversationsWaiting = badgeCount(useAgentAttention());
   const appFolds = useMenuFolds(
     !inAlternateSidebar ? appMenuNodes : [],
     !inAlternateSidebar ? selectedKey : undefined,
@@ -451,6 +457,7 @@ function AppLayoutShell({
                     <ComposedNavigation
                       key='app'
                       surface='app'
+                      badges={{ agentConversations: conversationsWaiting }}
                       after={{ home: <SearchNavButton /> }}
                       nodes={appMenuNodes}
                       label={navigationLabel}
