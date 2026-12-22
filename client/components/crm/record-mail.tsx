@@ -20,6 +20,7 @@ import {
 import { Link } from 'react-router';
 import { Button } from '#components/ui/button';
 import { flash } from './flash.js';
+import { useReadOnOpen } from './read-on-open.js';
 import {
   useColleaguesMail,
   type ColleagueConversation,
@@ -159,16 +160,43 @@ export function RecordMailPanel({
       ),
     });
   };
-  const replaced = (updated: MailMessage): void => {
+  const replace = (updated: MailMessage, key = selected): void => {
     queryClient.setQueryData<readonly MailMessage[]>(
-      ['mail', 'conversation', selected],
+      ['mail', 'conversation', key],
       (current) =>
         current?.map((message) =>
           message.id === updated.id ? updated : message,
         ),
     );
+  };
+  const replaced = (updated: MailMessage): void => {
+    replace(updated);
     void refreshList();
   };
+  // Opening a conversation reads it. The menu's unread count follows by
+  // itself, told by the server that the mailbox changed.
+  const markRead = async (messages: readonly MailMessage[]): Promise<void> => {
+    try {
+      for (const message of messages)
+        replace(
+          await mail.updateMessage({
+            accountId: message.accountId,
+            messageId: message.id,
+            read: true,
+          }),
+          selected,
+        );
+    } catch (cause) {
+      failed(cause);
+    }
+    await refreshList();
+  };
+  useReadOnOpen(
+    selectedMessage && selected,
+    conversation.data,
+    setup.accounts,
+    (messages) => void markRead(messages),
+  );
   // Deleting moves a message to the mailbox's trash, where its provider can
   // move messages; it is never deleted outright from here.
   const canMove = (message: MailMessage): boolean => {

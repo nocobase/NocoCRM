@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   updateMessage: vi.fn(),
   deleteMessage: vi.fn(),
   movable: true,
+  read: true,
+  status: 'active',
 }));
 const message = {
   id: 'm1',
@@ -30,7 +32,9 @@ vi.mock('@nocobase/app-plugin-mail/client', async (importOriginal) => ({
     typeof import('@nocobase/app-plugin-mail/client')
   >()),
   useMailClient: () => ({
-    listConversationMessages: async () => ({ items: [message] }),
+    listConversationMessages: async () => ({
+      items: [{ ...message, read: state.read }],
+    }),
     updateMessage: state.updateMessage,
     deleteMessage: state.deleteMessage,
   }),
@@ -78,7 +82,13 @@ vi.mock('../../client/components/crm/mail.js', async (importOriginal) => ({
   >()),
   useMailSetup: () => ({
     can: true,
-    accounts: [{ id: 'acc-1', provider: { type: 'gmail', name: 'gmail' } }],
+    accounts: [
+      {
+        id: 'acc-1',
+        status: state.status,
+        provider: { type: 'gmail', name: 'gmail' },
+      },
+    ],
     providers: [
       { name: 'gmail', capabilities: { moveMessage: state.movable } },
     ],
@@ -97,6 +107,8 @@ const { RecordMailPanel } =
 
 beforeEach(() => {
   state.movable = true;
+  state.read = true;
+  state.status = 'active';
   state.updateMessage.mockReset();
   state.deleteMessage.mockReset();
   state.updateMessage.mockImplementation(async (input: { read?: boolean }) => ({
@@ -145,5 +157,29 @@ describe("a record's Mail tab, on a message", () => {
     await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
     expect(await screen.findByText('read')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'delete' })).toBeNull();
+  });
+
+  it('marks an unread message read on opening, once', async () => {
+    state.read = false;
+    await show();
+    expect(state.updateMessage).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
+    expect(await screen.findByText('read')).toBeTruthy();
+    expect(state.updateMessage.mock.calls).toEqual([
+      [{ accountId: 'acc-1', messageId: 'm1', read: true }],
+    ]);
+    // Marked unread by hand, it stays so while the conversation is open.
+    await userEvent.click(screen.getByRole('button', { name: 'toggle' }));
+    expect(await screen.findByText('unread')).toBeTruthy();
+    expect(state.updateMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves it unread in a mailbox to sign in to again', async () => {
+    state.read = false;
+    state.status = 'reauthorization_required';
+    await show();
+    await userEvent.click(screen.getByRole('button', { name: /Quote/u }));
+    expect(await screen.findByText('unread')).toBeTruthy();
+    expect(state.updateMessage).not.toHaveBeenCalled();
   });
 });
