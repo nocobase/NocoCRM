@@ -24,8 +24,11 @@ export interface SidebarFooterText {
 export type SidebarFooterConfig =
   'default' | 'compact' | false | SidebarFooterText;
 
+// Application change: beside the account menu, where the template puts it at
+// the bottom of the sidebar. System settings › Appearance and `config.yml`
+// (`client.systemSettings.entry`) still place it elsewhere.
 export const systemSettings: AppConfigFactory<SystemSettingsConfig> =
-  defineAppConfig((_runtime) => ({ entry: 'sidebar', enabled: true }));
+  defineAppConfig((_runtime) => ({ entry: 'header', enabled: true }));
 
 /**
  * The sidebar's container, shadcn's `<Sidebar variant>`: against the page's edge (`sidebar`), a floating card
