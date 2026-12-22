@@ -3,7 +3,9 @@ import { toText, type CrmRecord, type Metadata } from './api.js';
 // Who may do what with the lead pool on the pages (lead-pool.tsx), as the
 // server decides it (server/providers/crm/lead-pool.ts).
 
-const OPEN = ['new', 'working', 'nurturing'];
+// A lead still being worked: what the pool takes and gives back.
+export const OPEN_LEAD = ['new', 'working', 'nurturing'];
+const OPEN = OPEN_LEAD;
 const SELLERS = ['sales-representative', 'sales-manager'];
 
 // Whether the lead is in the pool.

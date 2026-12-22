@@ -1,3 +1,5 @@
+import { GatedButton } from '#components/crm/gated';
+import { useGate } from '#components/crm/gate';
 import { ApiClientError, useToaster } from '@nocobase/app-client';
 import { useTranslation } from '@nocobase/i18n/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -375,6 +377,7 @@ function ConversationHeader({
   search: string;
 }): ReactElement {
   const { text } = useCrmText();
+  const gate = useGate();
   const { t } = useTranslation();
   const { data: meta } = useMetadata();
   const numbers = useWhatsAppNumbers();
@@ -480,7 +483,12 @@ function ConversationHeader({
               >
                 {text('whatsapp.newLead')}
               </Button>
-            ) : null}
+            ) : (
+              // A role that may not create leads: dimmed, saying so.
+              <GatedButton variant='outline' blocked={gate(false).blocked}>
+                {text('whatsapp.newLead')}
+              </GatedButton>
+            )}
           </>
         ) : state === 'linked' ? null : (
           <Button

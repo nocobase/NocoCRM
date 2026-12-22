@@ -35,6 +35,18 @@ export const crmKoKR: CrmWording = {
   opportunityName: '{{name}} 영업 기회',
   workspace: '영업 워크스페이스',
   dashboard: '개요',
+  gate: {
+    noPermission: '내 역할로는 이 작업을 할 수 없습니다.',
+    notOwn: {
+      leads: '내가 담당하는 리드에서만 할 수 있습니다.',
+      companies: '내가 담당하는 회사에서만 할 수 있습니다.',
+      contacts: '내가 담당하는 연락처에서만 할 수 있습니다.',
+      opportunities: '내가 담당하는 영업 기회에서만 할 수 있습니다.',
+      tasks: '내가 담당하는 작업에서만 할 수 있습니다.',
+      approvals: '내가 신청한 승인에서만 할 수 있습니다.',
+      record: '내가 담당하는 레코드에서만 할 수 있습니다.',
+    },
+  },
   approvalCenter: {
     openRequest: '요청 열기',
     chosenApprover: '요청에서 지정한 승인자',
@@ -1330,7 +1342,8 @@ export const crmKoKR: CrmWording = {
   cancelTaskDescription:
     '취소됨으로 표시되고 참여 중인 동료에게 알림이 전송됩니다. 나중에 다시 열 수 있습니다.',
   completeTaskOf: '완료: {{name}}',
-  newApproval: '승인 요청',
+  newApproval: '새 승인',
+  newApprovalOwnerOnly: '이 영업 기회의 담당자만 승인을 만들 수 있습니다.',
   linkExisting: '기존 항목 연결',
   opportunitySuffix: ' 영업 기회',
   conversionImpact:

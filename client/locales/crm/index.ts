@@ -41,6 +41,45 @@ const wording = {
   workspace: ['Sales workspace', '销售工作台'],
   dashboard: ['Overview', '工作台'],
   // The overview's heading, by the time of day in the CRM's time zone.
+  // Why a dimmed button may not be pressed (components/crm/gate.ts): the
+  // role lacks the action, or it reaches only the records the reader is
+  // responsible for, named by their kind.
+  gate: {
+    noPermission: [
+      'Your role does not allow this.',
+      '你的角色没有这项操作的权限。',
+    ],
+    notOwn: {
+      leads: [
+        'You can only do this on leads you own.',
+        '只能操作自己负责的线索。',
+      ],
+      companies: [
+        'You can only do this on companies you own.',
+        '只能操作自己负责的公司。',
+      ],
+      contacts: [
+        'You can only do this on contacts you own.',
+        '只能操作自己负责的联系人。',
+      ],
+      opportunities: [
+        'You can only do this on opportunities you own.',
+        '只能操作自己负责的商机。',
+      ],
+      tasks: [
+        'You can only do this on tasks you own.',
+        '只能操作自己负责的任务。',
+      ],
+      approvals: [
+        'You can only do this on approvals you submitted.',
+        '只能操作自己发起的审批。',
+      ],
+      record: [
+        'You can only do this on records you own.',
+        '只能操作自己负责的记录。',
+      ],
+    },
+  },
   approvalCenter: {
     openRequest: ['Open request', '查看申请'],
     chosenApprover: ['Approver chosen on the request', '申请中指定的审批人'],
@@ -2098,7 +2137,11 @@ const wording = {
     '任务将标记为已取消，参与的同事会收到通知。之后仍可重新打开。',
   ],
   completeTaskOf: ['Complete: {{name}}', '完成：{{name}}'],
-  newApproval: ['Request approval', '申请审批'],
+  newApproval: ['New approval', '新建审批'],
+  newApprovalOwnerOnly: [
+    'Only the owner of this opportunity can create an approval for it.',
+    '只有这个商机的负责人可以新建审批。',
+  ],
   linkExisting: ['Link existing', '关联已有'],
   opportunitySuffix: [' opportunity', '商机'],
   conversionImpact: [

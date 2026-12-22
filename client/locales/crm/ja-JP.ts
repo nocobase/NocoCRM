@@ -35,6 +35,18 @@ export const crmJaJP: CrmWording = {
   opportunityName: '{{name}}の商談',
   workspace: '営業ワークスペース',
   dashboard: 'ホーム',
+  gate: {
+    noPermission: 'あなたのロールではこの操作はできません。',
+    notOwn: {
+      leads: '自分が担当するリードでのみ操作できます。',
+      companies: '自分が担当する会社でのみ操作できます。',
+      contacts: '自分が担当する連絡先でのみ操作できます。',
+      opportunities: '自分が担当する商談でのみ操作できます。',
+      tasks: '自分が担当するタスクでのみ操作できます。',
+      approvals: '自分が申請した承認でのみ操作できます。',
+      record: '自分が担当するレコードでのみ操作できます。',
+    },
+  },
   approvalCenter: {
     openRequest: '申請を開く',
     chosenApprover: '申請で指定された承認者',
@@ -1346,7 +1358,8 @@ export const crmJaJP: CrmWording = {
   cancelTaskDescription:
     'キャンセル済みとしてマークされ、参加している同僚に通知されます。後で再開できます。',
   completeTaskOf: '完了：{{name}}',
-  newApproval: '承認を申請',
+  newApproval: '新規承認',
+  newApprovalOwnerOnly: 'この商談の担当者だけが承認を作成できます。',
   linkExisting: '既存のレコードを関連付け',
   opportunitySuffix: 'の商談',
   conversionImpact:

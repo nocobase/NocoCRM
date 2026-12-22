@@ -1,3 +1,5 @@
+import { GatedButton } from '#components/crm/gated';
+import { labelled, useGate } from '#components/crm/gate';
 import {
   useCalendarSelection,
   shiftMonth,
@@ -239,6 +241,7 @@ function useListMetric(entity: Entity, param: (name: string) => string) {
 function EntityList({ entity }: { entity: Entity }): ReactElement {
   const navigate = useNavigate();
   const { text, language } = useCrmText();
+  const gate = useGate();
   const { t } = useTranslation();
   const { data: meta, error: metadataError } = useMetadata();
   const api = useCrmApi();
@@ -698,9 +701,10 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
   };
   const newButton = (
     <>
-      {writable && (
-        <Button
+      {
+        <GatedButton
           variant='contrast'
+          blocked={gate(writable).blocked}
           onClick={() =>
             // A new lead, opportunity or company starts with the AI while
             // the assistant is on and the form capture switched on; the
@@ -715,8 +719,8 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
         >
           <Plus />
           {text('newRecord', { entity: text(`entity.${toText(entity)}`) })}
-        </Button>
-      )}
+        </GatedButton>
+      }
     </>
   );
   // Clear filters: every condition and the statistic card's records gone,
@@ -992,24 +996,24 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
       {/* Tasks are not imported or exported. */}
       {entity !== 'tasks' && (
         <div className='flex gap-2'>
-          {writable && (
-            <Button
-              variant='ghost'
-              size='icon'
-              aria-label={text('import')}
-              title={text('import')}
-              onClick={() => setImporting(true)}
-            >
-              <Upload />
-            </Button>
-          )}
+          <GatedButton
+            variant='ghost'
+            size='icon'
+            aria-label={text('import')}
+            title={writable ? text('import') : undefined}
+            blocked={labelled(text('import'), gate(writable).blocked)}
+            onClick={() => setImporting(true)}
+          >
+            <Upload />
+          </GatedButton>
           {/* Export is a manager's action; the server refuses it otherwise. */}
-          {meta?.export && (
-            <Button
+          {meta && (
+            <GatedButton
               variant='ghost'
               size='icon'
               aria-label={text('export')}
-              title={text('export')}
+              title={meta.export ? text('export') : undefined}
+              blocked={labelled(text('export'), gate(meta.export).blocked)}
               onClick={() => {
                 void (async () => {
                   try {
@@ -1044,7 +1048,7 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
               }}
             >
               <Download />
-            </Button>
+            </GatedButton>
           )}
         </div>
       )}
@@ -1158,12 +1162,11 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                                 <span className='text-muted-foreground'>
                                   {text('pool.unassigned')}
                                 </span>
-                                {canClaim(meta) && (
-                                  <ClaimButton
-                                    leadId={toText(record.id)}
-                                    size='xs'
-                                  />
-                                )}
+                                <ClaimButton
+                                  leadId={toText(record.id)}
+                                  size='xs'
+                                  blocked={gate(canClaim(meta)).blocked}
+                                />
                               </span>
                             ) : (
                               <Value

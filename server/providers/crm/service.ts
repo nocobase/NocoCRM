@@ -229,6 +229,9 @@ export interface CrmMessage {
 // (CrmService.quietly).
 const quiet = new AsyncLocalStorage<boolean>();
 
+// Why the reader may not edit or delete a record (CrmService.detail).
+export type Refusal = 'noPermission' | 'notOwn' | 'state';
+
 export class CrmService {
   // The record lifecycles' runtime the approvals move by
   // (server/providers/lifecycles.ts); one over the same database when none
@@ -1308,9 +1311,14 @@ export class CrmService {
       .select(fields.map((field) => `subject.${field}`))
       .where('subject.id', '=', id)
       .where((eb) => compileFilter(eb, read.scope, 'subject'));
+    // Whether the role holds the action at all: refused outright, the page
+    // says the role lacks it; held on a scope this record is outside, that
+    // the record is not theirs.
+    const held = { update: false, delete: false };
     const check = async (action: 'update' | 'delete', alias: string) => {
       try {
         const access = await conditions(actor, entity, action);
+        held[action] = true;
         if (access.scope === true) return true;
         select = select
           .leftJoin(`${table} as ${alias}`, (join) =>
@@ -1334,6 +1342,8 @@ export class CrmService {
       record: decodeRow(visible) as CrmRecord,
       canEdit: editAll || editableId != null,
       canDelete: deleteAll || deletableId != null,
+      holdsEdit: held.update,
+      holdsDelete: held.delete,
     };
   }
 
@@ -1343,16 +1353,33 @@ export class CrmService {
     const subject = await this.detailRecord(actor, entity, id);
     const { record } = subject;
     let { canEdit, canDelete } = subject;
-    if (entity === 'leads' && record.status === 'converted')
+    // Why an action is refused, for the page to dim its button and say so
+    // (`noPermission`, `notOwn`) or to leave it out (`state`, a business
+    // state no permission changes).
+    const refusal = (holds: boolean, can: boolean): Refusal | null =>
+      can ? null : holds ? 'notOwn' : 'noPermission';
+    let editRefusal = refusal(subject.holdsEdit, canEdit);
+    let deleteRefusal = refusal(subject.holdsDelete, canDelete);
+    // A business state outranks the reader's permissions: nobody may, so
+    // nobody is shown a dimmed button.
+    if (entity === 'leads' && record.status === 'converted') {
+      editRefusal = deleteRefusal = 'state';
       canEdit = canDelete = false;
+    }
     if (entity === 'approvals') {
-      canEdit =
-        canEdit &&
-        record.ownerId === actor.id &&
-        ['draft', 'withdrawn'].includes(toText(record.status));
-      canDelete =
+      const own = record.ownerId === actor.id;
+      const open = ['draft', 'withdrawn'].includes(toText(record.status));
+      if (!open) editRefusal = 'state';
+      else if (canEdit && !own) editRefusal = 'notOwn';
+      canEdit = canEdit && own && open;
+      if (
         canDelete &&
-        (canEdit || (await capability(actor, 'manage', 'settings')));
+        !canEdit &&
+        !(await capability(actor, 'manage', 'settings'))
+      ) {
+        deleteRefusal = editRefusal;
+        canDelete = false;
+      }
     }
     const related: Partial<Record<Entity, CrmRecord[]>> = {};
     const relatedTotals: Partial<Record<Entity, number>> = {};
@@ -1491,6 +1518,8 @@ export class CrmService {
       permissions: {
         edit: canEdit,
         delete: canDelete,
+        editRefusal,
+        deleteRefusal,
         approve:
           entity === 'approvals' &&
           record.approverId === actor.id &&

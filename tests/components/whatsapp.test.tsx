@@ -387,14 +387,19 @@ describe('the workspace', () => {
     expect(within(row).getByText(crmEn.whatsapp.kind.image)).toBeTruthy();
     // The customer wrote last: it awaits a reply.
     expect(within(row).getByText(crmEn.whatsapp.awaiting)).toBeTruthy();
-    // The conversation: its customer, and the way to link them; no New
-    // lead without the right to create leads.
+    // The conversation: its customer, and the way to link them; New lead
+    // dimmed without the right to create leads, saying so on hover.
     expect(
       await screen.findByRole('heading', { name: 'Ana Souza' }),
     ).toBeTruthy();
     const link = screen.getByText(crmEn.whatsapp.link).closest('a');
     expect(link?.getAttribute('href')).toBe('/whatsapp/c1/link?view=unlinked');
-    expect(screen.queryByText(crmEn.whatsapp.newLead)).toBe(null);
+    expect(
+      screen
+        .getByText(crmEn.whatsapp.newLead)
+        .closest('button')
+        ?.getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(screen.getByText('Message m1')).toBeTruthy();
     // The number's connection, from the page's header, for an administrator.
     expect(

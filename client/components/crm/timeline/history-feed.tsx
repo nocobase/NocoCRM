@@ -114,6 +114,9 @@ interface HistoryProps {
   statusKey?: string;
   // Whether the reader may act on a waiting AI verdict here (a lead's).
   editable?: boolean;
+  // Why the reader may not act on it, when their permissions refuse it
+  // (gate.ts, gated.tsx): its buttons stay, dimmed, saying so.
+  blocked?: string;
   recordName?: string;
   // The entry to scroll to and mark: one the page opened the timeline at,
   // or one the address names (?focus=, from "Waiting on me"). A new
@@ -133,6 +136,7 @@ function useTimeline({
   names,
   statusKey,
   editable = false,
+  blocked,
   recordName,
   focusId,
   focusAt,
@@ -401,6 +405,7 @@ function useTimeline({
       refresh,
       recordName,
       editable,
+      blocked,
       latestEvaluation,
       focus,
     },
@@ -463,6 +468,7 @@ function TimelineEntry({
     refresh,
     recordName,
     editable,
+    blocked,
     latestEvaluation,
     focus,
   } = context;
@@ -913,6 +919,7 @@ function TimelineEntry({
             recordId={id}
             recordName={recordName}
             editable={editable}
+            blocked={blocked}
             onChanged={refresh}
             inFeed
           />

@@ -138,7 +138,11 @@ export function EvaluateButton({
   request: FollowUpRequest;
 }): ReactElement | null {
   const { text } = useCrmText();
-  if (!(request.available || request.needsModel) || request.asked) return null;
+  if (
+    !(request.available || request.needsModel || request.refused) ||
+    request.asked
+  )
+    return null;
   // Shaped as the suggestion's chip it gives way to (EvaluationStatus).
   return (
     <RunButton
@@ -146,7 +150,10 @@ export function EvaluateButton({
       busy={request.busy}
       onAsk={request.ask}
       why={
-        request.blockedBy === 'pool' ? text('pool.followUpBlocked') : undefined
+        request.refused ??
+        (request.blockedBy === 'pool'
+          ? text('pool.followUpBlocked')
+          : undefined)
       }
     >
       <AgentWords

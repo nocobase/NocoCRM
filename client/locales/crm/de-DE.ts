@@ -35,6 +35,21 @@ export const crmDeDE: CrmWording = {
   opportunityName: 'Verkaufschance {{name}}',
   workspace: 'Vertriebsarbeitsbereich',
   dashboard: 'Übersicht',
+  gate: {
+    noPermission: 'Ihre Rolle erlaubt diese Aktion nicht.',
+    notOwn: {
+      leads: 'Nur bei Leads möglich, für die Sie verantwortlich sind.',
+      companies:
+        'Nur bei Unternehmen möglich, für die Sie verantwortlich sind.',
+      contacts: 'Nur bei Kontakten möglich, für die Sie verantwortlich sind.',
+      opportunities:
+        'Nur bei Verkaufschancen möglich, für die Sie verantwortlich sind.',
+      tasks: 'Nur bei Aufgaben möglich, für die Sie verantwortlich sind.',
+      approvals:
+        'Nur bei Genehmigungen möglich, die Sie selbst gestellt haben.',
+      record: 'Nur bei Datensätzen möglich, für die Sie verantwortlich sind.',
+    },
+  },
   approvalCenter: {
     openRequest: 'Antrag öffnen',
     chosenApprover: 'Im Antrag gewählter Genehmiger',
@@ -1371,7 +1386,9 @@ export const crmDeDE: CrmWording = {
   cancelTaskDescription:
     'Sie wird als abgesagt markiert, und die beteiligten Kollegen werden informiert. Sie kann später wieder geöffnet werden.',
   completeTaskOf: 'Abschließen: {{name}}',
-  newApproval: 'Genehmigung beantragen',
+  newApproval: 'Neue Genehmigung',
+  newApprovalOwnerOnly:
+    'Nur die verantwortliche Person dieser Verkaufschance kann eine Genehmigung anlegen.',
   linkExisting: 'Vorhandene verknüpfen',
   opportunitySuffix: ' – Verkaufschance',
   conversionImpact:

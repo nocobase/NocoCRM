@@ -1,3 +1,5 @@
+import { GatedButton, GatedMenuItem } from '#components/crm/gated';
+import { useGate } from '#components/crm/gate';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { CustomFieldRows } from '#components/crm/custom-fields';
 import { MoneyField } from '../components/crm/money-field.js';
@@ -74,6 +76,7 @@ import {
   ReleaseDialog,
 } from '../components/crm/lead-pool.js';
 import {
+  OPEN_LEAD,
   canClaim,
   canRelease,
   inPool,
@@ -349,6 +352,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
   const navigate = useNavigate();
   const drawer = useRecordDrawer();
   const { text } = useCrmText();
+  const gate = useGate('leads');
   const mailSetup = useMailSetup();
   const [tabSlug, setTab] = useDetailTab();
   const tab =
@@ -409,6 +413,10 @@ function LeadDetail({ id }: { id: string }): ReactElement {
     Boolean(detail?.permissions.edit && detail.record.status !== 'converted'),
     // In the lead pool, nobody's for the AI to work as: once claimed.
     inPool(detail?.record),
+    // Another's lead, or a role that may not edit leads: greyed, saying so.
+    detail && detail.record.status !== 'converted'
+      ? gate(detail.permissions.edit, detail.permissions.editRefusal).blocked
+      : undefined,
   );
   // Giving the lead back to the lead pool, its reason asked first.
   const [releasing, setReleasing] = useState(false);
@@ -422,6 +430,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
   const record = detail.record;
   const definition = meta.definitions.leads;
   const editable = detail.permissions.edit;
+  const editGate = gate(editable, detail.permissions.editRefusal);
   // Names for everything this page links to, resolved by the server with
   // the record itself.
   const names = {
@@ -586,23 +595,43 @@ function LeadDetail({ id }: { id: string }): ReactElement {
     // it up and converting it are its owner's.
     <>
       <PoolTag />
-      {canClaim(meta) && <ClaimButton leadId={toText(id)} variant='contrast' />}
+      <ClaimButton
+        leadId={toText(id)}
+        variant='contrast'
+        blocked={gate(canClaim(meta)).blocked}
+      />
     </>
   ) : (
     <>
       <EvaluateButton request={followUp} />
-      {editable && (
-        <Button size='sm' variant='contrast' onClick={() => setConvert(true)}>
+      {editGate.show && (
+        <GatedButton
+          size='sm'
+          variant='contrast'
+          blocked={editGate.blocked}
+          onClick={() => setConvert(true)}
+        >
           <ArrowRightLeft />
           {text('convertShort')}
-        </Button>
+        </GatedButton>
       )}
     </>
   );
   // Giving it back to the pool and deleting, in a "More" menu at the end
   // of the heading's line.
+  // Only an open lead with an owner goes back; whose it is, the gate says.
   const releasable = canRelease(meta, record);
-  const leadMore = (detail.permissions.delete || releasable) && (
+  const releaseGate = gate(
+    releasable,
+    record.ownerId && OPEN_LEAD.includes(toText(record.status))
+      ? 'notOwn'
+      : 'state',
+  );
+  const deleteGate = gate(
+    detail.permissions.delete,
+    detail.permissions.deleteRefusal,
+  );
+  const leadMore = (deleteGate.show || releaseGate.show) && (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={text('moreActions')}
@@ -615,20 +644,24 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       </DropdownMenuTrigger>
       {/* As wide as its longest item: the trigger is a small icon. */}
       <DropdownMenuContent align='end' className='w-max'>
-        {releasable && (
-          <DropdownMenuItem onClick={() => setReleasing(true)}>
+        {releaseGate.show && (
+          <GatedMenuItem
+            blocked={releaseGate.blocked}
+            onClick={() => setReleasing(true)}
+          >
             <Undo2 />
             {text('pool.release')}
-          </DropdownMenuItem>
+          </GatedMenuItem>
         )}
-        {detail.permissions.delete && (
-          <DropdownMenuItem
+        {deleteGate.show && (
+          <GatedMenuItem
             variant='destructive'
+            blocked={deleteGate.blocked}
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2 />
             {text('deleteRecord', { entity: text('entity.leads') })}
-          </DropdownMenuItem>
+          </GatedMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -788,9 +821,10 @@ function LeadDetail({ id }: { id: string }): ReactElement {
               entity: text('entity.leads'),
             })}
           >
-            {!converted && Boolean(meta.permissions.tasks.create) && (
-              <Button
+            {!converted && (
+              <GatedButton
                 variant='contrast'
+                blocked={gate(Boolean(meta.permissions.tasks.create)).blocked}
                 onClick={() =>
                   setForm({
                     entity: 'tasks',
@@ -802,7 +836,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
               >
                 <Plus />
                 {text('newTask')}
-              </Button>
+              </GatedButton>
             )}
           </TabHeading>
           {/* Drawn as the task list draws them. */}
@@ -837,13 +871,14 @@ function LeadDetail({ id }: { id: string }): ReactElement {
           editable={editable}
           onError={setError}
           uploader={
-            editable ? (
+            editGate.show ? (
               <UploadZone
                 entity='leads'
                 record={record}
                 busy={uploading}
                 setBusy={setUploading}
                 onError={setError}
+                blocked={editGate.blocked}
               />
             ) : undefined
           }
@@ -861,6 +896,7 @@ function LeadDetail({ id }: { id: string }): ReactElement {
         names={names}
         statusKey='status'
         editable={editable && record.status !== 'converted'}
+        blocked={record.status !== 'converted' ? editGate.blocked : undefined}
         recordName={contextName}
         focusId={focus?.id}
         focusAt={focus?.at}

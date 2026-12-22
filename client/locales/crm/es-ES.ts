@@ -35,6 +35,22 @@ export const crmEsES: CrmWording = {
   opportunityName: 'Oportunidad de {{name}}',
   workspace: 'Espacio de ventas',
   dashboard: 'Inicio',
+  gate: {
+    noPermission: 'Tu rol no permite esta acción.',
+    notOwn: {
+      leads: 'Solo puedes hacerlo en los leads de los que eres responsable.',
+      companies:
+        'Solo puedes hacerlo en las empresas de las que eres responsable.',
+      contacts:
+        'Solo puedes hacerlo en los contactos de los que eres responsable.',
+      opportunities:
+        'Solo puedes hacerlo en las oportunidades de las que eres responsable.',
+      tasks: 'Solo puedes hacerlo en las tareas de las que eres responsable.',
+      approvals: 'Solo puedes hacerlo en las aprobaciones que tú solicitaste.',
+      record:
+        'Solo puedes hacerlo en los registros de los que eres responsable.',
+    },
+  },
   approvalCenter: {
     openRequest: 'Abrir solicitud',
     chosenApprover: 'Aprobador elegido en la solicitud',
@@ -1366,7 +1382,9 @@ export const crmEsES: CrmWording = {
   cancelTaskDescription:
     'Se marca como cancelada y se avisa a los compañeros que participan. Se puede volver a abrir más adelante.',
   completeTaskOf: 'Completar: {{name}}',
-  newApproval: 'Solicitar aprobación',
+  newApproval: 'Nueva aprobación',
+  newApprovalOwnerOnly:
+    'Solo el responsable de esta oportunidad puede crear una aprobación.',
   linkExisting: 'Vincular existente',
   opportunitySuffix: ' (oportunidad)',
   conversionImpact:

@@ -269,9 +269,14 @@ describe('the opportunity page', () => {
     ).toBeTruthy();
   });
 
-  it('leaves the More menu out without delete permission', async () => {
+  it('dims Delete without delete permission, saying why', async () => {
     state.canDelete = false;
     await renderPage();
-    expect(screen.queryByRole('button', { name: '更多…' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '更多…' }));
+    expect(
+      (await screen.findByRole('menuitem', { name: '删除商机' })).getAttribute(
+        'aria-disabled',
+      ),
+    ).toBe('true');
   });
 });

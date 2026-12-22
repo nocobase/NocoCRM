@@ -1,3 +1,5 @@
+import { GatedButton, GatedMenuItem } from '#components/crm/gated';
+import { useGate } from '#components/crm/gate';
 import { listSeparator } from '#components/crm/punctuation';
 import { CustomFieldRows } from '#components/crm/custom-fields';
 import { type WhatsAppEntity } from '../components/crm/whatsapp/record-tab.js';
@@ -39,7 +41,6 @@ import { Button, buttonVariants } from '#components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '#components/ui/dropdown-menu';
 import {
@@ -193,6 +194,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
   const navigate = useNavigate();
   const drawer = useRecordDrawer();
   const { text, language } = useCrmText();
+  const gate = useGate(entity);
   // The tab the address names (…/contacts), resolved once the page knows
   // which tabs it shows; an address naming another opens the first.
   const [tabSlug, setTab] = useDetailTab();
@@ -273,6 +275,14 @@ function useDetailLayout({ entity, id }: DetailProps) {
     entity === 'opportunities' &&
       Boolean(detail?.permissions.edit) &&
       !['won', 'lost'].includes(toText(detail?.record.stage)),
+    false,
+    // Another's open deal, or a role that may not edit deals: greyed,
+    // saying so.
+    entity === 'opportunities' &&
+      detail &&
+      !['won', 'lost'].includes(toText(detail.record.stage))
+      ? gate(detail.permissions.edit, detail.permissions.editRefusal).blocked
+      : undefined,
   );
   if (isLoading || !meta) return { fallback: <Loading /> };
   if (!detail)
@@ -286,6 +296,8 @@ function useDetailLayout({ entity, id }: DetailProps) {
   const record = detail.record;
   const definition = meta.definitions[entity];
   const editable = detail.permissions.edit;
+  // The record's own actions (completing a task): dimmed for another's, saying why.
+  const editGate = gate(editable, detail.permissions.editRefusal);
   // Names for everything this page links to, resolved by the server with
   // the record: composed titles for links, bare names for people listed
   // under their own company.
@@ -564,6 +576,11 @@ function useDetailLayout({ entity, id }: DetailProps) {
         // A deal's AI follow-up is decided in its timeline, as a
         // lead's: by whoever may edit it, while it is open.
         editable={entity === 'opportunities' && editable && !closedDeal}
+        blocked={
+          entity === 'opportunities' && !closedDeal
+            ? editGate.blocked
+            : undefined
+        }
         recordName={contextName}
         focusId={focus?.id}
         focusAt={focus?.at}
@@ -591,9 +608,10 @@ function useDetailLayout({ entity, id }: DetailProps) {
             entity: text(`entity.${toText(entity)}`),
           })}
         >
-          {entity !== 'tasks' && Boolean(meta.permissions.tasks.create) && (
-            <Button
+          {entity !== 'tasks' && (
+            <GatedButton
               variant='contrast'
+              blocked={gate(Boolean(meta.permissions.tasks.create)).blocked}
               onClick={() =>
                 setForm({
                   entity: 'tasks',
@@ -606,7 +624,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
             >
               <Plus />
               {text('newTask')}
-            </Button>
+            </GatedButton>
           )}
         </TabHeading>
         {/* Drawn as the task list draws them. */}
@@ -624,6 +642,11 @@ function useDetailLayout({ entity, id }: DetailProps) {
     );
   };
   const approvalsContent = () => {
+    const approvalGate = !meta.permissions.approvals.create
+      ? gate(false)
+      : gate(editable, detail.permissions.editRefusal, {
+          notOwn: toText(text('newApprovalOwnerOnly')),
+        });
     return (
       <div className='space-y-3'>
         <TabHeading
@@ -631,9 +654,12 @@ function useDetailLayout({ entity, id }: DetailProps) {
             entity: text('entity.opportunities'),
           })}
         >
-          {editable && Boolean(meta.permissions.approvals.create) && (
-            <Button
+          {/* Only the deal's owner (who may edit it) asks for an
+          approval on it; anyone else sees the button dimmed, saying why. */}
+          {approvalGate.show && (
+            <GatedButton
               variant='contrast'
+              blocked={approvalGate.blocked}
               onClick={() =>
                 setForm({
                   entity: 'approvals',
@@ -645,7 +671,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
             >
               <Plus />
               {text('newApproval')}
-            </Button>
+            </GatedButton>
           )}
         </TabHeading>
         {!approvals.length ? (
@@ -701,20 +727,21 @@ function useDetailLayout({ entity, id }: DetailProps) {
         <OpportunityContacts
           record={record}
           editable={editable}
+          blocked={editGate.blocked}
           contacts={rows(detail.related.contacts) as CrmRecord[]}
           contactsTotal={detail.relatedTotals?.contacts}
           names={bareNames}
           onSave={patch}
           // A new person is created at the company, not on the deal:
           // they then appear under "other contacts" to be added.
-          onCreate={
-            meta.permissions.contacts.create
-              ? () =>
-                  setForm({
-                    entity: 'contacts',
-                    initial: { companyId: record.companyId },
-                  })
-              : undefined
+          onCreate={() =>
+            setForm({
+              entity: 'contacts',
+              initial: { companyId: record.companyId },
+            })
+          }
+          createBlocked={
+            gate(Boolean(meta.permissions.contacts.create)).blocked
           }
         />
       );
@@ -731,13 +758,14 @@ function useDetailLayout({ entity, id }: DetailProps) {
           editable={editable}
           onError={setError}
           uploader={
-            editable && hasOwnFiles ? (
+            editGate.show && hasOwnFiles ? (
               <UploadZone
                 entity={entity}
                 record={record}
                 busy={uploading}
                 setBusy={setUploading}
                 onError={setError}
+                blocked={editGate.blocked}
               />
             ) : undefined
           }
@@ -755,13 +783,16 @@ function useDetailLayout({ entity, id }: DetailProps) {
         base={`${activeTab}?${linkParam}`}
         titles={names}
         onCreate={
-          activeTab !== 'leads' && meta.permissions[activeTab as Entity]?.create
+          activeTab !== 'leads'
             ? () =>
                 setForm({
                   entity: activeTab as Entity,
                   initial: relatedInput,
                 })
             : undefined
+        }
+        createBlocked={
+          gate(Boolean(meta.permissions[activeTab as Entity]?.create)).blocked
         }
       />
     );
@@ -1082,7 +1113,11 @@ function useDetailLayout({ entity, id }: DetailProps) {
   );
   // The rarer deleting, in a "More" menu at the end of the heading's
   // line (DetailColumns' `more`).
-  const moreMenu = detail.permissions.delete ? (
+  const deleteGate = gate(
+    detail.permissions.delete,
+    detail.permissions.deleteRefusal,
+  );
+  const moreMenu = deleteGate.show ? (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={text('moreActions')}
@@ -1092,15 +1127,16 @@ function useDetailLayout({ entity, id }: DetailProps) {
       </DropdownMenuTrigger>
       {/* As wide as its longest item: the trigger is a small icon. */}
       <DropdownMenuContent align='end' className='w-max'>
-        <DropdownMenuItem
+        <GatedMenuItem
           variant='destructive'
+          blocked={deleteGate.blocked}
           onClick={() => setConfirmDelete(true)}
         >
           <Trash2 />
           {text('deleteRecord', {
             entity: text(`entity.${toText(entity)}`),
           })}
-        </DropdownMenuItem>
+        </GatedMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   ) : null;
@@ -1202,6 +1238,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
       actionsOf,
       currentStatus,
       editable,
+      editGate,
       setRecording,
       text,
       setCancelling,
@@ -1237,6 +1274,7 @@ function TaskDetail({
   actionsOf,
   currentStatus,
   editable,
+  editGate,
   setRecording,
   text,
   setCancelling,
@@ -1257,26 +1295,28 @@ function TaskDetail({
       <>
         {/* An open task: done, with what came of it if anything (and
               its record followed up anew), in one step. */}
-        {currentStatus === 'open' && editable && (
+        {currentStatus === 'open' && editGate.show && (
           <>
-            <Button
+            <GatedButton
               size='sm'
               variant='contrast'
+              blocked={editGate.blocked}
               onClick={() => setRecording(true)}
             >
               <Check />
               {text('completeTask')}
-            </Button>
+            </GatedButton>
             {/* Not to be done after all: cancelled, after a word on
                   who hears of it. */}
-            <Button
+            <GatedButton
               size='sm'
               variant='outline'
+              blocked={editGate.blocked}
               onClick={() => setCancelling(true)}
             >
               <X />
               {text('cancelTask')}
-            </Button>
+            </GatedButton>
           </>
         )}
       </>,

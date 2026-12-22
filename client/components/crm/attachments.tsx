@@ -1,3 +1,8 @@
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '#components/ui/tooltip';
 import { Upload } from 'lucide-react';
 import { useRef, useState, type ReactElement } from 'react';
 import {
@@ -28,12 +33,16 @@ export function FileDropZone({
   setBusy,
   onUploaded,
   onError,
+  blocked,
 }: {
   entity: Entity;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onUploaded: (ids: string[]) => Promise<void> | void;
   onError: (error: unknown) => void;
+  // Why the reader may not add files (gate.ts, gated.tsx): the zone stays, dimmed,
+  // saying so on hover, and takes nothing.
+  blocked?: string;
 }): ReactElement {
   const api = useCrmApi();
   const { text } = useCrmText();
@@ -62,6 +71,29 @@ export function FileDropZone({
       }
     })();
   };
+  if (blocked)
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <div
+              role='button'
+              tabIndex={0}
+              aria-disabled
+              aria-label={text('uploadFile')}
+              className='flex cursor-not-allowed flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-md border border-dashed border-border px-3 py-3 text-sm text-muted-foreground opacity-50'
+            />
+          }
+        >
+          <Upload className='size-4 shrink-0' />
+          <span>{text('dropFilesHere')}</span>
+          <span className='font-medium text-primary'>
+            {text('chooseFiles')}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{blocked}</TooltipContent>
+      </Tooltip>
+    );
   return (
     <div
       role='button'
@@ -127,12 +159,14 @@ export function UploadZone({
   busy,
   setBusy,
   onError,
+  blocked,
 }: {
   entity: Entity;
   record: Data;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onError: (error: unknown) => void;
+  blocked?: string;
 }): ReactElement {
   const api = useCrmApi();
   const refresh = useRefresh();
@@ -142,6 +176,7 @@ export function UploadZone({
       busy={busy}
       setBusy={setBusy}
       onError={onError}
+      blocked={blocked}
       onUploaded={async (ids) => {
         await api(`${toText(entity)}/${toText(record.id)}`, 'PATCH', {
           attachments: [...arrayValues(record.attachments).map(toText), ...ids],

@@ -1,3 +1,4 @@
+import { GatedButton } from './gated.js';
 import { isDeal, useVerdictLabel } from './verdict-label.js';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { AiFailure } from './ai-failure.js';
@@ -78,6 +79,7 @@ export function VerdictPanel({
   recordId,
   recordName,
   editable,
+  blocked,
   onChanged,
   heading,
   full,
@@ -89,6 +91,9 @@ export function VerdictPanel({
   recordId: string;
   recordName?: string;
   editable: boolean;
+  // Why the reader may not decide it, when their permissions refuse it
+  // (gate.ts, gated.tsx): dismissing and accepting stay in view, dimmed, saying so.
+  blocked?: string;
   onChanged: () => Promise<unknown>;
   // The card that replaces this one when the person has it redone.
   onRevised?: (entry: EvaluationEntry) => void;
@@ -671,6 +676,18 @@ export function VerdictPanel({
                 ]}
               />
             </span>
+            {!editable && blocked && (
+              <>
+                <GatedButton size='sm' variant='ghost' blocked={blocked}>
+                  <X />
+                  {text('evaluation.dismiss')}
+                </GatedButton>
+                <GatedButton size='sm' blocked={blocked}>
+                  <Check />
+                  {text('evaluation.acceptAll')}
+                </GatedButton>
+              </>
+            )}
             {editable && (
               <>
                 <Button

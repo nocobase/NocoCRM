@@ -17,6 +17,9 @@ export interface FollowUpRequest {
   // Why it may not be asked although there is a model: a lead in the lead
   // pool, followed up once someone claims it. The buttons stay, greyed.
   readonly blockedBy?: 'pool';
+  // Why the reader may not ask, when their permissions refuse it (not the
+  // record's state): the button stays, greyed, saying so (gate.ts, gated.tsx).
+  readonly refused?: string;
   readonly asked: boolean;
   readonly busy: boolean;
   readonly ask: () => void;
@@ -28,6 +31,8 @@ export function useFollowUpRequest(
   allowed = true,
   // A lead in the lead pool, which has no owner for the AI to work as.
   pooled = false,
+  // Why the reader's permissions refuse it, when they do.
+  refused?: string,
 ): FollowUpRequest {
   const { data: meta } = useMetadata();
   const api = useCrmApi();
@@ -38,13 +43,14 @@ export function useFollowUpRequest(
     // Only where it may be asked for: a record page of another kind passes
     // its own id, which names no deal. With or without a model, so the
     // first run's button gives way to the chip either way.
-    Boolean(meta) && allowed,
+    Boolean(meta) && (allowed || Boolean(refused)),
   );
   return {
     entity,
     available: Boolean(meta?.assistant) && allowed && !pooled,
     needsModel: Boolean(meta) && (!meta?.assistant || pooled) && allowed,
     blockedBy: pooled && meta?.assistant ? 'pool' : undefined,
+    refused: allowed ? undefined : refused,
     asked: Boolean(entry),
     busy: busy || entry?.status === 'running',
     ask: () => {

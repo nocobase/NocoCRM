@@ -35,6 +35,18 @@ export const crmIdID: CrmWording = {
   opportunityName: 'Peluang {{name}}',
   workspace: 'Ruang kerja penjualan',
   dashboard: 'Beranda',
+  gate: {
+    noPermission: 'Peran Anda tidak mengizinkan tindakan ini.',
+    notOwn: {
+      leads: 'Hanya bisa dilakukan pada prospek yang Anda tangani.',
+      companies: 'Hanya bisa dilakukan pada perusahaan yang Anda tangani.',
+      contacts: 'Hanya bisa dilakukan pada kontak yang Anda tangani.',
+      opportunities: 'Hanya bisa dilakukan pada peluang yang Anda tangani.',
+      tasks: 'Hanya bisa dilakukan pada tugas yang Anda tangani.',
+      approvals: 'Hanya bisa dilakukan pada persetujuan yang Anda ajukan.',
+      record: 'Hanya bisa dilakukan pada data yang Anda tangani.',
+    },
+  },
   approvalCenter: {
     openRequest: 'Buka permintaan',
     chosenApprover: 'Pemberi persetujuan yang dipilih pada permintaan',
@@ -1349,7 +1361,9 @@ export const crmIdID: CrmWording = {
   cancelTaskDescription:
     'Tugas ditandai dibatalkan, dan rekan kerja yang ikut serta akan diberi tahu. Tugas dapat dibuka kembali nanti.',
   completeTaskOf: 'Selesaikan: {{name}}',
-  newApproval: 'Minta persetujuan',
+  newApproval: 'Persetujuan baru',
+  newApprovalOwnerOnly:
+    'Hanya penanggung jawab peluang ini yang dapat membuat persetujuan.',
   linkExisting: 'Tautkan yang ada',
   opportunitySuffix: ' – Peluang',
   conversionImpact:

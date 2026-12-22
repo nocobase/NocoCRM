@@ -35,6 +35,18 @@ export const crmViVN: CrmWording = {
   opportunityName: 'Cơ hội {{name}}',
   workspace: 'Không gian bán hàng',
   dashboard: 'Tổng quan',
+  gate: {
+    noPermission: 'Vai trò của bạn không cho phép thao tác này.',
+    notOwn: {
+      leads: 'Chỉ có thể thao tác trên khách hàng tiềm năng do bạn phụ trách.',
+      companies: 'Chỉ có thể thao tác trên công ty do bạn phụ trách.',
+      contacts: 'Chỉ có thể thao tác trên liên hệ do bạn phụ trách.',
+      opportunities: 'Chỉ có thể thao tác trên cơ hội do bạn phụ trách.',
+      tasks: 'Chỉ có thể thao tác trên công việc do bạn phụ trách.',
+      approvals: 'Chỉ có thể thao tác trên phê duyệt do bạn gửi.',
+      record: 'Chỉ có thể thao tác trên bản ghi do bạn phụ trách.',
+    },
+  },
   approvalCenter: {
     openRequest: 'Mở yêu cầu',
     chosenApprover: 'Người phê duyệt được chọn trong yêu cầu',
@@ -1344,7 +1356,9 @@ export const crmViVN: CrmWording = {
   cancelTaskDescription:
     'Công việc được đánh dấu là đã hủy, và các đồng nghiệp tham gia sẽ được thông báo. Có thể mở lại sau.',
   completeTaskOf: 'Hoàn thành: {{name}}',
-  newApproval: 'Yêu cầu phê duyệt',
+  newApproval: 'Phê duyệt mới',
+  newApprovalOwnerOnly:
+    'Chỉ người phụ trách cơ hội này mới có thể tạo phê duyệt.',
   linkExisting: 'Liên kết bản ghi có sẵn',
   opportunitySuffix: ' – cơ hội',
   conversionImpact:

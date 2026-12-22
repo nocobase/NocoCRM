@@ -35,6 +35,18 @@ export const crmZhTW: CrmWording = {
   opportunityName: '{{name}}商機',
   workspace: '銷售工作台',
   dashboard: '工作台',
+  gate: {
+    noPermission: '你的角色沒有這項操作的權限。',
+    notOwn: {
+      leads: '只能操作自己負責的線索。',
+      companies: '只能操作自己負責的公司。',
+      contacts: '只能操作自己負責的聯絡人。',
+      opportunities: '只能操作自己負責的商機。',
+      tasks: '只能操作自己負責的任務。',
+      approvals: '只能操作自己發起的審批。',
+      record: '只能操作自己負責的記錄。',
+    },
+  },
   approvalCenter: {
     openRequest: '檢視申請',
     chosenApprover: '申請中指定的審批人',
@@ -1281,7 +1293,8 @@ export const crmZhTW: CrmWording = {
   cancelTaskDescription:
     '任務將標記為已取消，參與的同事會收到通知。之後仍可重新開啟。',
   completeTaskOf: '完成：{{name}}',
-  newApproval: '申請審批',
+  newApproval: '新增審批',
+  newApprovalOwnerOnly: '只有這個商機的負責人可以新增審批。',
   linkExisting: '關聯已有',
   opportunitySuffix: '商機',
   conversionImpact:

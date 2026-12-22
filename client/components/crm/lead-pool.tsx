@@ -1,3 +1,4 @@
+import { GatedButton } from './gated.js';
 import { useToaster } from '@nocobase/app-client';
 import { HandHelping, Waves } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
@@ -38,10 +39,13 @@ export function ClaimButton({
   leadId,
   size = 'sm',
   variant = 'outline',
+  blocked,
 }: {
   leadId: string;
   size?: 'xs' | 'sm';
   variant?: 'outline' | 'contrast';
+  // Why the reader may not claim (components/crm/gated.tsx).
+  blocked?: string;
 }): ReactElement {
   const { text } = useCrmText();
   const api = useCrmApi();
@@ -49,9 +53,10 @@ export function ClaimButton({
   const toaster = useToaster();
   const [busy, setBusy] = useState(false);
   return (
-    <Button
+    <GatedButton
       size={size}
       variant={variant}
+      blocked={blocked}
       disabled={busy}
       onClick={(event) => {
         // A row's button, whose row opens the lead.
@@ -77,7 +82,7 @@ export function ClaimButton({
     >
       <HandHelping />
       {text('pool.claim')}
-    </Button>
+    </GatedButton>
   );
 }
 

@@ -1,3 +1,4 @@
+import { GatedButton } from './gated.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { CustomFieldRows } from './custom-fields.js';
 import { FieldIcon } from './field-icons.js';
@@ -60,6 +61,7 @@ export function RelatedList({
   base,
   titles,
   onCreate,
+  createBlocked,
 }: {
   entity: Entity;
   // The kind of the record whose tab it is, which its heading names.
@@ -70,6 +72,8 @@ export function RelatedList({
   base: string;
   titles: Record<string, string>;
   onCreate?: () => void;
+  // Why the reader may not create one (gate.ts, gated.tsx): the button stays, dimmed.
+  createBlocked?: string;
 }): ReactElement {
   const { text } = useCrmText();
   const { data: meta } = useMetadata();
@@ -118,10 +122,14 @@ export function RelatedList({
         })}
       >
         {onCreate && (
-          <Button variant='contrast' onClick={onCreate}>
+          <GatedButton
+            variant='contrast'
+            blocked={createBlocked}
+            onClick={onCreate}
+          >
             <Plus />
             {text('newRecord', { entity: text(`entity.${toText(entity)}`) })}
-          </Button>
+          </GatedButton>
         )}
       </TabHeading>
       {!records.length ? (
@@ -630,9 +638,13 @@ export function OpportunityContacts({
   names,
   onSave,
   onCreate,
+  createBlocked,
+  blocked,
 }: {
   record: CrmRecord;
   editable: boolean;
+  // Why the reader may not change who is on the deal (gate.ts, gated.tsx).
+  blocked?: string;
   // The company's contacts, the first page read with the deal: who can be
   // on it. The rest come on request.
   contacts: CrmRecord[];
@@ -640,6 +652,8 @@ export function OpportunityContacts({
   names: Record<string, string>;
   onSave: (values: Data) => Promise<void>;
   onCreate?: () => void;
+  // Why the reader may not create one (gate.ts, gated.tsx): the button stays, dimmed.
+  createBlocked?: string;
 }): ReactElement {
   const { text } = useCrmText();
   const more = useMore(
@@ -694,10 +708,14 @@ export function OpportunityContacts({
       <ErrorNotice error={error} />
       <TabHeading scope={text('tabScope.dealContacts')}>
         {onCreate && (
-          <Button variant='contrast' onClick={onCreate}>
+          <GatedButton
+            variant='contrast'
+            blocked={createBlocked}
+            onClick={onCreate}
+          >
             <Plus />
             {text('newRecord', { entity: text('entity.contacts') })}
-          </Button>
+          </GatedButton>
         )}
       </TabHeading>
       <div className='space-y-2'>
@@ -757,17 +775,18 @@ export function OpportunityContacts({
                           </StatusBadge>
                         ) : null}
                       </span>
-                      {editable && (
-                        <Button
+                      {(editable || blocked) && (
+                        <GatedButton
                           size='icon-sm'
                           variant='ghost'
                           className='text-muted-foreground hover:text-destructive'
                           aria-label={`${toText(text('remove'))} ${nameOf(item.contactId)}`}
+                          blocked={editable ? undefined : blocked}
                           disabled={busy}
                           onClick={() => setRemoving(item.contactId)}
                         >
                           <X />
-                        </Button>
+                        </GatedButton>
                       )}
                     </span>
                   }
@@ -797,16 +816,17 @@ export function OpportunityContacts({
                 contact={c}
                 leading={<PrimaryStar contact={c} siblings={contactsOf} />}
                 trailing={
-                  editable ? (
-                    <Button
+                  editable || blocked ? (
+                    <GatedButton
                       size='sm'
                       variant='outline'
+                      blocked={editable ? undefined : blocked}
                       disabled={busy}
                       onClick={() => setJoining(c)}
                     >
                       <Plus />
                       {text('addToOpportunity')}
-                    </Button>
+                    </GatedButton>
                   ) : null
                 }
               />

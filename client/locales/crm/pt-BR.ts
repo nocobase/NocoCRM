@@ -35,6 +35,19 @@ export const crmPtBR: CrmWording = {
   opportunityName: 'Oportunidade {{name}}',
   workspace: 'Área de trabalho de vendas',
   dashboard: 'Início',
+  gate: {
+    noPermission: 'Sua função não permite esta ação.',
+    notOwn: {
+      leads: 'Só é possível nos leads pelos quais você é responsável.',
+      companies: 'Só é possível nas empresas pelas quais você é responsável.',
+      contacts: 'Só é possível nos contatos pelos quais você é responsável.',
+      opportunities:
+        'Só é possível nas oportunidades pelas quais você é responsável.',
+      tasks: 'Só é possível nas tarefas pelas quais você é responsável.',
+      approvals: 'Só é possível nas aprovações que você solicitou.',
+      record: 'Só é possível nos registros pelos quais você é responsável.',
+    },
+  },
   approvalCenter: {
     openRequest: 'Abrir solicitação',
     chosenApprover: 'Aprovador escolhido na solicitação',
@@ -1351,7 +1364,9 @@ export const crmPtBR: CrmWording = {
   cancelTaskDescription:
     'Ela é marcada como cancelada, e os colegas participantes são avisados. Ela pode ser reaberta depois.',
   completeTaskOf: 'Concluir: {{name}}',
-  newApproval: 'Solicitar aprovação',
+  newApproval: 'Nova aprovação',
+  newApprovalOwnerOnly:
+    'Somente o responsável por esta oportunidade pode criar uma aprovação.',
   linkExisting: 'Vincular existente',
   opportunitySuffix: ' – oportunidade',
   conversionImpact:

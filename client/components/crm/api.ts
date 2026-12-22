@@ -1,3 +1,4 @@
+import type { Refusal } from './gate.js';
 import { isEndOfDay } from '../../../server/providers/crm/zone-time.js';
 import {
   authenticationClientToken,
@@ -129,7 +130,14 @@ export interface Detail extends Titled {
   blockers?: Partial<Record<Entity, number>>;
   // Records a delete would edit (a contact taken out of their lists).
   unlinks?: Partial<Record<Entity, number>>;
-  permissions: { edit: boolean; delete: boolean; approve: boolean };
+  permissions: {
+    edit: boolean;
+    delete: boolean;
+    approve: boolean;
+    // Why edit or delete is refused (components/crm/gate.ts).
+    editRefusal?: Refusal | null;
+    deleteRefusal?: Refusal | null;
+  };
 }
 export function useCrmApi() {
   const api = useService(apiClientToken);

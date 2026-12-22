@@ -166,7 +166,34 @@ describe('CRM decision and detail queries', () => {
       name: lead.name,
       status: lead.status,
     });
-    expect(detail.permissions).toMatchObject({ edit: true, delete: false });
+    expect(detail.permissions).toMatchObject({
+      edit: true,
+      delete: false,
+      editRefusal: null,
+      // The manager deletes their own leads only.
+      deleteRefusal: 'notOwn',
+    });
+    // Not held at all: the role lacks it.
+    const withoutDelete = { ...user.decisions };
+    delete withoutDelete['leads.delete'];
+    expect(
+      (
+        await service.detail(
+          { ...user, decisions: withoutDelete },
+          'leads',
+          lead.id,
+        )
+      ).permissions,
+    ).toMatchObject({ delete: false, deleteRefusal: 'noPermission' });
+    // Held on a scope this lead is outside: the button stays, saying whose.
+    user.decisions['leads.update'] = {
+      ...read,
+      action: 'update',
+      scope: matches('ownerId', 'manager'),
+    };
+    expect(
+      (await service.detail(user, 'leads', lead.id)).permissions,
+    ).toMatchObject({ edit: false, editRefusal: 'notOwn' });
     user.decisions['leads.read'] = {
       ...read,
       scope: matches('ownerId', 'manager'),
@@ -182,7 +209,12 @@ describe('CRM decision and detail queries', () => {
       .execute();
     expect(
       (await service.detail(actor('admin'), 'leads', lead.id)).permissions,
-    ).toMatchObject({ edit: false, delete: false });
+    ).toMatchObject({
+      edit: false,
+      delete: false,
+      editRefusal: 'state',
+      deleteRefusal: 'state',
+    });
   });
 
   it('counts every blocker beyond the first page and outside the visible scope', async () => {
