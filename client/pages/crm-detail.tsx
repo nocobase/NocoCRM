@@ -3,15 +3,11 @@ import { CustomFieldRows } from '#components/crm/custom-fields';
 import { MoneyField } from '../components/crm/money-field.js';
 import { fieldLabelKey, toText } from '../components/crm/api.js';
 import { useState, type ReactElement } from 'react';
-import {
-  Link,
-  Outlet,
-  useLocation,
-  useNavigate,
-  useParams,
-} from 'react-router';
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { Sheet, SheetContent, SheetTitle } from '#components/ui/sheet';
 import { recordOf, recordPath } from '../components/crm/record-route.js';
+import { ENTITY_ICONS } from '../components/crm/entity-icons.js';
+import { FullPageButton } from '../components/crm/full-page-button.js';
 import {
   RecordDrawerContext,
   useRecordDrawer,
@@ -25,7 +21,6 @@ import {
   Ellipsis,
   History,
   Mail,
-  Maximize2,
   MessageCircle,
   Paperclip,
   Plus,
@@ -218,6 +213,13 @@ export function RecordPane({
   );
 }
 
+// A record kind's menu icon (entity-icons.ts), beside its name in the
+// drawer's header.
+function KindIcon({ entity }: { readonly entity: Entity }): ReactElement {
+  const Icon = ENTITY_ICONS[entity];
+  return <Icon aria-hidden className='size-4 shrink-0' />;
+}
+
 // The drawer a detail page or the workspace opens records in: the same
 // detail component as the full page, over the page the reader came from.
 // Links inside it replace what it shows (the back button steps back through
@@ -269,18 +271,12 @@ export function RecordDrawer({
         {valid && (
           <RecordDrawerContext.Provider value={{ open, close, inDrawer: true }}>
             <div className='sticky top-0 z-10 flex items-center gap-2 border-b bg-popover/95 px-4 py-2 backdrop-blur'>
-              <SheetTitle className='flex-1 text-sm text-muted-foreground'>
+              {/* The record's kind with its menu icon. */}
+              <SheetTitle className='flex flex-1 items-center gap-1.5 text-sm text-muted-foreground'>
+                <KindIcon entity={entity} />
                 {text(`entities.${toText(entity)}`)}
               </SheetTitle>
-              <Button
-                variant='ghost'
-                size='sm'
-                nativeButton={false}
-                render={<Link to={recordPath(entity, toText(id))} />}
-              >
-                <Maximize2 />
-                {text('openFullPage')}
-              </Button>
+              <FullPageButton to={recordPath(entity, toText(id))} />
               <Button
                 variant='ghost'
                 size='icon-sm'

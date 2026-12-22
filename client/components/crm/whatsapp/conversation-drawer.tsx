@@ -1,12 +1,12 @@
 import { useToaster } from '@nocobase/app-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WhatsAppComposer } from './composer.js';
-import { Maximize2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Link } from 'react-router';
 import { Button } from '#components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '#components/ui/sheet';
 import { LoadFailure } from '../../load-failure.js';
+import { FullPageButton } from '../full-page-button.js';
 import { toText, useCrmApi, useCrmText } from '../api.js';
 import {
   CONVERSATION_POLL_MS,
@@ -47,19 +47,9 @@ export function WhatsAppConversationDrawer({
             {text('whatsapp.title')}
           </SheetTitle>
           {conversationId ? (
-            <Button
-              variant='ghost'
-              size='sm'
-              nativeButton={false}
-              render={
-                <Link
-                  to={`/whatsapp/${encodeURIComponent(conversationId)}?view=all`}
-                />
-              }
-            >
-              <Maximize2 />
-              {text('openFullPage')}
-            </Button>
+            <FullPageButton
+              to={`/whatsapp/${encodeURIComponent(conversationId)}?view=all`}
+            />
           ) : null}
           <Button
             variant='ghost'

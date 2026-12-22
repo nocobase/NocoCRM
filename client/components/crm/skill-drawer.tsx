@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Maximize2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { Link } from 'react-router';
 import { Button } from '#components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '#components/ui/sheet';
 import { ErrorNotice, Loading } from './common.js';
+import { FullPageButton } from './full-page-button.js';
 import { Markdown } from './record-markdown.js';
 import { useCrmApi, useCrmText } from './api.js';
 
@@ -43,17 +43,9 @@ export function SkillDrawer({
             {text('agents.skillTitle')}
           </SheetTitle>
           {skillId ? (
-            <Button
-              variant='ghost'
-              size='sm'
-              nativeButton={false}
-              render={
-                <Link to={`/settings/skills/${encodeURIComponent(skillId)}`} />
-              }
-            >
-              <Maximize2 />
-              {text('openFullPage')}
-            </Button>
+            <FullPageButton
+              to={`/settings/skills/${encodeURIComponent(skillId)}`}
+            />
           ) : null}
           <Button
             variant='ghost'
