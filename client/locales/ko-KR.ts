@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ko-KR.js';
 import type { AppResource } from './en-US.js';
 import { crmKoKR } from './crm/ko-KR.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsKoKR from './settings/ko-KR.js';
 import databaseExplorer from './database-explorer/ko-KR.js';
 
@@ -398,7 +399,8 @@ const koKR: AppResource = {
       chat: { emptyTitle: '영업 전문가가 무엇을 도와드릴까요?' },
     },
   },
-  crm: crmKoKR,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmKoKR),
 };
 
 export default koKR;

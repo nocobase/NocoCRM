@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/id-ID.js';
 import type { AppResource } from './en-US.js';
 import { crmIdID } from './crm/id-ID.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsIdID from './settings/id-ID.js';
 import databaseExplorer from './database-explorer/id-ID.js';
 
@@ -402,7 +403,8 @@ const idID: AppResource = {
       chat: { emptyTitle: 'Apa yang bisa Pakar Penjualan lakukan untuk Anda?' },
     },
   },
-  crm: crmIdID,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmIdID),
 };
 
 export default idID;

@@ -65,8 +65,19 @@ const itemKey = (id: string): string =>
     .replace(/^crm\./, '')
     .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-const LANGUAGE_POLICY =
-  "Each recipient's own language, as they chose it in their settings, otherwise the application's default language. The interface language of whoever caused the message does not change it; the preview language chooses which of these is shown.";
+// Every text the settings drawer shows is a key of the CRM's client copy, in
+// the reader's language, the English here its fallback. The conditions are a
+// sentence per kind (`items.<kind>.conditions`), which the client copy puts
+// together from the switch, the kind's own rule and what every kind keeps to
+// (client/locales/crm/notification-conditions.ts), since a key names one
+// sentence and the plugin fills in nothing.
+//
+// The language a message is sent in is the one the recipient last used the
+// CRM in (CrmService.localeOf), English before they have.
+const LANGUAGE_POLICY = worded(
+  'crmLanguage',
+  "In each recipient's own language, the one they chose in their account menu; English when they have not chosen one.",
+);
 
 // What every message is held to besides its own switch (sendMessage and
 // CrmProvider's deliver).
@@ -76,48 +87,67 @@ const ALWAYS =
 const switchRule = (label: string): string =>
   `Sent while Settings → General → Reminders → ${label} is on (the default). ${ALWAYS}`;
 
-const NAME = {
-  name: 'name',
-  description:
-    'The record as the pages name it: a lead or a contact "name / company", an opportunity "company / name", anything else its name. The body is this alone; the inbox links it to the record.',
-};
 const OBJECT_VARIABLES = [
   {
     name: 'entity',
-    description:
-      'The kind of record, by its own name in the recipient language (Lead, Opportunity, Company, Contact, Task, Approval).',
+    description: worded(
+      'variableText.entity',
+      "The kind of record, in the recipient's language (lead, opportunity, company, contact, task, approval).",
+    ),
   },
   {
     name: 'record',
-    description:
-      'The kind of record inside a sentence ("a lead"), for the languages whose title needs it.',
+    description: worded(
+      'variableText.record',
+      'The kind of record as it reads inside a sentence ("a lead"), for the languages that need it.',
+    ),
   },
-  NAME,
+  {
+    name: 'name',
+    description: worded(
+      'variableText.name',
+      'The record\'s name as the CRM shows it: "name / company" for a lead or contact, "company / name" for an opportunity.',
+    ),
+  },
 ];
 
-// Synthetic records only, named the way titleOf names real ones.
+// Synthetic records only, named the way titleOf names real ones, in the
+// preview's language (`samples` in server/locales/crm-notifications).
+type Translate = (key: string) => string;
+type Sample = { entity: Entity; record: (t: Translate) => Row };
 const EXAMPLE_COMPANY_ID = 'example-company';
-const EXAMPLE_COMPANIES = { [EXAMPLE_COMPANY_ID]: 'Example Trading Co.' };
 const samples = {
   lead: {
     entity: 'leads',
-    record: { name: 'Avery Sample', company: 'Example Trading Co.' },
+    record: (t) => ({
+      name: t('samples.leadPerson'),
+      company: t('samples.company'),
+    }),
   },
-  task: { entity: 'tasks', record: { name: 'Sample kickoff call' } },
+  task: { entity: 'tasks', record: (t) => ({ name: t('samples.task') }) },
   opportunity: {
     entity: 'opportunities',
-    record: { name: 'Sample renewal', companyId: EXAMPLE_COMPANY_ID },
+    record: (t) => ({
+      name: t('samples.opportunity'),
+      companyId: EXAMPLE_COMPANY_ID,
+    }),
   },
   contact: {
     entity: 'contacts',
-    record: { name: 'Jordan Example', companyId: EXAMPLE_COMPANY_ID },
+    record: (t) => ({
+      name: t('samples.contactPerson'),
+      companyId: EXAMPLE_COMPANY_ID,
+    }),
   },
-  company: { entity: 'companies', record: { name: 'Example Trading Co.' } },
+  company: {
+    entity: 'companies',
+    record: (t) => ({ name: t('samples.company') }),
+  },
   approval: {
     entity: 'approvals',
-    record: { name: 'Sample discount request' },
+    record: (t) => ({ name: t('samples.approval') }),
   },
-} satisfies Record<string, { entity: Entity; record: Row }>;
+} satisfies Record<string, Sample>;
 
 interface Scenario {
   readonly event: string;
@@ -129,7 +159,7 @@ interface Scenario {
   readonly trigger: string;
   readonly recipients: string;
   readonly businessRule: string;
-  readonly sample: { entity: Entity; record: Row };
+  readonly sample: Sample;
 }
 
 const scenarios: readonly Scenario[] = [
@@ -350,7 +380,10 @@ export function registerCrmNotificationTemplates(input: {
       `items.${itemKey(scenario.id)}.recipients`,
       scenario.recipients,
     ),
-    businessRule: scenario.businessRule,
+    businessRule: worded(
+      `items.${itemKey(scenario.id)}.conditions`,
+      scenario.businessRule,
+    ),
     locales,
     languagePolicy: LANGUAGE_POLICY,
     variables: OBJECT_VARIABLES,
@@ -369,7 +402,7 @@ export function registerCrmNotificationTemplates(input: {
     },
     render: async (locale, example) => {
       const t = await translate(locale);
-      const { entity, record } = scenario.sample;
+      const { entity } = scenario.sample;
       return example === 'definition'
         ? crmNotificationContent(
             t,
@@ -381,7 +414,13 @@ export function registerCrmNotificationTemplates(input: {
             t,
             scenario.event,
             crmNotificationLabels(t, entity),
-            titleOf(entity, record, EXAMPLE_COMPANIES),
+            titleOf(
+              entity,
+              scenario.sample.record((key) => t(key)),
+              {
+                [EXAMPLE_COMPANY_ID]: t('samples.company'),
+              },
+            ),
           );
     },
   });

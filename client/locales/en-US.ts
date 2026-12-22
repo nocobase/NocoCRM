@@ -2,6 +2,7 @@ import fileUi from '../extensions/nocobase-file-component-ui/locales/en-US.js';
 import type { LocaleResource } from '@nocobase/i18n';
 
 import { crmEn } from './crm/index.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import systemEnUS from './system/en-US.js';
 
 const enUS = {
@@ -31,7 +32,8 @@ const enUS = {
       chat: { emptyTitle: 'What can Sales Expert do for you?' },
     },
   },
-  crm: crmEn,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmEn),
   'navigation.brandHome': 'NocoCRM home',
   'navigation.brandApps': 'NocoBase applications',
   app: { ...systemEnUS.app, title: 'NocoCRM' },

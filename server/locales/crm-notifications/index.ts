@@ -54,6 +54,16 @@ const recordLabels = {
   tasks: ['a task', '任务'],
   approvals: ['an approval', '审批'],
 } satisfies Record<string, [string, string]>;
+// The made-up records the Notification plugin's preview names (notification-templates.ts), in
+// each language, so a preview reads in the language it is shown in.
+const sampleLabels = {
+  company: ['Example Trading Co.', '示例贸易有限公司'],
+  leadPerson: ['Avery Sample', '张示例'],
+  task: ['Sample kickoff call', '示例启动会'],
+  opportunity: ['Sample renewal', '示例续约'],
+  contactPerson: ['Jordan Example', '李示例'],
+  approval: ['Sample discount request', '示例折扣申请'],
+} satisfies Record<string, [string, string]>;
 // Every other language's titles and names, in full: `{{entity}}` is the
 // object's name ("Lead"), `{{record}}` the object inside a sentence ("a
 // lead"), each language taking the one its grammar needs.
@@ -61,6 +71,7 @@ type Table = {
   titles: Record<keyof typeof labels, string>;
   entities: Record<keyof typeof entityLabels, string>;
   records: Record<keyof typeof recordLabels, string>;
+  samples: Record<keyof typeof sampleLabels, string>;
 };
 const translations: Record<string, Table> = {
   // Traditional Chinese, as Taiwan writes it.
@@ -100,6 +111,14 @@ const translations: Record<string, Table> = {
       tasks: '任務',
       approvals: '審批',
     },
+    samples: {
+      company: '示例貿易有限公司',
+      leadPerson: '張示例',
+      task: '示例啟動會',
+      opportunity: '示例續約',
+      contactPerson: '李示例',
+      approval: '示例折扣申請',
+    },
   },
   'ja-JP': {
     titles: {
@@ -136,6 +155,14 @@ const translations: Record<string, Table> = {
       opportunities: '商談',
       tasks: 'タスク',
       approvals: '承認',
+    },
+    samples: {
+      company: 'サンプル商事',
+      leadPerson: '山田 サンプル',
+      task: 'サンプルのキックオフ会議',
+      opportunity: 'サンプルの契約更新',
+      contactPerson: '鈴木 サンプル',
+      approval: 'サンプルの値引き申請',
     },
   },
   'es-ES': {
@@ -174,6 +201,14 @@ const translations: Record<string, Table> = {
       tasks: 'una tarea',
       approvals: 'una aprobación',
     },
+    samples: {
+      company: 'Comercial Ejemplo S.L.',
+      leadPerson: 'Avery Muestra',
+      task: 'Reunión inicial de ejemplo',
+      opportunity: 'Renovación de ejemplo',
+      contactPerson: 'Jordan Ejemplo',
+      approval: 'Solicitud de descuento de ejemplo',
+    },
   },
   'pt-BR': {
     titles: {
@@ -210,6 +245,14 @@ const translations: Record<string, Table> = {
       opportunities: 'uma oportunidade',
       tasks: 'uma tarefa',
       approvals: 'uma aprovação',
+    },
+    samples: {
+      company: 'Comercial Exemplo Ltda.',
+      leadPerson: 'Avery Amostra',
+      task: 'Reunião inicial de exemplo',
+      opportunity: 'Renovação de exemplo',
+      contactPerson: 'Jordan Exemplo',
+      approval: 'Pedido de desconto de exemplo',
     },
   },
   'fr-FR': {
@@ -248,6 +291,14 @@ const translations: Record<string, Table> = {
       tasks: 'une tâche',
       approvals: 'une approbation',
     },
+    samples: {
+      company: 'Exemple Négoce SARL',
+      leadPerson: 'Avery Exemple',
+      task: 'Réunion de lancement exemple',
+      opportunity: 'Renouvellement exemple',
+      contactPerson: 'Jordan Exemple',
+      approval: 'Demande de remise exemple',
+    },
   },
   'de-DE': {
     titles: {
@@ -284,6 +335,14 @@ const translations: Record<string, Table> = {
       opportunities: 'einer Verkaufschance',
       tasks: 'einer Aufgabe',
       approvals: 'einer Genehmigung',
+    },
+    samples: {
+      company: 'Beispiel Handels GmbH',
+      leadPerson: 'Avery Beispiel',
+      task: 'Beispiel-Kick-off',
+      opportunity: 'Beispiel-Verlängerung',
+      contactPerson: 'Jordan Beispiel',
+      approval: 'Beispiel-Rabattantrag',
     },
   },
   'vi-VN': {
@@ -322,6 +381,14 @@ const translations: Record<string, Table> = {
       tasks: 'một công việc',
       approvals: 'một phê duyệt',
     },
+    samples: {
+      company: 'Công ty Thương mại Mẫu',
+      leadPerson: 'Nguyễn Mẫu',
+      task: 'Cuộc họp khởi động mẫu',
+      opportunity: 'Gia hạn mẫu',
+      contactPerson: 'Trần Mẫu',
+      approval: 'Yêu cầu chiết khấu mẫu',
+    },
   },
   'id-ID': {
     titles: {
@@ -358,6 +425,14 @@ const translations: Record<string, Table> = {
       opportunities: 'sebuah peluang',
       tasks: 'sebuah tugas',
       approvals: 'sebuah persetujuan',
+    },
+    samples: {
+      company: 'PT Dagang Contoh',
+      leadPerson: 'Avery Contoh',
+      task: 'Rapat awal contoh',
+      opportunity: 'Perpanjangan contoh',
+      contactPerson: 'Jordan Contoh',
+      approval: 'Permintaan diskon contoh',
     },
   },
   // Korean: the object named as is; Korean needs no article.
@@ -396,6 +471,14 @@ const translations: Record<string, Table> = {
       opportunities: '영업 기회',
       tasks: '작업',
       approvals: '승인',
+    },
+    samples: {
+      company: '예시무역',
+      leadPerson: '김예시',
+      task: '예시 킥오프 미팅',
+      opportunity: '예시 갱신',
+      contactPerson: '이예시',
+      approval: '예시 할인 요청',
     },
   },
   // Russian: the object's name before a colon, so no word has to agree
@@ -436,6 +519,14 @@ const translations: Record<string, Table> = {
       tasks: 'задача',
       approvals: 'согласование',
     },
+    samples: {
+      company: 'ООО «Пример Трейд»',
+      leadPerson: 'Эвери Пример',
+      task: 'Пример стартовой встречи',
+      opportunity: 'Пример продления',
+      contactPerson: 'Джордан Пример',
+      approval: 'Пример запроса скидки',
+    },
   },
 };
 const pick = (
@@ -450,11 +541,13 @@ export const notificationLocales = {
     titles: Record<string, string>;
     entities: Record<string, string>;
     records: Record<string, string>;
+    samples: Record<string, string>;
     body: string;
   }> => ({
     titles: pick(labels, 0),
     entities: pick(entityLabels, 0),
     records: pick(recordLabels, 0),
+    samples: pick(sampleLabels, 0),
     // The record's name alone: the inbox shows the title itself.
     body: '{{name}}',
   }),
@@ -462,11 +555,13 @@ export const notificationLocales = {
     titles: Record<string, string>;
     entities: Record<string, string>;
     records: Record<string, string>;
+    samples: Record<string, string>;
     body: string;
   }> => ({
     titles: pick(labels, 1),
     entities: pick(entityLabels, 1),
     records: pick(recordLabels, 1),
+    samples: pick(sampleLabels, 1),
     body: '{{name}}',
   }),
   ...Object.fromEntries(

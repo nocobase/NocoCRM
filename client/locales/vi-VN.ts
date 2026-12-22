@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/vi-VN.js';
 import type { AppResource } from './en-US.js';
 import { crmViVN } from './crm/vi-VN.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsViVN from './settings/vi-VN.js';
 import databaseExplorer from './database-explorer/vi-VN.js';
 
@@ -400,7 +401,8 @@ const viVN: AppResource = {
       chat: { emptyTitle: 'Chuyên gia bán hàng có thể giúp gì cho bạn?' },
     },
   },
-  crm: crmViVN,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmViVN),
 };
 
 export default viVN;

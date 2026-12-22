@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ja-JP.js';
 import type { AppResource } from './en-US.js';
 import { crmJaJP } from './crm/ja-JP.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsJaJP from './settings/ja-JP.js';
 import databaseExplorer from './database-explorer/ja-JP.js';
 
@@ -401,7 +402,8 @@ const jaJP: AppResource = {
       chat: { emptyTitle: '営業エキスパートに何を手伝ってもらいますか？' },
     },
   },
-  crm: crmJaJP,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmJaJP),
 };
 
 export default jaJP;

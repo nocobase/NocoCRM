@@ -122,7 +122,10 @@ describe('the CRM notification templates', () => {
         expect(content.title).not.toContain('{{');
         expect(content.title).not.toMatch(/^titles\./);
         expect(content.body).not.toContain('{{');
-        expect(content.body).toMatch(/Example|Sample/);
+        // The made-up records, named in the preview's language.
+        expect(content.body).toMatch(
+          locale === 'en-US' ? /Example|Sample/ : /示例/,
+        );
         expect(definition.body).toBe('{{name}}');
         expect(definition.title).not.toMatch(/^titles\./);
       }
@@ -137,7 +140,7 @@ describe('the CRM notification templates', () => {
       (await registry.preview('crm.record-assigned', 'zh-CN'))?.content,
     ).toEqual({
       title: '线索已分配给你',
-      body: 'Avery Sample / Example Trading Co.',
+      body: '张示例 / 示例贸易有限公司',
     });
     expect(
       (await registry.preview('crm.record-assigned', 'en-US'))?.definition,
@@ -150,7 +153,7 @@ describe('the CRM notification templates', () => {
     });
     expect(
       (await registry.preview('crm.approval-pending', 'zh-CN'))?.content,
-    ).toEqual({ title: '待审批申请', body: 'Sample discount request' });
+    ).toEqual({ title: '待审批申请', body: '示例折扣申请' });
     // A language the messages are not written in shows the first, English.
     expect(await registry.preview('crm.task-starting', 'xx-XX')).toMatchObject({
       effectiveLocale: 'en-US',
@@ -329,7 +332,7 @@ test('lists and previews for an administrator and refuses everyone else', async 
   ).json()) as { data: { content: unknown } };
   expect(signal.data.content).toEqual({
     title: '公司有新动态',
-    body: 'Example Trading Co.',
+    body: '示例贸易有限公司',
   });
   // Previewing sends nothing.
   expect(await (await admin.fetch('/notifications/logs')).json()).toEqual(

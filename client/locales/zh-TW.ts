@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-TW.js';
 import type { AppResource } from './en-US.js';
 import { crmZhTW } from './crm/zh-TW.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsZhTW from './settings/zh-TW.js';
 import databaseExplorer from './database-explorer/zh-TW.js';
 
@@ -381,7 +382,8 @@ const zhTW: AppResource = {
       chat: { emptyTitle: '銷售專家能幫你做什麼？' },
     },
   },
-  crm: crmZhTW,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmZhTW),
 };
 
 export default zhTW;

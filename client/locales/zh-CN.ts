@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/zh-CN.js';
 import type { AppResource } from './en-US.js';
 import { crmZh } from './crm/index.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import systemZhCN from './system/zh-CN.js';
 
 const zhCN: AppResource = {
@@ -25,7 +26,8 @@ const zhCN: AppResource = {
       chat: { emptyTitle: '销售专家能帮你做什么？' },
     },
   },
-  crm: crmZh,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmZh),
   'navigation.brandHome': 'NocoCRM 首页',
   'navigation.brandApps': 'NocoBase 应用',
   app: { ...systemZhCN.app, title: 'NocoCRM' },

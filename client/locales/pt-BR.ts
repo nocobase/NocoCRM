@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/pt-BR.js';
 import type { AppResource } from './en-US.js';
 import { crmPtBR } from './crm/pt-BR.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsPtBR from './settings/pt-BR.js';
 import databaseExplorer from './database-explorer/pt-BR.js';
 
@@ -405,7 +406,8 @@ const ptBR: AppResource = {
       },
     },
   },
-  crm: crmPtBR,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmPtBR),
 };
 
 export default ptBR;

@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/ru-RU.js';
 import type { AppResource } from './en-US.js';
 import { crmRuRU } from './crm/ru-RU.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsRuRU from './settings/ru-RU.js';
 import databaseExplorer from './database-explorer/ru-RU.js';
 
@@ -402,7 +403,8 @@ const ruRU: AppResource = {
       chat: { emptyTitle: 'Чем Эксперт по продажам может вам помочь?' },
     },
   },
-  crm: crmRuRU,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmRuRU),
 };
 
 // Russian counts in four plural forms (one, few, many, other), while the

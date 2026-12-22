@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/es-ES.js';
 import type { AppResource } from './en-US.js';
 import { crmEsES } from './crm/es-ES.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsEsES from './settings/es-ES.js';
 import databaseExplorer from './database-explorer/es-ES.js';
 
@@ -403,7 +404,8 @@ const esES: AppResource = {
       chat: { emptyTitle: '¿Qué puede hacer el Experto en ventas por ti?' },
     },
   },
-  crm: crmEsES,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmEsES),
 };
 
 export default esES;

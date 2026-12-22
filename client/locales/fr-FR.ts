@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/fr-FR.js';
 import type { AppResource } from './en-US.js';
 import { crmFrFR } from './crm/fr-FR.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsFrFR from './settings/fr-FR.js';
 import databaseExplorer from './database-explorer/fr-FR.js';
 
@@ -407,7 +408,8 @@ const frFR: AppResource = {
       chat: { emptyTitle: 'Que peut faire l’Expert commercial pour vous ?' },
     },
   },
-  crm: crmFrFR,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmFrFR),
 };
 
 export default frFR;

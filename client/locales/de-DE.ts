@@ -1,6 +1,7 @@
 import fileUi from '../extensions/nocobase-file-component-ui/locales/de-DE.js';
 import type { AppResource } from './en-US.js';
 import { crmDeDE } from './crm/de-DE.js';
+import { withNotificationConditions } from './crm/notification-conditions.js';
 import settingsDeDE from './settings/de-DE.js';
 import databaseExplorer from './database-explorer/de-DE.js';
 
@@ -408,7 +409,8 @@ const deDE: AppResource = {
       chat: { emptyTitle: 'Was kann der Vertriebsexperte für Sie tun?' },
     },
   },
-  crm: crmDeDE,
+  // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
+  crm: withNotificationConditions(crmDeDE),
 };
 
 export default deDE;
