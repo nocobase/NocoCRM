@@ -10,7 +10,7 @@ import type {
   QualityState,
 } from '../../server/test-data/quality/seed.js';
 
-it('keeps path overrides and ordered access rules alongside existing records', () => {
+function relatedManifest() {
   const state: QualityState = {
     version: 1,
     identities: {
@@ -45,12 +45,24 @@ it('keeps path overrides and ordered access rules alongside existing records', (
   const records: QualityManifest['protected'] = [];
   bindRelated(state, extras, bindings, entities, records);
 
+  return { extras, bindings, entities, records };
+}
+
+it('keeps path overrides and ordered access rules alongside existing records', () => {
+  const { extras, bindings, entities, records } = relatedManifest();
   expect(bindings.values.leadId).toBe('lead');
   expect(bindings.paths['DELETE /api/leads/{leadId}']).toEqual({
     leadId: 'unused',
   });
   expect(bindings.paths['POST /api/leads/{leadId}/claim']).toEqual({
     leadId: extras.find((f) => f.kind === 'pool')!.row.id,
+  });
+  expect(
+    bindings.paths['POST /api/approvals/{approvalId}/reviews/{entryId}/decide'],
+  ).toEqual({
+    approvalId: extras.find((f) => f.kind === 'withdraw')!.row.id,
+    entryId: fixtureId('review-dismiss'),
+    decision: 'dismiss',
   });
   expect(bindings.paths['/api/mail/*']).toEqual({
     conversationId: fixtureId('thread'),
@@ -72,6 +84,40 @@ it('keeps path overrides and ordered access rules alongside existing records', (
       write: ['representative'],
     },
   ]);
+  for (const entity of ['leads', 'opportunities']) {
+    const evaluation = records.find(
+      (r) =>
+        r.entity === 'crmHistory' && r.id === fixtureId('evaluation-' + entity),
+    );
+    expect(evaluation?.write).toEqual([
+      'administrator',
+      'manager',
+      'otherManager',
+      'representative',
+    ]);
+  }
+});
+
+it('allows only administrators to retry failed deliveries and delete WhatsApp conversations', () => {
+  const { records } = relatedManifest();
+  expect(
+    records.filter((r) => r.entity === 'notificationDeliveries'),
+  ).toMatchObject([
+    { id: fixtureId('delivery-accepted'), write: [] },
+    { id: fixtureId('delivery-failed'), write: ['administrator'] },
+  ]);
+  const deletion = 'DELETE /api/whatsapp/conversations/{conversationId}';
+  expect(
+    records.filter(
+      (r) => r.entity === 'crmWaConversations' && r.on?.includes(deletion),
+    ),
+  ).toMatchObject([
+    { id: fixtureId('wa-chat'), on: [deletion], write: ['administrator'] },
+  ]);
+});
+
+it('limits administrative mail access to read-only routes and keeps CRM attachments read-only', () => {
+  const { records } = relatedManifest();
   expect(records.filter((r) => r.entity === 'mailAccounts')).toMatchObject([
     {
       boundary: 'personal',
@@ -82,7 +128,28 @@ it('keeps path overrides and ordered access rules alongside existing records', (
       boundary: 'record-action',
       read: ['administrator'],
       write: [],
-      on: expect.arrayContaining(['GET /api/mail/management/*']),
+      on: [
+        'GET /api/mail/management/*',
+        'GET /api/mail/settings/accounts*',
+        'GET /api/mail/settings/submissions',
+        'GET /api/mail/settings/syncRuns',
+      ],
     },
+  ]);
+  expect(
+    records.filter(
+      (r) => r.entity === 'mailMessages' && r.boundary === 'record-action',
+    ),
+  ).toMatchObject([
+    {
+      id: fixtureId('mail'),
+      read: ['administrator'],
+      write: [],
+      readBack: `/api/mail/management/accounts/${fixtureId('mailbox')}/messages/${fixtureId('mail')}`,
+      on: ['GET /api/mail/management/*'],
+    },
+  ]);
+  expect(records.filter((r) => r.entity === 'crmFiles')).toMatchObject([
+    { id: fixtureId('file'), read: ['representative'], write: [] },
   ]);
 });
