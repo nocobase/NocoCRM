@@ -65,6 +65,20 @@ export const QUALITY_IDENTITIES: readonly QualityIdentitySpec[] = [
   },
 ];
 
+/**
+ * An administrator who was already a sales manager before any demo import.
+ * The import makes its importer one, and Demo Mode refuses role changes, so
+ * `demo.restore-roles` needs the role in place first. Kept off the ladder
+ * above: its grants are the administrator's, and scanning it proves nothing.
+ */
+export const QUALITY_DEMO_IMPORTER = {
+  key: 'demoImporter',
+  roles: ['root', 'crm-sales-manager'],
+  scenario: 'demo.restore-roles',
+  purpose:
+    'Administrator and Sales Manager before the demo import: imports and clears the demo data, then keeps both roles.',
+} as const;
+
 /** The records each owner gets, in the order their relations need. */
 export const QUALITY_ENTITIES: readonly Entity[] = [
   'companies',

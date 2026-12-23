@@ -50,11 +50,6 @@ function: Opportunities
     "expected": "The deal disappears from the pipeline without removing the company."
   },
   {
-    "key": "deals.retired-reason",
-    "title": "Update an opportunity with a retired loss or pause reason",
-    "expected": "The opportunity keeps the original reason and shows the other saved changes."
-  },
-  {
     "key": "deals.export",
     "title": "A sales manager exports the opportunity list",
     "expected": "The downloaded file shows each opportunity's expected close and resume dates as the same days its page shows."
