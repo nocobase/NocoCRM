@@ -148,6 +148,9 @@ const koKR: AppResource = {
     '유연한 프레임워크 위에서 자유롭게 인터페이스를 구성합니다.',
   'auth.foundation': 'NocoBase 기반',
   'auth.foundationDescription': '신뢰할 수 있는 데이터, 접근 제어, 거버넌스.',
+  'auth.extensible': '확장 가능',
+  'auth.extensibleDescription':
+    '설정, 확장 지점, 플러그인, 필요한 소스만 가져오는 방식으로 원하는 만큼 맞춤 설정할 수 있습니다.',
   'auth.marketingFooter': '위에서는 자유롭게, 아래에서는 든든하게.',
   'status.loading': '불러오는 중',
   'status.loadingPage': '페이지를 불러오는 중',
@@ -159,7 +162,6 @@ const koKR: AppResource = {
   'status.retryFailedDescription':
     '여전히 불러올 수 없습니다. 페이지 전체를 새로 고치면 해결될 수 있지만, 이 페이지에서 저장하지 않은 변경 사항이 사라질 수 있습니다.',
   'navigation.brandHome': 'NocoCRM 홈',
-  'navigation.brandApps': 'NocoBase 애플리케이션',
   'routeOverlay.close': '닫기',
   'routeOverlay.discardTitle': '변경 사항을 취소할까요?',
   'routeOverlay.discardDescription':
@@ -172,7 +174,7 @@ const koKR: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: '{{name}} 템플릿 v{{version}} 기반',
   },
   appearance: {
@@ -193,6 +195,7 @@ const koKR: AppResource = {
   },
   actions: {
     close: '닫기',
+    done: '완료',
     save: '저장',
     cancel: '취소',
     confirm: '확인',
@@ -242,7 +245,7 @@ const koKR: AppResource = {
     sort: '정렬',
     sortBy: '정렬 기준',
     filters: '필터',
-    filtersApplied: '필터 · {{count}}',
+    filtersApplied: '필터 ({{count}})',
     selectPage: '이 페이지 모두 선택',
     hideColumn: '숨기기',
     view: '보기',

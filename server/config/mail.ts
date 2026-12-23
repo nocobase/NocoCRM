@@ -10,7 +10,7 @@ import type { AppConfigFactory } from '@nocobase/app-server/config';
 // (server/providers/crm/demo-mail.ts); the servers people connect to are added on System settings › Mail or in
 // config.yml.
 const crmMailDefaults = {
-  oauthReturnUrl: '/mail/accounts',
+  oauthReturnUrl: '/mailboxes/accounts',
   automaticSyncIntervalMs: 60_000,
   providers: {
     'crm-demo': { type: 'crm-demo' },

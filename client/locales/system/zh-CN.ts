@@ -132,16 +132,20 @@ const systemZhCN: SystemResource = {
   'auth.or': '或使用以下方式继续',
   'auth.continueWith': '使用 {provider} 继续',
   'auth.about': '关于此应用',
-  'auth.platform': 'AI 原生应用平台',
-  'auth.marketingTitleFirst': 'AI + NocoBase',
-  'auth.marketingTitleSecond': 'Build reliable business systems',
-  'auth.marketingDescription':
-    '让 AI 在灵活的前端框架上构建体验，由 NocoBase 保障底层数据、权限与治理',
-  'auth.frontend': 'AI 原生前端',
-  'auth.frontendDescription': '在灵活的框架上自由构建界面',
-  'auth.foundation': 'NocoBase 基础能力',
-  'auth.foundationDescription': '可靠的数据、访问控制与治理',
-  'auth.marketingFooter': '自由构建，可靠支撑',
+  'auth.platform': 'NocoBase 3',
+  'auth.marketingTitleFirst': '用 AI 开发业务系统',
+  'auth.marketingTitleSecond': '从 NocoBase 开始',
+  'auth.marketingDescription': '用 AI 开发业务系统的开源底座。',
+  'auth.frontend': '开箱即用',
+  'auth.frontendDescription':
+    '初始化即可使用完整的企业级模块与可视化管理界面。',
+  'auth.foundation': 'Agent 友好',
+  'auth.foundationDescription':
+    '统一的项目结构、接口契约、CLI 与开发技能，让 Coding Agent 准确调用底座能力。',
+  'auth.extensible': '可扩展性',
+  'auth.extensibleDescription':
+    '通过配置、扩展点、插件和局部接管源码按需定制。',
+  'auth.marketingFooter': 'AI 写代码很快，但可靠的业务系统不能每次从零写起。',
   'status.loading': '加载中',
   'status.refreshing': '正在刷新',
   'status.loadingPage': '正在加载页面',
@@ -153,7 +157,6 @@ const systemZhCN: SystemResource = {
   'status.retryFailedDescription':
     '仍然无法加载。可以重新加载整个页面，但本页未保存的修改可能丢失。',
   'navigation.brandHome': '{{title}} 首页',
-  'navigation.brandApps': 'NocoBase 应用',
   'routeOverlay.close': '关闭',
   'routeOverlay.discardTitle': '放弃修改？',
   'routeOverlay.discardDescription': '修改尚未保存，离开后将丢失。',
@@ -165,7 +168,7 @@ const systemZhCN: SystemResource = {
   shell: {
     basedOnTemplate: '基于 {{name}} 模板 v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: '用 AI 开发业务系统，从 NocoBase 开始。',
   },
 
   appearance: {
@@ -183,6 +186,7 @@ const systemZhCN: SystemResource = {
   },
   actions: {
     close: '关闭',
+    done: '完成',
     save: '保存',
     cancel: '取消',
     confirm: '确认',
@@ -222,7 +226,7 @@ const systemZhCN: SystemResource = {
     sort: '排序',
     sortBy: '排序方式',
     filters: '筛选',
-    filtersApplied: '筛选 · {{count}}',
+    filtersApplied: '筛选 ({{count}})',
     selectPage: '全选本页',
     hideColumn: '隐藏',
     view: '视图',

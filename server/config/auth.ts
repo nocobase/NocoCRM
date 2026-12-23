@@ -1,13 +1,11 @@
 import type { AppConfigFactory } from '@nocobase/app-server/config';
-import { apiKey } from '@nocobase/app-plugin-api-keys/server';
 import {
   defineAuthConfig,
   type AuthConfig,
 } from '@nocobase/app-plugin-authentication/server';
-import { bearer, deviceAuthorization, username } from 'better-auth/plugins';
 
 /**
- * The command-line clients that may sign in through the browser (`deviceAuthorization()`): `nocobase-cli`, the id
+ * The command-line clients that may sign in through the browser (the `device` authenticator): `nocobase-cli`, the id
  * `@nocobase/app-cli-client` sends unless a branded CLI names its own. Add the id of any other CLI that should sign in.
  */
 const CLI_CLIENT_IDS: readonly string[] = ['nocobase-cli'];
@@ -21,19 +19,25 @@ const auth: AppConfigFactory<AuthConfig> = defineAuthConfig({
     },
   },
   defaults: {
-    plugins: [
-      username({ displayUsername: false }),
-      apiKey(),
+    // The ways to sign in, by name, as plain data: `config.yml`, saved settings and environment variables change them
+    // without a restart, and `enabled: false` turns one off. Keep a provider's secrets out of this file, and give a
+    // social or OIDC provider `signUp: existing`: accounts are created by an administrator only (below), while such a
+    // provider creates unknown people by default.
+    authenticators: {
+      username: { type: 'username', enabled: true, displayUsername: false },
+      'api-key': { type: 'api-key', enabled: true },
       // A CLI signs in through the browser (RFC 8628): it shows a code the person approves on `/device`, below the
-      // application's base path, and receives a session token it sends as `Authorization: Bearer` (`bearer()`).
-      deviceAuthorization({
+      // application's base path, and receives a session token it sends as `Authorization: Bearer` (`bearer`).
+      device: {
+        type: 'device-authorization',
+        enabled: true,
         verificationUri: '/device',
         expiresIn: '10m',
         interval: '5s',
-        validateClient: (clientId) => CLI_CLIENT_IDS.includes(clientId),
-      }),
-      bearer(),
-    ],
+        clientIds: CLI_CLIENT_IDS,
+      },
+      bearer: { type: 'bearer', enabled: true },
+    },
     // Application change: accounts are created by an administrator on the
     // Users page; nobody registers themselves, so the sign-up endpoint is off
     // (the /register page and the login page's link to it are removed too).

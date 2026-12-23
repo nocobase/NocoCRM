@@ -143,7 +143,12 @@ describe("the plugins' inbox, assistant and mailbox", () => {
         '@nocobase/app-plugin-agents:agentConversations',
         '@nocobase/app-plugin-agents:agentChat',
       ].map((id) => byId(routes, id).path),
-    ).toEqual(['/inbox', '/mail', '/chat', '/chat/:conversationId']);
+    ).toEqual(['/inbox', '/mailboxes', '/chat', '/chat/:conversationId']);
+    // The plugin's default list stays registered, or the client would not
+    // start; the CRM's center page sends its address to the CRM's own list.
+    expect(
+      byId(routes, '@nocobase/app-plugin-approvals:approvals').defaultChild,
+    ).toMatchObject({ path: '/approvals/pending' });
     expect(runtime.headerActions.map(({ name }) => name)).toEqual(
       expect.arrayContaining(['crm-demo-mode', 'agent']),
     );

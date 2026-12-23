@@ -29,7 +29,6 @@ const zhCN: AppResource = {
   // Each notification's conditions as one sentence (./crm/notification-conditions.ts).
   crm: withNotificationConditions(crmZh),
   'navigation.brandHome': 'NocoCRM 首页',
-  'navigation.brandApps': 'NocoBase 应用',
   app: { ...systemZhCN.app, title: 'NocoCRM' },
   // The account menu's Appearance entry (appearance-menu.tsx); the template
   // renamed its own entry Theme in 1.0.0-beta.92.

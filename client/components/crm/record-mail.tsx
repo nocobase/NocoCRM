@@ -1,5 +1,6 @@
 import { useMailComposer } from './mail-composer.js';
 import {
+  MAIL_ACCOUNTS_PAGE_PATH,
   mailErrorMessage,
   useMailClient,
   type MailMessage,
@@ -273,7 +274,7 @@ export function RecordMailPanel({
         <Button
           size='sm'
           variant='outline'
-          render={<Link to='/mail/accounts' />}
+          render={<Link to={MAIL_ACCOUNTS_PAGE_PATH} />}
           nativeButton={false}
         >
           {toText(text('mail.connect'))}

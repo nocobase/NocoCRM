@@ -154,6 +154,9 @@ const deDE: AppResource = {
   'auth.foundation': 'NocoBase-Fundament',
   'auth.foundationDescription':
     'Zuverlässige Daten, Zugriffskontrolle und Governance.',
+  'auth.extensible': 'Erweiterbar',
+  'auth.extensibleDescription':
+    'Anpassen über Konfiguration, Erweiterungspunkte, Plugins oder das Übernehmen einzelner Quelldateien.',
   'auth.marketingFooter': 'Freiheit oben. Verlässlichkeit unten.',
   'status.loading': 'Wird geladen',
   'status.loadingPage': 'Seite wird geladen',
@@ -165,7 +168,6 @@ const deDE: AppResource = {
   'status.retryFailedDescription':
     'Sie konnte weiterhin nicht geladen werden. Ein Neuladen der ganzen Seite kann helfen; nicht gespeicherte Änderungen auf dieser Seite gehen dabei möglicherweise verloren.',
   'navigation.brandHome': 'NocoCRM-Startseite',
-  'navigation.brandApps': 'NocoBase-Anwendungen',
   'routeOverlay.close': 'Schließen',
   'routeOverlay.discardTitle': 'Änderungen verwerfen?',
   'routeOverlay.discardDescription':
@@ -178,7 +180,7 @@ const deDE: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: 'Basiert auf der Vorlage {{name}} v{{version}}',
   },
   appearance: {
@@ -200,6 +202,7 @@ const deDE: AppResource = {
   },
   actions: {
     close: 'Schließen',
+    done: 'Fertig',
     save: 'Speichern',
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
@@ -250,7 +253,7 @@ const deDE: AppResource = {
     sort: 'Sortieren',
     sortBy: 'Sortieren nach',
     filters: 'Filter',
-    filtersApplied: 'Filter · {{count}}',
+    filtersApplied: 'Filter ({{count}})',
     selectPage: 'Alle auf dieser Seite auswählen',
     hideColumn: 'Ausblenden',
     view: 'Ansicht',

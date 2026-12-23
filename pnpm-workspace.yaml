@@ -42,9 +42,3 @@ overrides:
   'dompurify@3': 3.5.0
   '@modelcontextprotocol/sdk@1': 1.32.0
   'systeminformation@5': 5.33.16
-  # The last package on tar 7, which has high-severity advisories; the patch below adapts it.
-  '@nocobase/app-cli-client>tar': 8.1.9
-
-# Remove this adapter, and the override above, when the upstream command line client supports tar 8.
-patchedDependencies:
-  '@nocobase/app-cli-client@3.0.0-beta.1': patches/@nocobase__app-cli-client@3.0.0-beta.1.patch

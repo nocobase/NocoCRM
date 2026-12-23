@@ -53,7 +53,7 @@ export async function renderAuthenticatedClient(
     afterResponse?: (
       request: Request,
       response: Response,
-    ) => void | Promise<void>;
+    ) => void | Response | Promise<void | Response>;
   } = {},
   sharedServer?: TestApp,
 ) {
@@ -171,8 +171,7 @@ async function renderClient(
     for (const cookie of response.headers.getSetCookie()) {
       await jar.setCookie(cookie, request.url);
     }
-    await options.afterResponse?.(request, response);
-    return response;
+    return (await options.afterResponse?.(request, response)) ?? response;
   };
   // Better Auth uses fetch directly; route it to the real in-process server with browser cookie handling.
   vi.stubGlobal('fetch', fetch);

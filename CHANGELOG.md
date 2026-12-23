@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- On a phone, the header keeps a gap between the logo and its buttons, draws
+  the inbox and More buttons without a border, and the account avatar smaller.
+- Upgrade the application template to 3.0.0-beta.12. The mail pages moved from
+  `/mail` to `/mailboxes`; the former addresses still open them. The ways to sign
+  in are configuration (`auth.authenticators`), so an administrator turns one
+  on or off without a restart; accounts are still created by an administrator,
+  so give a social or single sign-on provider `signUp: existing`. API keys and
+  agents can be given administrative actions such as assigning roles, which are
+  never ticked by default. Back up the database first: two plugin migrations
+  run at the first start. **On MySQL 8 without TLS, an account using
+  `caching_sha2_password` may fail to connect**: turn on verified TLS before
+  upgrading or, on a trusted network only, set the connection's
+  `driverOptions.allowPublicKeyRetrieval: true`.
 - The CRM no longer brings its own list of mailbox servers (Gmail, Yahoo,
   iCloud, Zoho, Fastmail, Tencent Exmail, Alibaba Mail and QQ Mail by
   IMAP/SMTP). An administrator adds the services people connect to on System

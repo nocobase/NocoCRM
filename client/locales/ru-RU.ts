@@ -152,6 +152,9 @@ const ruRU: AppResource = {
   'auth.foundation': 'Основа NocoBase',
   'auth.foundationDescription':
     'Надёжные данные, контроль доступа и управление.',
+  'auth.extensible': 'Расширяемость',
+  'auth.extensibleDescription':
+    'Настраивайте с помощью конфигурации, точек расширения, плагинов или замены отдельных частей исходного кода.',
   'auth.marketingFooter': 'Свобода сверху. Уверенность в основе.',
   'status.loading': 'Загрузка',
   'status.loadingPage': 'Загрузка страницы',
@@ -163,7 +166,6 @@ const ruRU: AppResource = {
   'status.retryFailedDescription':
     'Загрузить по-прежнему не удаётся. Может помочь перезагрузка всей страницы; несохранённые изменения на этой странице могут быть потеряны.',
   'navigation.brandHome': 'Главная NocoCRM',
-  'navigation.brandApps': 'Приложения NocoBase',
   'routeOverlay.close': 'Закрыть',
   'routeOverlay.discardTitle': 'Отменить изменения?',
   'routeOverlay.discardDescription': 'Изменения не сохранены и будут потеряны.',
@@ -175,7 +177,7 @@ const ruRU: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: 'На основе шаблона {{name}} v{{version}}',
   },
   appearance: {
@@ -196,6 +198,7 @@ const ruRU: AppResource = {
   },
   actions: {
     close: 'Закрыть',
+    done: 'Готово',
     save: 'Сохранить',
     cancel: 'Отмена',
     confirm: 'Подтвердить',
@@ -245,7 +248,7 @@ const ruRU: AppResource = {
     sort: 'Сортировка',
     sortBy: 'Сортировать по',
     filters: 'Фильтры',
-    filtersApplied: 'Фильтры · {{count}}',
+    filtersApplied: 'Фильтры ({{count}})',
     selectPage: 'Выбрать всё на этой странице',
     hideColumn: 'Скрыть',
     view: 'Вид',

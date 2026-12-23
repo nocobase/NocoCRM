@@ -501,6 +501,9 @@ test(
       if (!action || action.startsWith('crm.') || path.includes('{')) continue;
       for (const { key, grants } of manifest.identities) {
         const response = await call(key, 'GET', path);
+        // Demo Mode is off here: its routes answer 404 to whoever may use them.
+        if (response.status === 404 && path.startsWith('/api/demoMode/'))
+          continue;
         // A read that needs a query (a search) refuses the bare address
         // only after letting the caller in.
         const allowed = response.ok || response.status === 400;

@@ -149,6 +149,9 @@ const viVN: AppResource = {
   'auth.foundation': 'Nền tảng NocoBase',
   'auth.foundationDescription':
     'Dữ liệu, kiểm soát truy cập và quản trị đáng tin cậy.',
+  'auth.extensible': 'Dễ mở rộng',
+  'auth.extensibleDescription':
+    'Tùy chỉnh bằng cấu hình, điểm mở rộng, plugin hoặc tiếp quản từng phần mã nguồn.',
   'auth.marketingFooter': 'Tự do ở trên. Vững chắc bên dưới.',
   'status.loading': 'Đang tải',
   'status.loadingPage': 'Đang tải trang',
@@ -160,7 +163,6 @@ const viVN: AppResource = {
   'status.retryFailedDescription':
     'Vẫn không tải được. Tải lại toàn bộ trang có thể giúp ích; các thay đổi chưa lưu trên trang này có thể bị mất.',
   'navigation.brandHome': 'Trang chủ NocoCRM',
-  'navigation.brandApps': 'Ứng dụng NocoBase',
   'routeOverlay.close': 'Đóng',
   'routeOverlay.discardTitle': 'Bỏ các thay đổi?',
   'routeOverlay.discardDescription': 'Các thay đổi chưa được lưu và sẽ bị mất.',
@@ -172,7 +174,7 @@ const viVN: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: 'Dựa trên mẫu {{name}} v{{version}}',
   },
   appearance: {
@@ -193,6 +195,7 @@ const viVN: AppResource = {
   },
   actions: {
     close: 'Đóng',
+    done: 'Xong',
     save: 'Lưu',
     cancel: 'Hủy',
     confirm: 'Xác nhận',
@@ -243,7 +246,7 @@ const viVN: AppResource = {
     sort: 'Sắp xếp',
     sortBy: 'Sắp xếp theo',
     filters: 'Bộ lọc',
-    filtersApplied: 'Bộ lọc · {{count}}',
+    filtersApplied: 'Bộ lọc ({{count}})',
     selectPage: 'Chọn tất cả trên trang này',
     hideColumn: 'Ẩn',
     view: 'Hiển thị',

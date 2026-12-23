@@ -140,18 +140,22 @@ const jaJP: AppResource = {
   'auth.or': 'または次の方法で続行',
   'auth.continueWith': '{provider} で続行',
   'auth.about': 'このアプリケーションについて',
-  'auth.platform': 'AI ネイティブなアプリケーションプラットフォーム',
-  // The template's brand line (its zh-CN keeps it in English too).
-  'auth.marketingTitleFirst': 'AI + NocoBase',
-  'auth.marketingTitleSecond': 'Build reliable business systems',
+  'auth.platform': 'NocoBase 3',
+  'auth.marketingTitleFirst': 'AI でつくる。',
+  'auth.marketingTitleSecond': 'NocoBase から始める。',
   'auth.marketingDescription':
-    'AI には柔軟なフロントエンドフレームワークで自在に体験を作らせ、その下のデータ、権限、ガバナンスは NocoBase が守ります。',
-  'auth.frontend': 'AI ネイティブなフロントエンド',
+    'AI で業務システムを開発するための、オープンソースの基盤です。',
+  'auth.frontend': 'すぐに使える',
   'auth.frontendDescription':
-    '柔軟なフレームワーク上で、画面を自由に構成できます。',
-  'auth.foundation': 'NocoBase の基盤',
-  'auth.foundationDescription': '信頼できるデータ、アクセス制御、ガバナンス。',
-  'auth.marketingFooter': '上は自由に。下は確実に。',
+    '企業向けの機能一式と管理画面を、初日から利用できます。',
+  'auth.foundation': 'エージェントが扱いやすい',
+  'auth.foundationDescription':
+    '統一されたプロジェクト構成、API 仕様、CLI、エージェント用スキルにより、コーディングエージェントが組み込み機能を確実に呼び出せます。',
+  'auth.extensible': '拡張しやすい',
+  'auth.extensibleDescription':
+    '設定、拡張ポイント、プラグイン、必要な部分だけのソースコードの取り出しで、自由にカスタマイズできます。',
+  'auth.marketingFooter':
+    'AI はコードをすばやく書けます。それでも、信頼できる業務システムを毎回ゼロからつくる必要はありません。',
   'status.loading': '読み込み中',
   'status.loadingPage': 'ページを読み込み中',
   'status.denied': 'アクセスが拒否されました',
@@ -162,7 +166,6 @@ const jaJP: AppResource = {
   'status.retryFailedDescription':
     'まだ読み込めません。ページ全体を再読み込みすると解決する場合がありますが、このページの未保存の変更は失われる可能性があります。',
   'navigation.brandHome': 'NocoCRM ホーム',
-  'navigation.brandApps': 'NocoBase アプリケーション',
   'routeOverlay.close': '閉じる',
   'routeOverlay.discardTitle': '変更を破棄しますか？',
   'routeOverlay.discardDescription': '変更は保存されておらず、失われます。',
@@ -174,7 +177,7 @@ const jaJP: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'AI でつくる。NocoBase から始める。',
     basedOnTemplate: '{{name}} テンプレート v{{version}} ベース',
   },
   appearance: {
@@ -195,6 +198,7 @@ const jaJP: AppResource = {
   },
   actions: {
     close: '閉じる',
+    done: '完了',
     save: '保存',
     cancel: 'キャンセル',
     confirm: '確定',
@@ -245,7 +249,7 @@ const jaJP: AppResource = {
     sort: '並べ替え',
     sortBy: '並べ替えの基準',
     filters: 'フィルター',
-    filtersApplied: 'フィルター · {{count}}',
+    filtersApplied: 'フィルター（{{count}}）',
     selectPage: 'このページをすべて選択',
     hideColumn: '非表示',
     view: '表示',

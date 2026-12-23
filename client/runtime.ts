@@ -18,13 +18,14 @@ import { userMenuItemOverrides, userMenuItems } from './user-menu.js';
  * plugin has no option to turn a page off, hence the runtime's exclusion; its API and data stay as they are, and taking
  * an id out of this list brings the page back. The Approvals plugin's start pages ask for a request's number and deal as
  * plain text; New approval opens the CRM's dialog instead. Its lists
- * (waiting for me, started by me, handled, copied to me) give way to the CRM's own list of requests, which tells the
- * same apart.
+ * (started by me, handled, copied to me) give way to the CRM's own list of requests, which tells the same apart. Its
+ * list of what waits on the reader (`approvals-pending`) gives way too, but stays registered: the plugin opens it at
+ * /approvals (`defaultChild`), and the client does not start when that page is missing. The CRM's center page
+ * (client/pages/approval-center.tsx) sends its address to the CRM's list, and no menu shows it.
  */
 const excludedRouteIds = [
   '@nocobase/app-plugin-agents:agents',
   '@nocobase/app-plugin-agents:runtimes',
-  '@nocobase/app-plugin-approvals:approvals-pending',
   '@nocobase/app-plugin-approvals:approvals-mine',
   '@nocobase/app-plugin-approvals:approvals-done',
   '@nocobase/app-plugin-approvals:approvals-cc',

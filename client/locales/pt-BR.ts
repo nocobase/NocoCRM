@@ -152,6 +152,9 @@ const ptBR: AppResource = {
   'auth.foundation': 'Base NocoBase',
   'auth.foundationDescription':
     'Dados confiáveis, controle de acesso e governança.',
+  'auth.extensible': 'Extensível',
+  'auth.extensibleDescription':
+    'Personalize por configuração, pontos de extensão, plugins ou assumindo apenas partes do código-fonte.',
   'auth.marketingFooter': 'Liberdade em cima. Confiança embaixo.',
   'status.loading': 'Carregando',
   'status.loadingPage': 'Carregando página',
@@ -163,7 +166,6 @@ const ptBR: AppResource = {
   'status.retryFailedDescription':
     'Ainda não foi possível carregar. Recarregar a página inteira pode ajudar; alterações não salvas nesta página podem ser perdidas.',
   'navigation.brandHome': 'Início do NocoCRM',
-  'navigation.brandApps': 'Aplicativos NocoBase',
   'routeOverlay.close': 'Fechar',
   'routeOverlay.discardTitle': 'Descartar alterações?',
   'routeOverlay.discardDescription':
@@ -176,7 +178,7 @@ const ptBR: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: 'Baseado no modelo {{name}} v{{version}}',
   },
   appearance: {
@@ -197,6 +199,7 @@ const ptBR: AppResource = {
   },
   actions: {
     close: 'Fechar',
+    done: 'Concluído',
     save: 'Salvar',
     cancel: 'Cancelar',
     confirm: 'Confirmar',
@@ -247,7 +250,7 @@ const ptBR: AppResource = {
     sort: 'Ordenar',
     sortBy: 'Ordenar por',
     filters: 'Filtros',
-    filtersApplied: 'Filtros · {{count}}',
+    filtersApplied: 'Filtros ({{count}})',
     selectPage: 'Selecionar tudo nesta página',
     hideColumn: 'Ocultar',
     view: 'Exibir',

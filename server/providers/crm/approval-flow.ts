@@ -550,13 +550,11 @@ export async function removeApprovalDocuments(
     .execute();
 }
 
-// What the flow needs of the application: the function its hooks move the
-// CRM's request with, where its messages go, and the approver types of its
-// earlier versions. The engine reads a request's approver type whenever
-// someone acts on it, so one still running on such a version could not be
-// decided without it; both now name the sales managers, as the flow does.
-export function registerApprovalFlow(
-  service: CrmService,
+// The function the flow's hooks move the CRM's request with. Registered in
+// the provider's `register`, before anything starts: `nocobase build` checks
+// the hooks against the functions registered by then and starts nothing.
+export function registerApprovalFunction(
+  service: () => CrmService,
   container: ServiceContainer,
 ): void {
   container.resolve(approvalFunctionsToken).register(
@@ -572,7 +570,7 @@ export function registerApprovalFlow(
       result: z.null(),
       run: async (context, { id, action, comment }) => {
         if (replaying.getStore()) return null;
-        await service.approvalMoved(
+        await service().approvalMoved(
           'system' in context.actor ? undefined : context.actor.id,
           id,
           action,
@@ -584,6 +582,17 @@ export function registerApprovalFlow(
       },
     }),
   );
+}
+
+// What else the flow needs of the application: where its messages go, and the
+// approver types of its earlier versions. The engine reads a request's approver
+// type whenever someone acts on it, so one still running on such a version
+// could not be decided without it; both now name the sales managers, as the
+// flow does.
+export function registerApprovalFlow(
+  service: CrmService,
+  container: ServiceContainer,
+): void {
   const scopes = container.resolve(userScopeServiceToken);
   for (const key of RETIRED_APPROVERS)
     if (!scopes.has(key))

@@ -150,6 +150,9 @@ const idID: AppResource = {
   'auth.foundation': 'Fondasi NocoBase',
   'auth.foundationDescription':
     'Data, kontrol akses, dan tata kelola yang andal.',
+  'auth.extensible': 'Dapat diperluas',
+  'auth.extensibleDescription':
+    'Sesuaikan lewat konfigurasi, titik ekstensi, plugin, atau dengan mengambil alih sebagian kode sumber.',
   'auth.marketingFooter': 'Bebas di atas. Yakin di bawah.',
   'status.loading': 'Memuat',
   'status.loadingPage': 'Memuat halaman',
@@ -161,7 +164,6 @@ const idID: AppResource = {
   'status.retryFailedDescription':
     'Masih belum dapat dimuat. Memuat ulang seluruh halaman mungkin membantu; perubahan yang belum disimpan di halaman ini bisa hilang.',
   'navigation.brandHome': 'Beranda NocoCRM',
-  'navigation.brandApps': 'Aplikasi NocoBase',
   'routeOverlay.close': 'Tutup',
   'routeOverlay.discardTitle': 'Buang perubahan?',
   'routeOverlay.discardDescription':
@@ -175,7 +177,7 @@ const idID: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: 'Berdasarkan template {{name}} v{{version}}',
   },
   appearance: {
@@ -196,6 +198,7 @@ const idID: AppResource = {
   },
   actions: {
     close: 'Tutup',
+    done: 'Selesai',
     save: 'Simpan',
     cancel: 'Batal',
     confirm: 'Konfirmasi',
@@ -246,7 +249,7 @@ const idID: AppResource = {
     sort: 'Urutkan',
     sortBy: 'Urutkan menurut',
     filters: 'Filter',
-    filtersApplied: 'Filter · {{count}}',
+    filtersApplied: 'Filter ({{count}})',
     selectPage: 'Pilih semua di halaman ini',
     hideColumn: 'Sembunyikan',
     view: 'Tampilan',

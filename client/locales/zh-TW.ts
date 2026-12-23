@@ -133,6 +133,9 @@ const zhTW: AppResource = {
   'auth.frontendDescription': '在靈活的框架上自由建構介面',
   'auth.foundation': 'NocoBase 基礎能力',
   'auth.foundationDescription': '可靠的資料、存取控制與治理',
+  'auth.extensible': '可擴充',
+  'auth.extensibleDescription':
+    '透過設定、擴充點、外掛和局部接管原始碼按需客製。',
   'auth.marketingFooter': '自由建構，可靠支撐',
   'status.loading': '載入中',
   'status.loadingPage': '正在載入頁面',
@@ -144,7 +147,6 @@ const zhTW: AppResource = {
   'status.retryFailedDescription':
     '仍然無法載入。重新載入整個頁面可能有幫助；此頁面上未儲存的變更可能會遺失。',
   'navigation.brandHome': 'NocoCRM 首頁',
-  'navigation.brandApps': 'NocoBase 應用程式',
   'routeOverlay.close': '關閉',
   'routeOverlay.discardTitle': '放棄修改？',
   'routeOverlay.discardDescription': '修改尚未儲存，離開後將會遺失。',
@@ -156,7 +158,7 @@ const zhTW: AppResource = {
   // The template's brand line, which its own zh-CN keeps in English too.
   shell: {
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
     basedOnTemplate: '基於 {{name}} 範本 v{{version}}',
   },
   appearance: {
@@ -177,6 +179,7 @@ const zhTW: AppResource = {
   },
   actions: {
     close: '關閉',
+    done: '完成',
     save: '儲存',
     cancel: '取消',
     confirm: '確認',
@@ -225,7 +228,7 @@ const zhTW: AppResource = {
     sort: '排序',
     sortBy: '排序方式',
     filters: '篩選',
-    filtersApplied: '篩選 · {{count}}',
+    filtersApplied: '篩選 ({{count}})',
     selectPage: '全選本頁',
     hideColumn: '隱藏',
     view: '檢視',

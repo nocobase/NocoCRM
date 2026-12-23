@@ -1,4 +1,4 @@
-// Ejected from @nocobase/app-plugin-agents@3.0.0-beta.2: server/routes/conversations/post.ts (sha256:a48ff44f6d47) units: agentsCreateConversation
+// Ejected from @nocobase/app-plugin-agents@3.0.0-beta.3: server/routes/conversations/post.ts (sha256:a48ff44f6d47) units: agentsCreateConversation
 import type { AppPluginApplication } from '@nocobase/app-server/plugins';
 import { Hono } from 'hono';
 import {

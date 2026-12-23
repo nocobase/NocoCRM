@@ -142,17 +142,22 @@ const systemEnUS = {
   'auth.or': 'Or continue with',
   'auth.continueWith': 'Continue with {provider}',
   'auth.about': 'About this application',
-  'auth.platform': 'AI-native application platform',
-  'auth.marketingTitleFirst': 'AI + NocoBase',
-  'auth.marketingTitleSecond': 'Build reliable business systems',
+  'auth.platform': 'NocoBase 3',
+  'auth.marketingTitleFirst': 'Build with AI.',
+  'auth.marketingTitleSecond': 'Build on NocoBase.',
   'auth.marketingDescription':
-    'Give AI a flexible frontend framework to shape each experience, while NocoBase secures the data, permissions and governance underneath.',
-  'auth.frontend': 'AI-native frontend',
+    'The open-source foundation for building business software with AI.',
+  'auth.frontend': 'Ready out of the box',
   'auth.frontendDescription':
-    'Compose interfaces freely on a flexible framework.',
-  'auth.foundation': 'NocoBase foundation',
-  'auth.foundationDescription': 'Reliable data, access control and governance.',
-  'auth.marketingFooter': 'Freedom above. Confidence below.',
+    'Complete enterprise modules and visual management interfaces from day one.',
+  'auth.foundation': 'Agent-friendly',
+  'auth.foundationDescription':
+    'A unified project structure, API contracts, CLI, and agent skills so coding agents call built-in capabilities reliably.',
+  'auth.extensible': 'Extensible',
+  'auth.extensibleDescription':
+    'Customize through configuration, extension points, plugins, or ejecting individual source units.',
+  'auth.marketingFooter':
+    "AI writes code fast. Reliable business software shouldn't be built from scratch every time.",
   'status.loading': 'Loading',
   'status.refreshing': 'Refreshing',
   'status.loadingPage': 'Loading page',
@@ -164,7 +169,6 @@ const systemEnUS = {
   'status.retryFailedDescription':
     'It still could not be loaded. Reloading the whole page may help; unsaved changes on this page may be lost.',
   'navigation.brandHome': '{{title}} home',
-  'navigation.brandApps': 'NocoBase applications',
   'routeOverlay.close': 'Close',
   'routeOverlay.discardTitle': 'Discard changes?',
   'routeOverlay.discardDescription':
@@ -177,7 +181,7 @@ const systemEnUS = {
   shell: {
     basedOnTemplate: 'Based on the {{name}} template v{{version}}',
     brandPartnership: 'AI + <brand>NocoBase</brand>',
-    buildReliableSystems: 'Build reliable business systems',
+    buildReliableSystems: 'Build with AI. Build on NocoBase.',
   },
 
   appearance: {
@@ -195,6 +199,7 @@ const systemEnUS = {
   },
   actions: {
     close: 'Close',
+    done: 'Done',
     save: 'Save',
     cancel: 'Cancel',
     confirm: 'Confirm',
@@ -236,7 +241,7 @@ const systemEnUS = {
     sort: 'Sort',
     sortBy: 'Sort by',
     filters: 'Filters',
-    filtersApplied: 'Filters · {{count}}',
+    filtersApplied: 'Filters ({{count}})',
     selectPage: 'Select all on this page',
     hideColumn: 'Hide',
     view: 'View',

@@ -72,9 +72,15 @@ import {
   OpportunityEvaluator,
   opportunityEvaluatorToken,
 } from './opportunity-evaluation.js';
-import { approvalEngineToken } from '@nocobase/app-plugin-approvals/server/tokens';
+import {
+  approvalEngineToken,
+  approvalFunctionsToken,
+} from '@nocobase/app-plugin-approvals/server/tokens';
 import { recordPath } from './record-path.js';
-import { registerApprovalFlow } from './approval-flow.js';
+import {
+  registerApprovalFlow,
+  registerApprovalFunction,
+} from './approval-flow.js';
 import { createCrmUserRoleScope } from './user-roles.js';
 import { ApprovalReviewer, approvalReviewerToken } from './approval-review.js';
 import {
@@ -233,6 +239,11 @@ export default class CrmProvider extends ServiceProvider<Application> {
         ),
     );
     registerCrmResources(this.app.container.resolve(authorizationToken));
+    if (this.app.container.has(approvalFunctionsToken))
+      registerApprovalFunction(
+        () => this.app.container.resolve(crmToken),
+        this.app.container,
+      );
   }
   public override async boot(): Promise<void> {
     // The CRM's notification kinds, which deliver() sends and the
