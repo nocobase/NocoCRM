@@ -1125,7 +1125,13 @@ export class CrmService {
     if (displayOrder && !fields.includes(sortField))
       throw new CrmError('invalidInput', 400, 'sort');
     // On a tie, the one created later comes first, then a stable id.
-    let ordered = select.orderBy(sortField, direction);
+    // Qualify the column to bypass the formatted timestamp projection
+    // and let the task index supply both the order and the id tie-breaker.
+    const orderColumn =
+      entity === 'tasks' && sortField === 'createdAt'
+        ? 'crmTasks.createdAt'
+        : sortField;
+    let ordered = select.orderBy(orderColumn, direction);
     if (sortField !== 'createdAt')
       ordered = ordered.orderBy('createdAt', 'desc');
     ordered = ordered.orderBy('id', 'asc');

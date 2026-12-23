@@ -62,6 +62,41 @@ describe('CRM decision and detail queries', () => {
     return { ...user, decisions };
   };
 
+  it('pages visible tasks newest first with ascending ids on ties', async () => {
+    const ids: string[] = [];
+    for (const [i, user] of ['rep', 'rep', 'rep', 'other'].entries()) {
+      const task = await service.save(actor(user), 'tasks', {
+        name: 'Task order ' + i,
+      });
+      ids.push(task.id);
+      await database
+        .query()
+        .updateTable('crmTasks')
+        .set({
+          createdAt: new Date(
+            i === 0 ? '2026-01-01' : i === 3 ? '2026-01-03' : '2026-01-02',
+          ),
+        })
+        .where('id', '=', task.id)
+        .execute();
+    }
+    const rep = await reader('rep');
+    rep.decisions['tasks.read'] = {
+      ...rep.decisions['tasks.read']!,
+      scope: matches('ownerId', rep.id),
+    };
+    const expected = [...ids.slice(1, 3).sort(), ids[0]];
+    for (const [i, id] of expected.entries()) {
+      const page = await service.list(rep, 'tasks', {
+        ids: ids.join(','),
+        pageSize: 1,
+        page: i + 1,
+      });
+      expect(page.total).toBe(3);
+      expect(page.data.map((task) => task.id)).toEqual([id]);
+    }
+  });
+
   it('batches pending cards by update scope and keeps handled cards on read-only leads', async () => {
     const rep = await reader('rep');
     const read = rep.decisions['leads.read']!;

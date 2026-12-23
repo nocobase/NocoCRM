@@ -1,5 +1,5 @@
 import type { Row } from '@nocobase/db';
-import { liveActivity } from './exchanges.js';
+import type { Knex } from 'knex';
 import type { Actor } from './authorization.js';
 import { probabilities, stages, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
@@ -300,22 +300,61 @@ async function activity(
     return -1;
   };
   // A day's margin before the first Monday, for the time zone.
-  const from = new Date(
-    Date.parse(`${weeks[0]}T00:00:00Z`) - DAY,
-  ).toISOString();
+  const from = Date.parse(`${weeks[0]}T00:00:00Z`) - DAY;
   const tasks =
     completed ??
     (await (
       await service.filtered(actor, 'tasks', { status: 'completed' })
     ).select.execute());
-  const entries = await service.database
-    .query()
-    .selectFrom('crmHistory')
-    .select(['actorId', 'action', 'createdAt', 'occurredAt'])
-    .where('action', 'in', ['comment', 'mail'])
-    .where(liveActivity)
-    .where('createdAt', '>=', from)
-    .execute();
+  // A local Monday need not be exactly 168 hours after the previous one.
+  // Find each boundary with the same calendar as the labels, even when
+  // the offset changes at midnight. The database needs no zone tables.
+  const connection = service.database.connection();
+  const timestamp = (ms: number) => {
+    const iso = new Date(ms).toISOString();
+    // MySQL stores datetimeTz as a UTC DATETIME.
+    return connection.dialect === 'mysql'
+      ? iso.slice(0, -1).replace('T', ' ')
+      : iso;
+  };
+  const starts = weeks.map((monday) => {
+    const utc = Date.parse(monday + 'T00:00:00Z');
+    let low = utc - DAY;
+    let high = utc + DAY;
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (dayOf(new Date(mid)) < monday) low = mid;
+      else high = mid;
+    }
+    return timestamp(high);
+  });
+  // QueryAdapter lacks CASE. Group by its alias so the bound dates occur
+  // only once. Keep the creation cutoff for imports and the liveActivity
+  // rule (deleted threads retain a placeholder without a previous value).
+  const client = await connection.client<Knex>();
+  const entries = await client('crm_history')
+    .select(
+      'actor_id as actorId',
+      'action',
+      client.raw(
+        `case
+        when coalesce(occurred_at, created_at) >= ? then 3
+        when coalesce(occurred_at, created_at) >= ? then 2
+        when coalesce(occurred_at, created_at) >= ? then 1
+        when coalesce(occurred_at, created_at) >= ? then 0
+        else -1 end as week_index`,
+        starts.reverse(),
+      ),
+    )
+    .count('* as amount')
+    .whereIn('action', ['comment', 'mail'])
+    .where((q) => {
+      q.whereNot('action', 'comment')
+        .orWhereNull('edited_at')
+        .orWhereNotNull('previous');
+    })
+    .where('created_at', '>=', timestamp(from))
+    .groupBy('actor_id', 'action', 'week_index');
   const byOwner = groupRecords(tasks, 'ownerId');
   const byActor = groupRecords(entries, 'actorId');
   const rows = sellers.map((seller) => {
@@ -330,10 +369,11 @@ async function activity(
       if (week >= 0) counts[week].tasks++;
     }
     for (const entry of byActor.get(id) ?? []) {
-      const week = weekOf(entry.occurredAt ?? entry.createdAt);
+      const week = Number(entry.week_index);
       if (week < 0) continue;
-      if (entry.action === 'comment') counts[week].comments++;
-      else counts[week].mails++;
+      if (entry.action === 'comment')
+        counts[week].comments += Number(entry.amount);
+      else counts[week].mails += Number(entry.amount);
     }
     const total = counts.reduce(
       (sum, c) => ({
