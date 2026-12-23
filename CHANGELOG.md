@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The CRM no longer brings its own list of mailbox servers (Gmail, Yahoo,
+  iCloud, Zoho, Fastmail, Tencent Exmail, Alibaba Mail and QQ Mail by
+  IMAP/SMTP). An administrator adds the services people connect to on System
+  settings › Mail. **Accounts already connected through one of them stop
+  syncing until a service with the same name is added again**: `gmail-imap`,
+  `yahoo-mail`, `icloud-mail`, `zoho-mail`, `fastmail`, `tencent-exmail`,
+  `aliyun-qiye` or `qq-mail`.
 - Deal approvals now run on NocoBase's Approvals plugin. Approvals in the menu
   opens its approval center, where the approver decides and the applicant
   follows the request; the request itself, with its deal, files, comments and

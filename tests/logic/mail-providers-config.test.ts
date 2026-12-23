@@ -7,10 +7,9 @@ import { expect, it } from 'vitest';
 import { AppConfig, defaultAppConfigs } from '@nocobase/app-server/config';
 import mail from '../../server/config/mail.js';
 
-// The mailbox servers offered without configuration (server/config/mail.ts):
-// the common international and Chinese services by IMAP/SMTP, beside the
-// demo's;
-// config.yml adds others beside them and, by its name, changes one.
+// The CRM brings no mailbox servers of its own (server/config/mail.ts), only
+// the demo's; config.yml and System settings › Mail add the ones people
+// connect to.
 async function load(yaml?: string): Promise<AppConfig> {
   const defaults = defaultAppConfigs({ mail });
   const config = new AppConfig();
@@ -30,36 +29,15 @@ async function load(yaml?: string): Promise<AppConfig> {
   return config;
 }
 
-it('offers the common international and Chinese mailbox servers without configuration', async () => {
+it("offers only the demo's mailboxes without configuration", async () => {
   const config = await load();
   expect(await config.validate()).toEqual([]);
-  const providers =
-    config.get<Record<string, Record<string, unknown>>>('mail.providers');
-  expect(Object.keys(providers).sort()).toEqual([
-    'aliyun-qiye',
-    'crm-demo',
-    'fastmail',
-    'gmail-imap',
-    'icloud-mail',
-    'qq-mail',
-    'tencent-exmail',
-    'yahoo-mail',
-    'zoho-mail',
-  ]);
-  expect(providers['qq-mail']).toEqual({
-    type: 'imap-smtp',
-    imap: { host: 'imap.qq.com', port: 993, secure: true },
-    smtp: { host: 'smtp.qq.com', port: 465, secure: true },
-  });
-  // iCloud's SMTP takes STARTTLS on 587 alone.
-  expect(providers['icloud-mail']?.smtp).toEqual({
-    host: 'smtp.mail.me.com',
-    port: 587,
-    secure: false,
+  expect(config.get('mail.providers')).toEqual({
+    'crm-demo': { type: 'crm-demo' },
   });
 });
 
-it("adds config.yml's servers beside them, and turns one off by its name", async () => {
+it("adds config.yml's servers beside them", async () => {
   const config = await load(
     [
       'mail:',
@@ -68,15 +46,12 @@ it("adds config.yml's servers beside them, and turns one off by its name", async
       '      type: imap-smtp',
       '      imap: { host: imap.example.test, port: 993, secure: true }',
       '      smtp: { host: smtp.example.test, port: 465, secure: true }',
-      '    qq-mail:',
-      '      type: imap-smtp',
-      '      enabled: false',
       '',
     ].join('\n'),
   );
+  expect(await config.validate()).toEqual([]);
   const providers =
     config.get<Record<string, Record<string, unknown>>>('mail.providers');
+  expect(Object.keys(providers).sort()).toEqual(['company-mail', 'crm-demo']);
   expect(providers['company-mail']?.type).toBe('imap-smtp');
-  expect(providers['gmail-imap']?.type).toBe('imap-smtp');
-  expect(providers['qq-mail']?.enabled).toBe(false);
 });

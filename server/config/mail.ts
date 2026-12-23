@@ -2,36 +2,17 @@ import { mailConfig } from '@nocobase/app-plugin-mail/server';
 
 import type { AppConfigFactory } from '@nocobase/app-server/config';
 
-// A mailbox server reached over TLS: IMAP on 993, SMTP on 465, or on 587
-// where the server takes only STARTTLS there.
-function imapSmtp(imapHost: string, smtpHost: string, smtpPort = 465) {
-  return {
-    type: 'imap-smtp',
-    imap: { host: imapHost, port: 993, secure: true },
-    smtp: { host: smtpHost, port: smtpPort, secure: smtpPort === 465 },
-  };
-}
-
-// Application change: the CRM's mailbox servers and timings, beneath what config.yml and the settings page set.
+// Application change: the CRM's mail timings and demo mailboxes, beneath what config.yml and the settings page set.
 //
 // After Google or Microsoft authorization the browser returns to the CRM's own accounts page. Mail is read every minute
 // rather than every five, so that a customer's reply reaches the record's timeline, and starts the AI's follow-up,
-// within a minute or two (mail-timeline.ts). The providers are the common services by IMAP/SMTP (an app password or
-// authorization code; Outlook.com takes OAuth alone, so a deployment registers the Microsoft provider) and the demo
-// dataset's mailboxes (server/providers/crm/demo-mail.ts). Connected accounts keep a provider's name, so a name here
-// never changes; `enabled: false` in config.yml turns one off.
+// within a minute or two (mail-timeline.ts). The one provider here is the demo dataset's mailboxes
+// (server/providers/crm/demo-mail.ts); the servers people connect to are added on System settings › Mail or in
+// config.yml.
 const crmMailDefaults = {
   oauthReturnUrl: '/mail/accounts',
   automaticSyncIntervalMs: 60_000,
   providers: {
-    'gmail-imap': imapSmtp('imap.gmail.com', 'smtp.gmail.com'),
-    'yahoo-mail': imapSmtp('imap.mail.yahoo.com', 'smtp.mail.yahoo.com'),
-    'icloud-mail': imapSmtp('imap.mail.me.com', 'smtp.mail.me.com', 587),
-    'zoho-mail': imapSmtp('imap.zoho.com', 'smtp.zoho.com'),
-    fastmail: imapSmtp('imap.fastmail.com', 'smtp.fastmail.com'),
-    'tencent-exmail': imapSmtp('imap.exmail.qq.com', 'smtp.exmail.qq.com'),
-    'aliyun-qiye': imapSmtp('imap.qiye.aliyun.com', 'smtp.qiye.aliyun.com'),
-    'qq-mail': imapSmtp('imap.qq.com', 'smtp.qq.com'),
     'crm-demo': { type: 'crm-demo' },
   },
 } as const;
