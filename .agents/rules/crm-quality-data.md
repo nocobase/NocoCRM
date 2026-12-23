@@ -45,12 +45,12 @@ Use a separate disposable instance with the same isolation settings and private 
 | Company checks and signals                                     | 2,000 each                  |
 | Mail accounts, sender identities, folders                      | 1 each                      |
 | Mail messages, folder links, participants                      | 10,000, 10,000, 20,000      |
-| WhatsApp numbers, contacts, conversations, messages            | 2, 2,000, 2,000, 10,000     |
+| WhatsApp numbers, contacts, conversations, messages            | 3, 2,000, 2,000, 10,000     |
 | Assistant conversations and messages                           | 1,000 and 4,000             |
 | Skill, skill version, default access rule                      | 1 each                      |
 | Users including the service account, explicit role assignments | 5 each                      |
 | API keys, system key links                                     | 2 and 1                     |
 
-The provider writes `performance/manifest.json` and `performance/params.json` under `APP_STORAGE_DIR`. The manifest's `counts` describe the listed records including one installed schedule. Its `tableCounts` include installation data. The parameter file has a flat `params` map and `missing` reasons. Pass the file as `paramsFile` and copy its `routeBindings` into the page inventory configuration. These overrides distinguish record kinds, WhatsApp and assistant conversations, and the two settings forms sharing a key. Use the manifest's `bindings.paths` for API-specific overrides.
+The provider writes `performance/manifest.json` and `performance/params.json` under `APP_STORAGE_DIR`. The manifest's `counts` describe the listed records including one installed schedule. Its `tableCounts` include installation data. The parameter file has a flat `params` map and `missing` reasons. Pass the file as `paramsFile` and copy its `routeBindings` into the page inventory configuration. These overrides distinguish record kinds, WhatsApp and assistant conversations, and the two settings forms sharing a key. Only the WhatsApp number edit route uses the disconnected API number without a token. Keep both demo numbers for conversations and the default number parameter. Use the manifest's `bindings.paths` for API-specific overrides.
 
 Run `pnpm exec vitest run tests/logic/performance-test-data.test.ts` to verify initialization, route parameters, relationships and reimport on a sample. The test substitutes only the series sizes in `server/test-data/perf/volumes.ts` and checks the original sizes. Run `PERFORMANCE_TEST_FULL=1 pnpm exec vitest run tests/logic/performance-test-data.test.ts` for the full baseline and the same assertions. The provider logs generation time in `Loaded performance test data`. Vitest also times startup, route checks and reimport. Deployed instances always generate the full baseline.

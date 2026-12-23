@@ -40,6 +40,7 @@ export function bindings(scheduleId: string, assignmentId: string) {
   // Route ids, not just parameter names, distinguish six :id routes, the
   // two :conversationId routes and the two :key edit forms.
   const routeBindings: Record<string, Record<string, string>> = {
+    'crm:crm-whatsapp-number': { numberId: id('offline-number') },
     '@nocobase/app-plugin-agents:agentChat': { conversationId: id('chat') },
     '@nocobase/app-plugin-authorization:settingsDefaultAccessEdit': {
       key: defaultAccessKey,

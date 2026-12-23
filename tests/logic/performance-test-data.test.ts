@@ -179,6 +179,23 @@ test(
         expect.objectContaining({ id: params.numberId }),
       ]),
     );
+    const editNumber = routeBindings['crm:crm-whatsapp-number'].numberId;
+    expect(manifest.entities.crmWaNumbers.map((row) => row.id)).toEqual([
+      params.numberId,
+      'p1367-number-00001',
+      editNumber,
+    ]);
+    expect(await get('whatsapp/connection')).toMatchObject({
+      numbers: [
+        {
+          id: editNumber,
+          phoneNumberId: '00000000000000',
+          mode: 'api',
+          status: 'DISCONNECTED',
+          hasAccessToken: false,
+        },
+      ],
+    });
     expect(await get('contacts/' + params.contactId + '/mail')).toHaveLength(5);
     const query = app.container.resolve(crmToken).database.query();
     expect(

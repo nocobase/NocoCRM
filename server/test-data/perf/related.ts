@@ -128,6 +128,17 @@ export function communications(): Series[] {
       }),
     },
     {
+      table: 'crmWaNumbers',
+      count: 1,
+      row: () => ({
+        id: id('offline-number'),
+        phoneNumberId: '00000000000000',
+        mode: 'api',
+        status: 'DISCONNECTED',
+        ...dates,
+      }),
+    },
+    {
       table: 'crmWaContacts',
       count: threads,
       row: (i) => ({
