@@ -62,11 +62,75 @@ describe('CRM decision and detail queries', () => {
     return { ...user, decisions };
   };
 
+  it('filters contacts by employment and includes both creation time boundaries', async () => {
+    const manager = actor('manager');
+    const company = await service.save(manager, 'companies', {
+      name: 'Employment filter',
+    });
+    const ids: string[] = [];
+    for (const day of [1, 2, 3]) {
+      const contact = await service.save(manager, 'contacts', {
+        name: 'Contact ' + day,
+        companyId: company.id,
+        employed: day !== 2,
+      });
+      ids.push(contact.id);
+      await database
+        .query()
+        .updateTable('crmContacts')
+        .set({ createdAt: new Date(Date.UTC(2026, 0, day)) })
+        .where('id', '=', contact.id)
+        .execute();
+    }
+    const contacts = async (filters: {
+      employed?: string;
+      from?: string;
+      to?: string;
+    }) => {
+      const result = await service.list(manager, 'contacts', {
+        ids: ids.join(','),
+        ...filters,
+      });
+      return result.data.map((contact) => contact.id).sort();
+    };
+    expect(await contacts({ employed: 'true' })).toEqual(
+      [ids[0], ids[2]].sort(),
+    );
+    expect(await contacts({ employed: 'false' })).toEqual([ids[1]]);
+    const boundary = '2026-01-02T00:00:00.000Z';
+    expect(await contacts({ from: boundary })).toEqual(ids.slice(1).sort());
+    expect(await contacts({ to: boundary })).toEqual(ids.slice(0, 2).sort());
+  });
+
+  it('limits visible tasks to those the reader owns or participates in', async () => {
+    const manager = actor('manager');
+    const task = (owner: string, internalParticipants: string[] = []) =>
+      service.save(actor(owner), 'tasks', {
+        name: randomUUID(),
+        dueAt: '2026-02-02T10:00:00.000Z',
+        internalParticipants,
+      });
+    const owned = await task(manager.id);
+    const shared = await task('rep', [manager.id]);
+    const unrelated = await task('rep');
+    const ids = [owned.id, shared.id, unrelated.id].join(',');
+    expect((await service.list(manager, 'tasks', { ids })).total).toBe(3);
+    const involved = await service.list(manager, 'tasks', {
+      ids,
+      involvedId: manager.id,
+    });
+    expect(involved.data.map((row) => row.id).sort()).toEqual(
+      [owned.id, shared.id].sort(),
+    );
+  });
+
   it('pages visible tasks newest first with ascending ids on ties', async () => {
     const ids: string[] = [];
     for (const [i, user] of ['rep', 'rep', 'rep', 'other'].entries()) {
       const task = await service.save(actor(user), 'tasks', {
-        name: 'Task order ' + i,
+        name: 'Task order 731 ' + i,
+        dueAt:
+          i === 0 ? '2026-02-01T10:00:00.000Z' : '2026-02-02T10:00:00.000Z',
       });
       ids.push(task.id);
       await database
@@ -102,6 +166,18 @@ describe('CRM decision and detail queries', () => {
     };
     client.on('query', capture);
     try {
+      // The fourth task matches both date bounds but lies outside the reader's scope.
+      const result = await service.list(rep, 'tasks', {
+        ids: ids.join(','),
+        status: 'open',
+        dueFrom: '2026-02-02T10:00:00.000Z',
+        dueTo: '2026-02-02T10:00:00.000Z',
+        search: '731',
+      });
+      expect(result.data.map((task) => task.id)).toEqual(expected.slice(0, 2));
+      expect(result.total).toBe(2);
+      // A numeric term needs no extra case-insensitive lookup on PostgreSQL.
+      expect(reads).toHaveLength(2);
       for (const [filter, total] of [
         [ids[3], 0],
         [ids.join(','), 3],
