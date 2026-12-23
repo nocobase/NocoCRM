@@ -818,7 +818,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
           })}
           description={
             blockerEntries.length ? (
-              // Blocked: say what is in the way, each linking to its tab,
+              // Blocked: link only to tabs available to this reader,
               // instead of a generic hint and a failed request.
               <span className='block space-y-2'>
                 <span className='block'>
@@ -833,13 +833,16 @@ function useDetailLayout({ entity, id }: DetailProps) {
                   // back to the count alone when it does not.
                   const items = rows(detail.related[child]) as CrmRecord[];
                   const shownItems = items.slice(0, 5);
+                  const hasTab = tabs.some(([name]) => name === child);
+                  const more = n - shownItems.length;
+                  const zh = language.startsWith('zh');
                   return (
                     <span key={child} className='block text-sm'>
                       <span className='text-foreground'>
                         {text(`entities.${child}`)}
-                        {language.startsWith('zh')
-                          ? '（' + n + '）：'
-                          : ' (' + n + '): '}
+                        {zh ? '（' + n + '）' : ' (' + n + ')'}
+                        {(shownItems.length > 0 || hasTab) &&
+                          (zh ? '：' : ': ')}
                       </span>
                       {shownItems.length
                         ? shownItems.map((r, i) => (
@@ -855,14 +858,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
                             </span>
                           ))
                         : null}
-                      {/* The leads have no tab of their own (they are listed in
-                          the converted-from row), so their rest is a count. */}
-                      {n > shownItems.length && child === 'leads' && (
-                        <span className='ml-1 text-muted-foreground'>
-                          {text('andMore', { count: n - shownItems.length })}
-                        </span>
-                      )}
-                      {n > shownItems.length && child !== 'leads' && (
+                      {more > 0 && hasTab && (
                         <Button
                           variant='link'
                           className='ml-1 h-auto border-0 p-0 font-normal underline-offset-auto'
@@ -871,7 +867,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
                             setTab(child);
                           }}
                         >
-                          {text('andMore', { count: n - shownItems.length })}
+                          {text('andMore', { count: more })}
                         </Button>
                       )}
                     </span>

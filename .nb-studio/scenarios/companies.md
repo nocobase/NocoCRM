@@ -5,6 +5,12 @@ function: Companies
 ```json
 [
   {
+    "key": "companies.delete-blockers",
+    "title": "Find out why a company cannot be deleted",
+    "expected": "The deletion dialog counts all blocking records and keeps deletion disabled. Only visible related tabs offer a link to see more records.",
+    "permission": true
+  },
+  {
     "key": "companies.create",
     "title": "Register a company",
     "expected": "The company appears by name in Companies."
