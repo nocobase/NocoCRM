@@ -130,9 +130,7 @@ export function FileDropZone({
       <Upload className='size-4 shrink-0' />
       <span>{busy ? text('uploading') : text('dropFilesHere')}</span>
       {!busy && (
-        <span className='font-medium text-primary underline-offset-4 hover:underline'>
-          {text('chooseFiles')}
-        </span>
+        <span className='font-medium text-primary'>{text('chooseFiles')}</span>
       )}
       <input
         ref={fileRef}

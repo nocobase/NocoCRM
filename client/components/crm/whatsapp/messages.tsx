@@ -396,7 +396,7 @@ function Body({
     <>
       <Previewed
         file={file}
-        className='inline-flex min-w-0 items-center gap-2 rounded-md bg-background px-2 py-1.5 text-left underline-offset-4 hover:underline'
+        className='inline-flex min-w-0 items-center gap-2 rounded-md bg-background px-2 py-1.5 text-left'
       >
         <FileText aria-hidden className='size-4 shrink-0' />
         <span className='min-w-0 truncate'>{name}</span>

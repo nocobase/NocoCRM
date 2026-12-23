@@ -174,7 +174,7 @@ export function LeadDuplicates({
                 {text('merge.then')}
                 <button
                   type='button'
-                  className='font-medium text-primary hover:underline'
+                  className='font-medium text-primary'
                   onClick={() => setMerging(duplicate)}
                 >
                   {text('merge.go')}

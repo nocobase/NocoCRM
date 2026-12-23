@@ -409,7 +409,7 @@ export function RecordPaneFrame({
           <Link
             to={`${recordPath(entity, recordId, 'history')}${search}`}
             title={toText(text('openFullPage'))}
-            className='rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+            className='rounded-sm outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50'
           >
             {title}
             <ArrowUpRight

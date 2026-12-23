@@ -629,7 +629,7 @@ function FieldReferences({
           {knownTables?.has(reference.collection) ? (
             <Link
               to={tableLink(reference.collection)}
-              className='rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+              className='rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:text-primary focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring/50'
             >
               <Name value={reference.collection} />
             </Link>

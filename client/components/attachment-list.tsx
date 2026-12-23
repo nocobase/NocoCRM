@@ -229,7 +229,7 @@ export function AttachmentList({
                 <a
                   href={file.downloadUrl}
                   download={file.name}
-                  className='min-w-0 truncate hover:underline'
+                  className='min-w-0 truncate'
                 >
                   {file.name}
                 </a>

@@ -141,7 +141,7 @@ export function MailEvent({
           <span
             role='button'
             tabIndex={0}
-            className='cursor-pointer underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none'
+            className='cursor-pointer underline-offset-2 focus-visible:underline focus-visible:outline-none'
             onClick={() => onOpen(toText(event.sourceKey))}
             onKeyDown={(keyEvent) => {
               if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
@@ -229,7 +229,7 @@ export function WhatsAppEvent({
           <span
             role='button'
             tabIndex={0}
-            className='cursor-pointer underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none'
+            className='cursor-pointer underline-offset-2 focus-visible:underline focus-visible:outline-none'
             onClick={onOpen}
             onKeyDown={(keyEvent) => {
               if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {

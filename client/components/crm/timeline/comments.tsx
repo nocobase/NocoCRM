@@ -170,7 +170,7 @@ export function CommentThread({
                           ellipsis (as a mail subject in the timeline) */}
                       <button
                         type='button'
-                        className='text-muted-foreground hover:text-foreground hover:underline'
+                        className='text-muted-foreground hover:text-foreground'
                         onClick={() =>
                           point(toText(reply.replyToId) || commentId)
                         }

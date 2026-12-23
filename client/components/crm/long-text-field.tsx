@@ -310,7 +310,7 @@ export function LongTextPeek({
       <PopoverTrigger
         nativeButton={false}
         render={<span />}
-        className='min-w-0 shrink cursor-pointer truncate rounded-sm underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_*]:whitespace-nowrap'
+        className='min-w-0 shrink cursor-pointer truncate rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_*]:whitespace-nowrap'
       >
         {children}
       </PopoverTrigger>

@@ -657,7 +657,7 @@ function CaptureReview({
               <Link
                 to={`/leads/${active.createdId}`}
                 target='_blank'
-                className='text-primary hover:underline'
+                className='text-primary'
               >
                 {text('leadCapture.openRecord')}
               </Link>

@@ -560,6 +560,24 @@ label:has(> .sr-only:focus-visible),
   bottom: -1px;
   height: 2px;
 }
+/* Nothing is underlined for being under the pointer, in the CRM's pages or a
+   plugin's: the CRM's own code has no such class, and this takes it off the
+   primitives and the plugins' pages. A link underlined at all times (in
+   Markdown) and one that has the keyboard's focus keep theirs, struck text
+   its line. Unlayered, so it wins over the utilities. */
+[class~='hover:underline']:hover:not(.underline, .line-through, :focus-visible),
+.group:hover:not(:focus-within)
+  [class~='group-hover:underline']:not(.underline, .line-through) {
+  text-decoration-line: none;
+}
+/* The plugins' names that are links, in bold and the text's own colour, take
+   the primary colour under the pointer instead, as the CRM's record names do
+   (RecordLink in client/components/crm/common.tsx). */
+[class~='hover:underline']:is(.font-medium, .font-semibold):not(
+    .text-destructive
+  ):hover {
+  color: var(--primary);
+}
 /* The usage chart's first series in the primary colour, as the reports
    page's bars are, rather than the palette's orange. */
 .crm-plugin-page {

@@ -303,7 +303,7 @@ export function CompanySignals({
                       target='_blank'
                       rel='noreferrer noopener'
                       title={source.title}
-                      className='inline-flex max-w-72 items-center gap-1 text-xs text-muted-foreground hover:underline'
+                      className='inline-flex max-w-72 items-center gap-1 text-xs text-muted-foreground'
                     >
                       <ExternalLink className='size-3 shrink-0' />
                       <span className='truncate'>
@@ -455,7 +455,7 @@ export function SignalsCard({
                     focusSignal(signal.id);
                     setDialog(true);
                   }}
-                  className='line-clamp-3 text-left text-sm leading-relaxed underline-offset-4 hover:underline'
+                  className='line-clamp-3 text-left text-sm leading-relaxed'
                 >
                   {signal.title}
                 </button>

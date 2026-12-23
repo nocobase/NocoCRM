@@ -76,7 +76,7 @@ export function WebResearch({
                   href={page.url}
                   target='_blank'
                   rel='noreferrer'
-                  className='min-w-0 truncate text-primary hover:underline'
+                  className='min-w-0 truncate text-primary'
                   title={page.url}
                 >
                   {page.title}
@@ -266,7 +266,7 @@ export function Findings({
                   rel='noreferrer'
                   // Plain inline text, so it sits on the line's baseline (a
                   // centred flex box did not); the icon nudged to match.
-                  className='ml-2 text-xs whitespace-nowrap text-primary hover:underline'
+                  className='ml-2 text-xs whitespace-nowrap text-primary'
                 >
                   <ExternalLink className='mr-0.5 inline size-3 align-[-1px]' />
                   {text('evaluation.source')}

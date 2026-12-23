@@ -314,8 +314,8 @@ export function Metric({
 }
 // A link to a record by its name. Long names never wrap into the layout
 // around them: they are cut with an ellipsis after one line (two where a card
-// has the room, the board), and the full name shows on hover. Under the
-// pointer it is underlined in its own colour, as the UI Library's links are.
+// has the room, the board), and the full name shows on hover. The weight
+// says it is a link; under the pointer it takes the primary colour.
 export function RecordLink({
   entity,
   record,
@@ -330,18 +330,13 @@ export function RecordLink({
   const link = useRecordLink(entity, toText(record.id));
   if (lines === 'all')
     return (
-      <Link
-        className='font-medium break-words underline-offset-4 hover:underline'
-        {...link}
-      >
+      <Link className='font-medium break-words hover:text-primary' {...link}>
         {record.name}
       </Link>
     );
   return lines === 1 ? (
     <Link
-      // The cut hides what leaves the box: room below for the underline to
-      // show whole, taken back by the margin so no row grows.
-      className='-mb-0.5 inline-block max-w-full min-w-0 truncate pb-0.5 align-bottom font-medium underline-offset-4 hover:underline'
+      className='inline-block max-w-full min-w-0 truncate align-bottom font-medium hover:text-primary'
       title={record.name}
       {...link}
     >
@@ -349,10 +344,8 @@ export function RecordLink({
     </Link>
   ) : (
     <Link
-      // No `block`: it would override the clamp's own display. The clamp
-      // clips at the last line's box, so the line is a little taller and the
-      // underline a little closer for the second line's to show whole.
-      className='line-clamp-2 max-w-full leading-normal font-medium break-words underline-offset-2 hover:underline'
+      // No `block`: it would override the clamp's own display.
+      className='line-clamp-2 max-w-full font-medium break-words hover:text-primary'
       title={record.name}
       {...link}
     >
@@ -492,7 +485,7 @@ export function Value({
       // One line, cut with an ellipsis where the space ends, whole on
       // hover: an address has nowhere to break and would push the layout.
       <a
-        className='inline-block max-w-full truncate align-bottom text-primary hover:underline'
+        className='inline-block max-w-full truncate align-bottom text-primary'
         href={href}
         title={toText(value)}
         target='_blank'
@@ -597,7 +590,7 @@ export function LongText({ value }: { value: string }): ReactElement {
               event.stopPropagation();
             }}
           >
-            <span className='font-medium text-muted-foreground group-hover/toggle:text-foreground group-hover/toggle:underline'>
+            <span className='font-medium text-muted-foreground group-hover/toggle:text-foreground'>
               {text(open ? 'showLess' : 'showMore')}
             </span>
           </button>

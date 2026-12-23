@@ -234,7 +234,7 @@ export function WorkAgentSetup({
                         {onOpenSkill ? (
                           <button
                             type='button'
-                            className='font-mono underline-offset-4 hover:underline'
+                            className='font-mono'
                             onPointerDown={(event) => event.stopPropagation()}
                             onMouseDown={(event) => event.stopPropagation()}
                             onClick={(event) => {

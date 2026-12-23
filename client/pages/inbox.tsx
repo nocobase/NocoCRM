@@ -68,7 +68,7 @@ const PAGE = cn(
   // card's title on the left is. Only where there is a sentence: a notification without one keeps its title's link.
   // The sentence is made a link by `useSentenceLink`, the plugin's header offering no such option.
   '[&_div:has(>h2+p)>h2_[data-slot=inbox-detail-link]]:pointer-events-none [&_div:has(>h2+p)>h2_[data-slot=inbox-detail-link]>svg]:hidden',
-  "[&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:cursor-pointer [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:underline-offset-4 [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:hover:underline [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:ml-1 [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:content-['↗']",
+  "[&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:cursor-pointer [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:ml-1 [&_div:has(>h2>[data-slot=inbox-detail-link])>h2+p]:after:content-['↗']",
   // A message's title is underlined while its card holds focus, which a click leaves behind: only keyboard focus
   // underlines it.
   "[&_[data-inbox-item]:not(:has(:focus-visible))_[class~='group-focus-within:underline']]:no-underline",
