@@ -203,7 +203,7 @@ test('rejects oversized bodies before JSON parsing and accepts CSV rows', async 
   const mib = 1024 * 1024;
   // Invalid JSON would give 400 if the parser ran first.
   expect(
-    (await post('/companies/import', 'x'.repeat(21 * mib + 1))).status,
+    (await post('/companies/import', 'x'.repeat(27 * mib + 1))).status,
   ).toBe(413);
   for (const entity of ['leads', 'opportunities', 'companies']) {
     expect(
@@ -219,4 +219,20 @@ test('rejects oversized bodies before JSON parsing and accepts CSV rows', async 
     JSON.stringify({ rows: [{ name: 'CSV company' }] }),
   );
   expect(csv.status).toBe(201);
+});
+
+test('the global API limit leaves room for a 25 MiB mail attachment', async ({
+  testApp,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const size = 25 * 1024 * 1024;
+  const body = new FormData();
+  body.append('file', new File([new Uint8Array(size)], 'report.bin'));
+  const upload = await admin.fetch('/mail/attachments', {
+    method: 'POST',
+    headers: { origin: 'http://localhost' },
+    body,
+  });
+  expect(upload.status).toBe(201);
+  expect(await upload.json()).toMatchObject({ data: { size } });
 });

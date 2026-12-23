@@ -57,6 +57,8 @@ test('rejects an unowned sample username before writing anything', async ({
     .resolve(sampleDataToken)
     .registrations()
     .find((r) => r.name === 'crm/demo');
-  await expect(sample!.run()).rejects.toThrow('daniel');
+  await expect(sample!.run()).rejects.toThrow(
+    /"daniel".*Older versions.*Change the existing account's username.*daniel@demo\.example/,
+  );
   expect(await snapshot()).toEqual(before);
 });

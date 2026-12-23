@@ -358,7 +358,8 @@ async function checkDemoAccounts(
       toText(row.email).toLowerCase() !== username + '@demo.example'
     )
       throw new Error(
-        `Cannot import sample data: username "${username}" belongs to another account.`,
+        `Cannot verify that "${username}" is a sample account. Older versions did not record ownership. ` +
+          `Change the existing account's username before importing again. If it uses ${username}@demo.example, change its email too.`,
       );
     existing.set(username, {
       id,
