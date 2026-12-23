@@ -1682,6 +1682,8 @@ export const crmViVN: CrmWording = {
     },
     linkFailed:
       'Bạn không thể thay đổi bản ghi đó, hoặc bản ghi không còn tồn tại',
+    linkNotAllowed:
+      'Bạn không thể thay đổi liên kết này vì không có quyền chỉnh sửa bản ghi được liên kết.',
     updateFailed: 'Không thể cập nhật hội thoại',
     gone: 'Hội thoại này không còn tồn tại',
     loadFailed: 'Không thể tải các hội thoại WhatsApp',

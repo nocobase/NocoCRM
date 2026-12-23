@@ -1714,6 +1714,8 @@ export const crmDeDE: CrmWording = {
     },
     linkFailed:
       'Sie können diesen Datensatz nicht ändern, oder er existiert nicht mehr',
+    linkNotAllowed:
+      'Sie können diese Verknüpfung nicht ändern, da Sie den verknüpften Datensatz nicht bearbeiten dürfen.',
     updateFailed: 'Die Unterhaltung konnte nicht aktualisiert werden',
     gone: 'Diese Unterhaltung existiert nicht mehr',
     loadFailed: 'WhatsApp-Unterhaltungen konnten nicht geladen werden',

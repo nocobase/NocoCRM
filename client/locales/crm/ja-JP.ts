@@ -1678,6 +1678,8 @@ export const crmJaJP: CrmWording = {
       spam: 'スパムとして除外済み',
     },
     linkFailed: 'そのレコードは変更できないか、すでに存在しません',
+    linkNotAllowed:
+      'リンク先のレコードを編集する権限がないため、このリンクは変更できません。',
     updateFailed: '会話を更新できませんでした',
     gone: 'この会話はもう存在しません',
     loadFailed: 'WhatsApp の会話を読み込めませんでした',
