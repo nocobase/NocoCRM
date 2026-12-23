@@ -1,4 +1,4 @@
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { register } from 'tsx/esm/api';
 import {
   createAppTest,
@@ -7,6 +7,7 @@ import {
   type AppTestOptions,
 } from '@nocobase/app-testing/server';
 import { createStandaloneServer } from '../../server/standalone.js';
+import { createDatasetSqlite } from '../setup/dataset-sqlite.js';
 import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 
 // The application as `pnpm start` runs it, for the tests that check what a
@@ -95,18 +96,9 @@ export function createStandaloneAppTest({
       if (!persistent || testDatabaseDialect(options.env) !== 'sqlite')
         return createStandaloneServer(server);
 
-      // Dataset startup checks require a named file. Use WAL from the first
-      // migration so thousands of commits don't each sync a rollback journal.
       // The harness removes this private directory even if startup fails.
       if (!server.configPath) throw new Error('Missing test app config path');
-      const filename = join(dirname(server.configPath), 'test_dataset.sqlite');
-      const { DatabaseSync } = await import('node:sqlite');
-      const db = new DatabaseSync(filename);
-      try {
-        db.exec('PRAGMA journal_mode = WAL');
-      } finally {
-        db.close();
-      }
+      const filename = createDatasetSqlite(dirname(server.configPath));
       return createStandaloneServer({
         ...server,
         env: { ...server.env, DB_FILENAME: filename },
