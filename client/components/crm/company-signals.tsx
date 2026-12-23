@@ -604,7 +604,7 @@ export function SignalsStatus({
             />
           </span>
           {fresh ? (
-            <span className='shrink-0 text-primary/70'>
+            <span className='shrink-0 text-foreground'>
               {text('signals.newCount', { count: fresh })}
             </span>
           ) : null}
