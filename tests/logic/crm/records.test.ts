@@ -95,6 +95,30 @@ describe('CRM decision and detail queries', () => {
       expect(page.total).toBe(3);
       expect(page.data.map((task) => task.id)).toEqual([id]);
     }
+    const client = await database.connection().client<Knex>();
+    const reads: string[] = [];
+    const capture = ({ sql }: { sql: string }) => {
+      if (/\bcrm_tasks\b/i.test(sql)) reads.push(sql);
+    };
+    client.on('query', capture);
+    try {
+      for (const [filter, total] of [
+        [ids[3], 0],
+        [ids.join(','), 3],
+      ] as const) {
+        reads.length = 0;
+        const page = total + 1;
+        const result = await service.list(rep, 'tasks', {
+          ids: filter,
+          pageSize: 1,
+          page,
+        });
+        expect(result).toEqual({ data: [], total, page, pageSize: 1 });
+        expect(reads).toEqual([expect.stringMatching(/\bcount\(/i)]);
+      }
+    } finally {
+      client.off('query', capture);
+    }
   });
 
   it('batches pending cards by update scope and keeps handled cards on read-only leads', async () => {

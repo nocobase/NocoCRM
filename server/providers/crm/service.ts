@@ -1158,7 +1158,10 @@ export class CrmService {
       );
     const offset = (page - 1) * pageSize;
     let records: Row[];
-    if (displayOrder && (matching || total <= ORDER_IN_MEMORY_LIMIT)) {
+    // A sparse task filter can walk the entire ordering index for an empty page.
+    if (entity === 'tasks' && offset >= total) {
+      records = [];
+    } else if (displayOrder && (matching || total <= ORDER_IN_MEMORY_LIMIT)) {
       const keyed =
         matching ??
         (await select
