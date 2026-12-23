@@ -176,7 +176,49 @@ describe('the CRM notification templates', () => {
     release();
   });
 
-  it('builds exactly what the delivery pass sent before the builder was shared', async () => {
+  it('uses the nominative in German assignment previews and deliveries', async () => {
+    const { registry, release } = await directory();
+    const id = 'crm.record-assigned';
+    expect((await registry.preview(id, 'de-DE'))?.content.title).toBe(
+      'Ihnen wurde ein Lead zugewiesen',
+    );
+    for (const [entity, subject] of Object.entries({
+      leads: 'ein Lead',
+      companies: 'ein Unternehmen',
+      contacts: 'ein Kontakt',
+      opportunities: 'eine Verkaufschance',
+      tasks: 'eine Aufgabe',
+      approvals: 'eine Genehmigung',
+    })) {
+      expect(
+        await registry.kind(id)?.render('de-DE', { entity, name: 'Sample' }),
+      ).toEqual({
+        title: `Ihnen wurde ${subject} zugewiesen`,
+        body: 'Sample',
+      });
+    }
+    release();
+  });
+
+  it('keeps the German dative after in and zu', async () => {
+    const { runtime, release } = await directory();
+    await runtime.ensureLocaleLoaded('de-DE');
+    const t = runtime.getFixedT('crm-notifications', 'de-DE');
+    for (const [event, title] of Object.entries({
+      mentioned: 'Jemand erwähnt Sie in einem Unternehmen',
+      replied: 'Neue Antwort in einem Unternehmen',
+      signal: 'Neuigkeiten zu einem Unternehmen',
+      whatsapp: 'Neue WhatsApp-Nachricht zu einem Unternehmen',
+    })) {
+      const labels = crmNotificationLabels(t, 'companies', event);
+      expect(crmNotificationContent(t, event, labels, 'Sample').title).toBe(
+        title,
+      );
+    }
+    release();
+  });
+
+  it('preserves the original wording for every other event and locale', async () => {
     const { runtime, release } = await directory();
     const events = Object.keys((await notificationLocales['en-US']()).titles);
     const entities = Object.keys(
@@ -187,6 +229,7 @@ describe('the CRM notification templates', () => {
       const t = runtime.getFixedT('crm-notifications', locale);
       for (const event of events) {
         for (const entity of entities) {
+          if (locale === 'de-DE' && event === 'assigned') continue;
           // The delivery pass's inline wording until the builder was shared.
           const title = t(`titles.${event}`, {
             entity: t(`entities.${entity}`),
@@ -196,7 +239,7 @@ describe('the CRM notification templates', () => {
             crmNotificationContent(
               t,
               event,
-              crmNotificationLabels(t, entity),
+              crmNotificationLabels(t, entity, event),
               'Quinn Sample / Example & Sons',
             ),
           ).toEqual({
