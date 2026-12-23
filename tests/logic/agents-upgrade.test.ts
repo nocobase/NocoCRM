@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import {
   AGENTS_MIGRATIONS,
   AGENTS_PACKAGE,
@@ -8,7 +8,7 @@ import {
 import { expect, it } from 'vitest';
 
 it('preserves agents with CRM run history when upgrading legacy discoveries', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   try {
     const migrator = test.database.createMigrator({
       directory: AGENTS_MIGRATIONS,

@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect, it } from 'vitest';
 import createCrm from '../../database/main/migrations/202609090001_create_crm.js';
 import migration from '../../database/main/migrations/202612040001_crm_lead_stale_days_seven.js';
@@ -15,7 +15,7 @@ const withDatabase = async (
     read: () => Promise<unknown>,
   ) => Promise<void>,
 ): Promise<void> => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const query = isolated.query();

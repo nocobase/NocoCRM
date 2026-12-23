@@ -1,10 +1,13 @@
+import { dirname } from 'node:path';
 import { register } from 'tsx/esm/api';
 import {
   createAppTest,
+  testDatabaseDialect,
   type AppTestAPI,
   type AppTestOptions,
 } from '@nocobase/app-testing/server';
 import { createStandaloneServer } from '../../server/standalone.js';
+import { createDatasetSqlite } from '../setup/dataset-sqlite.js';
 import { ephemeralDatabase } from '../setup/ephemeral-database.js';
 
 // The application as `pnpm start` runs it, for the tests that check what a
@@ -89,7 +92,18 @@ export function createStandaloneAppTest({
   return createAppTest({
     connections: ['main'],
     ...options,
-    createServer: createStandaloneServer,
+    async createServer(server) {
+      if (!persistent || testDatabaseDialect(options.env) !== 'sqlite')
+        return createStandaloneServer(server);
+
+      // The harness removes this private directory even if startup fails.
+      if (!server.configPath) throw new Error('Missing test app config path');
+      const filename = createDatasetSqlite(dirname(server.configPath));
+      return createStandaloneServer({
+        ...server,
+        env: { ...server.env, DB_FILENAME: filename },
+      });
+    },
     config: standaloneAppConfig(config, { persistent }),
   });
 }

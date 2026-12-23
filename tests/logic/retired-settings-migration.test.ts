@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect, it } from 'vitest';
 import createCrm from '../../database/main/migrations/202609090001_create_crm.js';
 import migration from '../../database/main/migrations/202611100001_crm_drop_retired_settings.js';
@@ -9,7 +9,7 @@ import migration from '../../database/main/migrations/202611100001_crm_drop_reti
 // settings (database/main/migrations/202611100001_crm_drop_retired_settings.ts),
 // which reading and saving them no longer drop.
 it('takes the retired settings out of the stored business settings, keeping the rest', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const query = isolated.query();
@@ -76,7 +76,7 @@ it('takes the retired settings out of the stored business settings, keeping the 
 });
 
 it('leaves a deployment with no stored settings as it is', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const query = isolated.query();

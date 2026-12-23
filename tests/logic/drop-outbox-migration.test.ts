@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect, it } from 'vitest';
 import createCrm from '../../database/main/migrations/202609090001_create_crm.js';
 import datetimeTz from '../../database/main/migrations/202609150001_crm_datetime_tz.js';
@@ -12,7 +12,7 @@ import migration from '../../database/main/migrations/202612010001_crm_drop_outb
 // is a notify() of the Notification plugin since 1.0.0-beta.93; going back
 // creates the table again as it last was, empty.
 it('drops the outbox and creates it again, empty, going back', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const query = isolated.query();
@@ -44,7 +44,7 @@ it('drops the outbox and creates it again, empty, going back', async () => {
     await expect(
       query.selectFrom('crmOutbox').select('id').execute(),
     ).rejects.toBeDefined();
-    await migration.down(context);
+    await migration.down!(context);
     expect(await query.selectFrom('crmOutbox').selectAll().execute()).toEqual(
       [],
     );

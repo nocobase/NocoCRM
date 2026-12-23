@@ -39,3 +39,16 @@ A list's states are the template's list feedback (template 1.0.0-beta.86, `clien
 **Tabs that do not fit** (since 2026-11-04). A record's tabs and the Agents page's stay on one line whatever the width: `TabRow` (`client/components/crm/tab-row.tsx`, the tabs' classes in `tab-class.ts`) scrolls them sideways with no scrollbar, fades an edge with more beyond it, keeps the open tab in view (again when a tab changes width, a name or count arriving, unless the reader has moved the row) and moves with the arrow keys, Home and End. Below `md` they leave out their icons, which most often makes a record's tabs fit; an agent's avatar stays. Settings has no such row: its pages are entries of the settings menu, and a settings module with several views would show them as the template's URL tabs (`SettingsModulePage`). NocoITAM follows the same rules.
 
 The boards of leads and opportunities (`client/components/crm/record-board.tsx`) look and move as the UI Library's `kanban` does but are the CRM's own: each column pages its own status, a stage may ask for a reason first, and cards are sorted by when they were last touched, so only the column can change. Dragging is in `client/components/crm/board-drag.ts`, on `@dnd-kit/core` (the library the kanban uses): a mouse after 4 pixels, a finger after resting 200 ms so that a swipe still scrolls, and the keyboard with Space, the left and right arrows, Space or Enter to drop and Escape to cancel, each step told to screen readers (`boardDrag` in the locales). A drop outside the columns, or on `converted`, does nothing. `tests/components/crm-board-drag.test.tsx` covers the three ways.
+
+## Local Playwright demo database
+
+After building the application with `pnpm build`, use a dedicated local server for the two demo flows that check rejected edits and clear/regenerate. Prepare a fresh SQLite file before starting Demo Mode. Replaying the story writes many notifications and messages. The same WAL setup as the dataset tests avoids syncing a new rollback journal for each commit.
+
+```sh
+demo_db=$(node tests/setup/dataset-sqlite.ts) || exit 1
+export APP_STORAGE_DIR="$(dirname "$demo_db")" DB_DIALECT=sqlite DB_FILENAME="$demo_db"
+export NOCOBASE_DEMO_MODE=true NOCOBASE_DEMO_RESET_LANGUAGE=zh-CN
+pnpm start
+```
+
+Use this only with isolated demo settings, an initial administrator and a local storage and mail configuration. Keep the server's origin and test credentials in its environment. Generate the Chinese story as the administrator before running the tests. In another shell set `DEMO_TEST_ORIGIN` to the configured local origin without the base path. Enable `DEMO_TEST_LIFECYCLE=true` only on this disposable instance. Remove its temporary storage directory after stopping the server. The tests never reconfigure an already running deployment.

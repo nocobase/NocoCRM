@@ -134,11 +134,15 @@ test('demo refusals restore autosaved fields and leave submitted drafts with one
   await location.click();
   const city = page.getByRole('textbox', { name: 'City', exact: true });
   await city.fill('Demo city');
-  await refused(page, () =>
+  const autosaveToast = await refused(page, () =>
     page.getByRole('tab', { name: 'Timeline', exact: true }).click(),
   );
   await expect(city).toHaveCount(0);
   await expect(location).toHaveText(oldLocation, { useInnerText: true });
+  // The last autosave toast covers Save in the next dialog until it expires.
+  // Dismiss it as a visitor would, so the next refusal needs its own toast.
+  await autosaveToast.locator('[data-slot="toast-close"]').click();
+  await expect(autosaveToast).toHaveCount(0);
 
   const after = (
     await (await context.request.get(`${api}/leads/${lead.id}`)).json()

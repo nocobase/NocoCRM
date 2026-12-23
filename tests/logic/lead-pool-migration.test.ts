@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import { expect, it } from 'vitest';
 import createCrm from '../../database/main/migrations/202609090001_create_crm.js';
 import migration from '../../database/main/migrations/202612040002_crm_lead_pool.js';
@@ -9,7 +9,7 @@ import migration from '../../database/main/migrations/202612040002_crm_lead_pool
 // lead's owner becomes optional and `pooledAt` is added; down gives every
 // pooled lead back to whoever created it and restores the required owner.
 it('lets a lead go without an owner, and gives pooled leads back to their creators on the way down', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   try {
     const query = test.database.query();
     const context = {
