@@ -217,6 +217,88 @@ describe('CRM decision and detail queries', () => {
     });
   });
 
+  it('keeps detail and history readable with only the subject grant', async () => {
+    const manager = actor('manager');
+    const company = await service.save(manager, 'companies', {
+      name: 'Visible account',
+    });
+    const contact = await service.save(manager, 'contacts', {
+      name: 'Private person',
+      companyId: company.id,
+    });
+    const deal = await service.save(manager, 'opportunities', {
+      name: 'Private deal',
+      companyId: company.id,
+    });
+    const lead = await service.save(manager, 'leads', { name: 'Private lead' });
+    await database
+      .query()
+      .updateTable('crmLeads')
+      .set({
+        convertedCompanyId: company.id,
+        convertedContactId: contact.id,
+        convertedOpportunityId: deal.id,
+      })
+      .where('id', '=', lead.id)
+      .execute();
+    const task = {
+      name: 'Private task',
+      companyId: company.id,
+      dueAt: '2026-09-01T09:00:00.000Z',
+    };
+    const removed = await service.save(manager, 'tasks', task);
+    await service.remove(manager, 'tasks', removed.id);
+    await service.save(manager, 'tasks', task);
+    for (const [entity, subject] of [
+      ['leads', lead],
+      ['companies', company],
+      ['contacts', contact],
+      ['opportunities', deal],
+    ] as const) {
+      const user = await reader('manager');
+      for (const key of Object.keys(user.decisions))
+        if (key !== entity + '.read') delete user.decisions[key];
+      const detail = await service.detail(user, entity, subject.id);
+      expect(detail.record).toMatchObject({ id: subject.id });
+      expect(detail.related).toEqual({});
+      expect(detail.relatedTotals).toEqual({});
+      const history = await service.historyOf(user, entity, subject.id);
+      expect(history.data).toEqual(detail.history);
+      expect(history.total).toBeGreaterThan(0);
+      expect(JSON.stringify(history)).not.toContain('Private task');
+      if (entity === 'companies')
+        expect(JSON.stringify(detail)).not.toContain('Private');
+      await expect(
+        service.detail(actor('outsider'), entity, subject.id),
+      ).rejects.toMatchObject({ code: 'forbidden' });
+      await expect(
+        service.historyOf(actor('outsider'), entity, subject.id),
+      ).rejects.toMatchObject({ code: 'forbidden' });
+    }
+    const limited = await reader('manager');
+    delete limited.decisions['tasks.read'];
+    delete limited.decisions['leads.read'];
+    limited.decisions['companies.delete'] = await conditions(
+      manager,
+      'companies',
+      'delete',
+    );
+    const partial = await service.detail(limited, 'companies', company.id);
+    expect(partial.related).toMatchObject({
+      contacts: [{ id: contact.id }],
+      opportunities: [{ id: deal.id }],
+    });
+    expect(partial.blockers).toMatchObject({ leads: 1 });
+    const full = await service.detail(manager, 'companies', company.id);
+    expect(full.related).toMatchObject({
+      leads: [{ id: lead.id }],
+      tasks: [{ name: task.name }],
+    });
+    expect(full.history).toContainEqual(
+      expect.objectContaining({ action: 'taskDeleted' }),
+    );
+  });
+
   it('counts every blocker beyond the first page and outside the visible scope', async () => {
     const manager = actor('manager');
     const company = await service.save(manager, 'companies', {
@@ -295,6 +377,15 @@ describe('CRM decision and detail queries', () => {
     expect(dealView.history).not.toContainEqual(
       expect.objectContaining({ entity: 'approvals' }),
     );
+    delete restricted.decisions['approvals.read'];
+    const hidden = await service.detail(restricted, 'opportunities', deal.id);
+    expect(hidden.related).not.toHaveProperty('approvals');
+    expect(hidden.blockers).toEqual({ approvals: 1 });
+    expect(
+      JSON.stringify(
+        await service.historyOf(restricted, 'opportunities', deal.id),
+      ),
+    ).not.toContain(approval.id);
     await expect(
       service.remove(restricted, 'opportunities', deal.id),
     ).rejects.toMatchObject({ code: 'relatedRecords' });

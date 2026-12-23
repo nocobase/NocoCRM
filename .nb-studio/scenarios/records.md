@@ -5,6 +5,12 @@ function: Records and ownership
 ```json
 [
   {
+    "key": "records.limited-detail",
+    "title": "Review a record with limited access to related data",
+    "expected": "The lead, company, contact, or opportunity opens with only authorized related tabs and timeline entries. Records outside the viewer’s scope remain inaccessible.",
+    "permission": true
+  },
+  {
     "key": "records.remove",
     "title": "Delete a personal comment",
     "expected": "The removed text disappears from the record timeline.",

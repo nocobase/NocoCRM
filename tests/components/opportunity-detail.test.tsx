@@ -14,6 +14,10 @@ import { renderCrm } from '../helpers/crm-client.js';
 const state = {
   record: {} as Record<string, unknown>,
   canDelete: true,
+  related: { tasks: [], contacts: [], approvals: [] } as Record<
+    string,
+    unknown[]
+  >,
 };
 
 // No mail in these pages: the Mail plugin needs the application root, which
@@ -67,7 +71,7 @@ const api = vi.fn((call: ApiCall): unknown => {
         record: state.record,
         titles: { 'company-1': '沃格光电' },
         names: {},
-        related: { approvals: [] },
+        related: state.related,
         relatedTotals: {},
         history: [],
         historyTotal: 0,
@@ -223,6 +227,21 @@ describe('the opportunity page', () => {
         },
       }),
     );
+  });
+
+  it('omits unavailable tabs and falls back to history on a direct link', async ({
+    onTestFinished,
+  }) => {
+    const original = state.related;
+    state.related = {};
+    onTestFinished(() => {
+      state.related = original;
+    });
+    await renderPage('/opportunities/opp-1/tasks');
+    expect(screen.queryByRole('tab', { name: /任务|联系人|审批/ })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: /动态/ }).getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('gives each of the five tabs its place, the timeline without a count', async () => {

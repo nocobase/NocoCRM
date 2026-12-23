@@ -416,7 +416,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
       ],
       // A contact has no tasks of its own: a task concerns a lead, an
       // company or a deal.
-      ...(entity !== 'tasks' && entity !== 'approvals' && entity !== 'contacts'
+      ...(entity !== 'contacts' && detail.related.tasks !== undefined
         ? [
             ['tasks', 'entities.tasks', moreTasks.total] as [
               string,
@@ -436,7 +436,7 @@ function useDetailLayout({ entity, id }: DetailProps) {
         ? [['whatsapp', 'whatsapp.tab', 0] as [string, string, number]]
         : []),
       // The opportunity's own contact list with roles, a tab like its others.
-      ...(entity === 'opportunities'
+      ...(entity === 'opportunities' && detail.related.contacts !== undefined
         ? [
             [
               'opportunityContacts',
