@@ -616,11 +616,18 @@ describe('CRM API security and domain rules', () => {
       companyId: company.id,
       contacts: [{ contactId: contact.id, role: 'other' }],
     });
-    const contactDetail = await service.detail(
-      actor('manager'),
-      'contacts',
-      toText(contact.id),
-    );
+    const client = await database.connection().client<Knex>();
+    const taskReads: string[] = [];
+    const capture = ({ sql }: { sql: string }) => {
+      if (/\bcrm_tasks\b/i.test(sql)) taskReads.push(sql);
+    };
+    client.on('query', capture);
+    const contactDetail = await service
+      .detail(actor('manager'), 'contacts', toText(contact.id))
+      .finally(() => client.off('query', capture));
+    expect(taskReads).toEqual([]);
+    expect(contactDetail.related).toMatchObject({ tasks: [] });
+    expect(contactDetail.relatedTotals).toMatchObject({ tasks: 0 });
     expect(contactDetail.blockers).toEqual({});
     expect(contactDetail.unlinks).toEqual({ opportunities: 1 });
     await service.remove(actor('manager'), 'contacts', toText(contact.id));

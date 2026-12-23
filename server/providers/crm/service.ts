@@ -1482,12 +1482,21 @@ export class CrmService {
         byParent('opportunities', 'companyId', id),
         convertedFrom('convertedCompanyId'),
       );
-    if (entity === 'contacts')
+    if (entity === 'contacts') {
+      // Contacts have no task relation. Preserve the empty page for task
+      // readers and omit it for everyone else without loading any tasks.
+      const access = await conditions(actor, 'tasks', 'read').catch(
+        omitForbiddenRelation,
+      );
+      if (access && outputFields('tasks', access).length) {
+        related.tasks = [];
+        relatedTotals.tasks = 0;
+      }
       pages.push(
-        firstPage('tasks', { contactId: id, sort: 'dueAt' }),
         firstPage('opportunities', { contactId: id }),
         convertedFrom('convertedContactId'),
       );
+    }
     if (entity === 'opportunities') {
       approvals = byParent('approvals', 'opportunityId', id);
       pages.push(
