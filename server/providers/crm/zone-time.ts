@@ -54,7 +54,11 @@ export function isEndOfDay(at: Date, timeZone: string): boolean {
 }
 
 export function endOfDay(at: Date, timeZone: string): Date {
-  const day = dayIn(at, timeZone);
+  return endOfDate(dayIn(at, timeZone), timeZone);
+}
+
+// The end of a business day named by its date (YYYY-MM-DD).
+export function endOfDate(day: string, timeZone: string): Date {
   const local = Date.parse(`${day}T23:59:59.999Z`);
   return new Date(local - zoneOffsetMinutes(timeZone, new Date(local)) * 60000);
 }
