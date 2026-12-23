@@ -21,9 +21,14 @@ const notification: AppConfigFactory<NotificationConfig> =
       'channels.*.tencent.endpoint': { advanced: true },
       'channels.*.tencent.region': { advanced: true },
     },
+    // The inbox is where every notice of the CRM goes, and the in-app plugin adds only the channel type, so the channel
+    // is declared here: a config.yml that leaves it out would lose them all.
     // Browser push reaches only people who turned it on for a browser; it sends nothing until VAPID keys are set.
     defaults: {
-      channels: { webPush: { type: 'web-push', provider: 'web-push' } },
+      channels: {
+        inbox: { type: 'in-app', provider: 'in-app' },
+        webPush: { type: 'web-push', provider: 'web-push' },
+      },
     },
   });
 

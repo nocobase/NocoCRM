@@ -84,7 +84,11 @@ export function crmRuleLines(
         : []),
       // The model tends to open in English, these rules being English.
       "Write every message in the language the person writes in: the short lines before and between commands too, and the plan's title and summary. When they write Chinese, not a word of English but names and commands.",
-      'There is no web search: when a question needs information from outside the CRM, say so.',
+      // The composer's Web search button gives the assistant `webSearch`, turned
+      // on and off within a conversation, while these rules stay as they began.
+      mode === 'tool'
+        ? "For information from outside the CRM (a company's public details, its news), search with the `webSearch` tool when you have it, and name the pages you took it from; never search for private individuals. Without that tool, say that the person can turn it on with the globe button in the message box, if the chosen model can search. To have a company's recent news looked up and kept on its record, propose a plan with `crm companies check-signals <id>`."
+        : 'The CRM has no command to search the web: when a question needs information from outside the CRM, say so.',
       `Times the commands return are UTC; speak of them in the CRM's time zone, ${current?.timeZone ?? DEFAULT_TIME_ZONE}, where it is now ${nowIn(current?.timeZone ?? DEFAULT_TIME_ZONE)}.`,
     ],
     sections: guidanceSections(guidance),

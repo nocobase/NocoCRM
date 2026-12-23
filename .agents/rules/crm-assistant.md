@@ -36,6 +36,10 @@ are gone. The CRM adds four things:
   agent's suggestion card under the first notice naming it, the words of the
   CRM's news; it hides the `<crm-news>` messages (`MessageItem` replaced) and
   names the `crm` and `crm_skill` calls.
+- **Web search.** The composer's globe button gives a conversation the plugin's
+  `webSearch` tool, when its model can search; the rules (`rules.ts`) tell the
+  assistant to use it when it has it, else to name the button. A runner agent's
+  rules say that the CRM has no command for it.
 - **The page's record.** `AssistantPageContext` (`agent-chat/page-context.tsx`)
   gives the panel the record a page announces (`useAnnounceRecord`) as a chip.
 

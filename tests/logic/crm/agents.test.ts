@@ -20,7 +20,11 @@ import {
 } from '../../../server/providers/crm/authorization.js';
 import { registerContextKinds } from '../../../server/providers/crm-agents/context.js';
 import { defaultSettings } from '../../../server/providers/crm/schema.js';
-import { crmConversationRules } from '../../../server/providers/crm-agents/rules.js';
+import { WEB_SEARCH_TOOL } from '@nocobase/app-plugin-agents/shared/web-search';
+import {
+  crmConversationRules,
+  crmRuleLines,
+} from '../../../server/providers/crm-agents/rules.js';
 import { provisionChatAgents } from '../../../server/providers/crm-agents/chat-agents.js';
 import { crmPlansSkill } from '../../../server/providers/crm-agents/skill.js';
 import {
@@ -958,6 +962,14 @@ describe("The assistant's conversations on the Agents plugin", () => {
     ).toBe(0);
   });
 
+  it('tells the assistant to search the web when the conversation has the tool', () => {
+    const said = (mode: 'shell' | 'tool') =>
+      JSON.stringify(crmRuleLines(null, null, mode));
+    expect(said('tool')).toContain(`\`${WEB_SEARCH_TOOL}\``);
+    expect(said('tool')).toContain('crm companies check-signals');
+    expect(said('shell')).not.toContain(WEB_SEARCH_TOOL);
+  });
+
   it('gives every conversation the business guidance and the time zone', async () => {
     const rules = crmConversationRules(() => ({
       ...defaultSettings,
@@ -971,7 +983,9 @@ describe("The assistant's conversations on the Agents plugin", () => {
     // The mail it writes is signed by the person it works for.
     const named = await rules({} as never, { ownerName: '赵敏' } as never);
     expect(named.rules?.[0]).toContain('You work for 赵敏');
-    expect(lines.rules?.some((rule) => rule.includes('web search'))).toBe(true);
+    expect(lines.rules?.some((rule) => rule.includes('search the web'))).toBe(
+      true,
+    );
     // A value said in passing goes into its field, an administrator's own
     // included, whose keys only this command names.
     expect(
