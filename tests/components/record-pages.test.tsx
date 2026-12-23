@@ -576,6 +576,23 @@ describe("a comment's thread", () => {
         },
       }),
     );
+    await waitFor(() => expect(box).not.toBeInTheDocument());
+  });
+
+  it('posts a top-level comment without a reply target and clears the editor', async () => {
+    await renderPage();
+    const box = screen.getByRole('textbox', { name: '评论' });
+    await userEvent.type(box, '已安排演示');
+    await userEvent.click(screen.getByRole('button', { name: '评论' }));
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith({
+        method: 'POST',
+        path: 'companies/rec-1/comments',
+        json: { text: '已安排演示', mentions: [] },
+      }),
+    );
+    await waitFor(() => expect(box).toHaveValue(''));
+    expect(box).toBeInTheDocument();
   });
 
   it('asks before taking a file off a comment being edited', async () => {
