@@ -101,10 +101,22 @@ describe('demo dataset', () => {
         .selectFrom('crmTasks')
         .selectAll()
         .execute();
+      // Account IDs change on each import. Compare the people by username.
+      const users = await database
+        .query()
+        .selectFrom('user')
+        .select(['id', 'username'])
+        .execute();
+      const usernames = new Map(users.map((user) => [user.id, user.username]));
+      const person = (id: unknown) => usernames.get(id) ?? id;
       const taskById = new Map(
         tasks.map((t) => [
           t.id,
           [
+            person(t.ownerId),
+            (jsonValue(t.internalParticipants) as unknown[] | null)?.map(
+              person,
+            ),
             t.status,
             new Date(String(t.dueAt)).toISOString(),
             t.result,
@@ -129,6 +141,7 @@ describe('demo dataset', () => {
         .map((row) => [
           labels.get(String(row.recordId)),
           taskById.get(row.recordId),
+          person(row.actorId),
           row.action,
           new Date(String(row.createdAt)).toISOString(),
           replies.get(row.replyToId),
@@ -138,7 +151,7 @@ describe('demo dataset', () => {
       expect(
         createHash('sha256').update(JSON.stringify(activities)).digest('hex'),
       ).toBe(
-        'cf0fa299faae6e63a2066de8fbd1c6b535c713ee00b5ba90e78c059d56b3b674',
+        '4a4cafbe5e2d2b19526d5c9a48a723cd262283722a45a21a51a6df6d14301cb9',
       );
     } finally {
       await discardDemo();

@@ -661,13 +661,7 @@ function manifestRecords(state: QualityState, fixtures: Fixture[]) {
   return { entities, protectedRecords };
 }
 
-async function manifestBindings(
-  app: Application,
-  crm: CrmService,
-  state: QualityState,
-  { fixtures, extras }: ReturnType<typeof manifestFixtures>,
-  { entities, protectedRecords }: ReturnType<typeof manifestRecords>,
-) {
+async function representativeBindings(crm: CrmService, state: QualityState) {
   const representative = state.records.representative ?? {};
   const values: Record<string, string> = {
     userId: state.identities.representative,
@@ -688,6 +682,10 @@ async function manifestBindings(
     .where('jobName', '=', 'crm.lead-signals')
     .executeTakeFirst();
   if (schedule) values.scheduleId = String(schedule.id);
+  return bindings;
+}
+
+async function creationHistory(crm: CrmService, fixtures: Fixture[]) {
   const created = await crm.database
     .query()
     .selectFrom('crmHistory')
@@ -700,17 +698,10 @@ async function manifestBindings(
     )
     .orderBy('id', 'asc')
     .execute();
-  entities.crmHistory = created.map((row) => ({
+  return created.map((row) => ({
     id: String(row.id),
     ...relationships(row),
   }));
-  bindRelated(state, extras, bindings, entities, protectedRecords);
-  bindScan(state, bindings);
-  const revision = app.config.revisions?.().store;
-  if (revision !== undefined)
-    for (const area of ['config/appearance', 'apiKeys/rules'])
-      bindings.paths[`PATCH /api/${area}`].revision = revision;
-  return bindings;
 }
 
 async function manifestOf(
@@ -734,9 +725,19 @@ async function manifestOf(
     });
   }
   const samples = manifestFixtures(state);
-  const records = manifestRecords(state, samples.fixtures);
-  const { entities, protectedRecords } = records;
-  const bindings = await manifestBindings(app, crm, state, samples, records);
+  const { entities, protectedRecords } = manifestRecords(
+    state,
+    samples.fixtures,
+  );
+  const bindings = await representativeBindings(crm, state);
+  entities.crmHistory = await creationHistory(crm, samples.fixtures);
+  // Related fixtures also append entities and protected records alongside their API bindings.
+  bindRelated(state, samples.extras, bindings, entities, protectedRecords);
+  bindScan(state, bindings);
+  const revision = app.config.revisions?.().store;
+  if (revision !== undefined)
+    for (const area of ['config/appearance', 'apiKeys/rules'])
+      bindings.paths[`PATCH /api/${area}`].revision = revision;
   return {
     seed: QUALITY_SEED,
     counts: {},
