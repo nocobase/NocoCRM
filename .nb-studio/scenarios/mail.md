@@ -11,6 +11,13 @@ function: Mail
     "permission": true
   },
   {
+    "key": "mail.company-domain",
+    "title": "Review conversations matched by a company's website",
+    "expected": "The company timeline shows conversations with its domain and subdomains. A public suffix or shared email provider alone adds no conversations, including from coworkers' mailboxes.",
+    "permission": true,
+    "requires": ["mail"]
+  },
+  {
     "key": "mail.connect",
     "title": "Connect a personal mailbox",
     "expected": "The connected account appears under Mail accounts.",
