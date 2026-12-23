@@ -47,7 +47,7 @@ import { DEFAULT_TIME_ZONE } from '../../../server/providers/crm/zone-time.js';
 // that is wrong or of no concern, which is not proposed again. A signal is
 // new for a week after it was found (isNew), for everyone alike.
 
-export interface CompanySignal {
+interface CompanySignal {
   id: string;
   type: string;
   title: string;
@@ -58,7 +58,7 @@ export interface CompanySignal {
   createdAt: string;
 }
 
-export interface CompanySignalsData {
+interface CompanySignalsData {
   available: boolean;
   watched: boolean;
   inDailyCheck: boolean;

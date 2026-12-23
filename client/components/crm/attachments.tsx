@@ -20,10 +20,6 @@ import {
 // themselves are drawn by CommentFiles (comment-files.tsx), one look
 // everywhere, a form's included.
 
-// The CRM's file rows and the preview dialog's record shape, in their own
-// module so this one exports components only.
-export type { CrmFile } from './file-record.js';
-
 // The drop zone every attachment list shares: drag files onto it or click
 // it to pick them. It uploads them and hands the new file ids to its owner,
 // which decides where they go (a record's attachments, a form's value).

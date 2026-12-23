@@ -9,7 +9,7 @@ import { toText, useCrmApi, useCrmScopeKey, useMetadata } from '../api.js';
 export type ConversationView = 'all' | 'unlinked';
 export type CustomerState = 'unlinked' | 'linked' | 'dismissed' | 'spam';
 
-export interface WhatsAppMedia {
+interface WhatsAppMedia {
   status: 'pending' | 'stored' | 'unavailable';
   fileId: string | null;
   // The stored file's address; add ?inline=1 to show it.
@@ -39,7 +39,7 @@ export interface WhatsAppMessage {
   // On a record's tab: whose message it is.
   waContactId?: string | null;
 }
-export interface WhatsAppCustomer {
+interface WhatsAppCustomer {
   id: string;
   name: string;
   phone: string | null;
@@ -115,7 +115,7 @@ export const LIST_POLL_MS = 15_000;
 export const CONVERSATION_POLL_MS = 10_000;
 export const TAB_POLL_MS = 30_000;
 
-export const WHATSAPP_PAGE = 'crm-whatsapp';
+const WHATSAPP_PAGE = 'crm-whatsapp';
 
 // The CRM's time zone, in which WhatsApp's times and days read, as the
 // timeline's and the tasks' do, rather than the browser's.

@@ -14,7 +14,7 @@ import {
 // first matches of a kind come from the list endpoint.
 
 // The first matches of each kind, before anything is typed and after.
-export const RESULTS = 5;
+const RESULTS = 5;
 
 export function useDebounced(value: string, delay = 250): string {
   const [debounced, setDebounced] = useState(value);

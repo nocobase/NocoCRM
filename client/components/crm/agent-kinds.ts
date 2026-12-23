@@ -1,11 +1,3 @@
-import {
-  Activity,
-  ClipboardList,
-  ScanSearch,
-  ShieldCheck,
-  TrendingUp,
-  type LucideIcon,
-} from 'lucide-react';
 import type { Data } from './api.js';
 
 // The CRM's work agents (server/providers/crm/agents.ts, each its own agent
@@ -40,14 +32,6 @@ export const SLUGS: Record<AgentName, string> = {
 // (crm-agents.tsx, CapturePage). It has no switch, triggers or runs, so it
 // is none of AGENTS.
 export const CAPTURE_SLUG = 'forms';
-
-export const ICONS: Record<AgentName, LucideIcon> = {
-  leads: ScanSearch,
-  opportunities: TrendingUp,
-  approvals: ShieldCheck,
-  tasks: ClipboardList,
-  signals: Activity,
-};
 
 // What GET /api/aiAgents/:agent answers: its switches, the triggers it has,
 // how its runs fared over the last week and month and over all of them
