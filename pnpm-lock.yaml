@@ -131,6 +131,9 @@ importers:
       '@nocobase/jobs':
         specifier: 3.0.0-beta.2
         version: 3.0.0-beta.2
+      '@nocobase/lifecycle':
+        specifier: 3.0.0-beta.1
+        version: 3.0.0-beta.1(@nocobase/db@3.0.0-beta.1(better-sqlite3@13.0.3)(mysql2@3.26.0(@types/node@24.13.3))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1))(@nocobase/jobs@3.0.0-beta.2)(react@19.2.8)
       '@nocobase/logging':
         specifier: 3.0.0-beta.1
         version: 3.0.0-beta.1

@@ -163,6 +163,7 @@
     "@nocobase/db-sqlite": "3.0.0-beta.1",
     "@nocobase/i18n": "3.0.0-beta.1",
     "@nocobase/jobs": "3.0.0-beta.2",
+    "@nocobase/lifecycle": "3.0.0-beta.1",
     "@nocobase/logging": "3.0.0-beta.1",
     "@nocobase/message-broker": "3.0.0-beta.1",
     "@nocobase/queue": "3.0.0-beta.1",
