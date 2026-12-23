@@ -1240,24 +1240,24 @@ async function populateLeads(
 }
 
 async function populateActivities(
-  {
-    service,
-    actor,
-    text,
-    owner,
-    managerActor,
-    timeZone,
-    base,
-    at,
-    historyAt,
-    companyOwner,
-    leadOwner,
-    companies_,
-    contacts,
-    opportunities,
-    leads,
-  }: DemoContext,
+  context: DemoContext,
   prepared: Actor,
+  q: QueryAdapter,
+  save: Save,
+) {
+  const writers = activityWriters(context, q, save);
+  await contactComments(context, writers);
+  await companyComments(context, writers, q);
+  await leadDecisions(context, writers, prepared, q);
+  await pipelineMeetings(context, writers);
+  await scheduledLeadTasks(context, writers);
+  await calendarCadence(context, writers);
+}
+
+type ActivityWriters = ReturnType<typeof activityWriters>;
+
+function activityWriters(
+  { at, text, leads, leadOwner }: DemoContext,
   q: QueryAdapter,
   save: Save,
 ) {
@@ -1312,8 +1312,17 @@ async function populateActivities(
       })
       .execute();
   };
-  // What is known of each contact, and why the churned company left: comments
-  // by their owners, written when the record was.
+  const leadLinks = (i: number): Row => ({
+    leadId: leads[i].id,
+    ownerId: leadOwner(i).id,
+  });
+  return { task, comment, leadLinks };
+}
+
+async function contactComments(
+  { contacts, text }: DemoContext,
+  { comment }: ActivityWriters,
+) {
   for (const [i, pair] of contacts.entries())
     for (const [j, contact] of pair.entries())
       await comment(
@@ -1325,6 +1334,13 @@ async function populateActivities(
         contactDay(i, j),
         9,
       );
+}
+
+async function companyComments(
+  { companies_, text, companyOwner, managerActor, owner, at }: DemoContext,
+  { comment }: ActivityWriters,
+  q: QueryAdapter,
+) {
   await comment(
     'companies',
     companies_[7].id,
@@ -1380,10 +1396,23 @@ async function populateActivities(
           .execute();
     }
   }
-  const leadLinks = (i: number): Row => ({
-    leadId: leads[i].id,
-    ownerId: leadOwner(i).id,
-  });
+}
+
+async function leadDecisions(
+  {
+    leads,
+    text,
+    leadOwner,
+    service,
+    companies_,
+    contacts,
+    at,
+    historyAt,
+  }: DemoContext,
+  { comment, task, leadLinks }: ActivityWriters,
+  prepared: Actor,
+  q: QueryAdapter,
+) {
   await comment(
     'leads',
     leads[0].id,
@@ -1474,6 +1503,12 @@ async function populateActivities(
     await historyAt(q, at(day));
     leads[i] = converted;
   }
+}
+
+async function pipelineMeetings(
+  { companies_, opportunities, companyOwner, actor, text }: DemoContext,
+  { comment, task }: ActivityWriters,
+) {
   // Completed comments and upcoming meetings across the active pipeline.
   for (let i = 0; i < 6; i++) {
     const a = deals[i][0];
@@ -1527,6 +1562,12 @@ async function populateActivities(
     23.5,
     'open',
   );
+}
+
+async function scheduledLeadTasks(
+  { leads, text, leadOwner }: DemoContext,
+  { comment, task, leadLinks }: ActivityWriters,
+) {
   const taskLabel = (status: string): string =>
     status === 'completed'
       ? text.leadTaskMatters.completed
@@ -1547,30 +1588,14 @@ async function populateActivities(
         hour,
       );
     else await task(taskLabel(status), leadLinks(i), day, hour, status);
-  // A steady cadence beyond the hand-placed fortnight, so the calendar
-  // and the day's agenda have something on every working day from a
-  // month back to three months ahead, whichever day the demo is opened
-  // on: past days are completed (with the odd no-show or cancellation),
-  // future days are planned. The work rotates over the live deals and
-  // the open leads, owned by whoever owns the record.
-  const activeDeals = opportunities
-    .map((deal, index) => ({ deal, index }))
-    .filter(
-      ({ index }) => !['won', 'lost', 'paused'].includes(deals[index][2]),
-    );
-  // Not the third round, whose story is its own (stagePool).
-  const openLeads = leads
-    .slice(0, POOL_ROUND)
-    .map((lead, index) => ({ lead, index }))
-    .filter(
-      ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
-    );
-  // Left to drift, so the overview's Needs attention has something to
-  // show: two nurtured leads and a deal with nothing planned ahead, their
-  // last contact over the stale days back.
-  // None has an AI run, which would read the plans it names.
-  const driftingLeads = new Set([24, 37]);
-  const driftingDeals = new Set([DRIFTING_DEAL]);
+}
+
+// The rotation advances even when a drifting record skips its turn.
+function* calendarSlots(
+  base: number,
+  timeZone: string,
+  text: DemoContext['text'],
+) {
   // Which of the past matters took place with the customer (a comment of
   // it) and which were the team's own work (a task done).
   const cadenceExchange = [true, true, true, false, true, false];
@@ -1601,52 +1626,103 @@ async function populateActivities(
         status === 'completed'
           ? text.cadenceFeedback[n % text.cadenceFeedback.length]
           : null;
-      if (n % 3 === 2 && openLeads.length) {
-        const { lead, index } = openLeads[n % openLeads.length];
-        if (status === 'open' && driftingLeads.has(index)) continue;
-        if (status === 'completed' && exchange && feedback)
-          await comment(
-            'leads',
-            lead.id,
-            leadOwner(index).id,
-            name,
-            feedback,
-            day,
-            hour,
-          );
-        else await task(name, leadLinks(index), day, hour, status, feedback);
-      } else {
-        const { deal, index } = activeDeals[n % activeDeals.length];
-        if (status === 'open' && driftingDeals.has(index)) continue;
-        const a = deals[index][0];
-        if (status === 'completed' && exchange && feedback)
-          await comment(
-            'opportunities',
-            deal.id,
-            companyOwner(a).id,
-            name,
-            feedback,
-            day,
-            hour,
-          );
-        else
-          await task(
-            name,
-            {
-              companyId: companies_[a].id,
-              opportunityId: deal.id,
-              ownerId: companyOwner(a).id,
-              // Now and then the importer takes part in a colleague's.
-              ...(n % 4 === 1 && companyOwner(a).id !== actor.id
-                ? { internalParticipants: [actor.id] }
-                : {}),
-            },
-            day,
-            hour,
-            status,
-            feedback,
-          );
-      }
+      yield { n, day, hour, name, exchange, status, feedback };
+    }
+  }
+}
+
+async function calendarCadence(
+  {
+    opportunities,
+    leads,
+    timeZone,
+    base,
+    text,
+    leadOwner,
+    companies_,
+    companyOwner,
+    actor,
+  }: DemoContext,
+  { comment, task, leadLinks }: ActivityWriters,
+) {
+  // A steady cadence beyond the hand-placed fortnight, so the calendar
+  // and the day's agenda have something on every working day from a
+  // month back to three months ahead, whichever day the demo is opened
+  // on: past days are completed (with the odd no-show or cancellation),
+  // future days are planned. The work rotates over the live deals and
+  // the open leads, owned by whoever owns the record.
+  const activeDeals = opportunities
+    .map((deal, index) => ({ deal, index }))
+    .filter(
+      ({ index }) => !['won', 'lost', 'paused'].includes(deals[index][2]),
+    );
+  // Not the third round, whose story is its own (stagePool).
+  const openLeads = leads
+    .slice(0, POOL_ROUND)
+    .map((lead, index) => ({ lead, index }))
+    .filter(
+      ({ lead }) => !['converted', 'invalid'].includes(toText(lead.status)),
+    );
+  // Left to drift, so the overview's Needs attention has something to
+  // show: two nurtured leads and a deal with nothing planned ahead, their
+  // last contact over the stale days back.
+  // None has an AI run, which would read the plans it names.
+  const driftingLeads = new Set([24, 37]);
+  const driftingDeals = new Set([DRIFTING_DEAL]);
+  for (const {
+    n,
+    day,
+    hour,
+    name,
+    exchange,
+    status,
+    feedback,
+  } of calendarSlots(base, timeZone, text)) {
+    if (n % 3 === 2 && openLeads.length) {
+      const { lead, index } = openLeads[n % openLeads.length];
+      if (status === 'open' && driftingLeads.has(index)) continue;
+      if (status === 'completed' && exchange && feedback)
+        await comment(
+          'leads',
+          lead.id,
+          leadOwner(index).id,
+          name,
+          feedback,
+          day,
+          hour,
+        );
+      else await task(name, leadLinks(index), day, hour, status, feedback);
+    } else {
+      const { deal, index } = activeDeals[n % activeDeals.length];
+      if (status === 'open' && driftingDeals.has(index)) continue;
+      const a = deals[index][0];
+      if (status === 'completed' && exchange && feedback)
+        await comment(
+          'opportunities',
+          deal.id,
+          companyOwner(a).id,
+          name,
+          feedback,
+          day,
+          hour,
+        );
+      else
+        await task(
+          name,
+          {
+            companyId: companies_[a].id,
+            opportunityId: deal.id,
+            ownerId: companyOwner(a).id,
+            // Now and then the importer takes part in a colleague's.
+            ...(n % 4 === 1 && companyOwner(a).id !== actor.id
+              ? { internalParticipants: [actor.id] }
+              : {}),
+          },
+          day,
+          hour,
+          status,
+          feedback,
+        );
     }
   }
 }

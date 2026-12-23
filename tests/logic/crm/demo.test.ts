@@ -1,5 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { definitions, toText } from '../../../server/providers/crm/schema.js';
+import type { Knex } from 'knex';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  definitions,
+  object,
+  toText,
+} from '../../../server/providers/crm/schema.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { demoMailLanguage } from '../../../server/providers/crm/demo-mail.js';
 import { roleKey } from '../../../server/providers/crm/authorization.js';
@@ -49,6 +54,110 @@ describe('demo dataset', () => {
       businessGuidance: settingsBefore.businessGuidance,
     });
   });
+  it('keeps the fixed-day activity stream in insertion order', async () => {
+    // Timestamps are backdated and often equal. Capture insert order independently
+    // of the order in which the database returns the persisted history.
+    const client = await database.connection().client<Knex>();
+    const inserts: string[][] = [];
+    const capture = ({
+      sql,
+      bindings,
+    }: {
+      sql: string;
+      bindings: unknown[];
+    }) => {
+      if (/insert into .*crm_history/i.test(sql))
+        inserts.push(bindings.map(String));
+    };
+    vi.setSystemTime(new Date('2026-10-14T04:00:00Z'));
+    client.on('query', capture);
+    try {
+      await importDemo('en-US', {
+        progress: async (fraction) => {
+          if (fraction === 0.35) client.off('query', capture);
+        },
+      });
+    } finally {
+      client.off('query', capture);
+      vi.useRealTimers();
+    }
+    try {
+      const { records } = await readDemoManifest();
+      const labels = new Map(
+        records.map(({ id, entity, name }, i) => [id, [entity, name, i]]),
+      );
+      const history = await database
+        .query()
+        .selectFrom('crmHistory')
+        .selectAll()
+        .execute();
+      const byId = new Map(history.map((row) => [String(row.id), row]));
+      const events = inserts.map((values) =>
+        byId.get(values.find((v) => byId.has(v))!)!,
+      );
+      const replies = new Map(events.map((row, i) => [row.id, i]));
+      const tasks = await database
+        .query()
+        .selectFrom('crmTasks')
+        .selectAll()
+        .execute();
+      // Account IDs change on each import. Compare the people by username.
+      const users = await database
+        .query()
+        .selectFrom('user')
+        .select(['id', 'username'])
+        .execute();
+      const usernames = new Map(users.map((user) => [user.id, user.username]));
+      const person = (id: unknown) => usernames.get(id) ?? id;
+      const taskById = new Map(
+        tasks.map((t) => [
+          t.id,
+          [
+            person(t.ownerId),
+            (jsonValue(t.internalParticipants) as unknown[] | null)?.map(
+              person,
+            ),
+            t.status,
+            new Date(String(t.dueAt)).toISOString(),
+            t.result,
+            labels.get(String(t.leadId)),
+            labels.get(String(t.opportunityId)),
+            labels.get(String(t.companyId)),
+          ],
+        ]),
+      );
+      const activities = events
+        .slice(
+          events.findIndex(
+            (row) => row.entity === 'contacts' && row.action === 'comment',
+          ),
+        )
+        .filter(
+          (row) =>
+            row.action === 'comment' ||
+            row.entity === 'tasks' ||
+            row.action === 'converted',
+        )
+        .map((row) => [
+          labels.get(String(row.recordId)),
+          taskById.get(row.recordId),
+          person(row.actorId),
+          row.action,
+          new Date(String(row.createdAt)).toISOString(),
+          replies.get(row.replyToId),
+          row.action === 'comment' ? object(jsonValue(row.changes)).text : null,
+        ]);
+      expect(activities.length).toBeGreaterThan(100);
+      expect(
+        createHash('sha256').update(JSON.stringify(activities)).digest('hex'),
+      ).toBe(
+        '4a4cafbe5e2d2b19526d5c9a48a723cd262283722a45a21a51a6df6d14301cb9',
+      );
+    } finally {
+      await discardDemo();
+    }
+  }, 120000);
+
   it('undoes a failed import after connecting mailboxes, uploading media and creating chats', async () => {
     const role = roleKey('sales-manager');
     const managers = async () =>
