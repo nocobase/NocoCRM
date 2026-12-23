@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A task due on a date alone shows and keeps the date picked, in the new task
+  dialog and when edited, whatever the browser's time zone. A browser ahead of
+  the business time zone showed the next day, and one 12 hours or more ahead
+  also saved the day before.
 - On a phone, the header keeps a gap between the logo and its buttons, draws
   the inbox and More buttons without a border, and the account avatar smaller.
 - Upgrade the application template to 3.0.0-beta.12. The mail pages moved from
