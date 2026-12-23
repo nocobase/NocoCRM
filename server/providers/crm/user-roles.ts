@@ -158,7 +158,7 @@ export function createCrmUserRoleScope(
         admins[0] === userId
       )
         throw new UserRoleScopeError(
-          'LAST_ADMINISTRATOR',
+          'LAST_ASSIGNMENT',
           'The last administrator keeps the administrator role',
           409,
         );
@@ -175,7 +175,7 @@ export function createCrmUserRoleScope(
       const admins = administrators(await sets(connection).listAssignments());
       if (admins.length === 1 && admins[0] === userId)
         throw new UserRoleScopeError(
-          'LAST_ADMINISTRATOR',
+          'LAST_ASSIGNMENT',
           'The last administrator cannot be deleted',
           409,
         );
@@ -197,7 +197,7 @@ export function createCrmUserRoleScope(
       const admins = administrators(await sets(connection).listAssignments());
       if (admins.length === 1 && admins[0] === userId)
         throw new UserRoleScopeError(
-          'LAST_ADMINISTRATOR',
+          'LAST_ASSIGNMENT',
           'The last administrator cannot be disabled',
           409,
         );
