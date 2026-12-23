@@ -56,6 +56,7 @@ const metadata: Partial<Metadata> = {
     },
   ],
   permissions: {
+    companies: { read: { fields: '*', all: true } },
     contacts: { create: false },
     tasks: { create: false },
     approvals: { create: false },
@@ -233,11 +234,19 @@ describe('the opportunity page', () => {
     onTestFinished,
   }) => {
     const original = state.related;
+    const companies = metadata.permissions!.companies;
+    const originalRead = companies.read;
+    companies.read = false;
     state.related = {};
     onTestFinished(() => {
+      companies.read = originalRead;
       state.related = original;
     });
     await renderPage('/opportunities/opp-1/tasks');
+    expect(api.mock.calls.some(([call]) => call.path === 'companies')).toBe(
+      false,
+    );
+    expect(screen.queryByText(/沃格光电/)).toBeNull();
     expect(screen.queryByRole('tab', { name: /任务|联系人|审批/ })).toBeNull();
     expect(
       screen.getByRole('tab', { name: /动态/ }).getAttribute('aria-selected'),

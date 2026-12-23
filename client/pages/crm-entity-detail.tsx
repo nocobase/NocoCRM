@@ -1083,12 +1083,13 @@ function useDetailLayout({ entity, id }: DetailProps) {
         </div>
       </InfoRow>
     ) : null;
-  const companyCrumb = record.companyId ? (
-    <CompanyCrumb
-      id={toText(record.companyId)}
-      name={names[toText(record.companyId)] ?? text('entities.companies')}
-    />
-  ) : null;
+  const companyCrumb =
+    record.companyId && meta.permissions.companies?.read !== false ? (
+      <CompanyCrumb
+        id={toText(record.companyId)}
+        name={names[toText(record.companyId)] ?? text('entities.companies')}
+      />
+    ) : null;
   // The name, edited in place, with what goes before or after it (a deal's
   // company, a contact's). A <div> with the heading role, since the editor
   // brings block elements an <h1> may not hold. Its negative margin is on

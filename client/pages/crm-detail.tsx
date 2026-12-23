@@ -357,14 +357,15 @@ function LeadDetail({ id }: { id: string }): ReactElement {
   const gate = useGate('leads');
   const mailSetup = useMailSetup();
   // The tabs whose code comes apart, ready before they are opened.
-  usePreload(TaskCards, true);
+  const showTasks = detail?.related.tasks !== undefined;
+  usePreload(TaskCards, showTasks);
   usePreload(RecordMailPanel, mailSetup.can);
   usePreload(RecordWhatsAppPanel, Boolean(meta?.whatsapp?.configured));
   const [tabSlug, setTab] = useDetailTab();
   const tab =
     resolveTab(tabSlug, [
       'historyTab',
-      'tasks',
+      ...(showTasks ? ['tasks'] : []),
       ...(mailSetup.can ? ['mail'] : []),
       ...(meta?.whatsapp?.configured ? ['whatsapp'] : []),
       'attachments',
@@ -528,12 +529,16 @@ function LeadDetail({ id }: { id: string }): ReactElement {
       onSelect={setTab}
       tabs={[
         { name: 'historyTab', label: 'historyTab', icon: History },
-        {
-          name: 'tasks',
-          label: 'entities.tasks',
-          icon: SquareCheckBig,
-          count: moreTasks.total,
-        },
+        ...(showTasks
+          ? [
+              {
+                name: 'tasks',
+                label: 'entities.tasks',
+                icon: SquareCheckBig,
+                count: moreTasks.total,
+              },
+            ]
+          : []),
         // The reader's own mail with the lead, for whoever has mail.
         ...(mailSetup.can
           ? [
