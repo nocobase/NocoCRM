@@ -7,6 +7,7 @@ import type { CrmService } from './service.js';
 import { agentOn } from './agents.js';
 import { crmActor } from './authorization.js';
 import { ACTING_TYPES } from './company-signals.js';
+import { calendarDay, dayIn, DEFAULT_TIME_ZONE } from './zone-time.js';
 
 // The daily look over the open deals for what should have happened and has
 // not, as lead-signals.ts does for leads: a deal gone quiet for fourteen
@@ -52,16 +53,21 @@ export function dealSignal(
   now: number,
   days: DealSignalDays = DEFAULT_DAYS,
   lastExchange = 0,
+  timeZone = DEFAULT_TIME_ZONE,
 ): DealSignal | undefined {
   const SILENT_AFTER = days.stale * DAY;
-  const CLOSING_WITHIN = days.closing * DAY;
   const at = (value: unknown): number =>
     value ? new Date(value as string).getTime() : NaN;
+  // A close or resume date is a day, come once the business day is that day.
+  const cameBy = (value: unknown, until: number): boolean => {
+    const day = calendarDay(value, timeZone);
+    return Boolean(day) && day <= dayIn(new Date(until), timeZone);
+  };
   const stage = toText(deal.stage);
   if (stage === 'won' || stage === 'lost') return undefined;
   if (stage === 'paused')
-    return at(deal.resumeAt) <= now ? 'resumeDue' : undefined;
-  if (at(deal.expectedCloseAt) - now <= CLOSING_WITHIN) return 'closeDue';
+    return cameBy(deal.resumeAt, now) ? 'resumeDue' : undefined;
+  if (cameBy(deal.expectedCloseAt, now + days.closing * DAY)) return 'closeDue';
   const ahead = tasks.some((a) => a.status === 'open' && at(a.dueAt) >= now);
   return now - Math.max(lastExchange, at(deal.createdAt)) > SILENT_AFTER &&
     !ahead
@@ -172,6 +178,7 @@ export async function scanDealSignals(
         now.getTime(),
         days,
         exchanges.get(id) ?? 0,
+        settings.timeZone,
       ) ??
       (toText(deal.stage) !== 'paused' &&
       (news.get(toText(deal.companyId)) ?? 0) > lastFollowUp

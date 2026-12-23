@@ -2175,6 +2175,39 @@ describe('opportunity signals', () => {
     ).toBe(undefined);
   });
 
+  it('takes a close or resume date as the business day it names', () => {
+    const signalAt = (
+      deal: Record<string, unknown>,
+      at: string,
+      timeZone: string,
+    ) =>
+      dealSignal(
+        { createdAt: at, ...deal },
+        [],
+        Date.parse(at),
+        undefined,
+        Date.parse(at),
+        timeZone,
+      );
+    const paused = { stage: 'paused', resumeAt: '2026-10-10T00:00:00.000Z' };
+    // The resume day starts at midnight in the business time zone, not at
+    // midnight UTC: 8:00 in Shanghai, 20:00 the evening before in New York.
+    for (const [timeZone, before, on] of [
+      ['Asia/Shanghai', '2026-10-09T15:59:00Z', '2026-10-09T16:01:00Z'],
+      ['America/New_York', '2026-10-10T03:59:00Z', '2026-10-10T04:01:00Z'],
+    ]) {
+      expect(signalAt(paused, before, timeZone)).toBe(undefined);
+      expect(signalAt(paused, on, timeZone)).toBe('resumeDue');
+      // Seven days ahead of a close date, by the same days.
+      const open = {
+        stage: 'proposal',
+        expectedCloseAt: '2026-10-17T00:00:00.000Z',
+      };
+      expect(signalAt(open, before, timeZone)).toBe(undefined);
+      expect(signalAt(open, on, timeZone)).toBe('closeDue');
+    }
+  });
+
   it("puts the settings' days into the business guidance, in the AI language", () => {
     const days = { uncontacted: 3, stale: 10, closing: 5 };
     const chinese = crmGuidance(days, 'zh-CN');

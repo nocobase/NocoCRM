@@ -513,6 +513,53 @@ describe('overview reports', () => {
     expect(await last()).toBe(Date.parse(earlier));
   });
 
+  it('counts a deal as past its close date from the day after it', async () => {
+    const settings = await service.settings();
+    const deal = {
+      id: 'closing',
+      name: 'Closing',
+      stage: 'proposal',
+      createdAt: '2026-12-20T00:00:00.000Z',
+      expectedCloseAt: '2026-12-23T00:00:00.000Z',
+    } as unknown as CrmRecord;
+    const figures = async (now: string, timeZone: string) => {
+      const { metrics } = await statistics(
+        service,
+        actor('manager'),
+        'opportunities',
+        {},
+        {
+          records: [deal],
+          settings: { ...settings, timeZone, closeReminderDays: 7 },
+          now: new Date(now),
+          contactCompanies: new Set(),
+          opportunities: [],
+        },
+      );
+      const { closingSoon, overdueOpportunities } = metrics as Row;
+      return { closingSoon, overdueOpportunities };
+    };
+    const neither = { closingSoon: 0, overdueOpportunities: 0 };
+    const closing = { closingSoon: 1, overdueOpportunities: 0 };
+    const past = { closingSoon: 0, overdueOpportunities: 1 };
+    // Shanghai: from the 16th, a week ahead, to the end of the 23rd.
+    for (const [now, expected] of [
+      ['2026-12-15T15:59:00Z', neither],
+      ['2026-12-15T16:01:00Z', closing],
+      ['2026-12-23T01:00:00Z', closing],
+      ['2026-12-23T15:59:00Z', closing],
+      ['2026-12-23T16:01:00Z', past],
+    ] as const)
+      expect(await figures(now, 'Asia/Shanghai')).toEqual(expected);
+    // New York: the evening before, and the end of the 23rd there.
+    for (const [now, expected] of [
+      ['2026-12-23T00:30:00Z', closing],
+      ['2026-12-24T04:59:00Z', closing],
+      ['2026-12-24T05:01:00Z', past],
+    ] as const)
+      expect(await figures(now, 'America/New_York')).toEqual(expected);
+  });
+
   it("counts each seller's completed tasks and comments by week, for the team", async () => {
     type Activity = {
       weeks: string[];

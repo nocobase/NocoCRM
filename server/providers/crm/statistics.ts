@@ -12,6 +12,7 @@ import { aggregateIso } from './aggregate-time.js';
 import { lastExchanges, upcomingTasks } from './exchanges.js';
 import type { CrmService, ListOptions } from './service.js';
 import { array } from './record-fields.js';
+import { calendarDay, dayIn } from './zone-time.js';
 
 export async function allRecords(
   service: CrmService,
@@ -308,17 +309,19 @@ export async function statistics(
         }),
         {},
       );
-    const soon = +now + settings.closeReminderDays * 86400000;
-    // The dashboard's closing-soon rule.
+    // A close date is a day, compared with the business day it is now: a deal
+    // is closing soon through its close date, and past it from the next day.
+    // The daily deal check compares the same way (deal-signals.ts).
+    const closeDay = (r: CrmRecord): string =>
+      calendarDay(r.expectedCloseAt, settings.timeZone);
+    const soon = dayIn(
+      new Date(+now + settings.closeReminderDays * 86400000),
+      settings.timeZone,
+    );
     const closingSoon = open.filter(
-      (r) =>
-        r.expectedCloseAt &&
-        +new Date(toText(r.expectedCloseAt)) >= +now &&
-        +new Date(toText(r.expectedCloseAt)) <= soon,
+      (r) => closeDay(r) >= today && closeDay(r) <= soon,
     );
-    const overdue = open.filter(
-      (r) => r.expectedCloseAt && +new Date(toText(r.expectedCloseAt)) < +now,
-    );
+    const overdue = open.filter((r) => closeDay(r) && closeDay(r) < today);
     const wonThisMonth = records.filter(
       (r) => r.stage === 'won' && inMonth(r.closedAt),
     );
