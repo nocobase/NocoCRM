@@ -289,25 +289,15 @@ export function ThreadLine({
   );
 }
 
-// The box answering a comment, under its thread: @ mentions a colleague,
-// ⌘/Ctrl+Enter or Reply posts, Escape or Cancel leaves it.
-function ReplyBox({
-  entity,
-  recordId,
-  replyTo,
-  onDone,
-}: {
-  entity: Entity;
-  recordId: string;
-  replyTo: string;
-  onDone: () => void;
-}): ReactElement {
-  const { text } = useCrmText();
+// Clear a top-level draft before refreshing, but close a reply only after refresh.
+function useCommentDraft(
+  entity: Entity,
+  recordId: string,
+  reply?: { replyTo: string; onDone: () => void },
+) {
   const { data: meta } = useMetadata();
   const api = useCrmApi();
   const refresh = useRefresh();
-  // Empty: whom it answers is told as one who wrote in the thread, and the
-  // reply says whom it answers; @ is for bringing someone else in.
   const [draft, setDraft] = useState('');
   const [mentions, setMentions] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -323,11 +313,16 @@ function ReplyBox({
       await api(`${toText(entity)}/${toText(recordId)}/comments`, 'POST', {
         text: draft,
         mentions: mentionsIn(draft, mentions, meta?.users ?? []),
-        replyTo,
+        ...(reply ? { replyTo: reply.replyTo } : {}),
         ...(uploads.files.length ? { attachments: uploads.files } : {}),
       });
+      if (!reply) {
+        setDraft('');
+        setMentions([]);
+        uploads.clear();
+      }
       await refresh();
-      onDone();
+      reply?.onDone();
     } catch (cause) {
       setError(cause);
     } finally {
@@ -335,6 +330,43 @@ function ReplyBox({
     }
   };
   const me = meta?.users.find((user) => user.id === meta.userId)?.name ?? '';
+  return {
+    editor: {
+      value: draft,
+      onChange: setDraft,
+      mentions,
+      onMentionsChange: setMentions,
+    },
+    busy,
+    error,
+    uploads,
+    ready,
+    post,
+    me,
+  };
+}
+
+// The box answering a comment, under its thread: @ mentions a colleague,
+// ⌘/Ctrl+Enter or Reply posts, Escape or Cancel leaves it.
+// Start empty: the thread already notifies the person being answered.
+// An @ mention brings someone else into the conversation.
+function ReplyBox({
+  entity,
+  recordId,
+  replyTo,
+  onDone,
+}: {
+  entity: Entity;
+  recordId: string;
+  replyTo: string;
+  onDone: () => void;
+}): ReactElement {
+  const { text } = useCrmText();
+  const { editor, busy, error, uploads, ready, post, me } = useCommentDraft(
+    entity,
+    recordId,
+    { replyTo, onDone },
+  );
   // As the comment box, a size down: the writer's initials before it, in
   // the thread's avatar column, the paperclip at its end, and below it the
   // shortcut, Cancel and Reply.
@@ -350,13 +382,10 @@ function ReplyBox({
             autoFocus
             aria-label={text('comments.reply')}
             placeholder={text('comments.replyPlaceholder')}
-            value={draft}
+            {...editor}
             maxLength={LONG_TEXT_LIMIT}
             rows={1}
             className={`max-h-[50vh] min-h-9 resize-none pr-10 text-sm py-[calc((--spacing(9)-1lh-2px)/2)] bg-card shadow-xs border-border ${CONTROL_FOCUS} data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card`}
-            onChange={setDraft}
-            mentions={mentions}
-            onMentionsChange={setMentions}
             {...uploads.dropProps}
             onKeyDown={(event) => {
               if (sendsOnEnter(event)) {
@@ -430,38 +459,10 @@ export function CommentComposer({
   id: string;
 }): ReactElement {
   const { text } = useCrmText();
-  const { data: meta } = useMetadata();
-  const api = useCrmApi();
-  const refresh = useRefresh();
-  const [draft, setDraft] = useState('');
-  // The colleagues picked with @ while writing.
-  const [mentions, setMentions] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>();
-  const uploads = useCommentUploads(entity, id);
-  const ready =
-    (draft.trim() || uploads.files.length > 0) && !uploads.uploading;
-  const add = async (): Promise<void> => {
-    if (!ready || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      await api(`${toText(entity)}/${toText(id)}/comments`, 'POST', {
-        text: draft,
-        mentions: mentionsIn(draft, mentions, meta?.users ?? []),
-        ...(uploads.files.length ? { attachments: uploads.files } : {}),
-      });
-      setDraft('');
-      setMentions([]);
-      uploads.clear();
-      await refresh();
-    } catch (cause) {
-      setError(cause);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const me = meta?.users.find((user) => user.id === meta.userId)?.name ?? '';
+  const { editor, busy, error, uploads, ready, post, me } = useCommentDraft(
+    entity,
+    id,
+  );
   return (
     // Stays under the tabs as the timeline scrolls: stacked, right under
     // the sticky tab bar, whose height DetailColumns measures; side by side,
@@ -487,9 +488,7 @@ export function CommentComposer({
           <MentionTextarea
             {...uploads.dropProps}
             aria-label={text('comments.label')}
-            value={draft}
-            mentions={mentions}
-            onMentionsChange={setMentions}
+            {...editor}
             placeholder={text('comments.placeholder')}
             maxLength={LONG_TEXT_LIMIT}
             // One line until more is written, as tall as the avatar beside
@@ -499,11 +498,10 @@ export function CommentComposer({
             // soft ring when focused rather than the primitive's grey one.
             rows={1}
             className={`max-h-[50vh] min-h-10 resize-none pr-10 text-sm py-[calc((--spacing(10)-1lh-2px)/2)] bg-card shadow-xs border-border ${CONTROL_FOCUS} data-dropping:border-ring data-dropping:ring-2 data-dropping:ring-ring/20 dark:bg-card`}
-            onChange={setDraft}
             onKeyDown={(event) => {
               if (sendsOnEnter(event)) {
                 event.preventDefault();
-                void add();
+                void post();
               }
             }}
           />
@@ -516,7 +514,7 @@ export function CommentComposer({
       <div className='pl-13'>
         <CommentUploads uploads={uploads} />
       </div>
-      {draft.trim() || uploads.files.length ? (
+      {editor.value.trim() || uploads.files.length ? (
         <div className='flex items-center justify-end gap-3'>
           <span className='text-xs text-muted-foreground'>
             {text('comments.shortcut')}
@@ -524,7 +522,7 @@ export function CommentComposer({
           <Button
             size='sm'
             disabled={busy || !ready}
-            onClick={() => void add()}
+            onClick={() => void post()}
           >
             <Send data-icon='inline-start' />
             {text('comments.post')}
