@@ -14,6 +14,10 @@ import { renderCrm } from '../helpers/crm-client.js';
 const state = {
   record: {} as Record<string, unknown>,
   canDelete: true,
+  related: { tasks: [], contacts: [], approvals: [] } as Record<
+    string,
+    unknown[]
+  >,
 };
 
 // No mail in these pages: the Mail plugin needs the application root, which
@@ -52,6 +56,7 @@ const metadata: Partial<Metadata> = {
     },
   ],
   permissions: {
+    companies: { read: { fields: '*', all: true } },
     contacts: { create: false },
     tasks: { create: false },
     approvals: { create: false },
@@ -67,7 +72,7 @@ const api = vi.fn((call: ApiCall): unknown => {
         record: state.record,
         titles: { 'company-1': '沃格光电' },
         names: {},
-        related: { approvals: [] },
+        related: state.related,
         relatedTotals: {},
         history: [],
         historyTotal: 0,
@@ -223,6 +228,29 @@ describe('the opportunity page', () => {
         },
       }),
     );
+  });
+
+  it('omits unavailable tabs and falls back to history on a direct link', async ({
+    onTestFinished,
+  }) => {
+    const original = state.related;
+    const companies = metadata.permissions!.companies;
+    const originalRead = companies.read;
+    companies.read = false;
+    state.related = {};
+    onTestFinished(() => {
+      companies.read = originalRead;
+      state.related = original;
+    });
+    await renderPage('/opportunities/opp-1/tasks');
+    expect(api.mock.calls.some(([call]) => call.path === 'companies')).toBe(
+      false,
+    );
+    expect(screen.queryByText(/沃格光电/)).toBeNull();
+    expect(screen.queryByRole('tab', { name: /任务|联系人|审批/ })).toBeNull();
+    expect(
+      screen.getByRole('tab', { name: /动态/ }).getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('gives each of the five tabs its place, the timeline without a count', async () => {

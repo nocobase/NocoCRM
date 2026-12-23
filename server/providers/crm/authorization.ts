@@ -505,6 +505,13 @@ export async function conditions(
   if (input) assertFields(input, access);
   return access;
 }
+// Only optional reads on a detail page may omit a forbidden relation.
+// Keep failures other than an explicit denial visible to the caller.
+export function omitForbiddenRelation(error: unknown): undefined {
+  if (error instanceof CrmError && error.code === 'forbidden') return undefined;
+  throw error;
+}
+
 export async function capability(
   actor: Actor,
   action: string,

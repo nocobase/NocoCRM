@@ -39,7 +39,7 @@ function: System administration
   {
     "key": "system.template",
     "title": "Preview a CRM notification",
-    "expected": "The notification kind’s preview shows the rendered title and body in the selected language."
+    "expected": "The notification kind’s preview shows the rendered title and body in the selected language. In German, the Record assigned preview reads “Ihnen wurde ein Lead zugewiesen”."
   },
   {
     "key": "system.channel",

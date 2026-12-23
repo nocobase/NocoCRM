@@ -336,6 +336,60 @@ describe('mail in the timeline', () => {
     }
   });
 
+  it("syncs a colleague's mail to a company domain but never to a public suffix", async () => {
+    const companies = [];
+    for (const website of ['co.uk', 'com.cn', 'abc.co.uk']) {
+      companies.push(
+        await service.save(actor('rep'), 'companies', {
+          name: website,
+          website,
+        }),
+      );
+    }
+    const now = new Date();
+    mailbox.accounts = { other: 'other@example.test' };
+    mailbox.messages = [
+      'abc.co.uk',
+      'sales.abc.co.uk',
+      'bank.co.uk',
+      'bank.com.cn',
+    ].map((host) => ({
+      id: host,
+      accountId: 'mailbox-other',
+      conversationId: host,
+      from: { address: `buyer@${host}` },
+      to: [{ address: 'other@example.test' }],
+      subject: host,
+      receivedAt: now.toISOString(),
+    }));
+    try {
+      expect(await timeline.syncAll(now)).toBe(2);
+      const entries = await database
+        .query()
+        .selectFrom('crmHistory')
+        .select(['recordId', 'sourceKey'])
+        .where('entity', '=', 'companies')
+        .where(
+          'recordId',
+          'in',
+          companies.map((company) => company.id),
+        )
+        .where('action', '=', 'mail')
+        .orderBy('sourceKey')
+        .execute();
+      expect(entries).toEqual([
+        { recordId: companies[2].id, sourceKey: 'mailbox-other:abc.co.uk' },
+        {
+          recordId: companies[2].id,
+          sourceKey: 'mailbox-other:sales.abc.co.uk',
+        },
+      ]);
+    } finally {
+      mailbox.accounts = {};
+      mailbox.messages = [];
+    }
+  });
+
   it('reads the signed-in user’s mailbox on request, and only when signed in', async () => {
     expect(
       (await request('/mailTimeline/sync', undefined, 'POST', {})).status,

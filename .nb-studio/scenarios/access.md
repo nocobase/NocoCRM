@@ -48,7 +48,7 @@ function: Sign-in and page access
   {
     "key": "access-workspace-without-leads",
     "title": "Open an authorized CRM page without access to leads",
-    "expected": "A company viewer sees only companies in their assigned scope, and a CRM settings manager can open General. Neither user can view lead records.",
+    "expected": "A company viewer can open only companies in their assigned scope and sees no restricted records or related tabs, and a CRM settings manager can open General. Neither user can view lead records.",
     "permission": true
   },
   {

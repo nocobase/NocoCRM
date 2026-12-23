@@ -67,7 +67,8 @@ const sampleLabels = {
 type Table = {
   titles: Record<keyof typeof labels, string>;
   entities: Record<keyof typeof entityLabels, string>;
-  records: Record<keyof typeof recordLabels, string>;
+  records: Record<keyof typeof recordLabels, string> &
+    Partial<Record<`${keyof typeof recordLabels}_assigned`, string>>;
   samples: Record<keyof typeof sampleLabels, string>;
 };
 const translations: Record<string, Table> = {
@@ -200,7 +201,7 @@ const translations: Record<string, Table> = {
   },
   'pt-BR': {
     titles: {
-      assigned: '{{entity}} atribuído a você',
+      assigned: '{{record}} a você',
       invited: 'Você foi adicionado a uma tarefa',
       removed: 'Você foi removido de uma tarefa',
       cancelled: 'Tarefa cancelada',
@@ -224,6 +225,13 @@ const translations: Record<string, Table> = {
       approvals: 'Aprovação',
     },
     records: {
+      // The participle agrees with the object's gender.
+      leads_assigned: 'Lead atribuído',
+      companies_assigned: 'Empresa atribuída',
+      contacts_assigned: 'Contato atribuído',
+      opportunities_assigned: 'Oportunidade atribuída',
+      tasks_assigned: 'Tarefa atribuída',
+      approvals_assigned: 'Aprovação atribuída',
       leads: 'um lead',
       companies: 'uma empresa',
       contacts: 'um contato',
@@ -308,6 +316,14 @@ const translations: Record<string, Table> = {
       approvals: 'Genehmigung',
     },
     records: {
+      // The subject of "wurde ... zugewiesen" is nominative. The other
+      // titles use the dative after "in" or "zu".
+      leads_assigned: 'ein Lead',
+      companies_assigned: 'ein Unternehmen',
+      contacts_assigned: 'ein Kontakt',
+      opportunities_assigned: 'eine Verkaufschance',
+      tasks_assigned: 'eine Aufgabe',
+      approvals_assigned: 'eine Genehmigung',
       leads: 'einem Lead',
       companies: 'einem Unternehmen',
       contacts: 'einem Kontakt',

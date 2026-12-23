@@ -1,6 +1,8 @@
 import { ApiClientError, useToaster } from '@nocobase/app-client';
+import { AlertCircleIcon } from 'lucide-react';
 import { useRef, useState, type ReactElement } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
+import { Alert, AlertDescription } from '#components/ui/alert';
 import {
   Field,
   FieldDescription,
@@ -23,7 +25,8 @@ import type { ConversationContext } from './conversation.js';
 // or change the link: opened from the conversation's header, prefilled with
 // the current link when changing it. The list offers the records the reader
 // may read; one they may not edit is refused by the server, and the dialog
-// says so (the list API has no edit filter).
+// says so (the list API has no edit filter). Whoever may not change the
+// current link, having come by the address, is told so in place of the form.
 
 const FORM_ID = 'crm-whatsapp-link';
 
@@ -118,6 +121,17 @@ export default function LinkConversationDialog(): ReactElement {
       submitLabel={toText(text('whatsapp.linkSubmit'))}
       submit={submit}
       rootError={rootError}
+      closeLabel={text('close')}
+      blocked={
+        conversation.canChangeLink ? undefined : (
+          <Alert>
+            <AlertCircleIcon />
+            <AlertDescription>
+              {text('whatsapp.linkNotAllowed')}
+            </AlertDescription>
+          </Alert>
+        )
+      }
     >
       <Field>
         <FieldLabel id={`${FORM_ID}-to`}>{text('whatsapp.linkTo')}</FieldLabel>

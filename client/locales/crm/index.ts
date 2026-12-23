@@ -2649,6 +2649,10 @@ const wording = {
       "You can't change that record, or it no longer exists",
       '无法修改该记录，或它已不存在',
     ],
+    linkNotAllowed: [
+      "You can't change this link because you don't have permission to edit the linked record.",
+      '你没有编辑所关联记录的权限，因此无法更改关联。',
+    ],
     updateFailed: ["Couldn't update the conversation", '无法更新这个对话'],
     gone: ['This conversation no longer exists', '这个对话已不存在'],
     loadFailed: [

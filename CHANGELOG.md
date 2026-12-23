@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A WhatsApp conversation offers Change link, Not a customer and Mark as spam
+  only to people who may edit the lead or contact it is linked to; opening the
+  link dialog by its address says why it can't be changed.
 - On a phone, the header keeps a gap between the logo and its buttons, draws
   the inbox and More buttons without a border, and the account avatar smaller.
 - Upgrade the application template to 3.0.0-beta.12. The mail pages moved from
