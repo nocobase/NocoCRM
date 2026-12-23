@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A task due on a date alone shows and keeps the date picked, in the new task
+  dialog and when edited, whatever the browser's time zone. A browser ahead of
+  the business time zone showed the next day, and one 12 hours or more ahead
+  also saved the day before.
 - A WhatsApp conversation offers Change link, Not a customer and Mark as spam
   only to people who may edit the lead or contact it is linked to; opening the
   link dialog by its address says why it can't be changed.

@@ -5,7 +5,8 @@ import { DatePicker } from '../date-picker.js';
 import { Button } from '#components/ui/button';
 import { toText, useCrmText, useMetadata } from './api.js';
 import {
-  endOfDay,
+  dayIn,
+  endOfDate,
   isEndOfDay,
   DEFAULT_TIME_ZONE,
 } from '../../../server/providers/crm/zone-time.js';
@@ -24,6 +25,20 @@ export interface TaskTime {
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
+
+// The calendar's day (local midnight, as DatePicker takes it) as YYYY-MM-DD.
+const dateText = (day: Date): string =>
+  `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+
+// The calendar's day a due time falls on: a day alone is the business day it
+// ends, whatever the browser's time zone; a time of day is read, as it was
+// picked, on the browser's clock.
+function dayOf(due: Date, timeZone: string): Date {
+  if (!isEndOfDay(due, timeZone))
+    return new Date(due.getFullYear(), due.getMonth(), due.getDate());
+  const [year, month, date] = dayIn(due, timeZone).split('-').map(Number);
+  return new Date(year, month - 1, date);
+}
 
 const clockOf = (value: unknown): string => {
   const date = value ? new Date(toText(value)) : null;
@@ -50,13 +65,11 @@ function taskTime(
   timeZone: string,
 ): TaskTime {
   if (!day) return { dueAt: null };
-  const at = new Date(day);
   const time = parseClock(clock);
-  if (!time) {
-    // Noon of the day picked, then the end of that business day.
-    at.setHours(12, 0, 0, 0);
-    return { dueAt: endOfDay(at, timeZone).toISOString() };
-  }
+  // The date picked, not an instant of it: the browser may be on another day
+  // than the business time zone at any hour.
+  if (!time) return { dueAt: endOfDate(dateText(day), timeZone).toISOString() };
+  const at = new Date(day);
   at.setHours(time[0], time[1], 0, 0);
   return { dueAt: at.toISOString() };
 }
@@ -83,10 +96,7 @@ export function TaskTimeField({
   const timeZone = meta?.settings.timeZone ?? DEFAULT_TIME_ZONE;
   const small = size === 'sm';
   const due = value.dueAt ? new Date(toText(value.dueAt)) : undefined;
-  const day =
-    due && Number.isFinite(+due)
-      ? new Date(due.getFullYear(), due.getMonth(), due.getDate())
-      : undefined;
+  const day = due && Number.isFinite(+due) ? dayOf(due, timeZone) : undefined;
   const [clock, setClock] = useState(() =>
     due && isEndOfDay(due, timeZone) ? '' : clockOf(value.dueAt),
   );
@@ -112,9 +122,7 @@ export function TaskTimeField({
       locale={dateLocale(language)}
       placeholder={toText(text(small ? 'fields.dueAt' : 'taskTime.pickDate'))}
       display={
-        day
-          ? `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}${timed ? ` ${clock.trim()}` : ''}`
-          : undefined
+        day ? `${dateText(day)}${timed ? ` ${clock.trim()}` : ''}` : undefined
       }
       onChange={(picked) => onChange(taskTime(picked, clock, timeZone))}
       onOpenChange={onOpenChange}
