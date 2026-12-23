@@ -120,7 +120,7 @@ export function RecordWhatsAppPanel({
     // On the card's white, as the Mail tab's list is: its head and its
     // body each drawing their part of the card's border, so the head keeps
     // its top edge and corners while it stays at the top of the column.
-    <div data-slot='record-whatsapp' className='flex flex-col'>
+    <div className='flex flex-col'>
       {/* Whose conversation: a segmented switch, not line tabs, which
           would repeat the record's own just above; each person with their
           count; one person, their name. It stays at the top of the column while the body scrolls under

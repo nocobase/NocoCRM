@@ -89,7 +89,7 @@ export function CrmFrame({
             // starts at the top, where its own columns begin. Its width is
             // the layout's (app-layout.tsx), but the overview's narrower one.
             `mx-auto w-full ${narrow ? 'max-w-5xl' : ''} p-4 md:p-8 ${title === undefined ? 'space-y-4 pt-0 md:pt-0' : editableTitle ? 'space-y-4 md:pt-6' : 'space-y-6'} ${toText(
-              fill ? 'flex h-full flex-col pb-0 md:pb-0' : 'pb-24 md:pb-24',
+              fill ? 'flex h-full flex-col pb-0 md:pb-0' : '',
             )}`
       }
     >

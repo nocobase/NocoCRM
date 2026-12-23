@@ -110,8 +110,7 @@ export default function WhatsAppPage(): ReactElement {
           />
         </div>
         {/* Both panes scroll on their own: the card takes the height left
-            under the header, down to the page's own bottom padding, the
-            assistant's dock being hidden here (design: F7). */}
+            under the header, down to the page's own bottom padding. */}
         <Card className='min-h-96 flex-1 basis-0 gap-0 overflow-hidden p-0 md:flex-row'>
           <aside
             className={`${conversationId ? 'hidden md:flex' : 'flex'} min-h-0 flex-col border-border md:w-80 md:shrink-0 md:border-r`}

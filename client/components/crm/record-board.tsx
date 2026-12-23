@@ -135,9 +135,8 @@ function BoardColumn({
         </span>
       </div>
       {/* The cards scroll inside the column; the padding keeps a landed
-          card's ring from being clipped at the edges, and lets the last card
-          scroll above the assistant's dock (pb-24). */}
-      <div className='-m-1 min-h-0 flex-1 space-y-2 overflow-y-auto p-1 pb-24'>
+          card's ring from being clipped at the edges. */}
+      <div className='-m-1 min-h-0 flex-1 space-y-2 overflow-y-auto p-1'>
         {state !== 'empty' && state !== 'ready' && (
           <div className='flex flex-col items-center gap-2'>
             <CrmListFeedback state={state} />

@@ -220,12 +220,11 @@ export function DetailColumns({
               {/* The particulars as a stack of cards, one per group
                   (InfoGroup), with whatever leads them (a lead's duplicates)
                   above; side by side the stack scrolls on its own, ending in
-                  6rem of room so its last row scrolls above the assistant's
-                  dock. The rows keep 8px of their own on each side for an
+                  the page's own bottom room. The rows keep 8px of their own on each side for an
                   inline editor's hover fill. */}
               {bare ? null : (
                 <section
-                  className={`flex min-w-0 flex-col gap-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:overflow-y-auto @3xl:pb-24 ${
+                  className={`flex min-w-0 flex-col gap-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:overflow-y-auto @3xl:pb-8 ${
                     inDrawer ? '@3xl:mr-4' : '@3xl:mr-2 @3xl:pt-4 md:@3xl:mr-3'
                   }`}
                 >
@@ -280,14 +279,10 @@ export function DetailColumns({
                   {tabBar}
                 </div>
                 {/* The tab's content, which alone scrolls side by side; its
-                    foot keeps room for the assistant's box over the page,
-                    open as well as closed, so the last entry scrolls clear of
-                    it, and its scrollbar's room is kept whether or not a tab
-                    scrolls, so switching tabs never re-wraps it. The
-                    WhatsApp tab, whose messages scroll inside its card,
-                    keeps room for the closed box alone. */}
+                    scrollbar's room is kept whether or not a tab scrolls, so
+                    switching tabs never re-wraps it. */}
                 <div
-                  className={`min-w-0 @3xl:min-h-0 @3xl:flex-1 @3xl:overflow-y-auto @3xl:[scrollbar-gutter:stable] @3xl:pb-36 @3xl:has-[[data-slot=record-whatsapp]]:pb-20 ${sidePad}`}
+                  className={`min-w-0 @3xl:min-h-0 @3xl:flex-1 @3xl:overflow-y-auto @3xl:[scrollbar-gutter:stable] @3xl:pb-8 ${sidePad}`}
                   onScroll={scrollTab}
                 >
                   {right}
