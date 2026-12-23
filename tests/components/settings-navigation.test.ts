@@ -2,7 +2,12 @@ import { resolveAppRuntime } from '@nocobase/app-client/runtime';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { describe, expect, it } from 'vitest';
 import appRuntime from '../../client/runtime.js';
-import { buildSettingsCatalog } from '../../client/routing/route-navigation.js';
+import {
+  buildSettingsCatalog,
+  buildSettingsNavigation,
+  routeKey,
+  selectedNavigationId,
+} from '../../client/routing/route-navigation.js';
 
 // System settings since template 2.0.0-beta.7 (client/pages/settings/routes.ts,
 // client/plugins.ts, client/route-overrides.ts, client/header-actions.ts):
@@ -75,6 +80,35 @@ describe('System settings', () => {
         ({ name }) => name,
       ),
     ).toEqual(['crm-settings', 'crm-settings-time-limits']);
+  });
+
+  it('keeps the business menu in order and selects the same entry for either settings tab', async () => {
+    const { routes } = await resolveAppRuntime(appRuntime);
+    const pages = flatten(routes);
+    const defaults = byId(pages, 'crm:crm-settings');
+    const limits = byId(pages, 'crm:crm-settings-time-limits');
+    const custom = byId(pages, 'crm:settings-custom-fields');
+    const menu = (denied: Set<string>) =>
+      buildSettingsNavigation(routes, denied).find(
+        (item) => item.route.name === 'systemSettings.settingsBusiness',
+      )?.children ?? [];
+    const all = menu(new Set());
+    expect(all.map((item) => item.route.name)).toEqual([
+      defaults.name,
+      custom.name,
+    ]);
+    for (const page of [defaults, limits])
+      expect(selectedNavigationId(routes, page.path, new Set(), all)).toBe(
+        routeKey(defaults),
+      );
+    const restricted = new Set([routeKey(defaults), routeKey(limits)]);
+    const remaining = menu(restricted);
+    expect(remaining.map((item) => item.route.name)).toEqual([custom.name]);
+    expect(
+      selectedNavigationId(routes, custom.path, restricted, remaining),
+    ).toBe(routeKey(custom));
+    restricted.add(routeKey(custom));
+    expect(menu(restricted)).toEqual([]);
   });
 
   it("offers the plugins' own administration pages at their addresses", async () => {

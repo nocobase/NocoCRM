@@ -130,25 +130,17 @@ export function AppLayout(props: AppLayoutProps): ReactElement {
   );
 }
 
-function AppLayoutShell({
-  routes: registered,
-  appMenu = defaultAppMenu,
-  sidebarMenus = defaultSidebarMenus,
-}: AppLayoutProps): ReactElement {
-  // The browser decides what it renders; this tells the server the same language so its messages match.
-  useSyncServerLocale();
-
-  const { t, i18n } = useTranslation();
-  const { pathname } = useLocation();
-  // `client.systemSettings.entry` and `client.app.watermark` from config.yml, rendered into the page.
-  const { systemSettings, brand } = useShellConfig();
-  // The router already gathers settings pages under the Settings group; a layout given the registered routes does too.
-  const routes = useMemo(() => withSettingsShell(registered), [registered]);
-  const { items, catalog, denied, loading } = useRouteNavigation(
-    routes,
-    sidebarMenus,
-  );
-  const access = useMemo(() => ({ denied, loading }), [denied, loading]);
+// Keep the settings surface and its permission-filtered menu together. The main
+// sidebar also needs the system catalog for pages promoted through appMenu.
+function useSettingsNavigation(
+  routes: readonly AppClientRegisteredRoute[],
+  pathname: string,
+  appMenu: AppMenuConfig | undefined,
+  {
+    denied,
+    loading,
+  }: Pick<ReturnType<typeof useRouteNavigation>, 'denied' | 'loading'>,
+) {
   // System and personal settings pages replace the application's menu with their own, the way back first; elsewhere
   // the single System settings entry stands apart at the bottom of the menu or in the header, as the configuration
   // places it, and personal settings open from the account menu. A System settings page explicitly placed in `appMenu`
@@ -159,9 +151,6 @@ function AppLayoutShell({
   const hasSystemSettings = routes.some(
     (route) => route.surface === 'systemSettings',
   );
-  const Background = hasPersonalSettings
-    ? PersonalSettingsBackground
-    : Fragment;
   const inPersonalSettings =
     hasPersonalSettings && isPersonalSettingsPath(pathname);
   const systemSettingsItems = useMemo(
@@ -170,27 +159,6 @@ function AppLayoutShell({
         ? []
         : buildSettingsNavigation(routes, denied),
     [hasSystemSettings, loading, routes, denied],
-  );
-  // A route with its own sidebar (`route.sidebar`) is one entry of the main menu; its children live in that sidebar.
-  const appCatalog = useMemo(
-    () =>
-      collapseRouteSidebars(
-        catalog ??
-          (loading
-            ? []
-            : items.filter((item) => item.route.name !== SETTINGS_HOME)),
-        sidebarMenus,
-      ),
-    [catalog, loading, items, sidebarMenus],
-  );
-  const appMenuNodes = useMemo(
-    () =>
-      loading ? [] : resolveAppMenu(appCatalog, appMenu, systemSettingsItems),
-    [loading, appCatalog, appMenu, systemSettingsItems],
-  );
-  const appMenuRouteItems = useMemo(
-    () => collectMenuRouteItems(appMenuNodes),
-    [appMenuNodes],
   );
   // Which settings pages live in the main sidebar follows `appMenu` alone, not the permission check, so a promoted page
   // keeps the main sidebar while that check loads after a reload or reruns after a permission change.
@@ -223,6 +191,102 @@ function AppLayoutShell({
     isSettingsPath(pathname) &&
     !promotedToAppMenu;
   const inSettings = inSystemSettings || inPersonalSettings;
+  const settingsItems = useMemo(
+    () =>
+      !inSettings || loading
+        ? []
+        : inPersonalSettings
+          ? buildPersonalSettingsNavigation(routes, denied)
+          : systemSettingsItems,
+    [
+      inSettings,
+      inPersonalSettings,
+      loading,
+      routes,
+      denied,
+      systemSettingsItems,
+    ],
+  );
+  const settingsMenuNodes = useMemo(
+    () =>
+      inSettings
+        ? resolveSettingsMenu(
+            settingsItems,
+            inPersonalSettings ? personalSettingsMenu : systemSettingsMenu,
+          )
+        : [],
+    [inSettings, inPersonalSettings, settingsItems],
+  );
+  return {
+    hasPersonalSettings,
+    inPersonalSettings,
+    inSystemSettings,
+    inSettings,
+    promotedSettingsKeys,
+    systemSettingsItems,
+    settingsItems,
+    settingsMenuNodes,
+    promotedToAppMenu,
+  };
+}
+
+function AppLayoutShell({
+  routes: registered,
+  appMenu = defaultAppMenu,
+  sidebarMenus = defaultSidebarMenus,
+}: AppLayoutProps): ReactElement {
+  // The browser decides what it renders; this tells the server the same language so its messages match.
+  useSyncServerLocale();
+
+  const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
+  // `client.systemSettings.entry` and `client.app.watermark` from config.yml, rendered into the page.
+  const { systemSettings, brand } = useShellConfig();
+  // The router already gathers settings pages under the Settings group; a layout given the registered routes does too.
+  const routes = useMemo(() => withSettingsShell(registered), [registered]);
+  const { items, catalog, denied, loading } = useRouteNavigation(
+    routes,
+    sidebarMenus,
+  );
+  const access = useMemo(() => ({ denied, loading }), [denied, loading]);
+  const {
+    hasPersonalSettings,
+    inPersonalSettings,
+    inSystemSettings,
+    inSettings,
+    promotedSettingsKeys,
+    systemSettingsItems,
+    settingsItems,
+    settingsMenuNodes,
+    promotedToAppMenu,
+  } = useSettingsNavigation(routes, pathname, appMenu, access);
+  const settingsEntry = items.filter(
+    (item) => item.route.name === SETTINGS_HOME,
+  );
+  const Background = hasPersonalSettings
+    ? PersonalSettingsBackground
+    : Fragment;
+  // A route with its own sidebar (`route.sidebar`) is one entry of the main menu; its children live in that sidebar.
+  const appCatalog = useMemo(
+    () =>
+      collapseRouteSidebars(
+        catalog ??
+          (loading
+            ? []
+            : items.filter((item) => item.route.name !== SETTINGS_HOME)),
+        sidebarMenus,
+      ),
+    [catalog, loading, items, sidebarMenus],
+  );
+  const appMenuNodes = useMemo(
+    () =>
+      loading ? [] : resolveAppMenu(appCatalog, appMenu, systemSettingsItems),
+    [loading, appCatalog, appMenu, systemSettingsItems],
+  );
+  const appMenuRouteItems = useMemo(
+    () => collectMenuRouteItems(appMenuNodes),
+    [appMenuNodes],
+  );
   // Below the settings surfaces, a route declaring `sidebar` swaps the main menu for its own subtree's menu, unless
   // `sidebarMenus` turns it off.
   const activeSidebarRoute = useMemo(
@@ -266,35 +330,6 @@ function AppLayoutShell({
           activeSidebarRoute.packageName,
         )
       : undefined;
-  const settingsItems = useMemo(
-    () =>
-      !inSettings || loading
-        ? []
-        : inPersonalSettings
-          ? buildPersonalSettingsNavigation(routes, denied)
-          : systemSettingsItems,
-    [
-      inSettings,
-      inPersonalSettings,
-      loading,
-      routes,
-      denied,
-      systemSettingsItems,
-    ],
-  );
-  const settingsMenuNodes = useMemo(
-    () =>
-      inSettings
-        ? resolveSettingsMenu(
-            settingsItems,
-            inPersonalSettings ? personalSettingsMenu : systemSettingsMenu,
-          )
-        : [],
-    [inSettings, inPersonalSettings, settingsItems],
-  );
-  const settingsEntry = items.filter(
-    (item) => item.route.name === SETTINGS_HOME,
-  );
   const menuRouteItems = inSettings
     ? settingsItems
     : activeSidebarRoute
