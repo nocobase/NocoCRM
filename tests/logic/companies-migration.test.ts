@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { createTestDatabase } from '@nocobase/app-testing/server';
+import { createEphemeralDatabase } from '../setup/ephemeral-database.js';
 import type { DatabaseConnection } from '@nocobase/db';
 import { expect, it } from 'vitest';
 import migration from '../../database/main/migrations/202610100001_crm_companies.js';
@@ -20,7 +20,7 @@ async function columns(
 }
 
 it('renames accounts to companies and back, keeping the data and mail entries’ mailbox', async () => {
-  const test = await createTestDatabase();
+  const test = await createEphemeralDatabase();
   const isolated = test.database;
   try {
     const builder = isolated.builder();

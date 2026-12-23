@@ -1,6 +1,8 @@
+import { dirname, join } from 'node:path';
 import { register } from 'tsx/esm/api';
 import {
   createAppTest,
+  testDatabaseDialect,
   type AppTestAPI,
   type AppTestOptions,
 } from '@nocobase/app-testing/server';
@@ -89,7 +91,27 @@ export function createStandaloneAppTest({
   return createAppTest({
     connections: ['main'],
     ...options,
-    createServer: createStandaloneServer,
+    async createServer(server) {
+      if (!persistent || testDatabaseDialect(options.env) !== 'sqlite')
+        return createStandaloneServer(server);
+
+      // Dataset startup checks require a named file. Use WAL from the first
+      // migration so thousands of commits don't each sync a rollback journal.
+      // The harness removes this private directory even if startup fails.
+      if (!server.configPath) throw new Error('Missing test app config path');
+      const filename = join(dirname(server.configPath), 'test_dataset.sqlite');
+      const { DatabaseSync } = await import('node:sqlite');
+      const db = new DatabaseSync(filename);
+      try {
+        db.exec('PRAGMA journal_mode = WAL');
+      } finally {
+        db.close();
+      }
+      return createStandaloneServer({
+        ...server,
+        env: { ...server.env, DB_FILENAME: filename },
+      });
+    },
     config: standaloneAppConfig(config, { persistent }),
   });
 }

@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { createNodeVitestConfig } from '@nocobase/dev-config/vitest/node';
@@ -24,6 +25,9 @@ const clientLogic = [
 export default defineConfig({
   test: {
     root,
+    // Each isolated worker can boot the whole application and run all migrations
+    // inside its first test. Leave headroom on shared runners for Vite and SQLite.
+    maxWorkers: serverDatabase ? 1 : Math.min(4, availableParallelism()),
     projects: [
       createNodeVitestConfig({
         test: {
