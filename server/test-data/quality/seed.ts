@@ -39,6 +39,7 @@ import {
   deletersOf,
   editorsOf,
   QUALITY_AUTHENTICATION,
+  QUALITY_DEMO_IMPORTER,
   QUALITY_DISPOSABLE_OPERATIONS,
   QUALITY_ENTITIES,
   QUALITY_IDENTITIES,
@@ -72,6 +73,8 @@ export interface QualityState {
   version: 1;
   identities: Record<string, string>;
   disposable: { operation: string; id: string; targetId?: string }[];
+  /** The administrator who is a sales manager before any demo import. */
+  demoImporter?: string;
   /** Record ids by owner key, then entity. */
   records: Record<string, Partial<Record<Entity, string>>>;
   /**
@@ -121,6 +124,17 @@ export interface QualityManifest {
   conditions: typeof operationConditions;
   projects: never[];
   entities: Record<string, Record<string, string | null>[]>;
+  /** Accounts one core scenario starts from, outside the permission scan. */
+  scenarioIdentities: {
+    id: string;
+    key: string;
+    username: string;
+    source: 'generated';
+    purpose: string;
+    scenario: string;
+    roles: readonly string[];
+    signIn: { email: string };
+  }[];
   disposableIdentities: {
     id: string;
     key: string;
@@ -169,6 +183,7 @@ export async function assertQualityIsolation(
     ? [
         ...Object.values(state.identities),
         ...(state.scanRecords ? [serviceId] : []),
+        ...(state.demoImporter ? [state.demoImporter] : []),
         ...state.disposable.flatMap((person) =>
           person.targetId ? [person.id, person.targetId] : [person.id],
         ),
@@ -288,19 +303,12 @@ async function readState(crm: CrmService): Promise<QualityState | undefined> {
   return value as QualityState;
 }
 
+type CreatePerson = Awaited<ReturnType<typeof testUserFactory>>;
+
 async function generate(
-  app: Application,
   connection: DatabaseConnection,
-  password: string,
+  createPerson: CreatePerson,
 ): Promise<QualityState> {
-  const createPerson = await testUserFactory(
-    app,
-    connection,
-    password,
-    fixtureId,
-    `QUALITY-${QUALITY_SEED}`,
-    timestamp,
-  );
   const state: QualityState = {
     version: 1,
     identities: {},
@@ -376,7 +384,15 @@ async function populate(
   password: string,
   existing?: QualityState,
 ) {
-  const state = existing ?? (await generate(app, connection, password));
+  const createPerson = await testUserFactory(
+    app,
+    connection,
+    password,
+    fixtureId,
+    `QUALITY-${QUALITY_SEED}`,
+    timestamp,
+  );
+  const state = existing ?? (await generate(connection, createPerson));
   if (!state.extended) {
     const extras = scenarios(state);
     for (const fixture of extras) await insertRecord(connection, fixture);
@@ -393,14 +409,20 @@ async function populate(
       .execute();
     state.extended = true;
   }
-  await insertScanRecords(app, connection, state, password);
-  await connection.query
-    .updateTable('crmLeads')
-    .set({ email: 'merge@example.test' })
-    .where('id', '=', state.records.otherRepresentative.leads!)
-    .where('email', 'is', null)
-    .execute();
-  state.scanRecords = true;
+  if (!state.scanRecords) {
+    await insertScanRecords(app, connection, state, password);
+    await connection.query
+      .updateTable('crmLeads')
+      .set({ email: 'merge@example.test' })
+      .where('id', '=', state.records.otherRepresentative.leads!)
+      .where('email', 'is', null)
+      .execute();
+    state.scanRecords = true;
+  }
+  state.demoImporter ??= await createPerson(
+    username(QUALITY_DEMO_IMPORTER.key),
+    QUALITY_DEMO_IMPORTER.roles,
+  );
   const { query } = connection;
   const marker = {
     value: JSON.stringify(state),
@@ -684,6 +706,17 @@ async function manifestOf(
     bindings,
     projects: [],
     entities,
+    scenarioIdentities: state.demoImporter
+      ? [
+          {
+            ...QUALITY_DEMO_IMPORTER,
+            id: state.demoImporter,
+            username: username(QUALITY_DEMO_IMPORTER.key),
+            source: 'generated',
+            signIn: { email: emailOf(username(QUALITY_DEMO_IMPORTER.key)) },
+          },
+        ]
+      : [],
     disposableIdentities: state.disposable.map((person, index) => ({
       id: person.id,
       key: `disposable${index}`,
@@ -710,14 +743,16 @@ export async function seedQualityData(
   const crm = app.container.resolve(crmToken);
   const existing = await readState(crm);
   await assertQualityIsolation(crm, existing);
-  const state = existing?.scanRecords
-    ? existing
+  const complete = Boolean(existing?.scanRecords && existing.demoImporter);
+  const state = complete
+    ? existing!
     : await crm.database.transaction((connection) =>
         populate(app, connection, password, existing),
       );
   const manifest = await manifestOf(app, crm, state);
   const counts: Record<string, number> = {
     identities: manifest.identities.length,
+    scenarioIdentities: manifest.scenarioIdentities.length,
     disposableIdentities: manifest.disposableIdentities.length,
   };
   for (const [table, rows] of Object.entries(manifest.entities))
@@ -727,7 +762,7 @@ export async function seedQualityData(
     seed: QUALITY_SEED,
     digest: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
     durationMs: Math.round(performance.now() - started),
-    reused: Boolean(existing?.scanRecords),
+    reused: complete,
     counts,
     manifest,
   };

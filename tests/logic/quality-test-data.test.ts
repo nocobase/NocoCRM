@@ -10,6 +10,7 @@ import {
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import { crmActor } from '../../server/providers/crm/authorization.js';
 import { crmToken } from '../../server/providers/crm/index.js';
+import { createCrmUserRoleScope } from '../../server/providers/crm/user-roles.js';
 import {
   definitions,
   stages,
@@ -19,9 +20,11 @@ import { objectNames } from '../../server/routes/schemas/records.js';
 import { aiWorkers } from '../../server/routes/context.js';
 import { QUALITY_ENTITIES } from '../../server/test-data/quality/identities.js';
 import {
+  QUALITY_MARKER,
   qualityValues,
   seedQualityData,
   type QualityManifest,
+  type QualityState,
 } from '../../server/test-data/quality/seed.js';
 import { createStandaloneAppTest } from '../helpers/standalone-app.js';
 
@@ -464,6 +467,42 @@ test(
     const again = await seedQualityData(app, password);
     expect(again.reused).toBe(true);
     expect(again.manifest).toEqual(manifest);
+    // The importer `demo.restore-roles` starts from holds both roles before
+    // any demo import. A dataset from before the account gains it alone.
+    const roleScope = createCrmUserRoleScope(authz);
+    const [importer] = manifest.scenarioIdentities;
+    expect(importer).toMatchObject({
+      key: 'demoImporter',
+      scenario: 'demo.restore-roles',
+    });
+    const importerRoles = async () =>
+      [...(await roleScope.get(importer.id, crm.database.connection()))].sort();
+    expect(await importerRoles()).toEqual(['crm-sales-manager', 'root']);
+    await crm.database.transaction(async (connection) => {
+      const { query: q } = connection;
+      await roleScope.replace(importer.id, [], connection);
+      await q.deleteFrom('account').where('userId', '=', importer.id).execute();
+      await q.deleteFrom('user').where('id', '=', importer.id).execute();
+      const marker = await q
+        .selectFrom('crmSettings')
+        .select('value')
+        .where('id', '=', QUALITY_MARKER)
+        .executeTakeFirstOrThrow();
+      const { demoImporter: _, ...older } = (
+        typeof marker.value === 'string'
+          ? JSON.parse(marker.value)
+          : marker.value
+      ) as QualityState;
+      await q
+        .updateTable('crmSettings')
+        .set({ value: JSON.stringify(older) })
+        .where('id', '=', QUALITY_MARKER)
+        .execute();
+    });
+    const upgraded = await seedQualityData(app, password);
+    expect(upgraded.reused).toBe(false);
+    expect(upgraded.manifest).toEqual(manifest);
+    expect(await importerRoles()).toEqual(['crm-sales-manager', 'root']);
     const deliveries = await query
       .selectFrom('notificationDeliveries')
       .select(['channelType', 'status', 'nextRunAt'])
