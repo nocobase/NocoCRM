@@ -1691,6 +1691,8 @@ export const crmIdID: CrmWording = {
     },
     linkFailed:
       'Anda tidak dapat mengubah data itu, atau data itu sudah tidak ada',
+    linkNotAllowed:
+      'Anda tidak dapat mengubah tautan ini karena tidak memiliki izin untuk mengedit data yang ditautkan.',
     updateFailed: 'Tidak dapat memperbarui percakapan',
     gone: 'Percakapan ini sudah tidak ada',
     loadFailed: 'Tidak dapat memuat percakapan WhatsApp',

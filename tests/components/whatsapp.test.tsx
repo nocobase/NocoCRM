@@ -107,6 +107,7 @@ const conversation = {
   unreadCount: 0,
   contact: customer,
   record: null,
+  canChangeLink: true,
   messages: [message('m1', '2026-10-14T08:00:00.000Z')],
   more: false,
 };
@@ -551,6 +552,63 @@ describe('the workspace', () => {
     ).toBe(null);
   });
 
+  describe('on a customer linked to a record', () => {
+    const linked = (canChangeLink: boolean) => ({
+      data: {
+        ...conversation,
+        contact: { ...customer, state: 'linked', contactId: 'k1' },
+        // Named by the header alone, whose link needs the application shell.
+        record: null,
+        canChangeLink,
+      },
+    });
+    const changes = [
+      crmEn.whatsapp.changeLink,
+      crmEn.whatsapp.dismiss,
+      crmEn.whatsapp.spam,
+    ];
+
+    it('offers the changes to a reader who may make them', async () => {
+      const user = userEvent.setup();
+      state.meta = { ...state.meta, settingsAccess: false };
+      respond({ 'whatsapp/conversations/c1': linked(true) });
+      await routes('/whatsapp/c1');
+      await user.click(
+        await screen.findByRole('button', { name: 'Actions for Ana Souza' }),
+      );
+      for (const name of changes)
+        expect(await screen.findByRole('menuitem', { name })).toBeTruthy();
+    });
+
+    it('offers no menu to a reader who may neither change nor delete', async () => {
+      state.meta = { ...state.meta, settingsAccess: false };
+      respond({ 'whatsapp/conversations/c1': linked(false) });
+      await routes('/whatsapp/c1');
+      expect(
+        await screen.findByRole('heading', { name: 'Ana Souza' }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole('button', { name: 'Actions for Ana Souza' }),
+      ).toBe(null);
+    });
+
+    it('leaves only deleting to a reader who may delete but not change', async () => {
+      const user = userEvent.setup();
+      respond({ 'whatsapp/conversations/c1': linked(false) });
+      await routes('/whatsapp/c1');
+      await user.click(
+        await screen.findByRole('button', { name: 'Actions for Ana Souza' }),
+      );
+      expect(
+        await screen.findByRole('menuitem', {
+          name: crmEn.whatsapp.deleteConversation,
+        }),
+      ).toBeTruthy();
+      for (const name of changes)
+        expect(screen.queryByRole('menuitem', { name })).toBe(null);
+    });
+  });
+
   it('says what each empty view holds', async () => {
     respond({
       'whatsapp/conversations?view=all&page=1&pageSize=50': {
@@ -625,6 +683,44 @@ describe('changing a link', () => {
       within(dialog).getByRole('radio', { name: crmEn.whatsapp.contact }),
     );
     expect(await within(dialog).findByText('Ana Souza')).toBeTruthy();
+    expect(
+      within(dialog).getByRole('button', { name: crmEn.whatsapp.linkSubmit }),
+    ).toBeTruthy();
+  });
+
+  it('says why in place of the form to a reader who may not, come by the address', async () => {
+    await show(
+      <Routes>
+        <Route
+          path='/whatsapp/:conversationId'
+          element={
+            <Outlet
+              context={{
+                conversation: {
+                  ...conversation,
+                  contact: { ...customer, state: 'linked', contactId: 'k1' },
+                  record: { entity: 'contacts', id: 'k1', name: 'Ana Souza' },
+                  canChangeLink: false,
+                },
+                settle: () => undefined,
+                focusName: () => undefined,
+              }}
+            />
+          }
+        >
+          <Route path='link' element={<LinkConversationDialog />} />
+        </Route>
+      </Routes>,
+      '/whatsapp/c1/link',
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(crmEn.whatsapp.linkNotAllowed),
+    ).toBeTruthy();
+    expect(within(dialog).queryByRole('radio')).toBe(null);
+    expect(
+      within(dialog).queryByRole('button', { name: crmEn.whatsapp.linkSubmit }),
+    ).toBe(null);
   });
 });
 

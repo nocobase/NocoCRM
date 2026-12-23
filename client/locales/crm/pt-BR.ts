@@ -1692,6 +1692,8 @@ export const crmPtBR: CrmWording = {
       spam: 'Separado como spam',
     },
     linkFailed: 'Você não pode alterar esse registro, ou ele não existe mais',
+    linkNotAllowed:
+      'Você não pode alterar este vínculo porque não tem permissão para editar o registro vinculado.',
     updateFailed: 'Não foi possível atualizar a conversa',
     gone: 'Esta conversa não existe mais',
     loadFailed: 'Não foi possível carregar as conversas do WhatsApp',

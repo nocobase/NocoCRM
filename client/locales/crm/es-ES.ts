@@ -1713,6 +1713,8 @@ export const crmEsES: CrmWording = {
       spam: 'Apartado como spam',
     },
     linkFailed: 'No puedes modificar ese registro o ya no existe',
+    linkNotAllowed:
+      'No puedes cambiar este vínculo porque no tienes permiso para editar el registro vinculado.',
     updateFailed: 'No se ha podido actualizar la conversación',
     gone: 'Esta conversación ya no existe',
     loadFailed: 'No se han podido cargar las conversaciones de WhatsApp',

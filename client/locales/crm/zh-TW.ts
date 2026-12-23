@@ -1599,6 +1599,7 @@ export const crmZhTW: CrmWording = {
       spam: '已標為垃圾訊息',
     },
     linkFailed: '無法修改該記錄，或它已不存在',
+    linkNotAllowed: '你沒有編輯所關聯記錄的權限，因此無法變更關聯。',
     updateFailed: '無法更新這個對話',
     gone: '這個對話已不存在',
     loadFailed: '無法載入 WhatsApp 對話',
