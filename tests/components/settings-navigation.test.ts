@@ -1,3 +1,6 @@
+import { item } from '@nocobase/app-client';
+import { renderHook } from '@testing-library/react';
+import { useSettingsNavigation } from '../../client/layouts/app-layout.js';
 import { resolveAppRuntime } from '@nocobase/app-client/runtime';
 import type { AppClientRegisteredRoute } from '@nocobase/app-client/plugins';
 import { describe, expect, it } from 'vitest';
@@ -80,6 +83,53 @@ describe('System settings', () => {
         ({ name }) => name,
       ),
     ).toEqual(['crm-settings', 'crm-settings-time-limits']);
+  });
+
+  it('keeps restricted system, personal and promoted pages in their own menus', async () => {
+    const { routes } = await resolveAppRuntime(appRuntime);
+    const pages = flatten(routes);
+    const users = '@nocobase/app-plugin-users:settingsUsers';
+    const roles = '@nocobase/app-plugin-authorization:settingsRoles';
+    const security = '@nocobase/app-plugin-authentication:accountSecurity';
+    const keys = '@nocobase/app-plugin-api-keys:apiKeysPersonal';
+    const appearance = 'crm:personalAppearance';
+    const business = 'crm:crm-settings';
+    const custom = 'crm:settings-custom-fields';
+    const access = {
+      denied: new Set(
+        [users, appearance].map((id) => routeKey(byId(pages, id))),
+      ),
+      loading: false,
+    };
+    const menu = [item(custom)];
+    const { result, rerender } = renderHook(
+      (path: string) => useSettingsNavigation(routes, path, menu, access),
+      { initialProps: '/settings/time-limits' },
+    );
+    // Check the order across categories without pinning unrelated plugin pages.
+    const entries = () =>
+      result.current.settingsMenuNodes
+        .flatMap((node) => (node.kind === 'item' ? [node.item.route.id] : []))
+        .filter((id) =>
+          [users, roles, security, keys, appearance, business, custom].includes(
+            id,
+          ),
+        );
+
+    expect(result.current.inSystemSettings).toBe(true);
+    expect(entries()).toEqual([business, custom, roles]);
+
+    rerender('/me/api-keys');
+    expect(result.current.inPersonalSettings).toBe(true);
+    expect(entries()).toEqual([security, keys]);
+
+    rerender('/settings/custom-fields');
+    expect(result.current.inSettings).toBe(false);
+    expect(result.current.promotedToAppMenu).toBe(true);
+    expect(result.current.settingsMenuNodes).toEqual([]);
+    expect(result.current.promotedSettingsKeys).toContain(
+      routeKey(byId(pages, custom)),
+    );
   });
 
   it('keeps the business menu in order and selects the same entry for either settings tab', async () => {

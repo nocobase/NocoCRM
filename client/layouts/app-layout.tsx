@@ -132,7 +132,8 @@ export function AppLayout(props: AppLayoutProps): ReactElement {
 
 // Keep the settings surface and its permission-filtered menu together. The main
 // sidebar also needs the system catalog for pages promoted through appMenu.
-function useSettingsNavigation(
+// oxlint-disable-next-line react/only-export-components -- expose the layout hook only for direct navigation tests.
+export function useSettingsNavigation(
   routes: readonly AppClientRegisteredRoute[],
   pathname: string,
   appMenu: AppMenuConfig | undefined,
