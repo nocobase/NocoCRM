@@ -254,6 +254,13 @@ test('saved roles control direct API access while account basics remain usable',
     ).status,
   ).toBe(200);
   expect((await session.fetch('/users')).status).toBe(200);
+  onTestFinished(async () => {
+    await sets.replaceSubjectAssignments({
+      subject: { type: 'user', id: member.id },
+      managedPermissionSets: ['root', 'crm-sales-representative'],
+      permissionSets: ['crm-sales-representative'],
+    });
+  });
   const protectedRole = await admin.fetch(
     `/users/${member.id}`,
     json({ roleScopes: { app: ['root'] } }, 'PATCH'),
@@ -620,4 +627,46 @@ test('limits directory queries and account changes to the records of each action
   expect((await operator.fetch('/users', createRequest)).status).toBe(201);
   await changeView({ type: 'records', ids: [visible] });
   expect((await operator.fetch('/users', createRequest)).status).toBe(404);
+});
+
+test('the Users page receives the last assignment reason and the administrator stays active', async ({
+  testApp,
+  app,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const path = `/users/${admin.user.id}`;
+  // Self-deletion is refused before the role scope runs. Use a separate
+  // operator with user deletion rights but no administrator assignment.
+  const login = { email: 'operator@example.test', password: randomUUID() };
+  const created = await admin.fetch(
+    '/users',
+    json({ ...login, name: 'Operator', roleScopes: { app: [] } }),
+  );
+  expect(created.status).toBe(201);
+  const sets = app.container.resolve(authorizationToken).permissionSets;
+  const { key, grants } = definePermissionSet('operator')
+    .grant(USERS_ACTIONS.view, { scope: 'allRecords' })
+    .grant(USERS_ACTIONS.delete, { scope: 'allRecords' })
+    .build();
+  await sets.create({ key, grants });
+  await sets.assign({
+    permissionSet: key,
+    subject: { type: 'user', id: (await created.json()).data.id },
+  });
+  const operator = await signIn(testApp, login);
+  for (const attempt of [
+    () => admin.fetch(path, json({ roleScopes: { app: [] } }, 'PATCH')),
+    () => admin.fetch(`${path}/disable`, json({})),
+    () => operator.fetch(`${path}?confirm=true`, json(undefined, 'DELETE')),
+  ]) {
+    const response = await attempt();
+    expect((await response.json()).error).toMatchObject({
+      status: 'FAILED_PRECONDITION',
+      reason: 'LAST_ASSIGNMENT',
+    });
+    expect(response.status).toBe(400);
+    const current = (await (await admin.fetch(path)).json()).data;
+    expect(current.roleScopes.app).toContain('root');
+    expect(current.disabledAt).toBeFalsy();
+  }
 });

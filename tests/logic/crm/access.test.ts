@@ -797,18 +797,18 @@ describe('CRM API security and domain rules', () => {
     // The only administrator stays one, and stays enabled.
     await expect(
       scope.replace('admin', 'crm-sales-manager', connection),
-    ).rejects.toMatchObject({ code: 'LAST_ADMINISTRATOR' });
+    ).rejects.toMatchObject({ code: 'LAST_ASSIGNMENT' });
     await expect(scope.replace('admin', [], connection)).rejects.toMatchObject({
-      code: 'LAST_ADMINISTRATOR',
+      code: 'LAST_ASSIGNMENT',
     });
     await expect(
       scope.assertCanDisable?.('admin', connection),
-    ).rejects.toMatchObject({ code: 'LAST_ADMINISTRATOR' });
+    ).rejects.toMatchObject({ code: 'LAST_ASSIGNMENT' });
     // Deleting: never the last administrator, nor someone a CRM record still
     // names; someone else loses their CRM roles with the company.
     await expect(
-      scope.assertCanDelete?.('admin', 'admin', connection),
-    ).rejects.toMatchObject({ code: 'LAST_ADMINISTRATOR' });
+      scope.assertCanDelete?.('admin', 'outsider', connection),
+    ).rejects.toMatchObject({ code: 'LAST_ASSIGNMENT' });
     await service.save(actor('rep'), 'leads', {
       name: 'Held by rep',
       source: 'website',
