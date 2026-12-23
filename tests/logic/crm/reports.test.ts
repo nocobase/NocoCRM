@@ -335,6 +335,64 @@ describe('CRM API security and domain rules', () => {
 // around a fixed day: what was won, what is likely to close, why deals
 // were lost, how long they stay in each stage, and the team's work.
 describe('overview reports', () => {
+  it('groups activity at local Mondays across daylight saving and uses mail occurrence time', async () => {
+    const actorId = 'weekly-seller';
+    const rows = [
+      ['comment', '2026-03-02T04:59:59.999Z'],
+      ['comment', '2026-03-02T05:00:00.000Z'],
+      ['mail', '2026-03-09T03:59:59.999Z'],
+      ['mail', '2026-03-09T04:00:00.000Z'],
+      ['mail', '2026-03-16T04:00:00.000Z'],
+      ['comment', '2026-03-23T04:00:00.000Z'],
+    ].map(([action, at], i) => ({
+      id: 'weekly-' + i,
+      entity: 'leads',
+      recordId: 'weekly',
+      actorId,
+      action,
+      createdAt: action === 'mail' ? '2026-03-24T12:00:00.000Z' : at,
+      occurredAt: action === 'mail' ? at : null,
+    }));
+    await database.query().insertInto('crmHistory').values(rows).execute();
+    const read = async (timeZone: string) =>
+      (
+        await reports(service, actor('manager'), {
+          team: true,
+          timeZone,
+          deals: [],
+          tasks: [],
+          now: new Date('2026-03-25T12:00:00Z'),
+          sellers: [{ id: actorId }, { id: 'inactive' }],
+        })
+      ).activity;
+    expect(await read('America/New_York')).toMatchObject({
+      weeks: ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23'],
+      rows: [
+        {
+          weeks: [
+            { comments: 1, mails: 1 },
+            { comments: 0, mails: 1 },
+            { comments: 0, mails: 1 },
+            { comments: 1, mails: 0 },
+          ],
+        },
+        { total: { comments: 0, mails: 0 } },
+      ],
+    });
+    expect(await read('Asia/Shanghai')).toMatchObject({
+      rows: [
+        {
+          weeks: [
+            { comments: 2, mails: 0 },
+            { comments: 0, mails: 2 },
+            { comments: 0, mails: 1 },
+            { comments: 1, mails: 0 },
+          ],
+        },
+        { total: { comments: 0, mails: 0 } },
+      ],
+    });
+  });
   it('reads won amounts, the forecast, loss reasons and stage stays', async () => {
     const now = new Date('2026-08-20T04:00:00.000Z');
     const deal = (values: Record<string, unknown>) =>

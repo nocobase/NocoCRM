@@ -62,6 +62,65 @@ describe('CRM decision and detail queries', () => {
     return { ...user, decisions };
   };
 
+  it('pages visible tasks newest first with ascending ids on ties', async () => {
+    const ids: string[] = [];
+    for (const [i, user] of ['rep', 'rep', 'rep', 'other'].entries()) {
+      const task = await service.save(actor(user), 'tasks', {
+        name: 'Task order ' + i,
+      });
+      ids.push(task.id);
+      await database
+        .query()
+        .updateTable('crmTasks')
+        .set({
+          createdAt: new Date(
+            i === 0 ? '2026-01-01' : i === 3 ? '2026-01-03' : '2026-01-02',
+          ),
+        })
+        .where('id', '=', task.id)
+        .execute();
+    }
+    const rep = await reader('rep');
+    rep.decisions['tasks.read'] = {
+      ...rep.decisions['tasks.read']!,
+      scope: matches('ownerId', rep.id),
+    };
+    const expected = [...ids.slice(1, 3).sort(), ids[0]];
+    for (const [i, id] of expected.entries()) {
+      const page = await service.list(rep, 'tasks', {
+        ids: ids.join(','),
+        pageSize: 1,
+        page: i + 1,
+      });
+      expect(page.total).toBe(3);
+      expect(page.data.map((task) => task.id)).toEqual([id]);
+    }
+    const client = await database.connection().client<Knex>();
+    const reads: string[] = [];
+    const capture = ({ sql }: { sql: string }) => {
+      if (/\bcrm_tasks\b/i.test(sql)) reads.push(sql);
+    };
+    client.on('query', capture);
+    try {
+      for (const [filter, total] of [
+        [ids[3], 0],
+        [ids.join(','), 3],
+      ] as const) {
+        reads.length = 0;
+        const page = total + 1;
+        const result = await service.list(rep, 'tasks', {
+          ids: filter,
+          pageSize: 1,
+          page,
+        });
+        expect(result).toEqual({ data: [], total, page, pageSize: 1 });
+        expect(reads).toEqual([expect.stringMatching(/\bcount\(/i)]);
+      }
+    } finally {
+      client.off('query', capture);
+    }
+  });
+
   it('batches pending cards by update scope and keeps handled cards on read-only leads', async () => {
     const rep = await reader('rep');
     const read = rep.decisions['leads.read']!;
@@ -557,11 +616,18 @@ describe('CRM API security and domain rules', () => {
       companyId: company.id,
       contacts: [{ contactId: contact.id, role: 'other' }],
     });
-    const contactDetail = await service.detail(
-      actor('manager'),
-      'contacts',
-      toText(contact.id),
-    );
+    const client = await database.connection().client<Knex>();
+    const taskReads: string[] = [];
+    const capture = ({ sql }: { sql: string }) => {
+      if (/\bcrm_tasks\b/i.test(sql)) taskReads.push(sql);
+    };
+    client.on('query', capture);
+    const contactDetail = await service
+      .detail(actor('manager'), 'contacts', toText(contact.id))
+      .finally(() => client.off('query', capture));
+    expect(taskReads).toEqual([]);
+    expect(contactDetail.related).toMatchObject({ tasks: [] });
+    expect(contactDetail.relatedTotals).toMatchObject({ tasks: 0 });
     expect(contactDetail.blockers).toEqual({});
     expect(contactDetail.unlinks).toEqual({ opportunities: 1 });
     await service.remove(actor('manager'), 'contacts', toText(contact.id));

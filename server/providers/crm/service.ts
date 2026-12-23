@@ -1126,7 +1126,13 @@ export class CrmService {
     if (displayOrder && !fields.includes(sortField))
       throw new CrmError('invalidInput', 400, 'sort');
     // On a tie, the one created later comes first, then a stable id.
-    let ordered = select.orderBy(sortField, direction);
+    // Qualify the column to bypass the formatted timestamp projection
+    // and let the task index supply both the order and the id tie-breaker.
+    const orderColumn =
+      entity === 'tasks' && sortField === 'createdAt'
+        ? 'crmTasks.createdAt'
+        : sortField;
+    let ordered = select.orderBy(orderColumn, direction);
     if (sortField !== 'createdAt')
       ordered = ordered.orderBy('createdAt', 'desc');
     ordered = ordered.orderBy('id', 'asc');
@@ -1153,7 +1159,10 @@ export class CrmService {
       );
     const offset = (page - 1) * pageSize;
     let records: Row[];
-    if (displayOrder && (matching || total <= ORDER_IN_MEMORY_LIMIT)) {
+    // A sparse task filter can walk the entire ordering index for an empty page.
+    if (entity === 'tasks' && offset >= total) {
+      records = [];
+    } else if (displayOrder && (matching || total <= ORDER_IN_MEMORY_LIMIT)) {
       const keyed =
         matching ??
         (await select
@@ -1473,12 +1482,21 @@ export class CrmService {
         byParent('opportunities', 'companyId', id),
         convertedFrom('convertedCompanyId'),
       );
-    if (entity === 'contacts')
+    if (entity === 'contacts') {
+      // Contacts have no task relation. Preserve the empty page for task
+      // readers and omit it for everyone else without loading any tasks.
+      const access = await conditions(actor, 'tasks', 'read').catch(
+        omitForbiddenRelation,
+      );
+      if (access && outputFields('tasks', access).length) {
+        related.tasks = [];
+        relatedTotals.tasks = 0;
+      }
       pages.push(
-        firstPage('tasks', { contactId: id, sort: 'dueAt' }),
         firstPage('opportunities', { contactId: id }),
         convertedFrom('convertedContactId'),
       );
+    }
     if (entity === 'opportunities') {
       approvals = byParent('approvals', 'opportunityId', id);
       pages.push(
