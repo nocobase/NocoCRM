@@ -200,6 +200,27 @@ describe('the CRM notification templates', () => {
     release();
   });
 
+  it('agrees the participle with the object in Brazilian Portuguese assignments', async () => {
+    const { registry, release } = await directory();
+    const id = 'crm.record-assigned';
+    expect((await registry.preview(id, 'pt-BR'))?.content.title).toBe(
+      'Lead atribuído a você',
+    );
+    for (const [entity, title] of Object.entries({
+      leads: 'Lead atribuído a você',
+      companies: 'Empresa atribuída a você',
+      contacts: 'Contato atribuído a você',
+      opportunities: 'Oportunidade atribuída a você',
+      tasks: 'Tarefa atribuída a você',
+      approvals: 'Aprovação atribuída a você',
+    })) {
+      expect(
+        await registry.kind(id)?.render('pt-BR', { entity, name: 'Sample' }),
+      ).toEqual({ title, body: 'Sample' });
+    }
+    release();
+  });
+
   it('keeps the German dative after in and zu', async () => {
     const { runtime, release } = await directory();
     await runtime.ensureLocaleLoaded('de-DE');
@@ -229,7 +250,8 @@ describe('the CRM notification templates', () => {
       const t = runtime.getFixedT('crm-notifications', locale);
       for (const event of events) {
         for (const entity of entities) {
-          if (locale === 'de-DE' && event === 'assigned') continue;
+          if (['de-DE', 'pt-BR'].includes(locale) && event === 'assigned')
+            continue;
           // The delivery pass's inline wording until the builder was shared.
           const title = t(`titles.${event}`, {
             entity: t(`entities.${entity}`),

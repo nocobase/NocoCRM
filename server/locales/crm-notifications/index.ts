@@ -201,7 +201,7 @@ const translations: Record<string, Table> = {
   },
   'pt-BR': {
     titles: {
-      assigned: '{{entity}} atribuído a você',
+      assigned: '{{record}} a você',
       invited: 'Você foi adicionado a uma tarefa',
       removed: 'Você foi removido de uma tarefa',
       cancelled: 'Tarefa cancelada',
@@ -225,6 +225,13 @@ const translations: Record<string, Table> = {
       approvals: 'Aprovação',
     },
     records: {
+      // The participle agrees with the object's gender.
+      leads_assigned: 'Lead atribuído',
+      companies_assigned: 'Empresa atribuída',
+      contacts_assigned: 'Contato atribuído',
+      opportunities_assigned: 'Oportunidade atribuída',
+      tasks_assigned: 'Tarefa atribuída',
+      approvals_assigned: 'Aprovação atribuída',
       leads: 'um lead',
       companies: 'uma empresa',
       contacts: 'um contato',
