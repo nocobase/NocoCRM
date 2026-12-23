@@ -12,8 +12,13 @@ export interface CrmNotificationLabels {
 export function crmNotificationLabels(
   t: Translator,
   entity: string,
+  event: string,
 ): CrmNotificationLabels {
-  return { entity: t(`entities.${entity}`), record: t(`records.${entity}`) };
+  return {
+    entity: t(`entities.${entity}`),
+    // i18next falls back to the usual form when the event has no variant.
+    record: t(`records.${entity}`, { context: event }),
+  };
 }
 
 // The title and body of one in-app notification the CRM sends: the one
