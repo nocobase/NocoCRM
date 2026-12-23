@@ -86,6 +86,7 @@ const metadata = (): Partial<Metadata> => ({
 // to and a comment's files, no evaluation; every change answers as done.
 const api = vi.fn((call: ApiCall): unknown => {
   const { method, path, query } = call;
+  if (path === 'attachments/upload') return { data: [{ id: 'f1' }] };
   if (method !== 'GET') return { data: {} };
   if (path === `${state.entity}/rec-1`)
     return {
@@ -541,6 +542,66 @@ describe("a comment's thread", () => {
     state.record = { id: 'rec-1', name: '杭州海康威视', ownerId: 'rep' };
   });
 
+  async function submitDraft(box: HTMLElement, replyTo?: string) {
+    await userEvent.type(box, '@李{Enter}已安排演示');
+    fireEvent.drop(box, {
+      dataTransfer: {
+        files: [new File(['f'], 'f1.pdf', { type: 'application/pdf' })],
+      },
+    });
+    await screen.findByText('f1.pdf');
+
+    const post = Promise.withResolvers<void>();
+    const refresh = Promise.withResolvers<void>();
+    const respond = api.getMockImplementation()!;
+    const path = 'companies/rec-1/comments';
+    api.mockClear();
+    await api.withImplementation(
+      async (call) => {
+        if (call.path === path) await post.promise;
+        if (call.path === 'companies/rec-1') await refresh.promise;
+        return respond(call);
+      },
+      async () => {
+        const shortcut = () =>
+          fireEvent.keyDown(box, { key: 'Enter', ctrlKey: true });
+        if (replyTo) shortcut();
+        else
+          await userEvent.click(screen.getByRole('button', { name: '评论' }));
+        await waitFor(() =>
+          expect(api).toHaveBeenCalledWith({
+            method: 'POST',
+            path,
+            json: {
+              text: '@李明 已安排演示',
+              mentions: ['manager'],
+              attachments: ['f1'],
+              ...(replyTo ? { replyTo } : {}),
+            },
+          }),
+        );
+        shortcut();
+        post.resolve();
+        await waitFor(() =>
+          expect(api).toHaveBeenCalledWith(
+            expect.objectContaining({ method: 'GET', path: 'companies/rec-1' }),
+          ),
+        );
+        expect(
+          api.mock.calls.filter(([call]) => call.path === path),
+        ).toHaveLength(1);
+        if (replyTo) {
+          expect(box).toBeInTheDocument();
+          expect(box).toHaveValue('@李明 已安排演示');
+        } else {
+          await waitFor(() => expect(box).toHaveValue(''));
+          expect(screen.queryByText('f1.pdf')).toBeNull();
+        }
+        refresh.resolve();
+      },
+    );
+  }
+
   it('reads the replies under the comment and posts a reply to it', async () => {
     state.history = [
       {
@@ -563,35 +624,14 @@ describe("a comment's thread", () => {
     // It opens empty: the reply says whom it answers without a mention.
     const box = screen.getByRole('textbox', { name: '回复' });
     expect((box as HTMLTextAreaElement).value).toBe('');
-    await userEvent.type(box, '好的');
-    await userEvent.keyboard('{Control>}{Enter}{/Control}');
-    await waitFor(() =>
-      expect(api).toHaveBeenCalledWith({
-        method: 'POST',
-        path: 'companies/rec-1/comments',
-        json: {
-          text: '好的',
-          mentions: [],
-          replyTo: 'n1',
-        },
-      }),
-    );
+    await submitDraft(box, 'n1');
     await waitFor(() => expect(box).not.toBeInTheDocument());
   });
 
   it('posts a top-level comment without a reply target and clears the editor', async () => {
     await renderPage();
     const box = screen.getByRole('textbox', { name: '评论' });
-    await userEvent.type(box, '已安排演示');
-    await userEvent.click(screen.getByRole('button', { name: '评论' }));
-    await waitFor(() =>
-      expect(api).toHaveBeenCalledWith({
-        method: 'POST',
-        path: 'companies/rec-1/comments',
-        json: { text: '已安排演示', mentions: [] },
-      }),
-    );
-    await waitFor(() => expect(box).toHaveValue(''));
+    await submitDraft(box);
     expect(box).toBeInTheDocument();
   });
 

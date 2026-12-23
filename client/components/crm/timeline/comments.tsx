@@ -289,6 +289,7 @@ export function ThreadLine({
   );
 }
 
+// Clear a top-level draft before refreshing, but close a reply only after refresh.
 function useCommentDraft(
   entity: Entity,
   recordId: string,
@@ -347,6 +348,8 @@ function useCommentDraft(
 
 // The box answering a comment, under its thread: @ mentions a colleague,
 // ⌘/Ctrl+Enter or Reply posts, Escape or Cancel leaves it.
+// Start empty: the thread already notifies the person being answered.
+// An @ mention brings someone else into the conversation.
 function ReplyBox({
   entity,
   recordId,
