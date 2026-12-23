@@ -1,5 +1,6 @@
 import type { Application } from '@nocobase/app-server/application';
 import {
+  apiBodyLimitMiddleware,
   apiErrorResponse,
   apiErrorResponses,
   apiValidator,
@@ -8,6 +9,7 @@ import {
   listResponse,
 } from '@nocobase/app-server/router';
 import type { Row } from '@nocobase/db';
+import { CAPTURE_BODY_BYTES } from '../providers/crm/limits.js';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { agentOn } from '../providers/crm/agents.js';
@@ -107,6 +109,7 @@ export function registerOperationRoutes(
   // (lead-capture.ts). Nothing is saved here; the form is.
   router.post(
     '/leads/capture',
+    apiBodyLimitMiddleware(CAPTURE_BODY_BYTES),
     describeRoute({
       tags: leadTags,
       summary: 'Organise leads from pasted text',
@@ -536,6 +539,7 @@ export function registerOperationRoutes(
   // and the matching again when the person picks another company.
   router.post(
     '/opportunities/capture',
+    apiBodyLimitMiddleware(CAPTURE_BODY_BYTES),
     describeRoute({
       tags: dealTags,
       summary: 'Organise an opportunity from pasted text',

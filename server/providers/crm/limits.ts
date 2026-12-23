@@ -5,6 +5,8 @@
 // imports so the browser bundle can take it.
 export const TEXT_LIMIT = 255;
 export const LONG_TEXT_LIMIT = 30000;
+// Pasted text plus up to 20 drafts, field labels and JSON encoding overhead.
+export const CAPTURE_BODY_BYTES = 4 * 1024 * 1024;
 // Choices, contacts or files on one field.
 export const LIST_LIMIT = 100;
 

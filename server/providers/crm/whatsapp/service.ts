@@ -1,7 +1,7 @@
 import { driveManagerToken } from '@nocobase/app-server/drive';
 import { aggregateIso } from '../aggregate-time.js';
 import { usedFiles } from '../file-sweep.js';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { servedLocale } from '../served-locale.js';
 import { loggingToken } from '@nocobase/app-server/logging';
 import type { QueryAdapter, Row } from '@nocobase/db';
@@ -403,7 +403,10 @@ export class WhatsAppService {
       (await this.stored()).verifyToken,
       'verifyToken',
     );
-    return Boolean(expected) && expected === token;
+    if (!expected) return false;
+    const saved = Buffer.from(expected);
+    const supplied = Buffer.from(token);
+    return saved.length === supplied.length && timingSafeEqual(saved, supplied);
   }
   private async channel(number: Row): Promise<WhatsAppChannel> {
     if (this.channelFactory) return this.channelFactory(number);

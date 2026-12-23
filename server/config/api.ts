@@ -1,8 +1,9 @@
 import type { AppConfigFactory } from '@nocobase/app-server/config';
 import { defineApiConfig, type ApiConfig } from '@nocobase/app-server/router';
 
-// Limits every /api request meets ahead of its route: bodyLimit, timeout and rateLimit. Each is off until config.yml
-// sets it; see the commented api section in config.example.yml. API_BODY_LIMIT and API_TIMEOUT set the first two.
-const api: AppConfigFactory<ApiConfig> = defineApiConfig();
+// Match the Mail route's allowance for a 25 MiB file plus multipart overhead.
+const api: AppConfigFactory<ApiConfig> = defineApiConfig({
+  defaults: { bodyLimit: '27mb' },
+});
 
 export default api;

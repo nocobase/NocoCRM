@@ -26,14 +26,17 @@
 # i18n:
 #   defaultLocale: zh-CN
 
-# Limits every /api request meets before its route, each off until set. bodyLimit refuses a larger body with 413
-# BODY_TOO_LARGE; a route may set its own, usually smaller, limit. timeout answers 503 REQUEST_TIMEOUT when a handler
-# has not produced its response in time; a streaming response that has started is not cut off. rateLimit allows max
-# requests per window from each client address and answers 429 RATE_LIMITED with Retry-After; GET /api/healthz is
-# exempt. Counters live in each process, so every instance counts on its own, and behind a reverse proxy the proxy is
-# the client address. API_BODY_LIMIT and API_TIMEOUT set the first two.
+# The global /api bodyLimit (API_BODY_LIMIT) defaults to 27 MiB. It runs before route limits and returns
+# 413 BODY_TOO_LARGE. This allows a 25 MiB mail attachment plus 2 MiB for the multipart form.
+# CRM attachments and WhatsApp files still have a 20 MiB file limit. When raising a disk's maxFileSizeMb,
+# raise api.bodyLimit as needed to fit chat and approval attachments plus multipart overhead.
+# Capture requests have a tighter 4 MiB limit, WhatsApp webhooks 3 MiB. CSV imports submit rows as JSON.
+# timeout (API_TIMEOUT) is off by default. It returns 503 REQUEST_TIMEOUT before a response starts.
+# rateLimit is off by default. Each process counts requests per connection address, excluding GET /api/healthz.
+# Excess requests get 429 RATE_LIMITED with Retry-After. Behind a reverse proxy clients can share its address.
+# Prefer limiting at the proxy by trusted client address. Tune the example below to observed traffic before use.
 # api:
-#   bodyLimit: 10mb
+#   bodyLimit: 27mb
 #   timeout: 30s
 #   rateLimit:
 #     max: 600

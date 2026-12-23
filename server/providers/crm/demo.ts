@@ -43,12 +43,7 @@ import {
   type DemoConversation,
   type DemoMailbox,
 } from './demo-mail.js';
-import {
-  listUsers,
-  requireCapability,
-  roleKey,
-  type Actor,
-} from './authorization.js';
+import { requireCapability, roleKey, type Actor } from './authorization.js';
 import {
   DEFAULT_TIME_ZONE,
   isEndOfDay,
@@ -62,6 +57,7 @@ import {
   type DemoWhatsAppManifest,
 } from './demo-whatsapp.js';
 import type { WhatsAppService } from './whatsapp/service.js';
+import { jsonValue } from './values.js';
 import { removeApprovalDocuments } from './approval-flow.js';
 
 // The demo dataset: Loomstack, a fictional software company, selling its
@@ -240,6 +236,7 @@ const reached = (percent: number): void => {
 // What an import wrote so far, for taking it back should it fail: its
 // records, and the settings it changed with the values they had.
 interface Claim {
+  existing: Map<string, { id: string; name: string; disabled: boolean }>;
   manifest?: Manifest;
   settings?: Partial<Pick<CrmSettings, DemoSetting>>;
 }
@@ -317,11 +314,72 @@ function parseManifest(value: unknown): Manifest | undefined {
 
 export interface DemoImportOptions {
   /** Demo Mode has already reconciled credentials without revoking carried sessions. */
-  identitiesPrepared?: boolean;
+  preparedAccounts?: ReadonlyMap<string, string>;
   /** Dates the team's month of notifications; without it none is sent. */
   inbox?: DemoInbox;
   progress?: (fraction: number) => Promise<void>;
   strict?: boolean;
+}
+
+// Sample account ownership outlives the removable business dataset. Only
+// record IDs returned by create, never infer ownership from profile fields.
+const accountMarker = (username: string) => 'sample-user-' + username;
+
+async function checkDemoAccounts(
+  service: CrmService,
+  language: DemoLanguage,
+  prepared?: ReadonlyMap<string, string>,
+) {
+  const query = service.database.query();
+  const names = demoAccountsIn(language).map((a) => a.username);
+  const users = await query
+    .selectFrom('user')
+    .select(['id', 'username', 'name', 'email', 'disabledAt', 'deletedAt'])
+    .where('username', 'in', names)
+    .execute();
+  const markers = prepared
+    ? []
+    : await query
+        .selectFrom('crmSettings')
+        .select(['id', 'value'])
+        .where('id', 'in', names.map(accountMarker))
+        .execute();
+  const existing: Claim['existing'] = new Map();
+  for (const row of users) {
+    const username = toText(row.username);
+    const id = toText(row.id);
+    const marker = markers.find((m) => m.id === accountMarker(username));
+    const owner = prepared
+      ? prepared.get(username)
+      : marker && object(jsonValue(marker.value)).userId;
+    if (
+      owner !== id ||
+      row.deletedAt ||
+      toText(row.email).toLowerCase() !== username + '@demo.example'
+    )
+      throw new Error(
+        `Cannot verify that "${username}" is a sample account. Older versions did not record ownership. ` +
+          `Change the existing account's username before importing again. If it uses ${username}@demo.example, change its email too.`,
+      );
+    existing.set(username, {
+      id,
+      name: toText(row.name),
+      disabled: Boolean(row.disabledAt),
+    });
+  }
+  // A renamed account still owns its marker. Do not create a replacement.
+  for (const name of names) {
+    if (
+      !existing.has(name) &&
+      markers.some((m) => m.id === accountMarker(name))
+    )
+      throw new Error(
+        `Cannot import sample data: username "${name}" no longer matches its sample account.`,
+      );
+  }
+  if (prepared && existing.size !== names.length)
+    throw new Error('Demo Mode accounts changed during import.');
+  return existing;
 }
 
 export async function populateDemo(
@@ -336,6 +394,11 @@ export async function populateDemo(
   options: DemoImportOptions = {},
 ): Promise<void> {
   await requireCapability(actor, 'manage', 'settings');
+  const existing = await checkDemoAccounts(
+    service,
+    language,
+    options.preparedAccounts,
+  );
   // The marker is claimed before anything is written, so a second import
   // started beside this one (a double click, another administrator) is
   // refused at once instead of writing a second dataset that no manifest
@@ -369,7 +432,7 @@ export async function populateDemo(
   } catch {
     throw new CrmError('demoExists', 409);
   }
-  const claim: Claim = {};
+  const claim: Claim = { existing };
   reached(0);
   try {
     // Quietly: the dataset's assignments, comments and approvals notify
@@ -508,26 +571,14 @@ async function prepareDemo(
   const text = demoContent(language);
   const query = service.database.query();
 
-  // Accounts: reuse one that exists by username, create the rest, and make
-  // sure each holds its demo role and nothing else among the CRM roles.
-  const existing = await listUsers(service.database);
-  const disabled = new Set(
-    (
-      await query
-        .selectFrom('user')
-        .select('id')
-        .where('disabledAt', 'is not', null)
-        .where('deletedAt', 'is', null)
-        .execute()
-    ).map((row) => toText(row.id)),
-  );
+  // Use only the IDs checked before claiming the dataset.
   const userIds = {} as Record<DemoSeat, string>;
   for (const account of demoAccountsIn(language)) {
-    const found = existing.find((u) => u.username === account.username);
+    const found = claim.existing.get(account.username);
     if (found) {
       // One a removal disabled is the demo's again.
-      if (disabled.has(found.id)) await accounts.enable(found.id);
-      if (!options.identitiesPrepared)
+      if (found.disabled) await accounts.enable(found.id);
+      if (!options.preparedAccounts)
         await accounts.resetPassword(found.id, demoPassword(account.username));
       if (found.name !== account.name)
         await accounts.rename(found.id, account.name);
@@ -543,6 +594,16 @@ async function prepareDemo(
             role: roleKey(account.role),
           })
         ).id;
+    if (!found) {
+      await query
+        .insertInto('crmSettings')
+        .values({
+          id: accountMarker(account.username),
+          value: JSON.stringify({ userId: id }),
+          updatedAt: new Date(),
+        })
+        .execute();
+    }
     await authz.permissionSets.replaceSubjectAssignments({
       subject: { type: 'user', id },
       managedPermissionSets: [
