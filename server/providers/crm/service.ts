@@ -42,6 +42,7 @@ import type {
   Expression,
   ExpressionBuilder,
   QueryAdapter,
+  SelectQuery,
   Row,
   SqlBool,
 } from '@nocobase/db';
@@ -831,6 +832,47 @@ export class CrmService {
       .selectFrom(definition.table)
       .select(fields)
       .where((eb) => compileFilter(eb, access.scope));
+    select = this.filterColumns(select, entity, options);
+    if (entity === 'tasks') select = await this.filterTasks(select, options);
+    if (entity === 'approvals')
+      select = await this.filterApprovers(select, options, query);
+    if (
+      options.custom &&
+      holdsCustomFields(entity) &&
+      fields.includes('customFields')
+    )
+      select = await this.filterCustomChoices(
+        select,
+        entity,
+        options.custom,
+        query,
+      );
+    if (options.ids !== undefined) {
+      const ids = options.ids.split(',').filter(Boolean);
+      select = ids.length
+        ? select.where('id', 'in', ids)
+        : select.where('id', '=', '');
+    }
+    if (options.from) select = select.where('createdAt', '>=', options.from);
+    if (options.to) select = select.where('createdAt', '<=', options.to);
+    if (options.search)
+      select = await this.filterSearch(
+        select,
+        actor,
+        entity,
+        fields,
+        options.search,
+        query,
+      );
+    return { select, fields, unrestricted: access.scope === true };
+  }
+
+  private filterColumns(
+    select: SelectQuery,
+    entity: Entity,
+    options: ListOptions,
+  ) {
+    const definition = definitions[entity];
     for (const key of [
       'ownerId',
       'companyId',
@@ -855,16 +897,17 @@ export class CrmService {
         'not in',
         options.excludeStatus.split(',').filter(Boolean),
       );
-    if (entity === 'tasks') {
-      if (options.dueFrom)
-        select = select.where('dueAt', '>=', options.dueFrom);
-      if (options.dueTo) select = select.where('dueAt', '<=', options.dueTo);
-    }
     if (
       (options.employed === 'true' || options.employed === 'false') &&
       fieldsFor(entity).includes('employed')
     )
       select = select.where('employed', '=', options.employed === 'true');
+    return select;
+  }
+
+  private async filterTasks(select: SelectQuery, options: ListOptions) {
+    if (options.dueFrom) select = select.where('dueAt', '>=', options.dueFrom);
+    if (options.dueTo) select = select.where('dueAt', '<=', options.dueTo);
     // The text match runs per database (json-text.ts).
     const takingPart = (id: string) =>
       jsonTextLike(
@@ -873,19 +916,27 @@ export class CrmService {
         'internalParticipants',
         participantLikes(id),
       );
-    if (options.participantId && entity === 'tasks') {
+    if (options.participantId) {
       const participant = await takingPart(options.participantId);
       select = select.where((eb) => participant(eb));
     }
-    if (options.involvedId && entity === 'tasks') {
+    if (options.involvedId) {
       const id = options.involvedId;
       const participant = await takingPart(id);
       select = select.where((eb) =>
         eb.or([eb('ownerId', '=', id), participant(eb)]),
       );
     }
+    return select;
+  }
+
+  private async filterApprovers(
+    select: SelectQuery,
+    options: ListOptions,
+    query: QueryAdapter,
+  ) {
     // An approval waiting on someone, or decided by them.
-    if (options.approverId && entity === 'approvals')
+    if (options.approverId)
       select = select.where(
         decidedBy(
           options.approverId,
@@ -893,120 +944,125 @@ export class CrmService {
         ),
       );
     // An approval is mine whether I asked for it or decide it.
-    if (options.involvedId && entity === 'approvals') {
+    if (options.involvedId) {
       const id = options.involvedId;
       const mine = decidedBy(id, await this.approvals.waitingOn(query, id));
       select = select.where((eb) => eb.or([eb('ownerId', '=', id), mine(eb)]));
     }
+    return select;
+  }
+
+  private async filterCustomChoices(
+    select: SelectQuery,
+    entity: CustomFieldHolder,
+    custom: string,
+    query: QueryAdapter,
+  ) {
     // A select custom field holding a choice; a field the object does not
     // have, or not a select one, is ignored as any filter the list does not
     // offer is, and so is every one for a reader who may not read the
     // custom fields, whom a filter would tell their values.
-    if (
-      options.custom &&
-      holdsCustomFields(entity) &&
-      fields.includes('customFields')
-    ) {
-      const wanted = jsonValue(options.custom);
-      const fields = customFieldsFor(await this.customFields(query), entity);
-      if (wanted && typeof wanted === 'object' && !Array.isArray(wanted))
-        for (const [key, choice] of Object.entries(wanted)) {
-          const field = fields.find((f) => f.key === key);
-          if (field?.type !== 'select' || typeof choice !== 'string') continue;
-          const holding = await jsonTextLike(
-            this.database.connection(),
-            definition.table,
-            'customFields',
-            customChoiceLikes(key, choice),
-          );
-          select = select.where((eb) => holding(eb));
-        }
-    }
-    if (options.ids !== undefined) {
-      const ids = options.ids.split(',').filter(Boolean);
-      select = ids.length
-        ? select.where('id', 'in', ids)
-        : select.where('id', '=', '');
-    }
-    if (options.from) select = select.where('createdAt', '>=', options.from);
-    if (options.to) select = select.where('createdAt', '<=', options.to);
-    if (options.search) {
-      const term = toText(options.search.slice(0, 200));
-      const searchFields = SEARCH_FIELDS.filter((f) => fields.includes(f));
-      // A company's and a contact's custom fields, for a reader who may
-      // read them: a word in their JSON text (an id, a code, a choice).
-      const inCustom = async (
-        text: string,
-      ): Promise<((eb: ExpressionBuilder) => Expression<SqlBool>) | null> => {
-        const bare = text.replace(/["\\]/g, '');
-        // Not what every value's key starts with (`cf_…`).
-        if (
-          !holdsCustomFields(entity) ||
-          !fields.includes('customFields') ||
-          bare.length < 2 ||
-          'cf'.startsWith(bare.toLowerCase())
-        )
-          return null;
-        return jsonTextLike(
+    const wanted = jsonValue(custom);
+    const fields = customFieldsFor(await this.customFields(query), entity);
+    if (wanted && typeof wanted === 'object' && !Array.isArray(wanted))
+      for (const [key, choice] of Object.entries(wanted)) {
+        const field = fields.find((f) => f.key === key);
+        if (field?.type !== 'select' || typeof choice !== 'string') continue;
+        const holding = await jsonTextLike(
           this.database.connection(),
           definitions[entity].table,
           'customFields',
-          [`%${bare}%`],
+          customChoiceLikes(key, choice),
         );
-      };
-      // A number typed as people write it (138 0000 5217, +86 …) finds the
-      // number as it is kept, as one term.
-      const phone = /^[\d\s+().-]{5,}$/.test(term.trim())
-        ? normalizePhone(term)
-        : '';
-      if (phone && searchFields.includes('phone')) {
+        select = select.where((eb) => holding(eb));
+      }
+    return select;
+  }
+
+  private async filterSearch(
+    select: SelectQuery,
+    actor: Actor,
+    entity: Entity,
+    fields: string[],
+    search: string,
+    query: QueryAdapter,
+  ) {
+    const term = toText(search.slice(0, 200));
+    const searchFields = SEARCH_FIELDS.filter((f) => fields.includes(f));
+    // A company's and a contact's custom fields, for a reader who may
+    // read them: a word in their JSON text (an id, a code, a choice).
+    const inCustom = async (
+      text: string,
+    ): Promise<((eb: ExpressionBuilder) => Expression<SqlBool>) | null> => {
+      const bare = text.replace(/["\\]/g, '');
+      // Not what every value's key starts with (`cf_…`).
+      if (
+        !holdsCustomFields(entity) ||
+        !fields.includes('customFields') ||
+        bare.length < 2 ||
+        'cf'.startsWith(bare.toLowerCase())
+      )
+        return null;
+      return jsonTextLike(
+        this.database.connection(),
+        definitions[entity].table,
+        'customFields',
+        [`%${bare}%`],
+      );
+    };
+    // A number typed as people write it (138 0000 5217, +86 …) finds the
+    // number as it is kept, as one term.
+    const phone = /^[\d\s+().-]{5,}$/.test(term.trim())
+      ? normalizePhone(term)
+      : '';
+    if (phone && searchFields.includes('phone')) {
+      const holding = await this.containing(
+        definitions[entity].table,
+        searchFields,
+        term.trim(),
+      );
+      const custom = await inCustom(term.trim());
+      select = select.where((eb) =>
+        eb.or([
+          eb('phone', 'like', `%${phone}%`),
+          ...holding(eb),
+          ...(custom ? [custom(eb)] : []),
+        ]),
+      );
+    } else {
+      // Otherwise word by word, in any order: every word matches one of
+      // the search fields.
+      const words = searchWords(term);
+      if (!words.length || !searchFields.length)
+        select = select.where('id', '=', '');
+      // A deal and a contact are titled with their company's name, which
+      // they link rather than hold: a word finds them through the
+      // companies it names that the reader may read.
+      const byCompany =
+        (entity === 'opportunities' || entity === 'contacts') &&
+        fields.includes('companyId')
+          ? await this.companiesNamed(actor, words, query)
+          : undefined;
+      for (const word of words) {
+        const companies = byCompany?.get(word) ?? [];
         const holding = await this.containing(
           definitions[entity].table,
           searchFields,
-          term.trim(),
+          word,
         );
-        const custom = await inCustom(term.trim());
+        const custom = await inCustom(word);
         select = select.where((eb) =>
           eb.or([
-            eb('phone', 'like', `%${phone}%`),
             ...holding(eb),
             ...(custom ? [custom(eb)] : []),
+            ...(companies.length ? [eb('companyId', 'in', companies)] : []),
           ]),
         );
-      } else {
-        // Otherwise word by word, in any order: every word matches one of
-        // the search fields.
-        const words = searchWords(term);
-        if (!words.length || !searchFields.length)
-          select = select.where('id', '=', '');
-        // A deal and a contact are titled with their company's name, which
-        // they link rather than hold: a word finds them through the
-        // companies it names that the reader may read.
-        const byCompany =
-          (entity === 'opportunities' || entity === 'contacts') &&
-          fields.includes('companyId')
-            ? await this.companiesNamed(actor, words, query)
-            : undefined;
-        for (const word of words) {
-          const companies = byCompany?.get(word) ?? [];
-          const holding = await this.containing(
-            definitions[entity].table,
-            searchFields,
-            word,
-          );
-          const custom = await inCustom(word);
-          select = select.where((eb) =>
-            eb.or([
-              ...holding(eb),
-              ...(custom ? [custom(eb)] : []),
-              ...(companies.length ? [eb('companyId', 'in', companies)] : []),
-            ]),
-          );
-        }
       }
     }
-    return { select, fields, unrestricted: access.scope === true };
+    return select;
   }
+
   // Where any of the fields holds the text, ignoring case. LIKE does so on
   // SQLite (for ASCII letters) and on MySQL (by its default collation), but
   // matches case exactly on PostgreSQL, and the query layer has neither

@@ -66,7 +66,9 @@ describe('CRM decision and detail queries', () => {
     const ids: string[] = [];
     for (const [i, user] of ['rep', 'rep', 'rep', 'other'].entries()) {
       const task = await service.save(actor(user), 'tasks', {
-        name: 'Task order ' + i,
+        name: 'Task order 731 ' + i,
+        dueAt:
+          i === 0 ? '2026-02-01T10:00:00.000Z' : '2026-02-02T10:00:00.000Z',
       });
       ids.push(task.id);
       await database
@@ -102,6 +104,18 @@ describe('CRM decision and detail queries', () => {
     };
     client.on('query', capture);
     try {
+      // The fourth task matches both date bounds but lies outside the reader's scope.
+      const result = await service.list(rep, 'tasks', {
+        ids: ids.join(','),
+        status: 'open',
+        dueFrom: '2026-02-02T10:00:00.000Z',
+        dueTo: '2026-02-02T10:00:00.000Z',
+        search: '731',
+      });
+      expect(result.data.map((task) => task.id)).toEqual(expected.slice(0, 2));
+      expect(result.total).toBe(2);
+      // A numeric term needs no extra case-insensitive lookup on PostgreSQL.
+      expect(reads).toHaveLength(2);
       for (const [filter, total] of [
         [ids[3], 0],
         [ids.join(','), 3],
