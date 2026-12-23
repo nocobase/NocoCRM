@@ -16,6 +16,7 @@ import {
   DealTerms,
   DealUpdates,
 } from '../../client/components/crm/evaluation/deal.js';
+import { HistoryChanges } from '../../client/components/crm/timeline/changes.js';
 import { StatusBadge } from '../../client/components/status-badge.js';
 import { fieldEditor } from '../../client/components/crm/field-editor.js';
 import { MultiChoice } from '../../client/components/crm/multi-choice.js';
@@ -135,6 +136,28 @@ describe('CRM display controls', () => {
     };
     await render(<Value field={field} record={record} />);
     expect(await screen.findByText('2026-12-21 19:00')).toBeDefined();
+  });
+  it('names the old and new day of a date changed on the timeline', async () => {
+    const record = {
+      id: 'a',
+      name: 'Deal',
+      ownerId: 'rep',
+      createdById: 'rep',
+      createdAt: '',
+      updatedAt: '',
+    };
+    await render(
+      <HistoryChanges
+        entity='opportunities'
+        record={record}
+        changes={{ expectedCloseAt: '2027-01-20T00:00:00.000Z' }}
+        previous={{ expectedCloseAt: '2027-01-15T00:00:00.000Z' }}
+        names={{}}
+        fileNames={{}}
+      />,
+    );
+    expect(await screen.findByText('2027-01-20')).toBeDefined();
+    expect(screen.getByTitle('2027-01-15 → 2027-01-20')).toBeDefined();
   });
   it("shows a suggestion's close dates as the days they name", async () => {
     await render(
