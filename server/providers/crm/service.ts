@@ -836,6 +836,8 @@ export class CrmService {
     if (entity === 'tasks') select = await this.filterTasks(select, options);
     if (entity === 'approvals')
       select = await this.filterApprovers(select, options, query);
+    // Ignore custom filters for readers who cannot read custom fields:
+    // filtering would reveal their values.
     if (
       options.custom &&
       holdsCustomFields(entity) &&
@@ -960,8 +962,7 @@ export class CrmService {
   ) {
     // A select custom field holding a choice; a field the object does not
     // have, or not a select one, is ignored as any filter the list does not
-    // offer is, and so is every one for a reader who may not read the
-    // custom fields, whom a filter would tell their values.
+    // offer is.
     const wanted = jsonValue(custom);
     const fields = customFieldsFor(await this.customFields(query), entity);
     if (wanted && typeof wanted === 'object' && !Array.isArray(wanted))
