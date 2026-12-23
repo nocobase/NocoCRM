@@ -118,6 +118,10 @@ describe('WhatsApp', () => {
     const ok = await check(toText(verifyToken));
     expect(ok.status).toBe(200);
     expect(await ok.text()).toBe('4242');
+    const token = toText(verifyToken);
+    const wrong = (token.startsWith('a') ? 'b' : 'a') + token.slice(1);
+    expect((await check(wrong)).status).toBe(403);
+    expect((await check(token + 'x')).status).toBe(403);
     expect((await check('wrong')).status).toBe(403);
     // The credentials are never returned, only that they are set.
     const view = await request('/whatsapp/connection', 'admin');

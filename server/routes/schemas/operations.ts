@@ -1,3 +1,4 @@
+import { LONG_TEXT_LIMIT, TEXT_LIMIT } from '../../providers/crm/limits.js';
 import { z } from 'zod';
 import { JsonObject, TitlesShape } from './common.js';
 import { OpportunityContact, RecordSchemas } from './records.js';
@@ -141,8 +142,14 @@ export const DecideReviewInput = z.strictObject({
 // New lead with the AI: the pasted text, and, to adjust, the person's
 // instruction with the leads as the review holds them.
 export const CaptureLeadsInput = z.strictObject({
-  text: z.string().meta({ description: 'The pasted text.' }),
-  instruction: z.string().optional(),
+  text: z
+    .string()
+    .max(LONG_TEXT_LIMIT)
+    .meta({ description: 'The pasted text.' }),
+  instruction: z
+    .string()
+    .max(TEXT_LIMIT * 4)
+    .optional(),
   leads: z
     .array(
       // A lead form's values as they stand, under the review's key; the
@@ -181,8 +188,14 @@ const Person = z.object({
 });
 
 export const CaptureOpportunityInput = z.strictObject({
-  text: z.string().meta({ description: 'The pasted text.' }),
-  instruction: z.string().optional(),
+  text: z
+    .string()
+    .max(LONG_TEXT_LIMIT)
+    .meta({ description: 'The pasted text.' }),
+  instruction: z
+    .string()
+    .max(TEXT_LIMIT * 4)
+    .optional(),
   // The opportunity form's values as they stand, its contact rows
   // included; the capture reads the opportunity's fields from it.
   deal: JsonObject.optional(),

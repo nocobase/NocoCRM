@@ -7,6 +7,11 @@ import {
 } from '@nocobase/app-plugin-authentication/testing';
 import { authorizationToken } from '@nocobase/app-plugin-authorization/server';
 import locales from '../../server/locales/index.js';
+import {
+  CaptureLeadsInput,
+  CaptureOpportunityInput,
+} from '../../server/routes/schemas/operations.js';
+import { CompanyProfileInput } from '../../server/routes/schemas/signals.js';
 import { crmActor } from '../../server/providers/crm/authorization.js';
 import { entityGrant } from '../../server/providers/crm/resources.js';
 import { randomUUID } from 'node:crypto';
@@ -149,7 +154,8 @@ test('attachment downloads retain their filename, bytes and a single nosniff hea
 }) => {
   const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
   const body = new FormData();
-  const bytes = new Uint8Array([0, 1, 127, 255]);
+  const bytes = new Uint8Array(20 * 1024 * 1024);
+  bytes.set([0, 1, 127, 255]);
   body.append('file', new File([bytes], 'test file.bin'));
   const upload = await admin.fetch('/attachments/upload?entity=leads', {
     method: 'POST',
@@ -165,5 +171,52 @@ test('attachment downloads retain their filename, bytes and a single nosniff hea
   expect(response.headers.get('content-disposition')).toBe(
     "attachment; filename*=UTF-8''test%20file.bin",
   );
-  expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  expect(Buffer.from(await response.arrayBuffer()).equals(bytes)).toBe(true);
+});
+
+test('capture schemas enforce the long text limit before calling the model', () => {
+  const text = 'x'.repeat(30000);
+  for (const schema of [CaptureLeadsInput, CaptureOpportunityInput]) {
+    expect(schema.safeParse({ text }).success).toBe(true);
+    expect(schema.safeParse({ text: text + 'x' }).success).toBe(false);
+  }
+  expect(
+    CompanyProfileInput.safeParse({ name: 'Example', note: text + 'x' })
+      .success,
+  ).toBe(false);
+});
+
+test('rejects oversized bodies before JSON parsing and accepts CSV rows', async ({
+  testApp,
+  app,
+}) => {
+  const admin = await signIn(testApp, DEFAULT_ADMIN_CREDENTIALS);
+  const post = (path: string, body: string) =>
+    admin.fetch(path, {
+      method: 'POST',
+      headers: {
+        origin: 'http://localhost',
+        'content-type': 'application/json',
+      },
+      body,
+    });
+  const mib = 1024 * 1024;
+  // Invalid JSON would give 400 if the parser ran first.
+  expect(
+    (await post('/companies/import', 'x'.repeat(21 * mib + 1))).status,
+  ).toBe(413);
+  for (const entity of ['leads', 'opportunities', 'companies']) {
+    expect(
+      (await post('/' + entity + '/capture', 'x'.repeat(4 * mib + 1))).status,
+    ).toBe(413);
+  }
+  await app.container.resolve(authorizationToken).permissionSets.assign({
+    permissionSet: 'crm-sales-manager',
+    subject: { type: 'user', id: admin.user.id },
+  });
+  const csv = await post(
+    '/companies/import',
+    JSON.stringify({ rows: [{ name: 'CSV company' }] }),
+  );
+  expect(csv.status).toBe(201);
 });

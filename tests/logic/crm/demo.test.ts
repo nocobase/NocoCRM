@@ -162,61 +162,29 @@ describe('demo dataset', () => {
     expect(await assigned()).toBe(true);
   });
 
-  it('enables a demo account disabled since, and reuses an existing account with a demo username', async () => {
-    // A demo account someone disabled, and someone's real account that
-    // happens to have a demo username. An earlier Chinese import made the
-    // demo account; without one, it is made here as such an import would.
+  it('reuses a disabled sample account after the dataset is removed', async () => {
+    await importDemo();
     const query = database.query();
-    const earlier = await query
+    const user = await query
       .selectFrom('user')
       .select('id')
       .where('username', '=', 'liming')
-      .executeTakeFirst();
-    const limingId = earlier ? toText(earlier.id) : 'disabled-liming';
-    if (earlier)
-      await query
-        .updateTable('user')
-        .set({ disabledAt: new Date().toISOString() })
-        .where('id', '=', limingId)
-        .execute();
-    else
-      await query
-        .insertInto('user')
-        .values({
-          id: limingId,
-          name: '李明',
-          username: 'liming',
-          email: 'liming@demo.example',
-          disabledAt: new Date().toISOString(),
-        })
-        .execute();
-    expect(
-      (await service.users(actor('admin'))).find((u) => u.id === limingId),
-    ).toMatchObject({ disabled: true });
+      .executeTakeFirstOrThrow();
+    const id = toText(user.id);
+    await discardDemo();
     await query
       .updateTable('user')
-      .set({ username: 'zhaomin-old' })
-      .where('username', '=', 'zhaomin')
-      .execute();
-    await query
-      .insertInto('user')
-      .values({
-        id: 'real-zhaomin',
-        name: '赵敏',
-        username: 'zhaomin',
-        email: 'zhaomin@company.example',
-      })
+      .set({ disabledAt: new Date().toISOString() })
+      .where('id', '=', id)
       .execute();
     passwordResets.length = 0;
     await importDemo();
-    const users = await service.users(actor('admin'));
-    expect(users.filter((u) => u.username === 'liming')).toEqual([
-      expect.objectContaining({ id: limingId, disabled: false }),
-    ]);
-    expect(passwordResets).toContain('real-zhaomin');
-    expect(users.find((u) => u.id === 'real-zhaomin')).toMatchObject({
-      disabled: false,
-    });
+    expect(passwordResets).toContain(id);
+    expect(
+      (await service.users(actor('admin'))).filter(
+        (u) => u.username === 'liming',
+      ),
+    ).toEqual([expect.objectContaining({ id, disabled: false })]);
     await discardDemo();
   }, 120000);
 

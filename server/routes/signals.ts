@@ -1,12 +1,14 @@
 import type { Application } from '@nocobase/app-server/application';
 import { loggingToken } from '@nocobase/app-server/logging';
 import {
+  apiBodyLimitMiddleware,
   apiErrorResponse,
   apiErrorResponses,
   apiValidator,
   dataResponse,
   describeRoute,
 } from '@nocobase/app-server/router';
+import { CAPTURE_BODY_BYTES } from '../providers/crm/limits.js';
 import type { Hono } from 'hono';
 import { companySignalsToken } from '../providers/crm/company-signals.js';
 import { agentsToken } from '@nocobase/app-plugin-agents/server/tokens';
@@ -65,6 +67,7 @@ export function registerSignalRoutes(
   const tags = ['Companies'];
   router.post(
     '/companies/capture',
+    apiBodyLimitMiddleware(CAPTURE_BODY_BYTES),
     describeRoute({
       tags,
       summary: 'Look a new company up on the web',

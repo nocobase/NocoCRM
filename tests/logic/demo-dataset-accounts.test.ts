@@ -88,6 +88,13 @@ test('generates only sales accounts and keeps the importing administrator outsid
       .where('ownerId', '=', root.id)
       .execute(),
   ).not.toHaveLength(0);
+  await demo.reset(String(root.id), 'zh-CN', { wait: true });
+  const accountIds = async () =>
+    (await connection.query.selectFrom('user').select('id').execute())
+      .map((row) => row.id)
+      .sort();
+  const originalIds = users.map((row) => row.id).sort();
+  expect(await accountIds()).toEqual(originalIds);
   await demo.clear(String(root.id));
   expect(await managerAssignments()).toEqual(managersBefore);
   expect(
@@ -101,4 +108,6 @@ test('generates only sales accounts and keeps the importing administrator outsid
   expect(
     remaining.data.map((account: { username: string }) => account.username),
   ).toEqual([initialAdmin.username]);
+  await demo.importNow(String(root.id), 'zh-CN');
+  expect(await accountIds()).toEqual(originalIds);
 }, 300_000);

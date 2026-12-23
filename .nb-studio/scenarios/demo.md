@@ -5,6 +5,11 @@ function: Demo mode
 ```json
 [
   {
+    "key": "demo.sample-conflict",
+    "title": "Import sample data when a username is already taken",
+    "expected": "The import names the conflicting username and leaves existing accounts and business data unchanged."
+  },
+  {
     "key": "demo.generate",
     "title": "Populate a dedicated demo",
     "expected": "The demo offers the sample sales accounts."

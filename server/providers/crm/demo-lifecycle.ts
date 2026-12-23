@@ -32,14 +32,16 @@ export async function generateDemo(
   const services = demoServices(app);
   // Create/reuse identities through the plugin before invoking the shared story.
   // It owns tracking and session preservation across reset.
+  const preparedAccounts = new Map<string, string>();
   for (const account of demoAccountsIn(language)) {
-    await context.createAccount({
+    const id = await context.createAccount({
       username: account.username,
       name: account.name,
       email: `${account.username}@demo.example`,
       password: demoPassword(account.username),
       roleScopes: { app: [roleKey(account.role)] },
     });
+    preparedAccounts.set(account.username, id);
   }
   await context.progress(0.05);
   await populateDemo(
@@ -52,7 +54,7 @@ export async function generateDemo(
     services.demoChats,
     app.container.resolve(whatsappToken),
     {
-      identitiesPrepared: true,
+      preparedAccounts,
       strict: true,
       inbox: services.demoInbox,
       progress: (fraction) => context.progress(0.05 + fraction * 0.9),
