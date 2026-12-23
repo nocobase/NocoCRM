@@ -1066,6 +1066,16 @@ export const crmFrFR: CrmWording = {
   newLeads: 'Nouveaux prospects ce mois-ci',
   convertedLeads: 'Convertis ce mois-ci',
   pooledLeads: 'Vivier de prospects',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Carte',
+    instructions:
+      'Appuyez sur Espace pour saisir la carte. Utilisez les flèches gauche et droite pour changer de colonne, Espace pour la déposer et Échap pour annuler.',
+    pickedUp: '{{name}} prise dans {{column}}',
+    movedOver: '{{name}} au-dessus de {{column}}',
+    dropped: '{{name}} déposée dans {{column}}',
+    cancelled: 'Déplacement de {{name}} annulé',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Vivier',

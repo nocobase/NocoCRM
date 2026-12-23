@@ -1055,6 +1055,16 @@ export const crmRuRU: CrmWording = {
   newLeads: 'Новые лиды в этом месяце',
   convertedLeads: 'Конвертированы в этом месяце',
   pooledLeads: 'Общий пул лидов',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Карточка',
+    instructions:
+      'Нажмите пробел, чтобы взять карточку. Стрелками влево и вправо перемещайте её между столбцами, пробелом отпустите, клавишей Escape отмените.',
+    pickedUp: 'Карточка «{{name}}» взята из столбца «{{column}}»',
+    movedOver: 'Карточка «{{name}}» над столбцом «{{column}}»',
+    dropped: 'Карточка «{{name}}» помещена в столбец «{{column}}»',
+    cancelled: 'Перемещение карточки «{{name}}» отменено',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Пул',

@@ -1070,6 +1070,16 @@ export const crmEsES: CrmWording = {
   newLeads: 'Leads nuevos este mes',
   convertedLeads: 'Convertidos este mes',
   pooledLeads: 'Bolsa de leads',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Tarjeta',
+    instructions:
+      'Pulsa Espacio para tomar la tarjeta. Usa las flechas izquierda y derecha para cambiar de columna, Espacio para soltarla y Escape para cancelar.',
+    pickedUp: '{{name}} tomada de {{column}}',
+    movedOver: '{{name}} sobre {{column}}',
+    dropped: '{{name}} soltada en {{column}}',
+    cancelled: 'Movimiento de {{name}} cancelado',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Bolsa',

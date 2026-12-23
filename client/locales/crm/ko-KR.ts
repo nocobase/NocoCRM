@@ -1037,6 +1037,16 @@ export const crmKoKR: CrmWording = {
   newLeads: '이번 달 새 리드',
   convertedLeads: '이번 달 전환',
   pooledLeads: '리드 풀',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: '카드',
+    instructions:
+      '스페이스바를 눌러 카드를 집고, 왼쪽/오른쪽 화살표 키로 열을 옮긴 다음, 스페이스바로 놓으세요. Esc 키를 누르면 취소됩니다.',
+    pickedUp: '{{column}}에서 {{name}} 카드를 집었습니다',
+    movedOver: '{{name}} 카드가 {{column}} 위에 있습니다',
+    dropped: '{{name}} 카드를 {{column}}에 놓았습니다',
+    cancelled: '{{name}} 카드 이동을 취소했습니다',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: '풀',

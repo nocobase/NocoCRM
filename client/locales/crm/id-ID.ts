@@ -1055,6 +1055,16 @@ export const crmIdID: CrmWording = {
   newLeads: 'Prospek baru bulan ini',
   convertedLeads: 'Dikonversi bulan ini',
   pooledLeads: 'Kolam prospek',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Kartu',
+    instructions:
+      'Tekan Spasi untuk mengambil kartu. Gunakan panah kiri dan kanan untuk berpindah kolom, Spasi untuk meletakkannya, dan Escape untuk membatalkan.',
+    pickedUp: '{{name}} diambil dari {{column}}',
+    movedOver: '{{name}} di atas {{column}}',
+    dropped: '{{name}} diletakkan di {{column}}',
+    cancelled: 'Pemindahan {{name}} dibatalkan',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Kolam',

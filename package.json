@@ -19,6 +19,7 @@
   "devDependencies": {
     "@ai-sdk/react": "4.0.131",
     "@base-ui/react": "^1.6.0",
+    "@dnd-kit/core": "^6.3.1",
     "@noble/hashes": "2.3.0",
     "@nocobase/agent-runner": "3.0.0-beta.1",
     "@nocobase/app-client": "4.0.0-beta.26",

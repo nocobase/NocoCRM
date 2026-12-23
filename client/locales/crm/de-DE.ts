@@ -1071,6 +1071,16 @@ export const crmDeDE: CrmWording = {
   newLeads: 'Neue Leads in diesem Monat',
   convertedLeads: 'In diesem Monat konvertiert',
   pooledLeads: 'Lead-Pool',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Karte',
+    instructions:
+      'Mit der Leertaste die Karte aufnehmen. Mit den Pfeiltasten links und rechts in eine andere Spalte bewegen, mit der Leertaste ablegen, mit Escape abbrechen.',
+    pickedUp: '{{name}} aus {{column}} aufgenommen',
+    movedOver: '{{name}} über {{column}}',
+    dropped: '{{name}} in {{column}} abgelegt',
+    cancelled: 'Verschieben von {{name}} abgebrochen',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Pool',

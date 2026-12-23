@@ -1631,6 +1631,24 @@ const wording = {
   newLeads: ['New leads this month', '本月新增线索'],
   convertedLeads: ['Converted this month', '本月转化'],
   pooledLeads: ['Lead pool', '公海线索'],
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: ['Card', '卡片'],
+    instructions: [
+      'Press Space to pick up the card. Use the left and right arrow keys to move it to another column, Space to drop it and Escape to cancel.',
+      '按空格键拿起卡片，用左右方向键移到其他列，再按空格键放下，按 Esc 取消。',
+    ],
+    pickedUp: [
+      'Picked up {{name}} from {{column}}',
+      '已从“{{column}}”拿起 {{name}}',
+    ],
+    movedOver: ['{{name}} is over {{column}}', '{{name}} 移到“{{column}}”上方'],
+    dropped: [
+      'Dropped {{name}} into {{column}}',
+      '{{name}} 已放入“{{column}}”',
+    ],
+    cancelled: ['Cancelled moving {{name}}', '已取消移动 {{name}}'],
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: ['Pool', '公海'],

@@ -1046,6 +1046,16 @@ export const crmViVN: CrmWording = {
   newLeads: 'Khách hàng tiềm năng mới tháng này',
   convertedLeads: 'Đã chuyển đổi tháng này',
   pooledLeads: 'Kho khách hàng chung',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'Thẻ',
+    instructions:
+      'Nhấn phím cách để nhấc thẻ. Dùng phím mũi tên trái và phải để chuyển cột, phím cách để thả và Esc để hủy.',
+    pickedUp: 'Đã nhấc {{name}} từ {{column}}',
+    movedOver: '{{name}} đang ở trên {{column}}',
+    dropped: 'Đã thả {{name}} vào {{column}}',
+    cancelled: 'Đã hủy di chuyển {{name}}',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'Kho chung',

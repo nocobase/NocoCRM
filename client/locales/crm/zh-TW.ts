@@ -1009,6 +1009,16 @@ export const crmZhTW: CrmWording = {
   newLeads: '本月新增線索',
   convertedLeads: '本月轉換',
   pooledLeads: '公海線索',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: '卡片',
+    instructions:
+      '按空白鍵拿起卡片，用左右方向鍵移到其他欄，再按空白鍵放下，按 Esc 取消。',
+    pickedUp: '已從「{{column}}」拿起 {{name}}',
+    movedOver: '{{name}} 移到「{{column}}」上方',
+    dropped: '{{name}} 已放入「{{column}}」',
+    cancelled: '已取消移動 {{name}}',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: '公海',

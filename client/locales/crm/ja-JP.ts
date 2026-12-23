@@ -1048,6 +1048,16 @@ export const crmJaJP: CrmWording = {
   newLeads: '今月の新規リード',
   convertedLeads: '今月のコンバート',
   pooledLeads: 'リードプール',
+  // Dragging a board's cards, for screen readers (board-drag.ts).
+  boardDrag: {
+    card: 'カード',
+    instructions:
+      'スペースキーでカードを持ち上げ、左右の矢印キーで列を移動し、もう一度スペースキーで置きます。Esc キーでキャンセルします。',
+    pickedUp: '{{name}} を {{column}} から持ち上げました',
+    movedOver: '{{name}} は {{column}} の上にあります',
+    dropped: '{{name}} を {{column}} に置きました',
+    cancelled: '{{name}} の移動をキャンセルしました',
+  },
   // The lead pool (lead-pool.tsx).
   pool: {
     tab: 'プール',
