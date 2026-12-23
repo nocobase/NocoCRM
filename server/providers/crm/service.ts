@@ -55,6 +55,7 @@ import {
   capability,
   compileFilter,
   conditions,
+  omitForbiddenRelation,
   outputFields,
   requireCapability,
   roleOf,
@@ -1407,7 +1408,8 @@ export class CrmService {
       const result = await this.list(actor, child, {
         ...options,
         pageSize: RELATED_PAGE,
-      });
+      }).catch(omitForbiddenRelation);
+      if (!result) return;
       related[child] = result.data;
       relatedTotals[child] = result.total;
     };
@@ -1416,12 +1418,14 @@ export class CrmService {
       field: 'companyId' | 'opportunityId',
       parent: string,
     ) => {
-      const { select, unrestricted } = await this.filtered(
+      const filtered = await this.filtered(
         actor,
         child,
         { [field]: parent },
         query,
-      );
+      ).catch(omitForbiddenRelation);
+      if (!filtered) return [];
+      const { select, unrestricted } = filtered;
       // History needs the newest 1,000 approvals. The related tab shows
       // the first page of that same ordering.
       const limit = child === 'approvals' ? 1000 : RELATED_PAGE;
@@ -1445,7 +1449,10 @@ export class CrmService {
       return data;
     };
     const convertedFrom = async (field: string) => {
-      const access = await conditions(actor, 'leads', 'read');
+      const access = await conditions(actor, 'leads', 'read').catch(
+        omitForbiddenRelation,
+      );
+      if (!access) return;
       related.leads = await query
         .selectFrom('crmLeads')
         .select(outputFields('leads', access))

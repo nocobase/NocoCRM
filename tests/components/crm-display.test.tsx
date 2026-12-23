@@ -12,20 +12,24 @@ import { InlineDate } from '../../client/components/crm/inline-date.js';
 import { localDay } from '../../client/components/crm/local-day.js';
 import { Status, Value } from '../../client/components/crm/common.js';
 import { SignalTypeTag } from '../../client/components/crm/signal-type-tag.js';
-import { DealTerms } from '../../client/components/crm/evaluation/deal.js';
+import {
+  DealTerms,
+  DealUpdates,
+} from '../../client/components/crm/evaluation/deal.js';
+import { HistoryChanges } from '../../client/components/crm/timeline/changes.js';
 import { StatusBadge } from '../../client/components/status-badge.js';
 import { fieldEditor } from '../../client/components/crm/field-editor.js';
 import { MultiChoice } from '../../client/components/crm/multi-choice.js';
 import { crmMetadata, crmText, renderCrm } from '../helpers/crm-client.js';
 
 const { text } = await crmText();
-// The CRM's business time zone, west of UTC.
-const render = (ui: ReactElement) =>
+// The CRM's business time zone, west of UTC unless a test says otherwise.
+const render = (ui: ReactElement, timeZone = 'America/New_York') =>
   renderCrm(ui, {
     // A status the CRM has no word for renders through its defaultValue.
     strictTranslations: false,
     metadata: {
-      settings: { ...crmMetadata().settings, timeZone: 'America/New_York' },
+      settings: { ...crmMetadata().settings, timeZone },
     },
   });
 
@@ -88,8 +92,39 @@ describe('CRM display controls', () => {
       expect(await screen.findByText('Alex, Sam')).toBeDefined();
     },
   );
-  it('preserves a picked close date west of UTC while converting timestamps', async () => {
-    const field = { key: 'expectedCloseAt', type: 'date' } as const;
+  it.each(['America/New_York', 'Asia/Shanghai'])(
+    'shows a saved close or resume date as the picked day in %s',
+    async (timeZone) => {
+      const record = {
+        id: 'a',
+        name: 'Deal',
+        ownerId: 'rep',
+        createdById: 'rep',
+        createdAt: '',
+        updatedAt: '',
+        expectedCloseAt: '2026-12-22T00:00:00.000Z',
+        resumeAt: '2027-01-05',
+      };
+      await render(
+        <>
+          <p>
+            <Value
+              field={{ key: 'expectedCloseAt', type: 'date' }}
+              record={record}
+            />
+          </p>
+          <p>
+            <Value field={{ key: 'resumeAt', type: 'date' }} record={record} />
+          </p>
+        </>,
+        timeZone,
+      );
+      expect(await screen.findByText('2026-12-22')).toBeDefined();
+      expect(screen.getByText('2027-01-05')).toBeDefined();
+    },
+  );
+  it('still converts a time to the business time zone', async () => {
+    const field = { key: 'closedAt', type: 'datetime' } as const;
     const record = {
       id: 'a',
       name: 'Deal',
@@ -97,18 +132,57 @@ describe('CRM display controls', () => {
       createdById: 'rep',
       createdAt: '',
       updatedAt: '',
-      expectedCloseAt: '2026-12-22',
+      closedAt: '2026-12-22T00:00:00.000Z',
     };
-    const first = await render(<Value field={field} record={record} />);
-    expect(await screen.findByText('2026-12-22')).toBeDefined();
-    first.unmount();
+    await render(<Value field={field} record={record} />);
+    expect(await screen.findByText('2026-12-21 19:00')).toBeDefined();
+  });
+  it('names the old and new day of a date changed on the timeline', async () => {
+    const record = {
+      id: 'a',
+      name: 'Deal',
+      ownerId: 'rep',
+      createdById: 'rep',
+      createdAt: '',
+      updatedAt: '',
+    };
     await render(
-      <Value
-        field={field}
-        record={{ ...record, expectedCloseAt: '2026-12-22T00:00:00Z' }}
+      <HistoryChanges
+        entity='opportunities'
+        record={record}
+        changes={{ expectedCloseAt: '2027-01-20T00:00:00.000Z' }}
+        previous={{ expectedCloseAt: '2027-01-15T00:00:00.000Z' }}
+        names={{}}
+        fileNames={{}}
       />,
     );
-    expect(await screen.findByText('2026-12-21')).toBeDefined();
+    expect(await screen.findByText('2027-01-20')).toBeDefined();
+    expect(screen.getByTitle('2027-01-15 → 2027-01-20')).toBeDefined();
+  });
+  it("shows a suggestion's close dates as the days they name", async () => {
+    await render(
+      <DealUpdates
+        entry={{
+          id: 'e',
+          status: 'pending',
+          createdAt: '2026-12-18T09:00:00.000Z',
+          ai: {},
+        }}
+        updates={[
+          {
+            field: 'expectedCloseAt',
+            value: '2027-03-31',
+            reason: 'Launch in April',
+            current: '2026-12-22',
+          },
+        ]}
+        editable
+        off={new Set()}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText(/2027-03-31/u)).toBeDefined();
+    expect(screen.getByText(/2026-12-22/u)).toBeDefined();
   });
   it('uses loaded user choices, record search for companies and task time for due dates', () => {
     expect(

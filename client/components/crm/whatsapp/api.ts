@@ -91,6 +91,9 @@ export interface Conversation {
   number: WhatsAppNumberLabel | null;
   contact: WhatsAppCustomer;
   record: { entity: 'leads' | 'contacts'; id: string; name: string } | null;
+  // Whether the reader may change the link or set the customer aside, as
+  // the server decides it (service.ts: requireLinkChange()).
+  canChangeLink: boolean;
   messages: WhatsAppMessage[];
   more: boolean;
 }

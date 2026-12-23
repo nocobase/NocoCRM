@@ -5,6 +5,12 @@ function: API keys
 ```json
 [
   {
+    "key": "keys.lead-detail",
+    "title": "Read a lead with a system key limited to leads and companies",
+    "expected": "The key returns the selected lead from the list without restricted tasks or their history.",
+    "permission": true
+  },
+  {
     "key": "keys.personal",
     "title": "Create a personal API key",
     "expected": "The new key appears under personal settings.",

@@ -1655,6 +1655,7 @@ export class WhatsAppService {
         (await this.numberLabels()).get(toText(conversation.numberId)) ?? null,
       contact: publicContact(contact),
       record: await this.recordOf(actor, contact),
+      canChangeLink: await this.canChangeLink(actor, contact),
       messages: rows
         .slice(0, options.pageSize)
         .reverse()
@@ -1837,6 +1838,37 @@ export class WhatsAppService {
     return this.conversation(actor, id, { pageSize: 50 });
   }
 
+  // A customer linked to a record is changed only by whoever may edit that
+  // record, as linking them to one asks; throws for anyone else. The reader
+  // may read the conversation already.
+  private async requireLinkChange(actor: Actor, contact: Row): Promise<void> {
+    if (contact.state !== 'linked') return;
+    const linked = contact.contactId
+      ? { entity: 'contacts' as const, id: toText(contact.contactId) }
+      : contact.leadId
+        ? { entity: 'leads' as const, id: toText(contact.leadId) }
+        : undefined;
+    if (linked)
+      await this.service.get(
+        actor,
+        linked.entity,
+        linked.id,
+        undefined,
+        'update',
+      );
+  }
+
+  // The same rule as an answer, for the pages to offer the changes by.
+  private async canChangeLink(actor: Actor, contact: Row): Promise<boolean> {
+    try {
+      await this.requireLinkChange(actor, contact);
+      return true;
+    } catch (error) {
+      if (error instanceof CrmError) return false;
+      throw error;
+    }
+  }
+
   // Links the customer to a lead or a contact the reader may edit, or sets
   // them aside; their lines move to the records they reach now.
   async link(
@@ -1850,23 +1882,7 @@ export class WhatsAppService {
     const { contact } = await this.contactOfConversation(id);
     if (!(await this.mayRead(actor, contact)))
       throw new CrmError('notFound', 404);
-    // A customer linked to a record is changed only by whoever may edit that
-    // record, as linking them to one asks.
-    if (contact.state === 'linked') {
-      const linked = contact.contactId
-        ? { entity: 'contacts' as const, id: toText(contact.contactId) }
-        : contact.leadId
-          ? { entity: 'leads' as const, id: toText(contact.leadId) }
-          : undefined;
-      if (linked)
-        await this.service.get(
-          actor,
-          linked.entity,
-          linked.id,
-          undefined,
-          'update',
-        );
-    }
+    await this.requireLinkChange(actor, contact);
     let changes: Row;
     if ('leadId' in to) {
       await this.service.get(actor, 'leads', to.leadId, undefined, 'update');

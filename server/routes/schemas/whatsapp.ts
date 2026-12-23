@@ -229,6 +229,11 @@ export const WhatsAppConversation = z.object({
     .describe(
       'The lead or contact the customer is linked to, as pages name it; null when none or not readable.',
     ),
+  canChangeLink: z
+    .boolean()
+    .describe(
+      'Whether the reader may change the link or set the customer aside: linked to a record, only with edit access to it.',
+    ),
   lastInboundAt: z.string().nullable(),
   unreadCount: z.number(),
   contact: WhatsAppCustomer,

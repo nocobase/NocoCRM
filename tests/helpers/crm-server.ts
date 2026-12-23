@@ -247,7 +247,7 @@ export let fakeAgents: Agents;
 // mailboxes and the messages they hold, set by a test.
 export type FakeMessage = {
   id: string;
-  companyId: string;
+  accountId: string;
   conversationId?: string;
   from: { address: string; name?: string };
   to: { address: string }[];

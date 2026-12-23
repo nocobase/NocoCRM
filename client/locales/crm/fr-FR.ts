@@ -1718,6 +1718,8 @@ export const crmFrFR: CrmWording = {
     },
     linkFailed:
       "Vous ne pouvez pas modifier cette fiche, ou elle n'existe plus",
+    linkNotAllowed:
+      'Vous ne pouvez pas modifier ce lien, car vous n’avez pas le droit de modifier la fiche liée.',
     updateFailed: 'Impossible de mettre à jour la conversation',
     gone: "Cette conversation n'existe plus",
     loadFailed: 'Impossible de charger les conversations WhatsApp',

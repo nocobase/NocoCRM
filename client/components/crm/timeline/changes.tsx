@@ -16,6 +16,10 @@ import {
 } from '../api.js';
 import { Value } from '../common.js';
 import {
+  calendarDay,
+  DEFAULT_TIME_ZONE,
+} from '../../../../server/providers/crm/zone-time.js';
+import {
   customFieldAsField,
   customFieldsOf,
   expandCustomChanges,
@@ -188,13 +192,17 @@ export function HistoryChanges({
       { defaultValue: key },
     );
   // On hover: what it was, when it held anything, and what it became; a
-  // long text says it in its pop-up instead.
+  // long text says it in its pop-up instead, and a date is its day alone.
+  const wordsOf = (values: Data, key: string): string =>
+    fields.find((f) => f.key === key)?.type === 'date'
+      ? calendarDay(values[key], meta?.settings.timeZone ?? DEFAULT_TIME_ZONE)
+      : toText(values[key]);
   const titleOf = (key: string): string | undefined =>
     longText(key)
       ? undefined
       : before && key in before && toText(before[key] ?? '').trim()
-        ? `${toText(before[key])} → ${toText(changed[key] ?? '')}`
-        : toText(changed[key]);
+        ? `${wordsOf(before, key)} → ${wordsOf(changed, key)}`
+        : wordsOf(changed, key);
   // An arrow to the new value only, clamped so one long value cannot turn
   // an entry into a paragraph; the old value and the full text stay on
   // hover (titleOf). The descendant rule beats the value renderer's own

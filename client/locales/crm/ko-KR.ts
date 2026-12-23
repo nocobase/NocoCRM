@@ -1660,6 +1660,8 @@ export const crmKoKR: CrmWording = {
     },
     linkFailed:
       '해당 레코드를 변경할 수 없거나 레코드가 더 이상 존재하지 않습니다',
+    linkNotAllowed:
+      '연결된 레코드를 편집할 권한이 없어 이 연결을 변경할 수 없습니다.',
     updateFailed: '대화를 업데이트할 수 없습니다',
     gone: '이 대화는 더 이상 존재하지 않습니다',
     loadFailed: 'WhatsApp 대화를 불러올 수 없습니다',

@@ -387,7 +387,8 @@ function ConversationHeader({
   const mayCreateLead = Boolean(meta?.permissions.leads?.create);
   // Deleting is the connection's managers' (server: DELETE …/:id).
   const mayDelete = Boolean(meta?.settingsAccess);
-  const mayChange = state === 'unlinked' || state === 'linked';
+  const mayChange =
+    conversation.canChangeLink && (state === 'unlinked' || state === 'linked');
   const overlay = (path: string) => ({
     pathname: `/whatsapp/${encodeURIComponent(conversation.id)}/${path}`,
     search,

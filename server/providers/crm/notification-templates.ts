@@ -379,7 +379,7 @@ export function registerCrmNotificationTemplates(input: {
       return crmNotificationContent(
         t,
         scenario.event,
-        crmNotificationLabels(t, entity),
+        crmNotificationLabels(t, entity, scenario.event),
         toText(data.name),
       );
     },
@@ -396,7 +396,7 @@ export function registerCrmNotificationTemplates(input: {
         : crmNotificationContent(
             t,
             scenario.event,
-            crmNotificationLabels(t, entity),
+            crmNotificationLabels(t, entity, scenario.event),
             titleOf(
               entity,
               scenario.sample.record((key) => t(key)),

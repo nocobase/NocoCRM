@@ -83,7 +83,7 @@ function: Users and roles
   {
     "key": "users-last-admin-kept",
     "title": "The last administrator keeps the administrator role",
-    "expected": "Removing the administrator role from the only administrator, or deleting that account, is refused with a message and the account stays an administrator.",
+    "expected": "Removing the only administrator’s role, disabling the account, or deleting it is blocked. The message explains that another account must receive the role first, and the administrator remains active.",
     "permission": true
   },
   {

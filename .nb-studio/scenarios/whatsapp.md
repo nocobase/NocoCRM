@@ -47,6 +47,12 @@ function: WhatsApp
     "permission": true
   },
   {
+    "key": "whatsapp-change-link-permission",
+    "title": "Only someone who can edit the linked record changes a conversation's link",
+    "expected": "The linked contact's owner moves the conversation to another record; a sales representative who can't edit that contact sees no Change link, Not a customer or Mark as spam, and opening the change-link address shows why the link can't be changed, with no way to submit.",
+    "permission": true
+  },
+  {
     "key": "whatsapp.convert",
     "title": "Keep a lead's WhatsApp conversation when converting it into an opportunity",
     "expected": "The conversation appears on the new opportunity's timeline and on other opportunities that list the contact. It stays off unrelated opportunities at the same company."

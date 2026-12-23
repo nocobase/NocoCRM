@@ -79,7 +79,7 @@ import {
   type CrmSettings,
 } from './schema.js';
 import type { CrmService } from './service.js';
-import { contactTime, dayIn } from './zone-time.js';
+import { contactTime, dayIn, withCalendarDays } from './zone-time.js';
 import {
   aiLanguageOf,
   languageNames,
@@ -748,7 +748,8 @@ const updateInput = (updates: readonly OpportunityUpdate[]): Row => {
 // that nothing has borne on since: the value still the one accepted, and no
 // task done, no comment written and, for the amount, no discount decided
 // after the accept. A new suggestion for such a field is the same facts
-// read again, not news, so it is dropped (the model is told so too).
+// read again, not news, so it is dropped (the model is told so too). The
+// opportunity's dates are calendar days (withCalendarDays), as the cards' are.
 export async function standingUpdates(
   service: CrmService,
   opportunity: CrmRecord,
@@ -779,9 +780,7 @@ export async function standingUpdates(
       const same =
         field === 'amount'
           ? Number(now) === Number(accepted?.value)
-          : field === 'expectedCloseAt'
-            ? toText(now).slice(0, 10) === toText(accepted?.value).slice(0, 10)
-            : toText(now) === toText(accepted?.value);
+          : toText(now) === toText(accepted?.value);
       if (!accepted || !same) continue;
       const since = await newsSince(service, opportunity, at, field);
       if (!since) standing.add(field);
@@ -1034,9 +1033,7 @@ function clipUpdates(
         ? null
         : update.field === 'amount'
           ? String(Number(opportunity.amount))
-          : update.field === 'expectedCloseAt'
-            ? toText(held).slice(0, 10)
-            : toText(held);
+          : toText(held);
     if (value === null || value === current) continue;
     updates.push({
       field: update.field,
@@ -1228,10 +1225,12 @@ export class OpportunityEvaluator extends AiWorker<OpportunityVerdict> {
       // Written in the CRM's AI language, the same for the whole team.
       const writeIn = settings.aiLanguage;
       const actor = crmActor(this.service.authz, { id: ownerId, locale });
-      const opportunity = await this.service.get(
-        actor,
-        'opportunities',
-        opportunityId,
+      // Its dates as the days the pages show, for the prompt and to compare
+      // the suggested ones with (clipUpdates, standingUpdates).
+      const opportunity = withCalendarDays(
+        await this.service.get(actor, 'opportunities', opportunityId),
+        definitions.opportunities.fields,
+        settings.timeZone,
       );
       asked = (await this.entry(id))?.ai;
       const before = asked?.revises
