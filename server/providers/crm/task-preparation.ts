@@ -36,7 +36,7 @@ import {
 } from './schema.js';
 import type { CrmService } from './service.js';
 import { doesTask } from './task-participants.js';
-import { endOfDay, isEndOfDay, dayIn } from './zone-time.js';
+import { calendarDay, endOfDay, isEndOfDay, dayIn } from './zone-time.js';
 
 // The AI's preparation of a task for its owner: on the morning of a timed
 // task that concerns a lead, a deal or a company, or when the owner asks,
@@ -122,9 +122,6 @@ Return only the one JSON object below, with no Markdown and no other text:
   "risks": ["a risk, and what to do about it"],
   "agenda": ["a point to cover"]
 }`;
-
-const day = (value: unknown): string | null =>
-  value ? toText(value).slice(0, 10) : null;
 
 // The record a task concerns: its deal (which carries its company), else
 // its company, else its lead.
@@ -225,7 +222,7 @@ async function contextOf(
         stage: STAGE_NAMES[toText(deal.stage)] ?? toText(deal.stage),
         amount: deal.amount ?? null,
         currency: deal.currency ?? null,
-        expectedCloseAt: day(deal.expectedCloseAt),
+        expectedCloseAt: calendarDay(deal.expectedCloseAt, timeZone) || null,
         owner: who(deal.ownerId),
         description: toText(deal.description ?? '').slice(0, 1500) || null,
       };

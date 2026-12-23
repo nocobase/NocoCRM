@@ -2,6 +2,7 @@ import { listSeparator } from '#components/crm/punctuation';
 import { Markdown } from './record-markdown.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
+  calendarDay,
   isEndOfDay,
   DEFAULT_TIME_ZONE,
 } from '../../../server/providers/crm/zone-time.js';
@@ -401,19 +402,16 @@ export function Value({
           : money(value, toText(record.currency), language)}
       </>
     );
-  // Date drafts are calendar days. Parsing them as UTC midnight shows the previous day west of UTC.
-  if (
-    field.type === 'date' &&
-    typeof value === 'string' &&
-    /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)
-  )
-    return <>{value}</>;
+  // A calendar day, the same in every zone, not an instant to convert.
+  if (field.type === 'date')
+    return (
+      <>
+        {calendarDay(value, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE) ||
+          '—'}
+      </>
+    );
   if (field.type === 'boolean') return <>{text(value ? 'yes' : 'no')}</>;
-  if (
-    field.type === 'date' ||
-    field.type === 'datetime' ||
-    field.key.endsWith('At')
-  )
+  if (field.type === 'datetime' || field.key.endsWith('At'))
     return (
       <>
         {localDate(
@@ -422,14 +420,13 @@ export function Value({
           meta?.settings.timeZone ?? DEFAULT_TIME_ZONE,
           // A task due on a date alone shows the date, not the end of the
           // day it is stored as.
-          field.type !== 'date' &&
-            !(
-              field.key === 'dueAt' &&
-              isEndOfDay(
-                new Date(toText(value)),
-                meta?.settings.timeZone ?? DEFAULT_TIME_ZONE,
-              )
-            ),
+          !(
+            field.key === 'dueAt' &&
+            isEndOfDay(
+              new Date(toText(value)),
+              meta?.settings.timeZone ?? DEFAULT_TIME_ZONE,
+            )
+          ),
         )}
       </>
     );

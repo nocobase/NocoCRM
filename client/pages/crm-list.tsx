@@ -9,7 +9,10 @@ import {
 import { CaptureTabs } from '../components/crm/capture-shell.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { AiStateTag } from '../components/crm/ai-state-tag.js';
-import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
+import {
+  DEFAULT_TIME_ZONE,
+  withCalendarDays,
+} from '../../server/providers/crm/zone-time.js';
 import {
   PAGE_SIZE,
   useCrmScopeKey,
@@ -1076,7 +1079,15 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                         ...custom.map((f) => customColumn(f, ownColumns)),
                       ],
                       response.data.map((r) =>
-                        withCustomColumns(r, custom, ownColumns),
+                        withCustomColumns(
+                          withCalendarDays(
+                            r,
+                            definition?.fields ?? [],
+                            meta.settings.timeZone,
+                          ),
+                          custom,
+                          ownColumns,
+                        ),
                       ),
                     );
                   } catch (e) {

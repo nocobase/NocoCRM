@@ -1,5 +1,9 @@
 import { fieldEditor, inputType } from './field-editor.js';
 import { localDay } from './local-day.js';
+import {
+  calendarDay,
+  DEFAULT_TIME_ZONE,
+} from '../../../server/providers/crm/zone-time.js';
 import { PencilLine } from 'lucide-react';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import {
@@ -172,9 +176,7 @@ export function InlineField({
     // SQLite hands booleans back as 1 / 0; the picker speaks "true" / "false".
     if (field.type === 'boolean') return raw ? 'true' : 'false';
     if (field.type !== 'date') return toText(raw);
-    const parsed = raw ? new Date(toText(raw)) : undefined;
-    if (!parsed || !Number.isFinite(+parsed)) return '';
-    return parsed.toISOString().slice(0, 10);
+    return calendarDay(raw, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE);
   };
 
   // A demo refusal ends editing by restoring the record, without reporting a

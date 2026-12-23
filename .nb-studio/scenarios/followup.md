@@ -42,7 +42,7 @@ function: AI follow-up
   {
     "key": "followup.fields",
     "title": "Accept selected deal details",
-    "expected": "The saved opportunity contains the selected values. Currency, business type, and source suggestions include valid custom options and exclude values outside the current lists."
+    "expected": "The suggestion shows the same current close date as the opportunity, and the saved opportunity contains the selected values. Currency, business type, and source suggestions include valid custom options and exclude values outside the current lists."
   },
   {
     "key": "followup.deal-company",

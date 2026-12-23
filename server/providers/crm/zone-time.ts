@@ -59,6 +59,36 @@ export function endOfDay(at: Date, timeZone: string): Date {
   return new Date(local - zoneOffsetMinutes(timeZone, new Date(local)) * 60000);
 }
 
+// The calendar day (YYYY-MM-DD) a date-only field holds, empty when it holds
+// none. A picked day is stored as midnight UTC and names that day in every
+// zone, so it is never converted. A value stored with a time of day (written
+// through the API, or by the demo import before it wrote plain days) is an
+// instant, and names the business day it falls on.
+export function calendarDay(value: unknown, timeZone: string): string {
+  if (typeof value !== 'string' && !(value instanceof Date)) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))
+    return value;
+  const at = new Date(value);
+  if (!Number.isFinite(at.getTime())) return '';
+  return at.getTime() % 86_400_000 === 0
+    ? at.toISOString().slice(0, 10)
+    : dayIn(at, timeZone);
+}
+
+// A record with its date-only fields as the days the pages show; times stay
+// the instants they are. For a CSV file, which an import reads back as the
+// same days, and for what the AI reads and is compared with.
+export function withCalendarDays<T extends Record<string, unknown>>(
+  record: T,
+  fields: readonly { key: string; type: string }[],
+  timeZone: string,
+): T {
+  const days = fields
+    .filter((field) => field.type === 'date' && record[field.key])
+    .map((field) => [field.key, calendarDay(record[field.key], timeZone)]);
+  return { ...record, ...Object.fromEntries(days) } as T;
+}
+
 // The day an instant falls on in the CRM's time zone (YYYY-MM-DD).
 export function dayIn(at: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {

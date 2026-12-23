@@ -591,6 +591,8 @@ async function prepareDemo(
     new Date(
       base + day * 86400000 + hour * 3600000 + minute * 60000,
     ).toISOString();
+  // A date-only field's value: the day itself, as the forms send it.
+  const dayOn = (day: number): string => dayIn(new Date(at(day, 12)), timeZone);
   const started = now.toISOString();
   const manifest: Manifest = {
     // 7: the demo mailboxes (mailAccounts); 8: the WhatsApp number.
@@ -776,6 +778,7 @@ async function prepareDemo(
     base,
     started,
     at,
+    dayOn,
     track,
     historyAt,
     saver,
@@ -797,6 +800,7 @@ async function populateCompanies(
     text,
     owner,
     at,
+    dayOn,
     companyOwner,
     companies_,
     contacts,
@@ -886,7 +890,7 @@ async function populateCompanies(
         currency: 'CNY',
         source: companies[a][3],
         businessType,
-        expectedCloseAt: at(close, 17),
+        expectedCloseAt: dayOn(close),
         description: text.companies[a].description,
         contacts: [
           { contactId: contacts[a][0].id, role: 'decisionMaker' },
@@ -909,7 +913,7 @@ async function populateCompanies(
           stage: next,
           ...(next === 'lost' ? { lostReason } : {}),
           ...(next === 'paused'
-            ? { pauseReason: 'budgetDeferred', resumeAt: at(30) }
+            ? { pauseReason: 'budgetDeferred', resumeAt: dayOn(30) }
             : {}),
         },
         day,
@@ -1722,6 +1726,7 @@ async function populateProjects({
   project,
   owner,
   at,
+  dayOn,
   track,
   historyAt,
   saver,
@@ -1995,7 +2000,7 @@ async function populateProjects({
         currency: 'CNY',
         source: 'exhibition',
         businessType: 'newBusiness',
-        expectedCloseAt: at(25, 17),
+        expectedCloseAt: dayOn(25),
         description: project.hworld.company.description,
         contacts: [
           { contactId: hworldPeople[0].id, role: 'decisionMaker' },
@@ -2075,7 +2080,7 @@ async function populateProjects({
         currency: 'CNY',
         source: 'partner',
         businessType: 'newBusiness',
-        expectedCloseAt: at(12, 17),
+        expectedCloseAt: dayOn(12),
         description: project.gac.company.description,
         contacts: [
           { contactId: gacPeople[0].id, role: 'decisionMaker' },
@@ -2157,7 +2162,7 @@ async function populateProjects({
         currency: 'CNY',
         source: 'customerReferral',
         businessType: 'newBusiness',
-        expectedCloseAt: at(-20, 17),
+        expectedCloseAt: dayOn(-20),
         description: project.newHope.company.description,
         contacts: newHopeContacts,
       },
@@ -2192,7 +2197,7 @@ async function populateProjects({
         currency: 'CNY',
         source: 'customerReferral',
         businessType: 'expansion',
-        expectedCloseAt: at(60, 17),
+        expectedCloseAt: dayOn(60),
         description: project.newHope.company.description,
         contacts: newHopeContacts,
       },

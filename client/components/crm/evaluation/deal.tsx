@@ -5,7 +5,8 @@ import { StatusBadge } from '#components/status-badge';
 import { RecordLink } from '../common.js';
 import { KindTag } from '../kind-tag.js';
 import { markdownLine } from '../line-breaks.js';
-import { localDate, money, useCrmText, useMetadata } from '../api.js';
+import { calendarDay } from '../../../../server/providers/crm/zone-time.js';
+import { money, useCrmText, useMetadata } from '../api.js';
 import { type EvaluationEntry, type DealVerdict } from './types.js';
 
 // The approvals the AI would request before the customer is promised what
@@ -258,7 +259,7 @@ export function DealUpdates({
             language,
           )
         : field === 'expectedCloseAt'
-          ? localDate(value, language, meta.settings.timeZone, false)
+          ? calendarDay(value, meta.settings.timeZone) || '—'
           : field === 'businessType' || field === 'source'
             ? text(`options.${value}`, { defaultValue: value })
             : field === 'description'
