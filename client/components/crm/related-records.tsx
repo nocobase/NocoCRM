@@ -296,9 +296,17 @@ export function CompanyCard({
   // through the reader's own access.
   const { data } = useCrmQuery<CrmRecord[]>(
     `companies?ids=${encodeURIComponent(id ?? '')}`,
-    Boolean(id),
+    Boolean(id && meta?.permissions.companies?.read),
   );
-  const company = id ? data?.[0] : undefined;
+  const company =
+    id && meta?.permissions.companies?.read ? data?.[0] : undefined;
+  if (meta?.permissions.companies?.read === false) {
+    return id && standing.length ? (
+      <InfoGroup title={title ?? text('contactGroups.company')}>
+        {standing}
+      </InfoGroup>
+    ) : null;
+  }
   if (!company || !meta)
     return picker ? (
       <InfoGroup title={title ?? text('contactGroups.company')}>

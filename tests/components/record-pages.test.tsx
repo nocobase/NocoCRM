@@ -21,6 +21,7 @@ const state = {
   entity: 'companies' as string,
   record: {} as Record<string, unknown>,
   related: {} as Record<string, unknown>,
+  blockers: {} as Record<string, number>,
   canDelete: true,
   canApprove: true,
   userId: 'rep',
@@ -93,6 +94,7 @@ const api = vi.fn((call: ApiCall): unknown => {
         titles: { 'company-1': '沃格光电', 'opp-1': '沃格光电 / 供应链' },
         names: {},
         related: state.related,
+        blockers: state.blockers,
         relatedTotals: {},
         history: state.history,
         historyTotal: state.history.length,
@@ -188,6 +190,7 @@ beforeEach(() => {
   state.userId = 'rep';
   state.canApprove = true;
   state.related = {};
+  state.blockers = {};
   state.history = [];
   state.review = null;
 });
@@ -210,6 +213,7 @@ describe('the company page', () => {
       ...stamps,
     };
     state.related = {
+      tasks: [],
       contacts: [],
       opportunities: [],
       leads: [{ id: 'lead-1', name: '张伟', company: '海康' }],
@@ -226,6 +230,33 @@ describe('the company page', () => {
     // The region and the street address are one row, the location.
     expect(screen.getByText('地址')).toBeTruthy();
     expect(screen.queryByText('地区')).toBeNull();
+  });
+
+  it('counts hidden blockers but links only to visible tabs', async () => {
+    state.blockers = { contacts: 6, opportunities: 2 };
+    state.related = {
+      contacts: Array.from({ length: 6 }, (_, i) => ({
+        id: 'contact-' + i,
+        name: 'Contact ' + i,
+      })),
+    };
+    await renderPage();
+    await userEvent.click(screen.getByRole('button', { name: '更多…' }));
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: '删除公司' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('商机（2）')).toBeTruthy();
+    expect(dialog.queryByText(/等 2 个/)).toBeNull();
+    expect(
+      dialog.getByRole('button', { name: '确认' }).hasAttribute('disabled'),
+    ).toBe(true);
+    await userEvent.click(dialog.getByRole('button', { name: /等 1 个/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe(
+        '/companies/rec-1/contacts',
+      ),
+    );
   });
 
   it('lists the leads it came from', async () => {

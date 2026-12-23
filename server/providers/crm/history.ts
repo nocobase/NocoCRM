@@ -8,7 +8,12 @@ import type {
 import type { CrmService, ListOptions } from './service.js';
 import { array } from './record-fields.js';
 import type { RecordWrite } from './record-write.js';
-import { conditions, outputFields, type Actor } from './authorization.js';
+import {
+  conditions,
+  omitForbiddenRelation,
+  outputFields,
+  type Actor,
+} from './authorization.js';
 import {
   definitions,
   object,
@@ -175,21 +180,25 @@ export async function recordHistory(
     } as Partial<Record<Entity, keyof ListOptions>>
   )[entity];
   const tasks = new Map<string, CrmRecord>();
-  if (link && options.action !== 'comment')
-    for (const task of await service.recentRecords(actor, 'tasks', {
-      [link]: id,
-    }))
-      tasks.set(toText(task.id), task);
+  const linkedTasks =
+    link && options.action !== 'comment'
+      ? await service
+          .recentRecords(actor, 'tasks', { [link]: id })
+          .catch(omitForbiddenRelation)
+      : [];
+  for (const task of linkedTasks ?? []) tasks.set(toText(task.id), task);
   const taskIds = [...tasks.keys()];
   // A deal's approvals the reader may read: submitted, decided and
   // withdrawn are part of the deal's story too. Only their status
   // changes: an approval's AI review stays its approver's.
   const approvals = new Map<string, CrmRecord>();
   if (entity === 'opportunities' && options.action !== 'comment')
-    for (const approval of await (linkedApprovals ??
-      service.recentRecords(actor, 'approvals', {
-        opportunityId: id,
-      })))
+    for (const approval of (await (linkedApprovals ??
+      service
+        .recentRecords(actor, 'approvals', {
+          opportunityId: id,
+        })
+        .catch(omitForbiddenRelation))) ?? [])
       approvals.set(toText(approval.id), approval);
   const approvalIds = [...approvals.keys()];
   const taskFields = taskIds.length
@@ -206,6 +215,8 @@ export async function recordHistory(
     const own = eb.and([
       eb('entity', '=', entity),
       eb('recordId', '=', id),
+      // Deleted task snapshots live on the parent and include the task name.
+      ...(linkedTasks === undefined ? [eb('action', '!=', 'taskDeleted')] : []),
       // A reply is read with its comment (below), not as an entry of its
       // own; the comments alone (an AI's reading) take them all.
       ...(options.action === 'comment' ? [] : [eb('replyToId', 'is', null)]),

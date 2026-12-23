@@ -5,6 +5,7 @@ import {
   signIn,
   type TestSession,
 } from '@nocobase/app-plugin-authentication/testing';
+import { entityGrant } from '../../../server/providers/crm/resources.js';
 import { CRM_PATHS } from '../../../server/routes/crm-paths.js';
 import {
   createStandaloneAppTest,
@@ -269,6 +270,29 @@ test('refuses every CRM route signed out, and signed in without a CRM role excep
   const commentId = await created(
     send(manager, `/leads/${leadId}/comments`, { text: 'Access comment' }),
   );
+  // A system key can open the same lead it can list without access
+  // to its task, even when the key was issued by an administrator.
+  const issued = await send(admin, '/systemApiKeys', {
+    name: 'Lead and company reader',
+    expiresInDays: 1,
+    permissions: {
+      grants: (['leads', 'companies'] as const).map((entity) =>
+        entityGrant(entity, { view: { records: 'allRecords' } }),
+      ),
+    },
+  });
+  expect(issued.status).toBe(201);
+  const {
+    data: { secret },
+  } = (await issued.json()) as { data: { secret: string } };
+  const readWithKey = (path: string) =>
+    testApp.request(path, { headers: { 'x-api-key': secret } });
+  expect((await readWithKey('/leads')).status).toBe(200);
+  const detail = await readWithKey('/leads/' + leadId);
+  expect(detail.status).toBe(200);
+  expect(await detail.text()).not.toContain(taskId);
+  expect((await readWithKey('/tasks/' + taskId)).status).toBe(403);
+
   const ids: Record<string, string> = {
     leadId,
     companyId,
