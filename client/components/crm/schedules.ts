@@ -125,7 +125,7 @@ function useAlignSchedules(): (
 // `leadPoolRecall` as an agent's daily task follows its switches: paused
 // while the setting is off (the default), so the Schedules page does not
 // count it among the tasks needing attention.
-export const RECALL_SCHEDULE = 'crm.lead-pool-recall';
+const RECALL_SCHEDULE = 'crm.lead-pool-recall';
 
 /**
  * Keeps the lead pool's recall task in step with its setting: once when the

@@ -55,7 +55,7 @@ const KIND_ICONS: Record<string, LucideIcon> = {
 };
 
 // A message that is not plain text: its kind's icon and word.
-export function MessageKind({ type }: { type: string }): ReactElement | null {
+function MessageKind({ type }: { type: string }): ReactElement | null {
   const { text } = useCrmText();
   const Icon = KIND_ICONS[type];
   if (!Icon) return null;
