@@ -123,6 +123,28 @@ describe('demo dataset', () => {
     const status = await readDemoManifest();
     expect(status.language).toBe('zh-CN');
     expect(status.records.length).toBeGreaterThan(100);
+    // Its close and resume dates are plain days, stored as a form's are.
+    const dates = (
+      await database
+        .query()
+        .selectFrom('crmOpportunities')
+        .select(['expectedCloseAt', 'resumeAt'])
+        .where(
+          'id',
+          'in',
+          status.records
+            .filter((record) => record.entity === 'opportunities')
+            .map((record) => record.id),
+        )
+        .execute()
+    )
+      .flatMap((row) => [row.expectedCloseAt, row.resumeAt])
+      .filter(Boolean)
+      .map((value) => new Date(value as string).toISOString());
+    expect(dates.length).toBeGreaterThan(0);
+    expect(dates.filter((date) => !date.endsWith('T00:00:00.000Z'))).toEqual(
+      [],
+    );
     expect(status.settings).toEqual([
       'timeZone',
       'aiLanguage',

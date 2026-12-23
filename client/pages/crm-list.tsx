@@ -93,7 +93,7 @@ import {
   Status,
   Value,
 } from '../components/crm/common.js';
-import { downloadCsv } from '../components/crm/csv.js';
+import { downloadCsv, withCalendarDays } from '../components/crm/csv.js';
 import { SortableHead } from '../components/crm/sortable-head.js';
 import {
   CrmListFeedback,
@@ -1076,7 +1076,15 @@ function EntityList({ entity }: { entity: Entity }): ReactElement {
                         ...custom.map((f) => customColumn(f, ownColumns)),
                       ],
                       response.data.map((r) =>
-                        withCustomColumns(r, custom, ownColumns),
+                        withCustomColumns(
+                          withCalendarDays(
+                            r,
+                            definition?.fields ?? [],
+                            meta.settings.timeZone,
+                          ),
+                          custom,
+                          ownColumns,
+                        ),
                       ),
                     );
                   } catch (e) {

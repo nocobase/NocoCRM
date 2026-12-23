@@ -2,6 +2,10 @@ import type { Metadata } from './api.js';
 import { fieldEditor, inputType } from './field-editor.js';
 import { InlineDate } from './inline-date.js';
 import { localDay } from './local-day.js';
+import {
+  calendarDay,
+  DEFAULT_TIME_ZONE,
+} from '../../../server/providers/crm/zone-time.js';
 import { Choice } from './choice.js';
 import {
   LONG_TEXT_LIMIT,
@@ -747,10 +751,8 @@ export function RecordForm({
     // A day, picked from a calendar as a task's time is (DatePicker), not a
     // native date input, whose look and format follow the browser.
     if (editor.kind === 'date') {
-      const raw = toText(value ?? '');
-
       const day = localDay(
-        (raw.includes('T') ? new Date(raw).toISOString() : raw).slice(0, 10),
+        calendarDay(value, meta?.settings.timeZone ?? DEFAULT_TIME_ZONE),
       );
       return (
         <InlineDate
