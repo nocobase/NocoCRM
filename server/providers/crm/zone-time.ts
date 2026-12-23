@@ -75,6 +75,20 @@ export function calendarDay(value: unknown, timeZone: string): string {
     : dayIn(at, timeZone);
 }
 
+// A record with its date-only fields as the days the pages show; times stay
+// the instants they are. For a CSV file, which an import reads back as the
+// same days, and for what the AI reads and is compared with.
+export function withCalendarDays<T extends Record<string, unknown>>(
+  record: T,
+  fields: readonly { key: string; type: string }[],
+  timeZone: string,
+): T {
+  const days = fields
+    .filter((field) => field.type === 'date' && record[field.key])
+    .map((field) => [field.key, calendarDay(record[field.key], timeZone)]);
+  return { ...record, ...Object.fromEntries(days) } as T;
+}
+
 // The day an instant falls on in the CRM's time zone (YYYY-MM-DD).
 export function dayIn(at: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {

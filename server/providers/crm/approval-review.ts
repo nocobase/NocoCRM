@@ -1,4 +1,4 @@
-import { dayIn } from './zone-time.js';
+import { calendarDay, dayIn } from './zone-time.js';
 import { customFieldLines } from './custom-fields.js';
 import { AiWorker, askWorker, dealPeople } from './ai-worker.js';
 import { loggingToken } from '@nocobase/app-server/logging';
@@ -244,7 +244,8 @@ async function contextOf(
             stage: STAGE_NAMES[toText(deal.stage)] ?? toText(deal.stage),
             amount: deal.amount ?? null,
             currency: deal.currency ?? null,
-            expectedCloseAt: day(deal.expectedCloseAt),
+            expectedCloseAt:
+              calendarDay(deal.expectedCloseAt, timeZone) || null,
             owner: who(deal.ownerId),
             description: toText(deal.description ?? '').slice(0, 1000) || null,
           }

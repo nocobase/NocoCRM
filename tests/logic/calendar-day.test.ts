@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CrmRecord } from '../../client/components/crm/api.js';
-import { withCalendarDays } from '../../client/components/crm/csv.js';
-import { calendarDay } from '../../server/providers/crm/zone-time.js';
+import {
+  calendarDay,
+  withCalendarDays,
+} from '../../server/providers/crm/zone-time.js';
 import { definitions } from '../../server/providers/crm/schema.js';
 
 // West of UTC, at it and east of it, to the ends of both sides.

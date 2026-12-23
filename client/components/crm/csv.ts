@@ -1,5 +1,4 @@
-import { calendarDay } from '../../../server/providers/crm/zone-time.js';
-import { toText, type CrmRecord, type Data, type Field } from './api.js';
+import { toText, type Data } from './api.js';
 export function csvCell(value: unknown): string {
   const text =
     value == null
@@ -8,18 +7,6 @@ export function csvCell(value: unknown): string {
         ? JSON.stringify(value)
         : toText(value);
   return `"${toText((/^[=+@\-\t\r]/.test(text) ? `'${toText(text)}` : text).replaceAll('"', '""'))}"`;
-}
-// A record with its date-only fields as the days the pages show, which an
-// import reads back as the same days; times stay the instants they are.
-export function withCalendarDays(
-  record: CrmRecord,
-  fields: Field[],
-  timeZone: string,
-): CrmRecord {
-  const days = fields
-    .filter((field) => field.type === 'date' && record[field.key])
-    .map((field) => [field.key, calendarDay(record[field.key], timeZone)]);
-  return { ...record, ...Object.fromEntries(days) } as CrmRecord;
 }
 export function downloadCsv(
   filename: string,

@@ -9,7 +9,10 @@ import {
 import { CaptureTabs } from '../components/crm/capture-shell.js';
 import { isDemoReadOnlyError } from '#lib/demo-mode';
 import { AiStateTag } from '../components/crm/ai-state-tag.js';
-import { DEFAULT_TIME_ZONE } from '../../server/providers/crm/zone-time.js';
+import {
+  DEFAULT_TIME_ZONE,
+  withCalendarDays,
+} from '../../server/providers/crm/zone-time.js';
 import {
   PAGE_SIZE,
   useCrmScopeKey,
@@ -93,7 +96,7 @@ import {
   Status,
   Value,
 } from '../components/crm/common.js';
-import { downloadCsv, withCalendarDays } from '../components/crm/csv.js';
+import { downloadCsv } from '../components/crm/csv.js';
 import { SortableHead } from '../components/crm/sortable-head.js';
 import {
   CrmListFeedback,

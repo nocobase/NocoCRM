@@ -1191,6 +1191,77 @@ describe('CRM opportunity follow-up', () => {
     }
   });
 
+  // 17:00 on 15 January in Los Angeles, 01:00 the next day in UTC: what a
+  // demo import before plain days, or the API, left as a close date.
+  it('reads a close date stored with a time as its business day', async () => {
+    const enabled = vi
+      .spyOn(service, 'assistantEnabled')
+      .mockResolvedValue(true);
+    const { timeZone } = await service.settings();
+    await service.saveSettings(actor('admin'), {
+      timeZone: 'America/Los_Angeles',
+    });
+    try {
+      const { opportunity } = await deal('带时间的成交日期');
+      const hold = (expectedCloseAt: string) =>
+        service.save(
+          actor('rep'),
+          'opportunities',
+          { expectedCloseAt },
+          opportunity.id,
+        );
+      const suggest = async (value: string) => {
+        const { evaluator, prompts } = following({
+          ...advance,
+          stage: null,
+          recommendation: 'continue',
+          updates: [
+            { field: 'expectedCloseAt', value, reason: '客户改了时间' },
+          ],
+          approvals: [],
+        });
+        await evaluator.request(actor('rep'), opportunity.id);
+        await evaluator.idle();
+        const card = await latestOpportunityEvaluation(
+          service,
+          actor('rep'),
+          opportunity.id,
+        );
+        return { evaluator, card: card!, prompt: prompts.at(-1) };
+      };
+      await hold('2027-01-16T01:00:00.000Z');
+      // The day it holds already: nothing to change.
+      const same = await suggest('2027-01-15');
+      expect(same.card.ai.result?.updates).toEqual([]);
+      expect(same.prompt).toContain('2027-01-15');
+      expect(same.prompt).not.toContain('2027-01-16');
+      // Another day: offered, from the day the record's page shows.
+      const next = await suggest('2027-01-16');
+      expect(next.card.ai.result?.updates).toMatchObject([
+        { value: '2027-01-16', current: '2027-01-15' },
+      ]);
+      await next.evaluator.decide(
+        actor('rep'),
+        opportunity.id,
+        next.card.id,
+        'accept',
+        ['expectedCloseAt'],
+      );
+      // The accepted day still stands when it is held with a time, so with
+      // nothing new another day is not offered.
+      await hold('2027-01-17T01:00:00.000Z');
+      expect((await suggest('2027-01-20')).card.ai.result?.updates).toEqual([]);
+      // Moved to another day by hand since, it no longer does.
+      await hold('2027-01-18T01:00:00.000Z');
+      expect(
+        (await suggest('2027-01-20')).card.ai.result?.updates,
+      ).toMatchObject([{ value: '2027-01-20', current: '2027-01-17' }]);
+    } finally {
+      await service.saveSettings(actor('admin'), { timeZone });
+      enabled.mockRestore();
+    }
+  });
+
   // The terms the model lists are checked by the code: an approval it names
   // covers a term only when that approval is approved (or pending); one it
   // names that was rejected marks the term rejected, which holds the deal
