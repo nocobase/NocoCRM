@@ -10,9 +10,15 @@ it("takes a company's own domain from its website, never a shared mail service's
   expect(domainOf('https://www.Acme-Robotics.com/about')).toBe(
     'acme-robotics.com',
   );
+  expect(domainOf('co.uk')).toBeUndefined();
+  expect(domainOf('https://www.COM.CN/path')).toBeUndefined();
+  expect(domainOf('co.uk.')).toBeUndefined();
+  expect(domainOf('github.io')).toBeUndefined();
+  expect(domainOf('https://sales.abc.co.uk')).toBe('sales.abc.co.uk');
   expect(domainOf('acme.cn')).toBe('acme.cn');
   expect(domainOf('https://mail.qq.com')).toBe('mail.qq.com');
   expect(domainOf('qq.com')).toBeUndefined();
+  expect(domainOf('gmx.de')).toBeUndefined();
   expect(domainOf('gmail.com')).toBeUndefined();
   expect(domainOf('')).toBeUndefined();
   expect(domainOf('not a site')).toBeUndefined();

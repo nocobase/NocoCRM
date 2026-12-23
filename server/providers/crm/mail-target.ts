@@ -1,6 +1,6 @@
 // Where a record's mail is looked for, shared by the record's Mail tab and
-// the AI follow-ups that read the owner's mail with the customer. It has no
-// imports, so the browser bundle can take it.
+// the AI follow-ups that read the owner's mail with the customer.
+import { getDomain } from 'tldts';
 
 // Domains shared by everyone who uses them: a company's website on one of
 // these says nothing about whose mail is whose, so they are never searched.
@@ -10,6 +10,7 @@ const SHARED_DOMAINS = new Set([
   'aliyun.com',
   'foxmail.com',
   'gmail.com',
+  'gmx.de',
   'googlemail.com',
   'hotmail.com',
   'icloud.com',
@@ -40,8 +41,17 @@ export function domainOf(website: unknown): string | undefined {
   try {
     const host = new URL(raw.includes('://') ? raw : `https://${raw}`).hostname
       .toLowerCase()
-      .replace(/^www\./u, '');
-    return host.includes('.') && !SHARED_DOMAINS.has(host) ? host : undefined;
+      .replace(/^www\./u, '')
+      .replace(/\.$/u, '');
+    // Check both public and private suffixes, but keep the original host:
+    // a division's website must not match its siblings' mail.
+    if (SHARED_DOMAINS.has(host)) return undefined;
+    return getDomain(host, {
+      allowPrivateDomains: true,
+      extractHostname: false,
+    })
+      ? host
+      : undefined;
   } catch {
     return undefined;
   }
