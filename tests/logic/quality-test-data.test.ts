@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
@@ -341,6 +341,30 @@ test(
       convertedContactId: manifest.bindings.values.contactId,
     });
     expect(manifest.disposableIdentities).toHaveLength(8);
+    // Preserve the seed's record order, action overrides and representative bindings.
+    const tables: string[] = QUALITY_ENTITIES.map(
+      (entity) => definitions[entity].table,
+    );
+    const permissions = manifest.protected.filter((entry) =>
+      tables.includes(entry.entity),
+    );
+    const targets = QUALITY_ENTITIES.map(
+      (entity) => manifest.bindings.values[objectNames[entity].param],
+    );
+    expect(
+      createHash('sha256')
+        .update(JSON.stringify([manifest.seed, permissions, targets]))
+        .digest('hex'),
+    ).toBe('1b1e6a1c7cb7c07da9cbb63b3a74ae59a176eea6ad1597a43cecc4e0df40eaf2');
+    const accessFor = (table: string, kind: string) => {
+      const id = manifest.entities[table].find((row) => row.kind === kind)!.id;
+      return permissions.filter((p) => p.id === id).map((p) => p.write);
+    };
+    expect(accessFor('crmLeads', 'converted').slice(0, 2)).toEqual([[], []]);
+    expect(accessFor('crmApprovals', 'approve').slice(0, 2)).toEqual([
+      [],
+      ['administrator'],
+    ]);
     const serialized = JSON.stringify(manifest);
     expect(serialized).not.toContain(password);
     const leadOf = (owner: string) =>

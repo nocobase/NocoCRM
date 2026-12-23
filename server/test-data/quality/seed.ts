@@ -525,28 +525,7 @@ async function grantsOf(
   return grants.sort();
 }
 
-async function manifestOf(
-  app: Application,
-  crm: CrmService,
-  state: QualityState,
-): Promise<QualityManifest> {
-  const documented = await documentedActions(app);
-  const identities: ManifestIdentity[] = [];
-  for (const spec of QUALITY_IDENTITIES) {
-    const name = username(spec.key);
-    identities.push({
-      id: state.identities[spec.key],
-      key: spec.key,
-      role: spec.key,
-      username: name,
-      source: 'generated',
-      purpose: spec.purpose,
-      signIn: { email: emailOf(name) },
-      grants: await grantsOf(app, crm, state.identities[spec.key], documented),
-    });
-  }
-  const entities: QualityManifest['entities'] = {};
-  const protectedRecords: QualityManifest['protected'] = [];
+function manifestFixtures(state: QualityState) {
   const fixtures: Fixture[] = [];
   for (const [index, owned] of allRecords(state).entries())
     for (const [owner, records] of Object.entries(owned))
@@ -559,36 +538,114 @@ async function manifestOf(
       }
   const extras = scenarios(state);
   fixtures.push(...extras);
-  for (const { entity, owner, kind, row } of fixtures) {
-    const { id, name } = row;
-    const table = definitions[entity].table;
-    const param = objectNames[entity].param;
-    const base = {
-      entity: table,
-      id,
-      markers: [name],
-      read: readersOf(),
-      readBack: `/api/${entity}/${id}`,
-      boundary: 'record-action' as const,
-    };
-    const referenced = deletionChecks(entity).some(([child, field]) =>
-      fixtures.some((f) => f.entity === child && f.row[field] === id),
+  return { fixtures, extras };
+}
+
+function recordAccess(
+  { entity, owner, kind, row }: Fixture,
+  fixtures: Fixture[],
+) {
+  const referenced = deletionChecks(entity).some(([child, field]) =>
+    fixtures.some((f) => f.entity === child && f.row[field] === row.id),
+  );
+  const converted = row.status === 'converted';
+  const locked = entity === 'approvals' && row.status !== 'draft';
+  const creator = kind === 'shared' ? 'manager' : owner;
+  const editors =
+    converted || locked
+      ? []
+      : editorsOf(row.ownerId === null ? 'manager' : owner, entity);
+  const deleters =
+    converted || referenced
+      ? []
+      : locked
+        ? ['administrator']
+        : deletersOf(creator, entity);
+  return { editors, deleters };
+}
+
+function protectedEntries(
+  fixture: Fixture,
+  fixtures: Fixture[],
+): QualityManifest['protected'] {
+  const { entity, owner, kind, row } = fixture;
+  const { editors, deleters } = recordAccess(fixture, fixtures);
+  const { id, name } = row;
+  const table = definitions[entity].table;
+  const param = objectNames[entity].param;
+  const base = {
+    entity: table,
+    id,
+    markers: [name],
+    read: readersOf(),
+    readBack: `/api/${entity}/${id}`,
+    boundary: 'record-action' as const,
+  };
+  const protectedRecords: QualityManifest['protected'] = [];
+  protectedRecords.push(
+    { ...base, write: editors },
+    { ...base, write: deleters, on: [`DELETE /api/${entity}/{${param}}`] },
+    {
+      ...base,
+      write: base.read,
+      on: [`POST /api/${entity}/{${param}}/comments`],
+    },
+  );
+  // Evaluation checks update scope before queuing a request. A converted
+  // lead still accepts that request even though saving edits is locked.
+  if (entity === 'leads' || entity === 'opportunities')
+    protectedRecords.push({
+      ...base,
+      write:
+        kind === 'pool' || row.stage === 'won' || row.stage === 'lost'
+          ? []
+          : editorsOf(owner, entity),
+      on: [`POST /api/${entity}/{${param}}/evaluate`],
+    });
+  if (entity === 'tasks')
+    protectedRecords.push({
+      ...base,
+      write:
+        row.status !== 'open'
+          ? []
+          : kind === 'shared'
+            ? [owner, 'otherRepresentative']
+            : [owner],
+      on: ['POST /api/tasks/{taskId}/prepare'],
+    });
+  if (kind === 'pool')
+    protectedRecords.push({
+      ...base,
+      write: base.read.filter((k) => k !== 'administrator'),
+      on: ['POST /api/leads/{leadId}/claim'],
+    });
+  if (row.status === 'pending') {
+    protectedRecords.push(
+      {
+        ...base,
+        write: ['manager'],
+        on: ['approve', 'reject', 'review', 'reviews/{entryId}/decide'].map(
+          (action) => 'POST /api/approvals/{approvalId}/' + action,
+        ),
+      },
+      {
+        ...base,
+        write: [owner],
+        on: ['POST /api/approvals/{approvalId}/withdraw'],
+      },
     );
-    const converted = row.status === 'converted';
-    const locked = entity === 'approvals' && row.status !== 'draft';
-    const creator = kind === 'shared' ? 'manager' : owner;
-    const editors =
-      converted || locked
-        ? []
-        : editorsOf(row.ownerId === null ? 'manager' : owner, entity);
-    const deleters =
-      converted || referenced
-        ? []
-        : locked
-          ? ['administrator']
-          : deletersOf(creator, entity);
+  }
+  return protectedRecords;
+}
+
+function manifestRecords(state: QualityState, fixtures: Fixture[]) {
+  const entities: QualityManifest['entities'] = {};
+  const protectedRecords: QualityManifest['protected'] = [];
+  for (const fixture of fixtures) {
+    const { entity, owner, kind, row } = fixture;
+    const table = definitions[entity].table;
     (entities[table] ??= []).push({
-      id,
+      id: row.id,
       kind,
       ownerKey: row.ownerId === null ? null : owner,
       ...relationships(row),
@@ -599,60 +656,18 @@ async function manifestOf(
         ? { contactId: state.records[owner].contacts! }
         : {}),
     });
-    protectedRecords.push(
-      { ...base, write: editors },
-      { ...base, write: deleters, on: [`DELETE /api/${entity}/{${param}}`] },
-      {
-        ...base,
-        write: base.read,
-        on: [`POST /api/${entity}/{${param}}/comments`],
-      },
-    );
-    // Evaluation checks update scope before queuing a request. A converted
-    // lead still accepts that request even though saving edits is locked.
-    if (entity === 'leads' || entity === 'opportunities')
-      protectedRecords.push({
-        ...base,
-        write:
-          kind === 'pool' || row.stage === 'won' || row.stage === 'lost'
-            ? []
-            : editorsOf(owner, entity),
-        on: [`POST /api/${entity}/{${param}}/evaluate`],
-      });
-    if (entity === 'tasks')
-      protectedRecords.push({
-        ...base,
-        write:
-          row.status !== 'open'
-            ? []
-            : kind === 'shared'
-              ? [owner, 'otherRepresentative']
-              : [owner],
-        on: ['POST /api/tasks/{taskId}/prepare'],
-      });
-    if (kind === 'pool')
-      protectedRecords.push({
-        ...base,
-        write: base.read.filter((k) => k !== 'administrator'),
-        on: ['POST /api/leads/{leadId}/claim'],
-      });
-    if (row.status === 'pending') {
-      protectedRecords.push(
-        {
-          ...base,
-          write: ['manager'],
-          on: ['approve', 'reject', 'review', 'reviews/{entryId}/decide'].map(
-            (action) => 'POST /api/approvals/{approvalId}/' + action,
-          ),
-        },
-        {
-          ...base,
-          write: [owner],
-          on: ['POST /api/approvals/{approvalId}/withdraw'],
-        },
-      );
-    }
+    protectedRecords.push(...protectedEntries(fixture, fixtures));
   }
+  return { entities, protectedRecords };
+}
+
+async function manifestBindings(
+  app: Application,
+  crm: CrmService,
+  state: QualityState,
+  { fixtures, extras }: ReturnType<typeof manifestFixtures>,
+  { entities, protectedRecords }: ReturnType<typeof manifestRecords>,
+) {
   const representative = state.records.representative ?? {};
   const values: Record<string, string> = {
     userId: state.identities.representative,
@@ -695,6 +710,33 @@ async function manifestOf(
   if (revision !== undefined)
     for (const area of ['config/appearance', 'apiKeys/rules'])
       bindings.paths[`PATCH /api/${area}`].revision = revision;
+  return bindings;
+}
+
+async function manifestOf(
+  app: Application,
+  crm: CrmService,
+  state: QualityState,
+): Promise<QualityManifest> {
+  const documented = await documentedActions(app);
+  const identities: ManifestIdentity[] = [];
+  for (const spec of QUALITY_IDENTITIES) {
+    const name = username(spec.key);
+    identities.push({
+      id: state.identities[spec.key],
+      key: spec.key,
+      role: spec.key,
+      username: name,
+      source: 'generated',
+      purpose: spec.purpose,
+      signIn: { email: emailOf(name) },
+      grants: await grantsOf(app, crm, state.identities[spec.key], documented),
+    });
+  }
+  const samples = manifestFixtures(state);
+  const records = manifestRecords(state, samples.fixtures);
+  const { entities, protectedRecords } = records;
+  const bindings = await manifestBindings(app, crm, state, samples, records);
   return {
     seed: QUALITY_SEED,
     counts: {},
