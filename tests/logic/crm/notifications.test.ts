@@ -523,15 +523,56 @@ describe('record notifications', () => {
     );
   });
 
-  it('queues nothing when the change is rolled back', async () => {
-    const before = sentMessages.length;
-    await expect(
-      service.save(actor('manager'), 'leads', {
-        name: 'Rolled back',
-        ownerId: 'no-such-user',
-      }),
-    ).rejects.toBeDefined();
-    expect(sentMessages.length).toBe(before);
+  it('only runs a registered assignment notification after commit', async () => {
+    const before = [...sentMessages];
+    const rollback = new Error('Abort after registering the assignment');
+    const notify = vi.spyOn(service, 'notifyRecord');
+    const input = { name: 'Transactional handoff', ownerId: 'rep' };
+    const records = () =>
+      database
+        .query()
+        .selectFrom('crmLeads')
+        .select(['id', 'ownerId'])
+        .where('name', '=', input.name)
+        .execute();
+    const save = (commit: boolean) =>
+      service.mutate(actor('manager'), async (manager, query) => {
+        const register = vi.spyOn(manager, 'after');
+        const lead = await service.save(
+          manager,
+          'leads',
+          input,
+          undefined,
+          query,
+        );
+        expect(lead.ownerId).toBe('rep');
+        expect(register).toHaveBeenCalledWith(expect.any(Function));
+        expect(notify).not.toHaveBeenCalled();
+        expect(sentMessages).toEqual(before);
+        if (!commit) throw rollback;
+        return lead;
+      });
+
+    try {
+      expect(await records()).toEqual([]);
+      await expect(save(false)).rejects.toBe(rollback);
+      expect(await records()).toEqual([]);
+      expect(notify).not.toHaveBeenCalled();
+      expect(sentMessages).toEqual(before);
+
+      const lead = await save(true);
+      expect(await records()).toEqual([{ id: lead.id, ownerId: 'rep' }]);
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(sentMessages.slice(before.length)).toEqual([
+        expect.objectContaining({
+          recordId: lead.id,
+          event: 'assigned',
+          recipientId: 'rep',
+        }),
+      ]);
+    } finally {
+      notify.mockRestore();
+    }
   });
 });
 describe('the notifications the inbox describes', () => {
