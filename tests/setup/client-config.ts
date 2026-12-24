@@ -25,3 +25,14 @@ function renderClientConfig(): void {
 // URLs at the top level.
 renderClientConfig();
 beforeEach(renderClientConfig);
+
+// jsdom has no matchMedia, which `useIsMobile` listens to: a page under test is
+// a wide window's, by jsdom's innerWidth, unless the test says otherwise.
+if (typeof window !== 'undefined' && !window.matchMedia)
+  window.matchMedia = (query) =>
+    ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }) as unknown as MediaQueryList;

@@ -16,6 +16,7 @@ import {
 import { flash } from '../flash.js';
 import { Ellipsis, PencilLine, Reply, Send, Trash2 } from 'lucide-react';
 import { Button, buttonVariants } from '#components/ui/button';
+import { useIsMobile } from '#hooks/use-mobile';
 import { FoldingText } from '../long-text-field.js';
 import { Spinner } from '#components/ui/spinner';
 import { LONG_TEXT_LIMIT } from '../../../../server/providers/crm/limits.js';
@@ -362,6 +363,7 @@ function ReplyBox({
   onDone: () => void;
 }): ReactElement {
   const { text } = useCrmText();
+  const isMobile = useIsMobile();
   const { editor, busy, error, uploads, ready, post, me } = useCommentDraft(
     entity,
     recordId,
@@ -381,7 +383,9 @@ function ReplyBox({
           <MentionTextarea
             autoFocus
             aria-label={text('comments.reply')}
-            placeholder={text('comments.replyPlaceholder')}
+            placeholder={text(
+              isMobile ? 'comments.reply' : 'comments.replyPlaceholder',
+            )}
             {...editor}
             maxLength={LONG_TEXT_LIMIT}
             rows={1}
@@ -459,6 +463,7 @@ export function CommentComposer({
   id: string;
 }): ReactElement {
   const { text } = useCrmText();
+  const isMobile = useIsMobile();
   const { editor, busy, error, uploads, ready, post, me } = useCommentDraft(
     entity,
     id,
@@ -489,7 +494,11 @@ export function CommentComposer({
             {...uploads.dropProps}
             aria-label={text('comments.label')}
             {...editor}
-            placeholder={text('comments.placeholder')}
+            // Short on a phone, where the hint about @ would wrap onto a
+            // second line that the one-line box cuts off.
+            placeholder={text(
+              isMobile ? 'comments.add' : 'comments.placeholder',
+            )}
             maxLength={LONG_TEXT_LIMIT}
             // One line until more is written, as tall as the avatar beside
             // it, then as tall as the text (the primitive sizes to its

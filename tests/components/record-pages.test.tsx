@@ -635,6 +635,25 @@ describe("a comment's thread", () => {
     expect(box).toBeInTheDocument();
   });
 
+  it.each([
+    [1280, '写评论… 输入 @ 提及同事'],
+    [390, '添加评论'],
+  ])(
+    'hints at the comment box in one line at %i px',
+    async (width, placeholder) => {
+      vi.stubGlobal('innerWidth', width);
+      try {
+        await renderPage();
+        expect(screen.getByRole('textbox', { name: '评论' })).toHaveAttribute(
+          'placeholder',
+          placeholder,
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it('asks before taking a file off a comment being edited', async () => {
     state.history = [
       {
