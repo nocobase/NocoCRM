@@ -14,8 +14,8 @@ import { useInboxHeaderBadge } from './components/crm/menu-badges.js';
  * The application's own buttons in the header, left of the account menu, beside those its plugins register. Each is
  * `{ name, order, component, auth?, badge? }`; lower `order` goes further left.
  *
- * Application changes: the Demo Mode plugin's standalone demo entry first (it renders nothing outside a demo
- * deployment). The global search is not here but beside the sidebar's brand (search-buttons.tsx). The Agents
+ * Application changes: the Demo Mode plugin's standalone demo entry first, never inside More on a phone
+ * (it renders nothing outside a demo deployment). The global search is not here but beside the sidebar's brand (search-buttons.tsx). The Agents
  * plugin's button opens the assistant
  * (assistant-header-button.tsx leaves it out while the assistant is switched off). The template's appearance button is not among them: the colour mode and theme are in
  * the account menu, leaving the phone's header room for the whole brand. They stay inline beside

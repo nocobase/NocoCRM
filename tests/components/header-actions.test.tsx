@@ -6,6 +6,7 @@ import {
   headerActions,
 } from '../../client/header-actions.js';
 import { AssistantHeaderButton } from '../../client/components/crm/assistant-header-button.js';
+import { HeaderActionBar } from '../../client/layouts/components/header-actions.js';
 import { InboxHeaderButton } from '../../client/components/crm/inbox-header-button.js';
 import { useInboxHeaderBadge } from '../../client/components/crm/menu-badges.js';
 // The Demo Mode and Agents plugins are not registered here: stand-ins for
@@ -49,4 +50,47 @@ it('leaves the button out while the assistant is switched off', async () => {
   state.off = true;
   rerender(<AssistantHeaderButton />);
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+// The demo entry comes first by its order, and on a phone it neither goes into
+// More nor takes the inbox's place outside it.
+it.each([
+  [1280, ['Demo', 'Inbox', 'Agent', 'Settings', 'Account']],
+  [390, ['Demo', 'Inbox', '', 'Account']],
+])('orders the header at %i px', async (width, order) => {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('matchMedia', () => ({
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const action = (
+    name: string,
+    position: number,
+    placement?: 'beforeAccount',
+  ) => ({
+    name,
+    order: position,
+    packageName: 'crm',
+    ...(placement ? { placement } : {}),
+    component: () => <button type='button'>{name}</button>,
+  });
+  try {
+    await renderCrm(
+      <HeaderActionBar
+        actions={[
+          action('Demo', 10, 'beforeAccount'),
+          action('Inbox', 100),
+          action('Agent', 900),
+          action('Settings', 1000),
+        ]}
+      >
+        <button type='button'>Account</button>
+      </HeaderActionBar>,
+    );
+    expect(
+      screen.getAllByRole('button').map(({ textContent }) => textContent),
+    ).toEqual(order);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
