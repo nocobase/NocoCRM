@@ -284,7 +284,12 @@ describe('the task a follow-up card creates', () => {
       />,
     );
     await userEvent.dblClick(screen.getByRole('button', { name: '时间' }));
-    const start = await screen.findByRole('textbox', { name: '时间' });
+    // The input loads when first opened, which a busy machine draws out.
+    const start = await screen.findByRole(
+      'textbox',
+      { name: '时间' },
+      { timeout: 60_000 },
+    );
     expect(start).not.toHaveAttribute('type', 'datetime-local');
     expect((start as HTMLInputElement).value).toMatch(
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,

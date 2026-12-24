@@ -89,6 +89,7 @@ describe('System settings', () => {
         '@nocobase/app-plugin-scheduler:schedules',
         '@nocobase/app-plugin-agents:models',
         '@nocobase/app-plugin-agents:skills',
+        '@nocobase/app-plugin-agents:cli',
         '@nocobase/app-plugin-agents:usage',
         '@nocobase/app-plugin-mail:mailSettings',
       ].map((id) => byId(routes, id).path),
@@ -101,6 +102,7 @@ describe('System settings', () => {
       '/settings/automation/schedules',
       '/settings/models',
       '/settings/skills',
+      '/settings/cli',
       '/settings/usage',
       '/settings/mail',
     ]);
