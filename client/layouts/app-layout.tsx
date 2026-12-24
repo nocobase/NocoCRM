@@ -383,7 +383,7 @@ function AppLayoutShell({
               <AppSidebarProvider>
                 <AppSidebar
                   // Application change: the search beside the main menu's brand; in the collapsed sidebar, under the
-                  // overview. Settings and route sidebars keep the template's brand mark beside their title.
+                  // overview. Settings and route sidebars show their title alone.
                   action={
                     inAlternateSidebar ? undefined : <SearchHeaderButton />
                   }
