@@ -12,7 +12,7 @@ import { crmPlansToken } from '../crm/plans/engine.js';
 import { deliverPlanOutcome } from './plan-news.js';
 import { deliverAiWork } from './ai-work-news.js';
 import { crmPlansSkill } from './skill.js';
-import { provisionSkills } from './library.js';
+import { shipSkills } from './library.js';
 import { SKILLS_DIR } from '../crm/ai-model.js';
 import { registerContextKinds } from './context.js';
 import { assistantWake, configureAssistant } from './assistant.js';
@@ -118,7 +118,7 @@ export default class CrmAgentsProvider extends ServiceProvider<Application> {
         },
       );
     }
-    await provisionSkills(
+    await shipSkills(
       agents,
       database,
       // Beside the compiled server, as the background runs read them: a

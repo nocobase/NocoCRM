@@ -172,6 +172,7 @@ const idID: AppResource = {
   'routeOverlay.discard': 'Buang',
   'status.deniedDescription':
     'Anda tidak memiliki izin untuk mengakses {{label}}.',
+  'status.deniedPage': 'Anda tidak memiliki izin untuk mengakses halaman ini.',
   'status.routeFailedDescription':
     'Rute {{label}} dari {{packageName}} tidak dapat dimuat.',
   // The template's brand line, which its own zh-CN keeps in English too.

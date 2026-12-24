@@ -172,6 +172,7 @@ const ruRU: AppResource = {
   'routeOverlay.keepEditing': 'Продолжить редактирование',
   'routeOverlay.discard': 'Отменить',
   'status.deniedDescription': 'У вас нет разрешения на доступ: {{label}}.',
+  'status.deniedPage': 'У вас нет разрешения на доступ к этой странице.',
   'status.routeFailedDescription':
     'Не удалось загрузить маршрут {{label}} из {{packageName}}.',
   // The template's brand line, which its own zh-CN keeps in English too.

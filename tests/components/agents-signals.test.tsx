@@ -61,8 +61,8 @@ const overview = {
 let assistantMeta: Record<string, unknown> = {};
 // Whoever manages the settings, unless a test reads as someone else.
 let settingsAccess = true;
-// The skill library's id of each method skill the agents' pages link to.
-let methodSkills: Record<string, string> = {};
+// The library skills its runs follow, as the workspace names them.
+let skills: { id: string; name: string }[] | undefined;
 // Only the skill library may be read, and only where a test grants it.
 let canSkills = false;
 // Its agent's setup (work-agent-setup.tsx): its own skill chosen, a second
@@ -145,7 +145,7 @@ const { default: AgentsPage } =
 beforeEach(() => {
   assistantMeta = {};
   settingsAccess = true;
-  methodSkills = {};
+  skills = undefined;
   canSkills = false;
   laterRuns = [];
   overview.total = 1;
@@ -160,7 +160,6 @@ const renderAt = (route: string) =>
     metadata: {
       ...assistantMeta,
       settingsAccess,
-      methodSkills,
       agents: { signals: { enabled: true, triggers: { daily: true } } },
       // Its agent, renamed by an administrator: the tab and the card follow.
       workAgentNames: {
@@ -168,6 +167,7 @@ const renderAt = (route: string) =>
           name: 'Market watch',
           nameText: null,
           model: { modelService: 'qwen', model: 'qwen3.8-flash' },
+          skills,
         },
       },
     },
@@ -290,7 +290,7 @@ it('opens a chosen skill in the drawer from its chip, for a reader of the librar
 it('opens its skill in a drawer for a reader of the skill library', async () => {
   settingsAccess = false;
   canSkills = true;
-  methodSkills = { 'company-signals': 'skill-1' };
+  skills = [{ id: 'skill-1', name: 'company-signals' }];
   await renderAt('/agents/companies');
   fireEvent.click(
     await screen.findByRole('button', { name: 'company-signals' }),

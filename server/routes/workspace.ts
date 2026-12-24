@@ -37,7 +37,6 @@ import { agenda, dashboard } from '../providers/crm/dashboard.js';
 import { searchPlaces, subdivisions } from '../providers/crm/geography.js';
 import { companySignalsToken } from '../providers/crm/company-signals.js';
 import { crmToken } from '../providers/crm/index.js';
-import { jsonValue } from '../providers/crm/values.js';
 import {
   CUSTOM_FIELDS_SETTING,
   readCustomFields,
@@ -53,7 +52,6 @@ import {
   workInstructions,
   type Work,
 } from '../providers/crm-agents/work-agents.js';
-import { SKILLS_MARKER } from '../providers/crm-agents/library.js';
 import { pendingDecisions } from '../providers/crm/lead-evaluation.js';
 import { mailTimelineToken } from '../providers/crm/mail-timeline.js';
 import { isDemoMode } from '@nocobase/app-plugin-demo-mode/server';
@@ -247,7 +245,6 @@ export function registerWorkspaceRoutes(
             'business',
             AGENT_SWITCHES,
             WORK_AGENTS_SETTINGS,
-            SKILLS_MARKER,
             CUSTOM_FIELDS_SETTING,
           ])
           .execute(),
@@ -263,9 +260,6 @@ export function registerWorkspaceRoutes(
       const switches = parseSwitches(values.get(AGENT_SWITCHES));
       const assistantSwitch = switches.assistant?.enabled !== false;
       const assistant = await service.assistantEnabled(models.length > 0);
-      const library = jsonValue(values.get(SKILLS_MARKER)) as {
-        skillIds?: Record<string, unknown>;
-      } | null;
       return c.json({
         data: {
           definitions,
@@ -289,12 +283,6 @@ export function registerWorkspaceRoutes(
             settingsValue: values.get(WORK_AGENTS_SETTINGS),
             models,
           }),
-          methodSkills: Object.fromEntries(
-            Object.entries(library?.skillIds ?? {}).filter(
-              (entry): entry is [string, string] =>
-                typeof entry[1] === 'string' && entry[1] !== '',
-            ),
-          ),
         },
       });
     },

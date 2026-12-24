@@ -169,6 +169,7 @@ const koKR: AppResource = {
   'routeOverlay.keepEditing': '계속 편집',
   'routeOverlay.discard': '취소하기',
   'status.deniedDescription': '{{label}}에 접근할 권한이 없습니다.',
+  'status.deniedPage': '이 페이지에 접근할 권한이 없습니다.',
   'status.routeFailedDescription':
     '{{packageName}}의 경로 {{label}}을(를) 불러올 수 없습니다.',
   // The template's brand line, which its own zh-CN keeps in English too.

@@ -87,9 +87,6 @@ export interface Metadata {
       skills?: { id: string; name: string }[];
     }
   >;
-  // The library ids of the CRM's method skills, by name, which the agents'
-  // pages link to.
-  methodSkills?: Record<string, string>;
   // Which of the agents' triggers are on (server/providers/crm/agents.ts).
   agents?: Record<
     string,

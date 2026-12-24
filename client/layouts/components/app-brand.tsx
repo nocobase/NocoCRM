@@ -8,8 +8,11 @@ import { useShellConfig } from '#lib/shell-config';
 
 export interface AppBrandProps {
   readonly compact?: boolean;
-  /** Application change: a size smaller, as a phone's header draws it. */
-  readonly small?: boolean;
+  /**
+   * Smaller square mark for pairing beside a workspace header title. Application change: without `compact`, the whole
+   * brand a size smaller, as a phone's header draws it.
+   */
+  readonly size?: 'default' | 'sm';
 }
 
 /**
@@ -18,16 +21,41 @@ export interface AppBrandProps {
  */
 export function AppBrand(inputProps: AppBrandProps): ReactElement {
   const { t } = useTranslation();
-  const { compact = false, small = false } = inputProps;
+  const { compact = false, size = 'default' } = inputProps;
   const { brand } = useShellConfig();
   const { logo, title } = brand;
+  const homeLabel = t('navigation.brandHome', {
+    defaultValue: '{{title}} home',
+    title,
+  });
+
+  if (compact && size === 'sm')
+    return (
+      <Link
+        aria-label={homeLabel}
+        data-slot='sidebar-header-brand-mark'
+        className='inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground opacity-85 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring'
+        to='/'
+      >
+        <span className='size-5 shrink-0 overflow-hidden'>
+          <ThemedLogo
+            alt=''
+            className='size-full object-contain'
+            dark={logo.markDark}
+            fallback={
+              <span className='flex size-full items-center justify-center rounded-sm bg-primary text-xs font-semibold text-primary-foreground'>
+                {initial(title)}
+              </span>
+            }
+            light={logo.mark}
+          />
+        </span>
+      </Link>
+    );
 
   return (
     <Link
-      aria-label={t('navigation.brandHome', {
-        defaultValue: '{{title}} home',
-        title,
-      })}
+      aria-label={homeLabel}
       className='flex min-w-0 items-center text-foreground'
       to='/'
     >
@@ -46,7 +74,12 @@ export function AppBrand(inputProps: AppBrandProps): ReactElement {
           />
         </span>
       ) : (
-        <span className={cn('min-w-0 overflow-hidden', small ? 'h-6' : 'h-8')}>
+        <span
+          className={cn(
+            'min-w-0 overflow-hidden',
+            size === 'sm' ? 'h-6' : 'h-8',
+          )}
+        >
           <ThemedLogo
             alt={title}
             className='h-full w-auto object-contain'

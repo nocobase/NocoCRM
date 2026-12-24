@@ -173,6 +173,7 @@ const ptBR: AppResource = {
   'routeOverlay.keepEditing': 'Continuar editando',
   'routeOverlay.discard': 'Descartar',
   'status.deniedDescription': 'Você não tem permissão para acessar {{label}}.',
+  'status.deniedPage': 'Você não tem permissão para acessar esta página.',
   'status.routeFailedDescription':
     'Não foi possível carregar a rota {{label}} de {{packageName}}.',
   // The template's brand line, which its own zh-CN keeps in English too.

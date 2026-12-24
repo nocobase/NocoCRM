@@ -175,6 +175,7 @@ const deDE: AppResource = {
   'routeOverlay.keepEditing': 'Weiter bearbeiten',
   'routeOverlay.discard': 'Verwerfen',
   'status.deniedDescription': 'Sie haben keine Berechtigung für {{label}}.',
+  'status.deniedPage': 'Sie haben keine Berechtigung für diese Seite.',
   'status.routeFailedDescription':
     'Route {{label}} aus {{packageName}} konnte nicht geladen werden.',
   // The template's brand line, which its own zh-CN keeps in English too.

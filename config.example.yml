@@ -294,6 +294,9 @@ notification:
     # ops-dingtalk:
     #   type: dingtalk-webhook
     #   webhookUrl: https://oapi.dingtalk.com/robot/send?access_token=replace-with-the-token
+    # team-wecom:
+    #   type: wecom-webhook
+    #   webhookUrl: https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=replace-with-the-key
 
 # Mail servers users connect their own mailboxes through, on the CRM's Mail accounts page. They are separate from the
 # notification channels above. Each key is a stable name its connected accounts keep: renaming one disconnects them.

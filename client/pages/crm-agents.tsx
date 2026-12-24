@@ -702,9 +702,7 @@ function SetupSummary({
   const own = meta?.workAgentNames?.[agent];
   const model = own?.model;
   // Without its agent (no Agents plugin), the method skill the CRM ships.
-  const skills = own?.skills ?? [
-    { id: meta?.methodSkills?.[SKILLS[agent]] ?? '', name: SKILLS[agent] },
-  ];
+  const skills = own?.skills ?? [{ id: '', name: SKILLS[agent] }];
   return (
     <div className='space-y-1 text-xs text-muted-foreground'>
       {own ? (

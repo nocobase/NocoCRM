@@ -173,6 +173,7 @@ const esES: AppResource = {
   'routeOverlay.keepEditing': 'Seguir editando',
   'routeOverlay.discard': 'Descartar',
   'status.deniedDescription': 'No tienes permiso para acceder a {{label}}.',
+  'status.deniedPage': 'No tienes permiso para acceder a esta página.',
   'status.routeFailedDescription':
     'No se ha podido cargar la ruta {{label}} de {{packageName}}.',
   // The template's brand line, which its own zh-CN keeps in English too.

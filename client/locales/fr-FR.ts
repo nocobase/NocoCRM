@@ -176,6 +176,7 @@ const frFR: AppResource = {
   'routeOverlay.keepEditing': 'Continuer la modification',
   'routeOverlay.discard': 'Abandonner',
   'status.deniedDescription': "Vous n'êtes pas autorisé à accéder à {{label}}.",
+  'status.deniedPage': "Vous n'êtes pas autorisé à accéder à cette page.",
   'status.routeFailedDescription':
     "La route {{label}} de {{packageName}} n'a pas pu être chargée.",
   // The template's brand line, which its own zh-CN keeps in English too.

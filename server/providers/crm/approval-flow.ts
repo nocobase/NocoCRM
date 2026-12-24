@@ -13,13 +13,21 @@ import {
 } from '@nocobase/app-plugin-approvals/server/tokens';
 import { userScopeServiceToken } from '@nocobase/app-plugin-users/server/tokens';
 import type { QueryAdapter } from '@nocobase/db';
-import type { ServiceContainer } from '@nocobase/service-provider';
+import type {
+  ServiceContainer,
+  ServiceToken,
+} from '@nocobase/service-provider';
 import { z } from 'zod';
 
 import { DEAL_APPROVAL_FLOW } from './approvers.js';
 import { crmActor, roleKey, type Actor } from './authorization.js';
 import { CrmError, toText, type CrmRecord } from './schema.js';
 import type { CrmService } from './service.js';
+
+type ApprovalDocuments =
+  typeof approvalDocumentsToken extends ServiceToken<infer T> ? T : never;
+type ApprovalDocument = Awaited<ReturnType<ApprovalDocuments['document']>>;
+type Viewer = Parameters<ApprovalDocuments['document']>[1];
 
 // The Approvals plugin runs a deal's approval (the flow `approvals/deal`):
 // who has to decide, the approval center, its messages. The CRM keeps the
@@ -219,6 +227,25 @@ const refused = async (work: Promise<unknown>): Promise<void> => {
     throw refusal(error);
   });
 };
+
+// Withdraws a request's document and ends it. The plugin (since 3.0.0-beta.3)
+// takes a withdrawn document back to its applicant, to be changed and
+// submitted again there; a CRM request is changed on its own page, and each
+// submission of it is a new document, so its withdrawn document is canceled at
+// once, which is what runs the flow's `afterEnd` hook and moves the request.
+// One that was withdrawn and not yet canceled, should the second step have
+// failed, is only canceled.
+export async function withdrawForGood(
+  documents: ApprovalDocuments,
+  documentId: string,
+  viewer: Viewer,
+  requestId: string,
+): Promise<ApprovalDocument> {
+  const { status } = await documents.document(documentId, viewer);
+  if (status !== 'returned')
+    await documents.withdraw(documentId, viewer, requestId);
+  return documents.cancel(documentId, viewer, `cancel:${requestId}`);
+}
 
 export function createApprovalFlow(
   service: CrmService,
@@ -481,11 +508,12 @@ export function createApprovalFlow(
     },
     async withdraw(actor, id) {
       await refused(
-        container.resolve(approvalEngineToken).withdraw({
-          documentId: await documentOf(id),
-          actor: viewer(actor),
-          requestId: randomUUID(),
-        }),
+        withdrawForGood(
+          container.resolve(approvalDocumentsToken),
+          await documentOf(id),
+          viewer(actor),
+          randomUUID(),
+        ),
       );
     },
     async decide(actor, id, action, comment) {

@@ -169,6 +169,7 @@ const viVN: AppResource = {
   'routeOverlay.keepEditing': 'Tiếp tục chỉnh sửa',
   'routeOverlay.discard': 'Bỏ',
   'status.deniedDescription': 'Bạn không có quyền truy cập {{label}}.',
+  'status.deniedPage': 'Bạn không có quyền truy cập trang này.',
   'status.routeFailedDescription':
     'Không thể tải route {{label}} từ {{packageName}}.',
   // The template's brand line, which its own zh-CN keeps in English too.

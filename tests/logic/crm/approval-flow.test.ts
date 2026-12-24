@@ -451,4 +451,42 @@ test('a deal’s approval is submitted, decided and withdrawn through the plugin
   expect(
     (await send(chosen.session, `/approvals/${running}/approve`)).body.data,
   ).toMatchObject({ status: 'approved' });
+
+  // Withdrawn in the center, it ends there and in the CRM alike, also when
+  // the same click is sent twice, and can be submitted again.
+  const takenBack = await draft('Taken back');
+  await send(rep.session, `/approvals/${takenBack}/submit`);
+  const isAsked = async (documentId: string) =>
+    (await tasks(chosen.session)).some(
+      (task) =>
+        String(task.documentId ?? (task.document as Data).id) === documentId,
+    );
+  const takenBackDocument = String(
+    (
+      await connection.query
+        .selectFrom('approvalFlowDocuments')
+        .select('id')
+        .where('refKey', '=', takenBack)
+        .executeTakeFirstOrThrow()
+    ).id,
+  );
+  expect(await isAsked(takenBackDocument)).toBe(true);
+  const click = { requestId: randomUUID() };
+  for (let sent = 0; sent < 2; sent += 1) {
+    const withdrawn = await send(
+      rep.session,
+      `/approvalFlows/documents/${takenBackDocument}/withdraw`,
+      click,
+    );
+    expect(withdrawn).toMatchObject({
+      status: 200,
+      body: { data: { status: 'withdrawn' } },
+    });
+  }
+  expect(await status(takenBack)).toBe('withdrawn');
+  expect(await isAsked(takenBackDocument)).toBe(false);
+  await send(rep.session, `/approvals/${takenBack}/submit`);
+  expect(await status(takenBack)).toBe('pending');
+  await send(rep.session, `/approvals/${takenBack}/withdraw`);
+  expect(await status(takenBack)).toBe('withdrawn');
 });

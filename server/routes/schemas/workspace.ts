@@ -205,10 +205,6 @@ export const Workspace = z
         description:
           "The CRM's work agents, by work: the name and description as written and the references translating them, the model it asks (null while there is no chat model) and the library skills its runs follow (its method skill with an empty id where the library lacks it), which the CRM names wherever that work is done.",
       }),
-    methodSkills: z.record(z.string(), z.string()).meta({
-      description:
-        "The Agents plugin's library ids of the CRM's method skills, by skill name (lead-follow-up, opportunity-follow-up, approval-review, task-preparation, company-signals).",
-    }),
   })
   .meta({ ref: 'CrmWorkspace' });
 

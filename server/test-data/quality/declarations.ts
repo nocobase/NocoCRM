@@ -185,6 +185,7 @@ export const declarations = [
     on: [
       'GET /api/healthz',
       'GET /api/authentication/capabilities',
+      'GET /api/authentication/signIn',
       'GET /api/i18n/locales',
       'GET /api/demoMode/status',
       'GET /api/demoMode/accounts',
@@ -211,11 +212,20 @@ export const declarations = [
       'Runner protocol: needs a one-time registration token from a real runner install',
   },
   {
-    on: ['PATCH /api/authentication/settings'],
+    on: [
+      'PATCH /api/authentication/settings',
+      'POST /api/authentication/settings/authenticators',
+      'PATCH /api/authentication/settings/authenticators/{name}',
+      'DELETE /api/authentication/settings/authenticators/{name}',
+      'POST /api/authentication/settings/authenticators/{name}/test',
+    ],
     action: 'resource:authentication.settings/configure',
   },
   {
-    on: ['GET /api/authentication/settings'],
+    on: [
+      'GET /api/authentication/settings',
+      'GET /api/authentication/settings/authenticators',
+    ],
     action: 'resource:authentication.settings/read',
   },
   {
@@ -378,7 +388,7 @@ export const declarations = [
   {
     on: [
       'PATCH /api/approvalFlows/{key}/settings',
-      'POST /api/approvalFlows/{key}/versions/{versionNo}/activate',
+      'POST /api/approvalFlows/{key}/versions/{versionNo}/enable',
     ],
     action: 'resource:approvalFlows.flows/manage',
   },
