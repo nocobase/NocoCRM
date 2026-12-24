@@ -141,9 +141,11 @@ export function AppSidebar({
   const header = (
     <SidebarHeader
       className={cn(
-        'h-(--app-header-height) shrink-0 flex-row items-center justify-between gap-2 border-b border-sidebar-border pr-3',
+        'h-(--app-header-height) shrink-0 flex-row items-center justify-between border-b border-sidebar-border',
         // On a desktop the header's own padding plus Back's (px-1) puts the arrow on the menu icons' left edge: the
         // group's 2 units and the row's 3.5 (`.app-navigation` in client/styles.css).
+        // Application change: less room at the end, so "Personal settings" fits beside the brand mark.
+        'gap-2 pr-3',
         headerSlot ? (isMobile ? 'pl-3' : 'pl-4.5') : 'pl-5',
         'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0',
       )}
@@ -152,8 +154,7 @@ export function AppSidebar({
       {action && !collapsedDesktop ? (
         <div className='ml-auto flex shrink-0 items-center'>{action}</div>
       ) : null}
-      {/* Application change: beside the search action the mark would cut the title short ("System settings"). */}
-      {headerSlot && !action && !isMobile && !collapsedDesktop ? (
+      {headerSlot && !isMobile && !collapsedDesktop ? (
         <AppBrand compact size='sm' />
       ) : null}
       {isMobile ? (

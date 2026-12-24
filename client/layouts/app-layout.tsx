@@ -382,9 +382,11 @@ function AppLayoutShell({
             <AssistantChatExtensions>
               <AppSidebarProvider>
                 <AppSidebar
-                  // Application change: the search beside the brand, on every page, settings and route sidebars
-                  // included; in the collapsed sidebar, under the overview.
-                  action={<SearchHeaderButton />}
+                  // Application change: the search beside the main menu's brand; in the collapsed sidebar, under the
+                  // overview. Settings and route sidebars keep the template's brand mark beside their title.
+                  action={
+                    inAlternateSidebar ? undefined : <SearchHeaderButton />
+                  }
                   label={navigationLabel}
                   workspace={activeSidebarRoute?.id}
                   header={
