@@ -491,7 +491,7 @@ function AppLayoutShell({
                     trail's back arrow with the page's title on a page with one, never both: beside the actions they
                     are wider than a phone's screen. `group/header-start` lets the brand see whether the trail offers
                     a way back (`data-breadcrumb-back`, breadcrumbs.tsx). */}
-                    <div className='group/header-start flex min-w-0 items-center gap-1.5 sm:gap-3'>
+                    <div className='group/header-start flex min-w-0 items-center gap-0 sm:gap-3'>
                       <AppSidebarToggle />
                       <div className='min-w-0 md:hidden group-has-[[data-breadcrumb-back]]/header-start:hidden'>
                         <AppBrand size='sm' />
