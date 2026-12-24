@@ -80,7 +80,7 @@ function: AI assistant
   {
     "key": "assistant.plan-simultaneous",
     "title": "Request the same change simultaneously in two tabs of one conversation",
-    "expected": "Both requests return the same plan, and the conversation shows just one card awaiting confirmation."
+    "expected": "One request returns a plan. The other is refused while the conversation is busy and stays marked \"Not sent\", also after a refresh, so it can be sent again or discarded."
   },
   {
     "key": "assistant.plan-expired",
