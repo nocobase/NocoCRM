@@ -37,11 +37,8 @@ const zhTW: AppResource = {
   },
   listFeedback: {
     loading: '載入中',
-    empty: '尚無資料',
-    noResults: '無結果',
     forbidden: '無權存取',
     unauthenticated: '工作階段已過期',
-    failed: '清單載入失敗',
     refreshFailed: '重新整理失敗，仍顯示舊資料',
     retry: '重試',
     retrying: '正在重試…',

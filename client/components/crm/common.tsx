@@ -107,7 +107,7 @@ export function CrmFrame({
               {back ? <PageBack to={back} /> : null}
               {typeof title === 'string' ? (
                 <h1
-                  className={`font-heading text-2xl font-semibold tracking-tight ${back ? 'min-w-0 flex-1' : ''}`}
+                  className={`font-heading text-2xl font-semibold tracking-tight max-md:py-0.5 max-md:text-xl ${back ? 'min-w-0 flex-1' : ''}`}
                 >
                   {title}
                 </h1>
@@ -117,7 +117,7 @@ export function CrmFrame({
                 <div
                   role='heading'
                   aria-level={1}
-                  className='flex min-w-0 flex-1 flex-wrap items-center font-heading text-2xl font-semibold tracking-tight'
+                  className='flex min-w-0 flex-1 flex-wrap items-center font-heading text-2xl font-semibold tracking-tight max-md:text-xl'
                 >
                   {title}
                 </div>

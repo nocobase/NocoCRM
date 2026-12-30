@@ -160,7 +160,7 @@
    the chosen option's check mark would be, rather than a check mark's width
    short of it, and in proportional figures, so a 1 ends where a 3 does. The
    chosen option keeps the room for its check mark. To be proposed to the
-   plugin with client/components/crm/inbox-header-button.tsx's changes. */
+   plugin with client/pages/inbox.tsx's changes. */
 [data-slot='select-item']:not([data-selected]):has(
     > div > span > span.tabular-nums[aria-label]
   )

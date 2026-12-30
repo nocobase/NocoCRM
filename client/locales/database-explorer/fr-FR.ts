@@ -154,7 +154,13 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: 'Aucune connexion de base de données n’est configurée',
     noTables: 'Cette connexion n’a aucune table',
     noFields: 'Cette table n’a aucun champ',
-    noResults: 'Aucun résultat',
+  },
+  hint: {
+    noConnections:
+      'Ajoutez-en une sous database.connections dans config.yml, puis redémarrez l’application.',
+    noTables:
+      'Les tables apparaîtront ici une fois créées dans cette base de données.',
+    noFields: 'Les champs apparaîtront ici une fois ajoutés à cette table.',
   },
 };
 

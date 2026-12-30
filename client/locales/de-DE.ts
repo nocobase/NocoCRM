@@ -39,11 +39,8 @@ const deDE: AppResource = {
   },
   listFeedback: {
     loading: 'Wird geladen',
-    empty: 'Noch keine Daten',
-    noResults: 'Keine Ergebnisse',
     forbidden: 'Zugriff verweigert',
     unauthenticated: 'Sitzung abgelaufen',
-    failed: 'Liste konnte nicht geladen werden',
     refreshFailed:
       'Aktualisierung fehlgeschlagen; frühere Daten werden angezeigt',
     retry: 'Erneut versuchen',

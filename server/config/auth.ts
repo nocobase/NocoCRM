@@ -25,6 +25,15 @@ const auth: AppConfigFactory<AuthConfig> = defineAuthConfig({
     // provider creates unknown people by default.
     authenticators: {
       username: { type: 'username', enabled: true, displayUsername: false },
+      // A code from an authenticator app after the password, for the people who set it up in Account and security. Off
+      // until an administrator turns it on in System settings › Authentication.
+      'two-factor': {
+        type: 'two-factor',
+        enabled: false,
+        // Application change: the name authenticator apps show.
+        issuer: 'NocoCRM',
+        trustDeviceDays: 30,
+      },
       'api-key': { type: 'api-key', enabled: true },
       // A CLI signs in through the browser (RFC 8628): it shows a code the person approves on `/device`, below the
       // application's base path, and receives a session token it sends as `Authorization: Bearer` (`bearer`).

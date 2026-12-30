@@ -160,7 +160,12 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: 'Подключения к базам данных не настроены',
     noTables: 'В этом подключении нет таблиц',
     noFields: 'В этой таблице нет полей',
-    noResults: 'Ничего не найдено',
+  },
+  hint: {
+    noConnections:
+      'Добавьте подключение в database.connections в config.yml и перезапустите приложение.',
+    noTables: 'Таблицы появятся здесь после создания в этой базе данных.',
+    noFields: 'Поля появятся здесь после добавления в эту таблицу.',
   },
 };
 

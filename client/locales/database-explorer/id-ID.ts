@@ -148,7 +148,12 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: 'Belum ada koneksi basis data yang dikonfigurasi',
     noTables: 'Koneksi ini tidak memiliki tabel',
     noFields: 'Tabel ini tidak memiliki field',
-    noResults: 'Tidak ada hasil',
+  },
+  hint: {
+    noConnections:
+      'Tambahkan koneksi di database.connections pada config.yml, lalu mulai ulang aplikasi.',
+    noTables: 'Tabel akan muncul di sini setelah dibuat di basis data ini.',
+    noFields: 'Kolom akan muncul di sini setelah ditambahkan ke tabel ini.',
   },
 };
 

@@ -135,7 +135,12 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: '尚未設定任何資料庫連線',
     noTables: '此連線沒有資料表',
     noFields: '此資料表沒有欄位',
-    noResults: '沒有結果',
+  },
+  hint: {
+    noConnections:
+      '請在 config.yml 的 database.connections 下新增連線，然後重新啟動應用程式。',
+    noTables: '在此資料庫中建立資料表後，會顯示在這裡。',
+    noFields: '為這張資料表新增欄位後，會顯示在這裡。',
   },
 };
 

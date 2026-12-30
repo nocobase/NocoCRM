@@ -1,3 +1,4 @@
+import { appEdition } from '#lib/edition';
 import defaultAccess from '@nocobase/app-plugin-authz-default-access/client';
 import sharingRules from '@nocobase/app-plugin-authz-sharing-rules/client';
 import restrictionRules from '@nocobase/app-plugin-authz-restriction-rules/client';
@@ -71,7 +72,8 @@ const clientPlugins: AppClientPlugins = defineClientPlugins([
   // wording around them (components/crm/agent-chat/extensions.tsx) and its prompt and tools on the server
   // (server/providers/crm-agents/assistant.ts).
   agents(),
-  foundation(),
+  // System settings › Plugins, and in Community applications, Edition and support.
+  foundation({ edition: appEdition }),
   demoMode(),
 ]);
 

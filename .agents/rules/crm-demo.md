@@ -31,10 +31,13 @@ Keep the required peer minimums explicit in the application manifest and
 lock their compatible versions. This upgrade covers Demo Mode and its required
 dependencies; it does not upgrade the application template or unrelated packages.
 
-The plugin signs an anonymous visitor in as a Super Admin on the home page
-and on every route declared `auth: 'required'`, keeping the whole URL, so a
+The plugin signs an anonymous visitor in as a Super Admin on the home page,
+on every route declared `auth: 'required'` and, since 3.0.0-beta.7, on the
+guest pages (`/login`, password recovery), keeping the whole URL, so a
 shared link to a record opens on that record; the CRM adds no redirect of its
-own.
+own. The account menu leaves out Sign out for visitors. The demo page offers
+Reset demo data only while `NOCOBASE_DEMO_RESET_PASSPHRASE` is set in the
+deployment, a secret apart from the administrator's password.
 
 Use the plugin's `isDemoMode(container)` on the server and `useDemoMode()`
 on the client. The startup public

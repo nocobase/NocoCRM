@@ -248,11 +248,11 @@ export function InlineField({
 
   const titled = size !== 'field';
   // Spelled whole, as Tailwind finds its classes in the source.
-  const titleSize = size === 'heading' ? 'text-xl' : 'text-2xl';
+  const titleSize = size === 'heading' ? 'text-xl' : 'text-xl md:text-2xl';
   const titleType =
     size === 'heading'
       ? 'font-heading text-xl font-semibold tracking-tight md:text-xl'
-      : 'font-heading text-2xl font-semibold tracking-tight md:text-2xl';
+      : 'font-heading text-xl font-semibold tracking-tight md:text-2xl';
   const readText = titled ? titleType : 'text-sm';
   if (longText === 'popover' && field.type === 'textarea' && !titled)
     return (
@@ -654,7 +654,7 @@ export function InlineField({
         aria-label={label}
         className={
           titled
-            ? 'h-auto min-w-64 py-1 font-heading text-2xl font-semibold tracking-tight md:text-2xl'
+            ? 'h-auto min-w-64 py-1 font-heading text-xl font-semibold tracking-tight md:text-2xl'
             : undefined
         }
         type={inputType(field)}

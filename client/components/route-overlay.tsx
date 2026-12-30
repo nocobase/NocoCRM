@@ -1,3 +1,4 @@
+import { useSwipeDismiss } from '@nocobase/app-client';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useTranslation } from '@nocobase/i18n/client';
 import { XIcon } from 'lucide-react';
@@ -63,6 +64,12 @@ export interface RouteOverlayProps {
    */
   readonly dirty?: boolean | (() => boolean);
   readonly className?: string;
+  /**
+   * For a dialog whose `className` docks it to the bottom edge on phones: pass `'bottom'` while it is docked, and a
+   * finger can drag it down to close it. A drawer can always be dragged out to the right; a centered dialog cannot be
+   * dragged.
+   */
+  readonly swipeSide?: 'bottom' | undefined;
 }
 
 // Lets an overlay rendered through another overlay's outlet return focus into
@@ -188,6 +195,7 @@ export function RouteOverlayHost({
       beforeClose={page?.beforeClose}
       closeBlocked={ready && concealed}
       className={page?.className}
+      swipeSide={page?.swipeSide}
     >
       <RouteOverlayHostContext.Provider value={host}>
         {children}
@@ -204,6 +212,7 @@ function RouteOverlayFrame({
   closeTo,
   beforeClose,
   className,
+  swipeSide,
   drawer = false,
   closeBlocked = false,
 }: RouteOverlayProps & {
@@ -232,9 +241,12 @@ function RouteOverlayFrame({
   }, []);
   const navigate = useNavigate();
   const location = useLocation();
+  // A confirmation over this panel adds a same-URL entry on phones, so Back can dismiss it. That is not a move away:
+  // the close it confirms must survive it.
+  const address = `${location.pathname}${location.search}${location.hash}`;
   const closeScope = useMemo(
-    () => ({ location, closeBlocked }),
-    [location, closeBlocked],
+    () => ({ address, closeBlocked }),
+    [address, closeBlocked],
   );
   const [closingScope, setClosingScope] = useState<typeof closeScope | null>(
     null,
@@ -272,7 +284,7 @@ function RouteOverlayFrame({
       generationRef.current += 1;
       setClosingScope(null);
     };
-  }, [location, closeBlocked]);
+  }, [address, closeBlocked]);
 
   const close = useCallback((): Promise<void> => {
     if (closeBlocked) return Promise.resolve();
@@ -299,8 +311,24 @@ function RouteOverlayFrame({
       });
     pendingRef.current = request;
     return request;
-  }, [beforeClose, closeBlocked, closeScope, closeTo, location, navigate]);
+  }, [
+    beforeClose,
+    closeBlocked,
+    closeScope,
+    closeTo,
+    location.search,
+    navigate,
+  ]);
   const value = useMemo(() => ({ close, isClosing }), [close, isClosing]);
+  const swipeRef = useSwipeDismiss({
+    side: drawer ? 'right' : swipeSide,
+    onDismiss: () => {
+      void close().catch((error: unknown) => {
+        console.error('Failed to close route overlay', error);
+      });
+    },
+    ref: popupRef,
+  });
 
   return (
     <RouteOverlayContext.Provider value={value}>
@@ -326,7 +354,7 @@ function RouteOverlayFrame({
             <DialogOverlay forceRender />
             {/* ui-component-exception: the bottom inset comes from the device safe area and has no spacing scale equivalent */}
             <DialogPrimitive.Popup
-              ref={popupRef}
+              ref={swipeRef}
               // The template's markers of which kind of overlay this is,
               // which its tests and pages read.
               data-slot='route-overlay-content'

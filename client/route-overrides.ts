@@ -19,10 +19,6 @@ import {
  *
  * - The inbox: the plugin's page with the AI's suggestions as a feed, which its registration points cannot add, and the
  *   CRM's record drawer around it.
- *
- * User management's list, which adds Invite, Reset password, Delete and the pending invitations, is a copy ejected
- * from the Users plugin since template 2.0.0-beta.13 (overrides/@nocobase/app-plugin-users/pages/users/users.tsx),
- * registered by overrides/index.ts.
  */
 const crmStyled =
   (loader: AppClientRouteComponentLoader): AppClientRouteComponentLoader =>

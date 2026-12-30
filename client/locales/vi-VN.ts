@@ -40,11 +40,8 @@ const viVN: AppResource = {
   },
   listFeedback: {
     loading: 'Đang tải',
-    empty: 'Chưa có dữ liệu',
-    noResults: 'Không có kết quả',
     forbidden: 'Không có quyền truy cập',
     unauthenticated: 'Phiên đã hết hạn',
-    failed: 'Không thể tải danh sách',
     refreshFailed: 'Làm mới thất bại; đang hiển thị dữ liệu cũ',
     retry: 'Thử lại',
     retrying: 'Đang thử lại…',

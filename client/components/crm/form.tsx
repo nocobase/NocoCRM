@@ -1,3 +1,4 @@
+import { RequiredMark } from '@nocobase/app-client';
 import type { Metadata } from './api.js';
 import { fieldEditor, inputType } from './field-editor.js';
 import { InlineDate } from './inline-date.js';
@@ -859,7 +860,9 @@ export function RecordForm({
                   <span>
                     {labelOf(toText(f.key))}
                     {f.required && (
-                      <span className='ml-1 text-destructive'>*</span>
+                      <span className='ml-1'>
+                        <RequiredMark />
+                      </span>
                     )}
                   </span>
                   {(review?.includes(f.key) ||

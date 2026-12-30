@@ -147,7 +147,13 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: 'Chưa cấu hình kết nối cơ sở dữ liệu nào',
     noTables: 'Kết nối này không có bảng nào',
     noFields: 'Bảng này không có trường nào',
-    noResults: 'Không có kết quả',
+  },
+  hint: {
+    noConnections:
+      'Thêm kết nối vào database.connections trong config.yml rồi khởi động lại ứng dụng.',
+    noTables:
+      'Các bảng sẽ hiện ở đây sau khi được tạo trong cơ sở dữ liệu này.',
+    noFields: 'Các trường sẽ hiện ở đây sau khi được thêm vào bảng này.',
   },
 };
 

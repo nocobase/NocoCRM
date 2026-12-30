@@ -39,11 +39,8 @@ const esES: AppResource = {
   },
   listFeedback: {
     loading: 'Cargando',
-    empty: 'Aún no hay datos',
-    noResults: 'Sin resultados',
     forbidden: 'Acceso denegado',
     unauthenticated: 'La sesión ha caducado',
-    failed: 'No se ha podido cargar la lista',
     refreshFailed:
       'No se ha podido actualizar; se muestran los datos anteriores',
     retry: 'Reintentar',

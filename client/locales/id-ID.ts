@@ -40,11 +40,8 @@ const idID: AppResource = {
   },
   listFeedback: {
     loading: 'Memuat',
-    empty: 'Belum ada data',
-    noResults: 'Tidak ada hasil',
     forbidden: 'Akses ditolak',
     unauthenticated: 'Sesi telah berakhir',
-    failed: 'Tidak dapat memuat daftar',
     refreshFailed: 'Gagal memuat ulang; menampilkan data sebelumnya',
     retry: 'Coba lagi',
     retrying: 'Mencoba lagi…',

@@ -154,7 +154,14 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: 'Es sind keine Datenbankverbindungen konfiguriert',
     noTables: 'Diese Verbindung hat keine Tabellen',
     noFields: 'Diese Tabelle hat keine Felder',
-    noResults: 'Keine Ergebnisse',
+  },
+  hint: {
+    noConnections:
+      'Fügen Sie eine unter database.connections in config.yml hinzu und starten Sie die Anwendung neu.',
+    noTables:
+      'Tabellen erscheinen hier, sobald sie in dieser Datenbank angelegt sind.',
+    noFields:
+      'Felder erscheinen hier, sobald sie zu dieser Tabelle hinzugefügt sind.',
   },
 };
 

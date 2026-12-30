@@ -1,8 +1,8 @@
 // The CRM's lists answer with the template's list feedback
-// (client/components/list-feedback.tsx, template 1.0.0-beta.86): one short
-// line with its icon for loading, empty, no results, access denied, an
-// expired session or a failed read, and the stale-data line over rows kept
-// from a refresh that failed. Their state comes from list-state.ts; this
+// (client/components/list-feedback.tsx): the shared empty, no matching and
+// failed messages (template 3.0.0-beta.17), one short line for loading, access
+// denied or an expired session, and the stale-data line over rows kept from a
+// refresh that failed. Their state comes from list-state.ts; this
 // adds the CRM's frame around the states without rows.
 import type { ReactElement, ReactNode } from 'react';
 
@@ -29,7 +29,11 @@ export function CrmListFeedback({
     return <ListFeedback state={state}>{children}</ListFeedback>;
   return (
     <div className='rounded-xl border border-dashed'>
-      <ListFeedback state={state} empty={empty} />
+      <ListFeedback
+        state={state}
+        empty={empty}
+        placeholder={{ density: 'inline' }}
+      />
     </div>
   );
 }

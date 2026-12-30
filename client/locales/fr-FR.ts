@@ -40,11 +40,8 @@ const frFR: AppResource = {
   },
   listFeedback: {
     loading: 'Chargement',
-    empty: 'Aucune donnée pour l’instant',
-    noResults: 'Aucun résultat',
     forbidden: 'Accès refusé',
     unauthenticated: 'Session expirée',
-    failed: 'Impossible de charger la liste',
     refreshFailed:
       'Échec de l’actualisation ; affichage des données précédentes',
     retry: 'Réessayer',

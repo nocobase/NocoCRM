@@ -18,7 +18,7 @@ import { cn } from 'cn';
 import { RecordDrawerHost } from '../components/crm/record-drawer-host.js';
 
 // Changes to the plugin's page it has no option for, made by its wrapper's selectors. Recheck them after a plugin
-// update; they are to be proposed to the plugin with inbox-header-button.tsx's changes.
+// update; they are to be proposed to the plugin.
 const PAGE = cn(
   'h-full min-h-0',
   // The Pending tab, its first, which nothing in the CRM fills.
@@ -84,7 +84,7 @@ const LOAD_AHEAD = 200;
  * Loads the inbox's next batch by itself as the reader scrolls near the end of the list, clicking the plugin's Load
  * more button for them, which still loads one batch at a time and stays as a fallback. It looks again whenever the
  * list scrolls or its contents change, so a batch too short to fill the list is followed by the next. To be proposed
- * to the plugin with inbox-header-button.tsx's changes.
+ * to the plugin.
  */
 function useLoadMoreOnScroll(root: RefObject<HTMLDivElement | null>): void {
   useEffect(() => {

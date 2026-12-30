@@ -38,11 +38,8 @@ const ruRU: AppResource = {
   },
   listFeedback: {
     loading: 'Загрузка',
-    empty: 'Данных пока нет',
-    noResults: 'Нет результатов',
     forbidden: 'Доступ запрещён',
     unauthenticated: 'Сеанс истёк',
-    failed: 'Не удалось загрузить список',
     refreshFailed: 'Не удалось обновить; показаны прежние данные',
     retry: 'Повторить',
     retrying: 'Повторная попытка…',

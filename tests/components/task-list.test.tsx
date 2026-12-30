@@ -61,7 +61,13 @@ const page = (data: Record<string, unknown>[]) => ({
 });
 
 // The list's own feedback, in the application's wording.
-const feedback = zhCN.listFeedback;
+const feedback = {
+  ...zhCN.listFeedback,
+  // The base's messages for a list without rows.
+  empty: '暂无数据',
+  noResults: '未找到匹配项',
+  failed: '数据加载失败',
+};
 // A sales rep, 赵敏, who may update their own tasks only.
 const metadata: Partial<Metadata> = {
   users: [

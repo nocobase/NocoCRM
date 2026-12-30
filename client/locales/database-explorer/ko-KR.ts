@@ -148,7 +148,12 @@ const databaseExplorer: LocaleResource<typeof databaseExplorerEnUS> = {
     noConnections: '구성된 데이터베이스 연결이 없습니다',
     noTables: '이 연결에는 테이블이 없습니다',
     noFields: '이 테이블에는 필드가 없습니다',
-    noResults: '결과 없음',
+  },
+  hint: {
+    noConnections:
+      'config.yml의 database.connections에 연결을 추가한 다음 애플리케이션을 다시 시작하세요.',
+    noTables: '이 데이터베이스에 테이블을 만들면 여기에 표시됩니다.',
+    noFields: '이 테이블에 필드를 추가하면 여기에 표시됩니다.',
   },
 };
 
